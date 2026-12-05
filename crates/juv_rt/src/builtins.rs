@@ -24,6 +24,7 @@ pub const BUILTINS: &[&str] = &[
     "now", "clock", "sleep",
     "set", "add", "discard", "union", "inter", "diff",
     "buf_write", "buf_read", "buf_info",
+    "refondre",
 ];
 
 /// Exécute un builtin. Erreur = message (le caller ajoute la ligne).

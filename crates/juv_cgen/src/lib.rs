@@ -26,7 +26,7 @@ mod ty;
 
 pub use build::{build_lib, lib_path_for};
 pub use emit::{emit_fn, Sigs};
-pub use native::{foreign_sig, load_and_register, native_sig, register_foreign};
+pub use native::{foreign_sig, load_and_register, native_sig, register_foreign, unregister};
 pub use native_call::call as native_call;
 pub use ty::{parse_foreign_ret, parse_sig, Ty};
 

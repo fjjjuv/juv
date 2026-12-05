@@ -84,6 +84,7 @@ pub fn join(a: Ty, b: Ty) -> Ty {
     match (a, b) {
         (Float, _) | (_, Float) => Float,
         (Int, _) | (_, Int) => Int,
+        (CStr, CStr) => CStr,
         _ => Bool,
     }
 }

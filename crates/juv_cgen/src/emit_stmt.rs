@@ -33,8 +33,8 @@ fn ret_list(
     let mut et: Option<Ty> = None;
     for i in items {
         let (s, t) = expr(ctx, *i)?;
-        if !crate::ty::is_num(t) {
-            return None; // spread/non-num → refus
+        if !crate::ty::is_num(t) && t != Ty::CStr {
+            return None; // spread/autres → refus
         }
         et = Some(match et {
             None => t,
@@ -42,9 +42,16 @@ fn ret_list(
         });
         es.push((s, t));
     }
+    // Liste homogène seulement : un CStr parmi des num = refus.
+    if es.iter().any(|(_, t)| *t == Ty::CStr) && et != Some(Ty::CStr) {
+        return None;
+    }
+    // `list<str>` littéral : les `char*` des littéraux/statiques sont
+    // valides pendant le décodage (copy côté Juv avant drop cstrs).
     let rt = match et.unwrap_or(Ty::Int) {
         Ty::Float => Ty::ListF,
         Ty::Bool => Ty::ListB,
+        Ty::CStr => Ty::ListS,
         _ => Ty::ListI,
     };
     match ctx.ret {

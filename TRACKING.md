@@ -27,7 +27,7 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
 
 ## À FAIRE (ouvert, par priorité)
 
-- [x] **Codegen C : listes v1** — `list<int>`/`list<float>` : params
+- [x] **Codegen C : listes + strings + retours** — listes v1 — `list<int>`/`list<float>` : params
   natifs = buffer `[err|len|cap|data]` (ABI i64), `xs[i]` borné
   (négatif ajusté, hors-limites → `err=1` → erreur FR), `xs[i]=v`,
   `xs.push(v)` (`cap` → `err=2` → retry buffer agrandi ×3, sinon
@@ -37,12 +37,12 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
 - [x] **C8 déclencheur v0** — `.gspdb` présent → `juv run` cristallise
   sans flag ; `--no-crystal` désactive. Reste : seuil de traces fin
   ou `@static` explicite.
-- [x] **B8 `foreign` v0** — `foreign "lib.dll": f(a, b) -> int`
+- [x] **B8 `foreign` v0 + bloc multi-décl** — `foreign "lib":`
+  suivi d'un bloc indenté de `f(a) -> ty` (Seq de Foreign). — `foreign "lib.dll": f(a, b) -> int`
   (une décl par ligne) : charge la lib, résout le symbole, lie le
   nom ; args marshalisés au runtime (int/bool valeur, float bits,
   str→`char*`, list<int>/<float>→buffer `[len|data]`) ; rets
-  `int/float/bool/str/none`. Reste : bloc multi-déclarations,
-  callbacks Juv→C, structs.
+  `int/float/bool/str/none`. Reste : callbacks Juv→C, structs.
 - [x] **M7 ponts externes v0** — réutiliser les modules existants.
   Fait : `foreign` C (libs .so/.dll — C/C++/Rust/Zig/Go-cshared/.NET
   natif) **+ `foreign "python:mod"`** (subprocess `python -c` JSON :
@@ -60,9 +60,10 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   `od.update(x=3)`, `itemgetter(1)` e2e).
   Reste : zéro-copie données (T1) ; code Python sans runtime
   = voie X1 (front-end → GSP), pas CPython embarqué.
-- [ ] **M6 suite** — erreurs comme arêtes causales du graphe ;
-  contrats dans le codegen C ; `state` par instance de closure
-  (actuel : partagé par définition).
+- [ ] **M6 suite** — fait : erreurs = arêtes causales (chaîne
+  `division ← boom ← g ← f` portée par l'erreur). Reste : contrats
+  dans le codegen C ; `state` par instance de closure (actuel :
+  partagé par définition).
 - [ ] **E2 suite** — VM bytecode pour traces de cristallisation.
 - [x] **F6** — grammaire TextMate `editors/vscode/` (VS Code,
   Sublime, TextMate…) — mots-clés, f-strings+interpolation,

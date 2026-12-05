@@ -117,6 +117,14 @@ pub fn clear_crystal() {
     *CRYSTAL.lock().unwrap() = None;
 }
 
+/// I-6 suite — `refondre("f")` : sort `f` du cristal → la fn repasse
+/// en interprété pur, et ses futures traces re-cristalliseront au
+/// prochain `juv trace`. Retourne `true` si `f` était cristallisée.
+pub fn refondre(name: &str) -> bool {
+    let mut g = CRYSTAL.lock().unwrap();
+    g.as_mut().map(|m| m.remove(name).is_some()).unwrap_or(false)
+}
+
 /// Copie de la carte cristal (fn → signatures) — codegen E2 l'utilise
 /// pour choisir les fns monomorphes à compiler en C.
 pub fn crystal_map() -> BTreeMap<String, BTreeSet<String>> {

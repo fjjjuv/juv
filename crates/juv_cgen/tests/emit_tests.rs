@@ -111,7 +111,6 @@ fn refuses_unsupported_constructs() {
     for src in [
         "def f(n):\n    print(n)\n",
         "def f(n):\n    try:\n        return n\n    except:\n        return 0\n",
-        "def f(n):\n    return \"x\"\n",
         "def f(n):\n    return {1: n}\n",
         "def f(n):\n    return n ** 2\n", // pow int → refusé (précision)
     ] {

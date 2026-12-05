@@ -117,3 +117,12 @@ pub fn native_sig(name: &str) -> Option<(Vec<Ty>, Ty)> {
     }
     Some((n.params.clone(), n.ret))
 }
+
+/// I-6 suite — `refondre` côté natif : délie le symbole compilé
+/// (le handle de la lib reste ouvert — unload = non trivial).
+pub fn unregister(name: &str) -> bool {
+    let mut g = NATIVES.lock().unwrap();
+    g.as_mut()
+        .map(|(map, _)| map.remove(name).is_some())
+        .unwrap_or(false)
+}

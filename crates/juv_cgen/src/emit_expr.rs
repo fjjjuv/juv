@@ -71,6 +71,11 @@ pub(crate) fn expr(
                     return None;
                 }
                 return match *op {
+                    // `s + t` → concat via buffer statique juv_sb.
+                    0 => Some((
+                        format!("juv_scat({l},{r})"),
+                        Ty::CStr,
+                    )),
                     5 => Some((
                         format!("(strcmp((char*)({l}),(char*)({r}))==0)"),
                         Ty::Bool,

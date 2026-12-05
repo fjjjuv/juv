@@ -66,6 +66,31 @@ pub(crate) fn parse_foreign(p: &mut Parser) -> Result<StmtKind, SyntaxError> {
         }
     };
     p.expect(&TokenKind::Colon)?;
+    // B8 suite — bloc multi-déclarations : `foreign "lib":` suivi
+    // d'un bloc indenté de déclarations `f(a, b) -> ty`.
+    if p.eat(&TokenKind::Newline) {
+        p.expect(&TokenKind::Indent)?;
+        let mut body = Vec::new();
+        loop {
+            p.skip_newlines();
+            if matches!(p.peek(), TokenKind::Dedent | TokenKind::Eof) {
+                p.eat(&TokenKind::Dedent);
+                break;
+            }
+            let sp = p.span();
+            body.push(Stmt::new(foreign_decl(p, &lib)?, sp));
+        }
+        return Ok(StmtKind::Seq { body });
+    }
+    foreign_decl(p, &lib)
+}
+
+/// `f(a, b) -> ty` — une déclaration de symbole dans `lib`.
+fn foreign_decl(
+    p: &mut Parser,
+    lib: &str,
+) -> Result<StmtKind, SyntaxError> {
+    let lib = lib.to_string();
     let name = match p.bump() {
         TokenKind::Ident(n) => n,
         other => {

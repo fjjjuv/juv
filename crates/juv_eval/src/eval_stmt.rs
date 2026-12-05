@@ -975,6 +975,19 @@ pub(crate) fn call_fn_named(
             if let Some(v) = crate::hofs::call_hof(name, &args, ctx, env, line)? {
                 return Ok(v);
             }
+            // I-6 suite — `refondre("f")` : décristallise `f` —
+            // retire la signature du cristal ET délie le natif.
+            if name == "refondre" {
+                let Some(Value::Str(n)) = args.first() else {
+                    return Err(EvalError::new(
+                        "refondre(\"nom\") attendu",
+                        line,
+                    ));
+                };
+                let was = crate::traces::refondre(n);
+                juv_cgen::unregister(n);
+                return Ok(Value::Bool(was));
+            }
             // Builtins dépendant de l'état runtime (classes/objets)
             match name {
                 "getattr" | "setattr" | "hasattr" => {
@@ -1604,7 +1617,13 @@ fn call_func(
             match run_block(ctx, &scope, &normal) {
                 // `expr?` : none propage → la fonction retourne none
                 Err(e) if e.propagate => return Ok(Value::None),
-                Err(e) => return Err(e),
+                // M6 suite — arête causale : l'erreur emporte la
+                // chaîne d'appels (`boom ← g ← f`) — les frames
+                // traversées s'ajoutent à chaque propagation.
+                Err(mut e) => {
+                    e.msg = format!("{} ← {}", e.msg, fd.name);
+                    return Err(e);
+                }
                 Ok(flow) => {
                     // TCO : appel terminal vers soi-même → reboucle
                     // avec les nouveaux args (frame constant).
