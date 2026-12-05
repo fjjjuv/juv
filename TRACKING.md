@@ -58,7 +58,7 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   `h.attr`, `h(args)` callable (`__call__`), kwargs distants
   (`**kwargs` Python, dernier arg objet côté Node —
   `od.update(x=3)`, `itemgetter(1)` e2e).
-  Reste : zéro-copie données (I1) ; code Python sans runtime
+  Reste : zéro-copie données (T1) ; code Python sans runtime
   = voie X1 (front-end → GSP), pas CPython embarqué.
 - [ ] **M6 suite** — erreurs comme arêtes causales du graphe ;
   contrats dans le codegen C ; `state` par instance de closure
@@ -69,20 +69,40 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   builtins, décorateurs, indentation auto.
 - [ ] **H6** — site + gouvernance (post-V1).
 - [ ] **M8** — bignum, tenseurs (IR polyèdres = fondation).
-- [ ] **I1 — TMAD mémoire partagée zéro-copie** — la couche clé de
+- [ ] **I-2 suite — saturation d'égalité + coût appris** (cahier) —
+  M3-v0 fait : e-classes + extraction canonique bornée. Suite :
+  extraction par **fonction de coût apprise sur les traces
+  réelles** (pas écrite à la main) — "le compilateur s'améliore
+  en dormant" = exploration d'équivalences en tâche de fond.
+- [ ] **I-4 PPS — Protocole de Pont Sémantique** (cahier M7) —
+  appels par **capacité** déclarative (`trier(l)` résolu en C,
+  Rust ou worker selon coût/localité/disponibilité) — le code Juv
+  ne nomme jamais le langage cible. Ponts actuels = la rampe.
+- [ ] **I-6 suite — cristallisation complète** — fait : traces,
+  `.gspdb`, codegen, déopt. Suite : **re-fondre** un type
+  cristallisé (décristallisation explicite), preuves accumulées
+  comme nœuds GSP, "tester = typer" (chaque test renforce les
+  signatures tenues pour prouvées).
+- [ ] **I-7 Germe — binaire auto-adaptatif** — distribuer le GSP
+  réduit + coût + preuves ; éclosion optimal-par-CPU à
+  l'installation, mutation continue à chaud.
+- [ ] **Juv-870 — métriques publiées** — chaque jalon mesure sa
+  consommation sur l'i7-870 (RAM pic, temps compile, overhead) ;
+  doctrine "optimize en partant du bas".
+- [ ] **T1 — TMAD mémoire partagée zéro-copie** (cahier I-3 suite) — la couche clé de
   l'interop universelle : layout canonique compatible Apache Arrow,
   `mmap` / mémoire partagée nommée / IPC pour qu'un module compilé
   Juv, un worker Python et une lib C lisent **le même buffer sans
   copie**. TMAD v0 (fichier) posé ; cible : headers partagés +
   compteurs de référence inter-processus.
-- [ ] **I2 — WebAssembly / Component Model** — pont universel
+- [ ] **T2 — WebAssembly / Component Model** — pont universel
   sandboxé : `foreign "wasm:mod.wasm": f(a) -> ty` ; couvre Rust,
   C/C++, Go, C#, Kotlin… compilés vers Wasm. Host maison (zéro-dep).
-- [ ] **I3 — Ponts runtimes managés** — généraliser le patron
+- [ ] **T3 — Ponts runtimes managés** — généraliser le patron
   `worker.rs` (process + protocole lignes) puis natif : JNI/FFM →
   JVM (Java, Kotlin, Scala, Clojure) ; .NET (C#/F#) ; BEAM
   (Erlang/Elixir) ; Lua, Ruby, PHP, R, Julia.
-- [ ] **I4 — GPU & matériel** — tenseurs (M8) → CUDA, Vulkan/
+- [ ] **T4 — GPU & matériel** — tenseurs (M8) → CUDA, Vulkan/
   SPIR-V, Metal, LLVM via ABI C + TMAD zéro-copie.
 - [ ] **Docs/README** — permanent : tenir README + TRACKING à jour à
   chaque salve (README réécrit : vision méta-langage universel +
@@ -97,7 +117,7 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   Un moteur, plusieurs front-ends (approche Truffle/Graal) : une fn
   Python-ingérée deviendrait native Juv. Périmètre honnête : sous-
   ensemble du langage source (pas eval/exec/monkey-patching).
-- [ ] ~~X2. Tissu mémoire zéro-copie~~ → promu jalon **I1** (feuille
+- [ ] ~~X2. Tissu mémoire zéro-copie~~ → promu jalon **T1** (feuille
   de route interop — plus "impossible", c'est l'architecture).
 
 ## FAIT — jalons livrés

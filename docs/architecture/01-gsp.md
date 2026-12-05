@@ -21,9 +21,13 @@ GSP    : %1 Int(1) ; %2 Ident(n) ; %3 Binary{Sub, %2, %1}
 - **Base de la saturation d'égalité (M3)** : les formes équivalentes se
   grefferont sur les mêmes e-classes.
 
-## Évolution prévue
+## Évolution
 
 - M1 ✔ DAG hash-consé en mémoire
-- M2 → persistance SQLite (le graphe survit entre sessions)
-- M3 → e-classes (un NodeId peut pointer vers une classe d'équivalents)
-- M4 → annotations par nœud : types observés, traces, preuves
+- M2 ✔ persistance **JUVG2** binaire maison (varints LEB128 — le
+  graphe survit entre sessions ; SQLite écarté : zéro-dépendance)
+- M3 ✔ e-classes v0 (union-find + congruence, extraction canonique,
+  budgets anti-explosion) — suite : coût appris (I-2)
+- M4 ✔ records `TRC|fn|sig` dans le `.gspdb` — traces persistées
+- Suite → nœuds-preuves et preuves accumulées (I-6), réduction de
+  graphe embarquée dans le Germe (I-7)
