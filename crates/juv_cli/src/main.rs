@@ -16,6 +16,7 @@ fn main() {
         Some("run") => cmd::run(&args[1..]),
         Some("graph") => cmd::graph(args.get(1)),
         Some("opt") => cmd::opt(args.get(1)),
+        Some("trace") => cmd::trace(args.get(1)),
         Some("lex") => cmd::lex(args.get(1)),
         Some("test") => testcmd::test(args.get(1)),
         Some("repl") => repl::repl(),
@@ -39,6 +40,8 @@ fn print_usage() {
          usage:\n\
          \x20 juv run   [--seq|--par=N] <file.juv>   exécute\n\
          \x20 juv graph <file.juv>                    affiche le graphe sémantique\n\
+         \x20 juv opt   <file.juv>                    affiche le graphe optimisé\n\
+         \x20 juv trace <file.juv>                    exécute + rapport des signatures\n\
          \x20 juv lex   <file.juv>                    affiche les tokens\n\
          \x20 juv test  [dir]                         lance les golden tests\n\
          \x20 juv repl                                boucle interactive\n"

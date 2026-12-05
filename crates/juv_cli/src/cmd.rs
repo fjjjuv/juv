@@ -104,6 +104,32 @@ pub fn graph(path: Option<&String>) -> i32 {
     }
 }
 
+/// `juv trace file.juv` — exécute en enregistrant les signatures
+/// observées, puis affiche les candidates à la cristallisation.
+pub fn trace(path: Option<&String>) -> i32 {
+    let Some(path) = path else {
+        eprintln!("fichier .juv manquant");
+        return 2;
+    };
+    juv_eval::set_tracing(true);
+    match load(path).and_then(|(mut g, root)| {
+        let base = Path::new(path.as_str())
+            .parent()
+            .unwrap_or(Path::new("."))
+            .to_path_buf();
+        run_module_at(&mut g, root, &base).map_err(|e| {
+            eprintln!("erreur: {e}");
+            1
+        })
+    }) {
+        Ok(()) => {
+            eprintln!("\n--- traces ---\n{}", juv_eval::dump_traces());
+            0
+        }
+        Err(code) => code,
+    }
+}
+
 /// `juv opt file.juv` — dump du graphe optimisé (pliage constant,
 /// code mort) — visualise la réécriture M3.
 pub fn opt(path: Option<&String>) -> i32 {

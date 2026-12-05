@@ -621,6 +621,11 @@ pub(crate) fn call_fn(
             // Compteur thread-local → correct aussi en éval parallèle.
             let _guard = DepthGuard::enter(line)?;
             let fd = &ctx.fns[i as usize];
+            // Trace I-6 : signature observée (cristallisation future)
+            crate::traces::record_call(
+                &fd.name,
+                args.iter().map(|a| a.type_name()).collect::<Vec<_>>().join(","),
+            );
             // Arité : [n_req, n_params] — les défauts comblent la fin.
             let n_req = fd
                 .defaults

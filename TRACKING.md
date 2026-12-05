@@ -137,4 +137,8 @@ naissant : seq 2.35s / par 0.82s sur fib27).
 - [x] 🟢 **M3-v0** — réécriture GSP : pliage constant + code mort
   (`optimize`, `juv opt`, `run --opt`) — 13 tests
 - [ ] 🔴 **M3** — e-classes + saturation d'égalité (rewrite rules)
-- [ ] 🔴 **M4** — traces d'exécution dans le GSP → cristallisation v0
+- [x] 🟢 **M4-v0** — traces : `juv trace` enregistre les signatures
+  observées par fn (opt-in, zéro coût inactif) ; monomorphe =
+  candidate à la cristallisation
+- [ ] 🔴 **M4** — traces persistées dans le GSP + cristallisation v0
+  (déopt si signature inconnue)
