@@ -34,6 +34,7 @@ pub enum TokenKind {
     Assert,
     Is,
     Pass,
+    Lambda,
 
     // Structure de ligne / blocs
     Newline,

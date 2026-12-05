@@ -7,10 +7,12 @@ use crate::RtValue;
 pub const BUILTINS: &[&str] = &[
     "print", "len", "range", "str", "int", "float", "type", "push", "pop", "abs",
     "sum", "min", "max", "reverse", "join", "upper", "lower",
-    "split", "strip", "replace", "startswith", "endswith",
+    "split", "strip", "lstrip", "rstrip", "replace", "startswith", "endswith",
+    "find", "count",
     "sorted", "enumerate", "zip",
     "keys", "values", "has", "get", "del", "items",
     "at", "input",
+    "map", "filter", "reduce", "any", "all",
 ];
 
 /// Exécute un builtin. Erreur = message (le caller ajoute la ligne).

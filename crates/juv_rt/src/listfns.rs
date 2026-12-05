@@ -4,7 +4,7 @@ use crate::RtValue;
 use std::cmp::Ordering;
 
 /// Noms gérés par ce module (dispatch dans `call_builtin`).
-pub const LIST_FNS: &[&str] = &["sorted", "enumerate", "zip"];
+pub const LIST_FNS: &[&str] = &["sorted", "enumerate", "zip", "any", "all"];
 
 /// Dispatch des builtins collections.
 pub fn call_listfn(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
@@ -12,7 +12,25 @@ pub fn call_listfn(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
         "sorted" => sorted(args),
         "enumerate" => enumerate(args),
         "zip" => zip(args),
+        "any" | "all" => truthiness(name, args),
         _ => Err(format!("listfn inconnu '{name}'")),
+    }
+}
+
+/// `any(l)` / `all(l)` — vérité d'au moins un / tous les éléments.
+fn truthiness(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
+    match args {
+        [RtValue::List(l)] => {
+            let items = l.lock().unwrap();
+            let b = if name == "any" {
+                items.iter().any(|v| v.truthy())
+            } else {
+                items.iter().all(|v| v.truthy())
+            };
+            Ok(RtValue::Bool(b))
+        }
+        [v] => Err(format!("{name} attend list, reçu {}", v.type_name())),
+        _ => Err(format!("{name} attend 1 arg")),
     }
 }
 

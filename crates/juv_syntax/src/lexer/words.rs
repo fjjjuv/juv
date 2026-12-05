@@ -34,6 +34,7 @@ pub fn word(cur: &mut Cursor) -> TokenKind {
         "assert" => TokenKind::Assert,
         "is" => TokenKind::Is,
         "pass" => TokenKind::Pass,
+        "lambda" => TokenKind::Lambda,
         "true" => TokenKind::Bool(true),
         "false" => TokenKind::Bool(false),
         "none" => TokenKind::NoneLit,

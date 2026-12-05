@@ -33,6 +33,8 @@ pub enum StmtKind {
     For { vars: Vec<String>, iter: Expr, body: Vec<Stmt> },
     /// `a, b = expr` — dépaquetage d'une liste
     Unpack { names: Vec<String>, value: Expr },
+    /// `a = b = v` — assignation chaînée (même valeur à tous)
+    MultiAssign { names: Vec<String>, mutable: bool, value: Expr },
     /// `seq:` bloc — force l'exécution séquentielle des instructions
     Seq { body: Vec<Stmt> },
     /// `break`
@@ -95,6 +97,8 @@ pub enum ExprKind {
     },
     /// `a < b < c < ...` — comparaisons chaînées (éval unique du milieu)
     CmpChain { first: Box<Expr>, ops: Vec<(BinOp, Expr)> },
+    /// `lambda params: expr` — closure capturant son environnement
+    Lambda { params: Vec<String>, body: Box<Expr> },
     /// `l[i]` — indexation (négatifs autorisés)
     Index { obj: Box<Expr>, index: Box<Expr> },
     /// `l[a:b:pas]` — découpe (bornes optionnelles, négatives OK)

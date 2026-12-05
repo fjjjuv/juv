@@ -43,6 +43,8 @@ pub enum NodeKind {
     /// `a < b < c` — chaîne : first + (op, rhs)* ; le milieu n'est évalué
     /// qu'une fois (sémantique Python, pas de double éval).
     CmpChain { first: NodeId, ops: Vec<(u8, NodeId)> },
+    /// `lambda params: expr` — closure (corps = une expression)
+    Lambda { params: Vec<String>, body: NodeId },
 
     // ---- Statements ----
     FnDef { name: String, params: Vec<String>, body: Vec<NodeId> },
@@ -58,6 +60,8 @@ pub enum NodeKind {
     For { vars: Vec<String>, iter: NodeId, body: Vec<NodeId> },
     /// `a, b = v` — dépaquetage d'une liste
     Unpack { names: Vec<String>, value: NodeId },
+    /// `a = b = v` — assignation chaînée
+    MultiAssign { names: Vec<String>, mutable: bool, value: NodeId },
     /// Bloc `seq:` — exécution strictement séquentielle
     Seq { body: Vec<NodeId> },
     ExprStmt(NodeId),

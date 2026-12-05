@@ -21,7 +21,7 @@ pub fn run_module(g: &Graph, root: NodeId) -> Result<(), EvalError> {
     let g = &*g;
     std::thread::scope(|s| {
         std::thread::Builder::new()
-            .stack_size(64 * 1024 * 1024)
+            .stack_size(128 * 1024 * 1024)
             .spawn_scoped(s, || run_module_inner(g, root))
             .expect("spawn évaluateur")
             .join()
@@ -141,6 +141,14 @@ fn run_stmt(ctx: &Ctx, env: &Env, id: NodeId) -> Result<Flow, EvalError> {
         NodeKind::Unpack { names, value } => {
             run_unpack(ctx, env, names, *value, node.line)
         }
+        // `a = b = v` — valeur évaluée UNE fois, liée à tous les noms
+        NodeKind::MultiAssign { names, value, .. } => {
+            let v = eval_expr(ctx, env, *value)?;
+            for n in names {
+                env.assign(n, v.clone());
+            }
+            Ok(Flow::Normal(Value::None))
+        }
         NodeKind::Assert { cond, msg } => {
             if !eval_expr(ctx, env, *cond)?.truthy() {
                 let detail = match msg {
@@ -201,7 +209,7 @@ fn run_for(
     body: &[NodeId],
 ) -> Result<Flow, EvalError> {
     let v = eval_expr(ctx, env, iter)?;
-    let items = iter_items(&v, ctx.g.get(iter).line)?;
+    let items = iter_items(&v, ctx.g.get(iter).line, vars.len() > 1)?;
     for item in items {
         // Les variables de boucle sont liées dans le scope COURANT :
         // elles persistent après la boucle (sémantique famille Python).
@@ -216,12 +224,26 @@ fn run_for(
 }
 
 /// Matérialise un itérable en items (snapshot → itération sûre même
-/// si le corps mute la collection ; `for k in d` = clés triées).
-pub(crate) fn iter_items(v: &Value, line: u32) -> Result<Vec<Value>, EvalError> {
+/// si le corps mute la collection). `want_pairs` : `for k, v in d`
+/// itère les paires du dict (triées par clé — déterminisme garanti).
+pub(crate) fn iter_items(
+    v: &Value,
+    line: u32,
+    want_pairs: bool,
+) -> Result<Vec<Value>, EvalError> {
     match v {
         Value::List(l) => Ok(l.lock().unwrap().clone()),
         Value::Str(s) => Ok(s.chars().map(|c| Value::Str(c.to_string())).collect()),
-        Value::Dict(d) => Ok(d.lock().unwrap().keys().map(|k| k.to_value()).collect()),
+        Value::Dict(d) => {
+            let m = d.lock().unwrap();
+            if want_pairs {
+                Ok(m.iter()
+                    .map(|(k, v)| Value::list(vec![k.to_value(), v.clone()]))
+                    .collect())
+            } else {
+                Ok(m.keys().map(|k| k.to_value()).collect())
+            }
+        }
         other => Err(EvalError::new(
             format!("itération sur non-itérable ({})", other.type_name()),
             line,
@@ -279,9 +301,10 @@ fn run_unpack(
 }
 
 /// Profondeur max d'appels imbriqués par thread.
-/// (Le module tourne dans un thread à pile de 64 Mo — voir run_module.)
+/// (Le module tourne dans un thread à pile de 128 Mo — voir run_module.
+/// En debug les frames d'éval sont grasses : ~5-8 Ko/niveau.)
 #[cfg(debug_assertions)]
-const MAX_DEPTH: u32 = 8000;
+const MAX_DEPTH: u32 = 5000;
 #[cfg(not(debug_assertions))]
 const MAX_DEPTH: u32 = 16000;
 
@@ -370,8 +393,32 @@ pub(crate) fn call_fn(
     line: u32,
 ) -> Result<Value, EvalError> {
     match f {
-        Value::Builtin(name) => call_builtin(name, &args)
-            .map_err(|m| EvalError::new(m, line)),
+        Value::Builtin(name) => {
+            // HOF (map/filter/reduce/sorted+key) : ils rappellent du
+            // code Juv → besoin du ctx, interceptés ici.
+            if let Some(v) = crate::hofs::call_hof(name, &args, ctx, env, line)? {
+                return Ok(v);
+            }
+            call_builtin(name, &args).map_err(|m| EvalError::new(m, line))
+        }
+        Value::Closure(i) => {
+            let _guard = DepthGuard::enter(line)?;
+            let Some((params, body, cap)) = crate::closures::get(i) else {
+                return Err(EvalError::new("closure expirée (graphe rechargé)", line));
+            };
+            if args.len() != params.len() {
+                return Err(EvalError::new(
+                    format!("lambda attend {} args, reçu {}", params.len(), args.len()),
+                    line,
+                ));
+            }
+            // Portée lexicale : le corps s'évalue dans l'env CAPTURÉ.
+            let scope = cap.child();
+            for (p, a) in params.iter().zip(args) {
+                scope.set(p, a);
+            }
+            eval_expr(ctx, &scope, body)
+        }
         Value::Func(i) => {
             // Garde anti stack-overflow : profondeur d'appels bornée.
             // Compteur thread-local → correct aussi en éval parallèle.

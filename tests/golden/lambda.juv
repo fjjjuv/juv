@@ -1,0 +1,21 @@
+# M1.8 : lambdas, HOF, multi-assign, for k,v sur dict
+double = lambda x: x * 2
+print(double(21))
+print(map(lambda x: x + 1, [1, 2, 3]))
+print(filter(lambda x: x % 2 == 0, range(8)))
+print(reduce(lambda a, b: a + b, range(5), 0))
+print(sorted(["ccc", "a", "bb"], lambda s: len(s)))
+
+def make_adder(n):
+    lambda x: x + n
+print(make_adder(10)(5))
+
+a = b = 9
+print(a + b)
+
+for k, v in {"b": 2, "a": 1}:
+    print(f"{k}:{v}")
+
+print(find("hello", "ll"))
+print(any([0, 0, 7]))
+print(all([1, 1, 1]))

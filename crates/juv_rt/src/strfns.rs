@@ -3,17 +3,38 @@
 use crate::RtValue;
 
 /// Noms gérés par ce module (dispatch dans `call_builtin`).
-pub const STR_FNS: &[&str] =
-    &["split", "strip", "replace", "startswith", "endswith"];
+pub const STR_FNS: &[&str] = &[
+    "split", "strip", "replace", "startswith", "endswith",
+    "find", "count", "lstrip", "rstrip",
+];
 
 /// Dispatch des builtins chaînes.
 pub fn call_strfn(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
     match name {
         "split" => split(args),
         "strip" => one_str(args, |s| s.trim().to_string()),
+        "lstrip" => one_str(args, |s| s.trim_start().to_string()),
+        "rstrip" => one_str(args, |s| s.trim_end().to_string()),
         "replace" => replace(args),
         "startswith" => pred2(args, |s, p| s.starts_with(p)),
         "endswith" => pred2(args, |s, p| s.ends_with(p)),
+        // `find(s, sub)` → index byte→char ou -1 ; `count(s, sub)` → occurrences
+        "find" => match args {
+            [RtValue::Str(s), RtValue::Str(sub)] => Ok(RtValue::Int(
+                s.find(sub.as_str())
+                    .map(|b| s[..b].chars().count() as i64)
+                    .unwrap_or(-1),
+            )),
+            _ => Err("find attend (str, str)".into()),
+        },
+        "count" => match args {
+            [RtValue::Str(s), RtValue::Str(sub)] => Ok(RtValue::Int(if sub.is_empty() {
+                s.chars().count() as i64 + 1
+            } else {
+                s.matches(sub.as_str()).count() as i64
+            })),
+            _ => Err("count attend (str, str)".into()),
+        },
         _ => Err(format!("strfn inconnu '{name}'")),
     }
 }

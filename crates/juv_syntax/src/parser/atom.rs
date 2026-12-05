@@ -130,6 +130,25 @@ fn parse_atom(p: &mut Parser) -> Result<Expr, SyntaxError> {
         TokenKind::Bool(b) => ExprKind::Bool(b),
         TokenKind::NoneLit => ExprKind::NoneLit,
         TokenKind::Ident(name) => ExprKind::Ident(name),
+        // `lambda p, q: expr` — params puis ':' puis corps
+        TokenKind::Lambda => {
+            let mut params = Vec::new();
+            while matches!(p.peek(), TokenKind::Ident(_)) {
+                let TokenKind::Ident(n) = p.bump() else {
+                    unreachable!()
+                };
+                params.push(n);
+                if !p.eat(&TokenKind::Comma) {
+                    break;
+                }
+            }
+            p.expect(&TokenKind::Colon)?;
+            let body = parse_expr(p)?;
+            return Ok(Expr::new(
+                ExprKind::Lambda { params, body: Box::new(body) },
+                sp,
+            ));
+        }
         TokenKind::LParen => {
             let e = parse_expr(p)?;
             p.expect(&TokenKind::RParen)?;

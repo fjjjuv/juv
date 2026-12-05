@@ -86,6 +86,11 @@ fn decode_kind(s: &str) -> NodeKind {
             cond: onum(fld(5)),
         },
         "TER" => Ternary { cond: num(1), then: num(2), else_: num(3) },
+        "LAM" => Lambda {
+            params: fld(1).split(',')
+                .filter(|x| !x.is_empty()).map(unesc).collect(),
+            body: num(2),
+        },
         "CHN" => CmpChain {
             first: num(1),
             ops: fld(2).split(',')
@@ -120,6 +125,12 @@ fn decode_kind(s: &str) -> NodeKind {
             names: fld(1).split(',')
                 .filter(|x| !x.is_empty()).map(unesc).collect(),
             value: num(2),
+        },
+        "MASN" => MultiAssign {
+            names: fld(1).split(',')
+                .filter(|x| !x.is_empty()).map(unesc).collect(),
+            mutable: fld(2) == "true",
+            value: num(3),
         },
         "SEQ" => Seq { body: unids(fld(1)) },
         "EXPR" => ExprStmt(num(1)),

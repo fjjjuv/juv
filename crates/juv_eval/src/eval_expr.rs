@@ -90,6 +90,16 @@ pub fn eval_expr(ctx: &Ctx, env: &Env, id: NodeId) -> Result<Value, EvalError> {
         NodeKind::DComp { k, v, vars, iter, cond } => crate::eval_comp::eval_dcomp(
             ctx, env, *k, *v, vars, *iter, *cond, node.line,
         ),
+        // `lambda p: e` → closure : capture l'env COURANT (portée
+        // lexicale), indexée dans le registre.
+        NodeKind::Lambda { params, body } => {
+            let i = crate::closures::register(crate::closures::ClosureDef {
+                params: params.clone(),
+                body: *body,
+                env: env.clone(),
+            });
+            Ok(Value::Closure(i))
+        }
         _ => Err(err("nœud non évaluable en expression", node.line)),
     }
 }

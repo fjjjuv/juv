@@ -83,6 +83,9 @@ impl Session {
         let f = std::fs::File::open(path).map_err(|e| e.to_string())?;
         let mut r = std::io::BufReader::new(f);
         self.g = juv_gsp::persist::load(&mut r).map_err(|e| e.to_string())?;
+        // Les closures enregistrées pointaient vers l'ANCIEN graphe :
+        // leurs NodeIds seraient obsolètes → on vide le registre.
+        crate::closures::clear();
         Ok(())
     }
 }

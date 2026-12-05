@@ -24,7 +24,7 @@ pub fn eval_lcomp(
     line: u32,
 ) -> Result<Value, EvalError> {
     let it = eval_expr(ctx, env, iter)?;
-    let items = iter_items(&it, line)?;
+    let items = iter_items(&it, line, vars.len() > 1)?;
     let scope = env.child();
     let mut out = Vec::new();
     for item in items {
@@ -52,7 +52,7 @@ pub fn eval_dcomp(
     line: u32,
 ) -> Result<Value, EvalError> {
     let it = eval_expr(ctx, env, iter)?;
-    let items = iter_items(&it, line)?;
+    let items = iter_items(&it, line, vars.len() > 1)?;
     let scope = env.child();
     let mut m: BTreeMap<RtKey, Value> = BTreeMap::new();
     for item in items {

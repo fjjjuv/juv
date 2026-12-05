@@ -58,6 +58,11 @@ fn lower_stmt(g: &mut Graph, s: &Stmt) -> NodeId {
             names: names.clone(),
             value: lower_expr(g, value),
         },
+        StmtKind::MultiAssign { names, mutable, value } => NodeKind::MultiAssign {
+            names: names.clone(),
+            mutable: *mutable,
+            value: lower_expr(g, value),
+        },
         StmtKind::Seq { body } => NodeKind::Seq { body: block(g, body) },
         StmtKind::Assert { cond, msg } => NodeKind::Assert {
             cond: lower_expr(g, cond),
@@ -154,6 +159,10 @@ fn lower_expr(g: &mut Graph, e: &Expr) -> NodeId {
                 .iter()
                 .map(|(op, e)| (*op as u8, lower_expr(g, e)))
                 .collect(),
+        },
+        ExprKind::Lambda { params, body } => NodeKind::Lambda {
+            params: params.clone(),
+            body: lower_expr(g, body),
         },
         ExprKind::Try(_) => unreachable!(),
     };

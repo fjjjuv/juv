@@ -70,6 +70,10 @@ pub enum RtValue {
     Dict(JuvDict),
     Func(u32),
     Builtin(&'static str),
+    /// Lambda (closure) : index dans le registre de juv_eval — le
+    /// runtime ne voit que l'identifiant (params, corps et captures
+    /// vivent côté évaluateur).
+    Closure(u32),
 }
 
 impl RtValue {
@@ -93,7 +97,7 @@ impl RtValue {
             RtValue::None => false,
             RtValue::List(l) => !l.lock().unwrap().is_empty(),
             RtValue::Dict(d) => !d.lock().unwrap().is_empty(),
-            RtValue::Func(_) | RtValue::Builtin(_) => true,
+            RtValue::Func(_) | RtValue::Builtin(_) | RtValue::Closure(_) => true,
         }
     }
 
@@ -107,7 +111,7 @@ impl RtValue {
             RtValue::None => "none",
             RtValue::List(_) => "list",
             RtValue::Dict(_) => "dict",
-            RtValue::Func(_) | RtValue::Builtin(_) => "fn",
+            RtValue::Func(_) | RtValue::Builtin(_) | RtValue::Closure(_) => "fn",
         }
     }
 }

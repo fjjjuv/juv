@@ -70,6 +70,10 @@ fn encode(k: &NodeKind) -> String {
             format!("DCP|{k}|{v}|{}|{iter}|{}", vs.join(","), oid(*cond))
         }
         Ternary { cond, then, else_ } => format!("TER|{cond}|{then}|{else_}"),
+        Lambda { params, body } => {
+            let ps: Vec<String> = params.iter().map(|p| esc(p)).collect();
+            format!("LAM|{}|{body}", ps.join(","))
+        }
         CmpChain { first, ops } => {
             let os: Vec<String> = ops.iter().map(|(o, _)| o.to_string()).collect();
             let rs: Vec<String> = ops.iter().map(|(_, r)| r.to_string()).collect();
@@ -96,6 +100,10 @@ fn encode(k: &NodeKind) -> String {
         Unpack { names, value } => {
             let ns: Vec<String> = names.iter().map(|n| esc(n)).collect();
             format!("UNP|{}|{value}", ns.join(","))
+        }
+        MultiAssign { names, mutable, value } => {
+            let ns: Vec<String> = names.iter().map(|n| esc(n)).collect();
+            format!("MASN|{}|{mutable}|{value}", ns.join(","))
         }
         Seq { body } => format!("SEQ|{}", ids(body)),
         ExprStmt(e) => format!("EXPR|{e}"),

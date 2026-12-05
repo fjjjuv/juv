@@ -11,10 +11,12 @@
 mod binop;
 mod env;
 mod error;
+mod closures;
 mod eval_comp;
 mod eval_expr;
 mod eval_slice;
 mod eval_stmt;
+mod hofs;
 mod session;
 mod value;
 

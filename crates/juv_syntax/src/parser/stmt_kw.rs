@@ -42,7 +42,23 @@ pub(crate) fn parse_assign(p: &mut Parser, mutable: bool) -> Result<StmtKind, Sy
         parse_expr(p)?; // annotation de type : lue, ignorée pour l'instant
     }
     p.expect(&TokenKind::Assign)?;
-    Ok(StmtKind::Assign { name, mutable, value: parse_expr(p)? })
+    // `a = b = v` — cibles supplémentaires `Ident =` en chaîne
+    let mut names = vec![name];
+    while matches!(p.peek(), TokenKind::Ident(_))
+        && matches!(p.peek_n(1), TokenKind::Assign)
+    {
+        match p.bump() {
+            TokenKind::Ident(n) => names.push(n),
+            _ => unreachable!(),
+        }
+        p.bump(); // '='
+    }
+    let value = parse_expr(p)?;
+    if names.len() == 1 {
+        Ok(StmtKind::Assign { name: names.pop().unwrap(), mutable, value })
+    } else {
+        Ok(StmtKind::MultiAssign { names, mutable, value })
+    }
 }
 
 pub(crate) fn parse_if(p: &mut Parser) -> Result<Stmt, SyntaxError> {
