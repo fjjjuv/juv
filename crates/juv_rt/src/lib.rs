@@ -8,10 +8,12 @@
 mod agg;
 mod builtins;
 mod dictfns;
+mod iofns;
 mod listfns;
 mod rt_fmt;
 mod rt_value;
 mod strfns;
 
 pub use builtins::{call_builtin, BUILTINS};
+pub use iofns::set_script_args;
 pub use rt_value::{RtKey, RtValue};

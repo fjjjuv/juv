@@ -9,7 +9,7 @@
 use crate::env::Env;
 use crate::error::EvalError;
 use crate::eval_expr::{eval_expr, Ctx};
-use crate::eval_stmt::{call_fn, fn_index_of, register_fn_values, run_block};
+use crate::eval_stmt::{call_fn, fn_index_of, run_block};
 use crate::rt::{ClassDef, ObjectInst};
 use crate::value::Value;
 use juv_gsp::NodeId;
@@ -40,7 +40,10 @@ pub fn eval_class(
     // Env de classe = enfant de l'env englobant : les méthodes voient
     // le module/scope de définition (`Counter.total` dans `inc`).
     let cenv = env.child();
-    register_fn_values(&cenv, ctx.g, &[]); // builtins visibles dans le corps
+    // PAS de builtins dans le frame de classe : `get_local` est utilisé
+    // par class_member — un builtin local serait pris pour un membre
+    // (`str` dunder → récursion infinie). Les builtins restent
+    // visibles dans les corps de méthodes via la chaîne de parents.
     // Pré-liage des méthodes (comme un module : resolve → Func + home)
     for &s in body {
         if let juv_gsp::NodeKind::FnDef { name: m, .. } = ctx.g.kind(s) {

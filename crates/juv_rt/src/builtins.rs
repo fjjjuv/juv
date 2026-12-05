@@ -14,6 +14,8 @@ pub const BUILTINS: &[&str] = &[
     "at", "input",
     "map", "filter", "reduce", "any", "all",
     "list", "isinstance",
+    "read_file", "write_file", "append_file", "read_lines",
+    "exists", "env_var", "sys_args", "eprint",
 ];
 
 /// Exécute un builtin. Erreur = message (le caller ajoute la ligne).
@@ -29,6 +31,9 @@ pub fn call_builtin(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
     }
     if crate::dictfns::DICT_FNS.contains(&name) {
         return crate::dictfns::call_dictfn(name, args);
+    }
+    if crate::iofns::IO_FNS.contains(&name) {
+        return crate::iofns::call_io(name, args);
     }
     match name {
         "print" => {

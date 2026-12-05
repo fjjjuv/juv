@@ -1,0 +1,6 @@
+class P:
+    def init(self, x):
+        self.x = x
+
+print(P(3))
+print(f"{P(9)}")

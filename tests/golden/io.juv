@@ -1,0 +1,6 @@
+write_file("io_tmp.txt", "alpha\nbeta\ngamma\n")
+print(read_lines("io_tmp.txt"))
+print(len(read_file("io_tmp.txt")))
+append_file("io_tmp.txt", "delta\n")
+print(read_lines("io_tmp.txt")[3])
+print(exists("io_tmp.txt"), exists("nope.xyz"))

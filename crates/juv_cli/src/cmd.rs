@@ -32,6 +32,7 @@ struct RunFlags {
     show_time: bool,
     opt: bool,
     crystal: bool,
+    script_args: Vec<String>,
 }
 
 fn file_and_par(args: &[String]) -> Result<RunFlags, i32> {
@@ -41,9 +42,16 @@ fn file_and_par(args: &[String]) -> Result<RunFlags, i32> {
         show_time: false,
         opt: false,
         crystal: false,
+        script_args: Vec::new(),
     };
     let mut have_file = false;
-    for a in args {
+    let mut it = args.iter().peekable();
+    while let Some(a) = it.next() {
+        if a == "--" {
+            // `juv run f.juv -- a b` — args exposés via sys_args()
+            f.script_args = it.cloned().collect();
+            break;
+        }
         match a.as_str() {
             "--seq" => f.par = Some(0),
             "--par" => f.par = Some(usize::MAX - 1), // auto → 2×cœurs
@@ -78,6 +86,7 @@ pub fn run(args: &[String]) -> i32 {
             set_par_budget(b);
         }
     }
+    juv_eval::set_script_args(f.script_args);
     if f.crystal {
         // Garanties graduées : charge les traces si présentes —
         // les fns monomorphes rejettent les signatures inconnues.

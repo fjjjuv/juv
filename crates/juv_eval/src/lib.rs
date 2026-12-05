@@ -29,6 +29,7 @@ pub use env::Env;
 pub use error::EvalError;
 pub use eval_stmt::{run_module, run_module_at};
 pub use session::Session;
+pub use juv_rt::set_script_args;
 pub use traces::{
     clear_crystal, dump as dump_traces, load_crystal, save as save_traces, set_tracing,
 };
