@@ -5,6 +5,7 @@ members = [
     "crates/juv_gsp",
     "crates/juv_eval",
     "crates/juv_rt",
+    "crates/juv_cgen",
     "crates/juv_cli",
 ]
 

@@ -3,9 +3,18 @@
 version = 4
 
 [[package]]
+name = "juv_cgen"
+version = "0.1.0"
+dependencies = [
+ "juv_gsp",
+ "juv_syntax",
+]
+
+[[package]]
 name = "juv_cli"
 version = "0.1.0"
 dependencies = [
+ "juv_cgen",
  "juv_eval",
  "juv_gsp",
  "juv_syntax",
@@ -15,6 +24,7 @@ dependencies = [
 name = "juv_eval"
 version = "0.1.0"
 dependencies = [
+ "juv_cgen",
  "juv_gsp",
  "juv_rt",
  "juv_syntax",

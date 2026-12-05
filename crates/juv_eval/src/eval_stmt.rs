@@ -1117,6 +1117,20 @@ fn call_func(
     // → erreur de graduation, pas de fallback silencieux.
     crate::traces::check_crystal(&fd.name, &sig, line)
         .map_err(|m| EvalError::new(m, line))?;
+    // E2 : fn cristallisée compilée en C — appel natif si tous les
+    // args sont int (sinon : interprété, prépare la déopt C9).
+    let iargs: Option<Vec<i64>> = args
+        .iter()
+        .map(|v| match v {
+            Value::Int(i) => Some(*i),
+            _ => None,
+        })
+        .collect();
+    if let Some(iv) = iargs {
+        if let Some(r) = juv_cgen::native_call(&fd.name, &iv) {
+            return Ok(Value::Int(r));
+        }
+    }
     let scope = home
         .or_else(|| ctx.rt.home_of(i))
         .map(|h| h.child())

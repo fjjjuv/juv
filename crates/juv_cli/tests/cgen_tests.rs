@@ -1,0 +1,99 @@
+//! E2E codegen C (E2) : résultat interprété == résultat natif.
+//! Sauté si aucun compilateur C n'est disponible.
+
+use std::process::Command;
+
+fn juv() -> &'static str {
+    env!("CARGO_BIN_EXE_juv")
+}
+
+fn have_cc() -> bool {
+    ["cc", "gcc", "clang"].iter().any(|cc| {
+        Command::new(cc)
+            .arg("--version")
+            .output()
+            .map(|o| o.status.success())
+            .unwrap_or(false)
+    })
+}
+
+fn run(dir: &std::path::Path, args: &[&str]) -> (String, String, bool) {
+    let o = Command::new(juv())
+        .args(args)
+        .current_dir(dir)
+        .output()
+        .unwrap();
+    (
+        String::from_utf8_lossy(&o.stdout).into_owned(),
+        String::from_utf8_lossy(&o.stderr).into_owned(),
+        o.status.success(),
+    )
+}
+
+fn dir(tag: &str) -> std::path::PathBuf {
+    let d = std::env::temp_dir()
+        .join(format!("juv_cgen_{}_{}", std::process::id(), tag));
+    std::fs::create_dir_all(&d).unwrap();
+    d
+}
+
+const FIB: &str = "def fib(n):\n    if n < 2:\n        return n\n    return fib(n-1) + fib(n-2)\nprint(fib(20))\n";
+
+/// Interprété == compilé : `juv trace` puis `juv run --crystal`
+/// doivent produire la même sortie que `juv run`.
+#[test]
+fn crystal_matches_interpreter() {
+    if !have_cc() {
+        return; // pas de compilateur C → test sauté
+    }
+    let d = dir("a");
+    std::fs::write(d.join("f.juv"), FIB).unwrap();
+    let (i_out, _, i_ok) = run(&d, &["run", "f.juv"]);
+    assert!(i_ok);
+    run(&d, &["trace", "f.juv"]);
+    let (c_out, c_err, c_ok) = run(&d, &["run", "--crystal", "f.juv"]);
+    assert_eq!(c_out, i_out, "sortie native ≠ interprétée");
+    assert!(c_ok && c_err.contains("fn compilées"));
+    std::fs::remove_dir_all(&d).ok();
+}
+
+/// Une fn hors périmètre (`print`) reste interprétée pendant que la
+/// fn supportée part en natif — le programme garde le même résultat.
+#[test]
+fn unsupported_fn_stays_interpreted() {
+    if !have_cc() {
+        return;
+    }
+    let d = dir("b");
+    std::fs::write(
+        d.join("f.juv"),
+        "def fib(n):\n    if n < 2:\n        return n\n    return fib(n-1) + fib(n-2)\ndef show(n):\n    print(\"fib =\", n)\nshow(fib(10))\n",
+    )
+    .unwrap();
+    run(&d, &["trace", "f.juv"]);
+    let (out, _, ok) = run(&d, &["run", "--crystal", "f.juv"]);
+    assert!(ok);
+    assert_eq!(out.trim(), "fib = 55");
+    std::fs::remove_dir_all(&d).ok();
+}
+
+/// Cristal brisé : signature inconnue → erreur, jamais d'appel natif
+/// (la garde check_crystal passe AVANT le dispatch).
+#[test]
+fn crystal_still_breaks_on_unknown_sig() {
+    if !have_cc() {
+        return;
+    }
+    let d = dir("c");
+    std::fs::write(d.join("f.juv"), FIB).unwrap();
+    run(&d, &["trace", "f.juv"]);
+    std::fs::write(
+        d.join("f.juv"),
+        "def fib(n):\n    if n < 2:\n        return n\n    return fib(n-1) + fib(n-2)\nprint(fib(\"x\"))\n",
+    )
+    .unwrap();
+    let (_, err, ok) = run(&d, &["run", "--crystal", "f.juv"]);
+    assert!(!ok);
+    assert!(err.contains("cristal brisé"));
+    std::fs::remove_dir_all(&d).ok();
+}

@@ -117,6 +117,12 @@ pub fn clear_crystal() {
     *CRYSTAL.lock().unwrap() = None;
 }
 
+/// Copie de la carte cristal (fn → signatures) — codegen E2 l'utilise
+/// pour choisir les fns monomorphes à compiler en C.
+pub fn crystal_map() -> BTreeMap<String, BTreeSet<String>> {
+    CRYSTAL.lock().unwrap().clone().unwrap_or_default()
+}
+
 /// Vérifie un appel en mode cristal : si `name` est monomorphe et que
 /// `sig` n'est pas la signature observée → erreur de graduation.
 pub fn check_crystal(name: &str, sig: &str, line: u32) -> Result<(), String> {

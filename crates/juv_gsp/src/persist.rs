@@ -5,9 +5,14 @@
 //! C'est la pierre angulaire de la "compilation incrémentale totale" :
 //! le graphe survit entre les sessions (REPL save/load, cache futur).
 
+mod bindec;
+mod binenc;
+mod binio;
 mod codec;
 mod decode;
 
+pub use bindec::load_bin;
+pub use binenc::{save_bin, to_bytes};
 pub use decode::load;
 
 use crate::node::{NodeId, NodeKind};

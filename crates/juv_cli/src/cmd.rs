@@ -124,6 +124,15 @@ pub fn run(args: &[String]) -> i32 {
     }
     let t = std::time::Instant::now();
     let code = match load(&f.file).and_then(|(mut g, mut root)| {
+        if f.crystal {
+            // E2 : fns monomorphes-int du cristal → C natif chargé ;
+            // les autres restent interprétées (déopt C9).
+            let libp = juv_cgen::lib_path_for(Path::new(&f.file));
+            let n = juv_eval::crystal_codegen(&g, &libp);
+            if n > 0 {
+                eprintln!("[cristal → {n} fn compilées en C]");
+            }
+        }
         if f.opt {
             // Réécriture du GSP : pliage constant + code mort (M3-v0)
             g = juv_gsp::optimize(&g);

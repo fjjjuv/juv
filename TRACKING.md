@@ -88,8 +88,10 @@ Légende : `🟢 tranché + codé` / `🟣 tranché, codé plus tard` / `🔴 ou
 ## E. Exécution
 
 - [x] 🟢 **E1. Backend v1** — interpréteur sur le GSP. **Fait.**
-- [x] 🟣 **E2. Ensuite** — codegen C d'abord (rampe), VM bytecode pour
-  les traces de cristallisation (M2/M4).
+- [x] 🟢 **E2. Ensuite** — codegen C livré v0 (`juv_cgen` : sous-ensemble
+  int monomorphe → C via cc/gcc/clang → .dll, FFI usize-sécurisé,
+  `--crystal` compile + exécute natif, ~150× sur fib). VM bytecode =
+  plus tard.
 - [x] 🟢 **E3. Ordonnanceur** — opportuniste : slot budget + branches
   "heavy" (contiennent un Call) uniquement. **Fait + mesuré ×2.9.**
 - [x] 🟢 **E4. Partage mutable** — listes `Arc<Mutex>`, `xs[i]=` OK ;
@@ -118,7 +120,7 @@ Légende : `🟢 tranché + codé` / `🟣 tranché, codé plus tard` / `🔴 ou
 - [x] 🟢 H1. Mémoire : `Arc<Mutex>` Rust (RAII) ; GC régionalisé = M6.
 - [x] 🟢 H2. `int` = i64 wrapping ; bignum = M8.
 - [x] 🟢 H3. strings : chars (Unicode scalar), pas graphemes.
-- [x] 🟣 H4. Premier pont : C via codegen C (M5) puis TMAD.
+- [x] 🟢 H4. Premier pont C livré via codegen (E2) ; TMAD = M5.
 - [x] 🟢 H5. binaire `juv` ✔.
 - [x] 🟣 H6. README + docs fait ; site/gouvernance = post-V1.
 
@@ -157,6 +159,13 @@ naissant : seq 2.35s / par 0.82s sur fib27).
 - [x] 🟢 **M4-v0** — traces persistées DANS le GSP (records `TRC|fn|sig`,
   `juv trace` écrit `f.gspdb` graphe+traces) + cristallisation v0 :
   `--crystal` lit `.gspdb` d'abord, déopt = erreur si signature inconnue
+- [x] 🟢 **E2/H4 — codegen C** (crate `juv_cgen`, zéro-dep) : fns `int`
+  monomorphes → C propre (`emit*.rs` ≤150l) → cc/gcc/clang → `.dll`
+  chargée (`native.rs`, registre Mutex, LoadLibrary). `call_func` :
+  natif si fn compilée + args Int, sinon interpréteur (fallback C9 —
+  fns non-int/jamais tracées restent gazeuses). Point fixe : fns
+  appelant des fns compilées compilent aussi. `/` exclu (int→float),
+  `//` via `juv_fdiv`, `%` = rem C. fib(25)×20 : 103s → 0.69s ≈ ×150
 
 ## Livré post-M1 (salves récentes)
 

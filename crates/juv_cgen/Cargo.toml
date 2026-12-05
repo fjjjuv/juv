@@ -1,0 +1,12 @@
+[package]
+name = "juv_cgen"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Codegen C (E2/H4) : fns int-monomorphes → C natif, zéro dépendance"
+
+[dependencies]
+juv_gsp = { path = "../juv_gsp" }
+
+[dev-dependencies]
+juv_syntax = { path = "../juv_syntax" }

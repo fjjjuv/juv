@@ -1,3 +1,5 @@
 /target
 *.juvtraces
 *.gspdb
+*.cg.c
+*.dll

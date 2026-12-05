@@ -11,6 +11,7 @@
 mod binop;
 mod env;
 mod error;
+mod cgen;
 mod closures;
 mod eval_class;
 mod eval_comp;
@@ -26,6 +27,7 @@ mod session;
 mod traces;
 mod value;
 
+pub use cgen::crystal_codegen;
 pub use env::Env;
 pub use error::EvalError;
 pub use eval_stmt::{run_module, run_module_at};
