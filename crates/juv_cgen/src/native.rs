@@ -21,6 +21,10 @@ pub(crate) struct Nat {
     pub ret: Ty,
     /// `foreign` : params libres (kinds décidés à l'appel runtime).
     pub foreign: bool,
+    /// Codegen arité >8 : signature `int64_t f(int64_t* a)` —
+    /// params passés par pointeur tableau (foreign jamais concerné :
+    /// une vraie lib C garde sa signature varargs réelle → refus >8).
+    pub arr: bool,
 }
 
 pub(crate) static NATIVES: Mutex<Option<(HashMap<String, Nat>, usize)>> =
@@ -49,6 +53,7 @@ pub fn load_and_register(
                     params: params.clone(),
                     ret: *ret,
                     foreign: false,
+                    arr: params.len() > 8,
                 },
             );
         }
@@ -84,6 +89,7 @@ pub fn register_foreign(
                     params: Vec::new(),
                     ret: *ret,
                     foreign: true,
+                    arr: false,
                 },
             );
         }

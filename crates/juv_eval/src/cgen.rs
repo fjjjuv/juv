@@ -27,8 +27,8 @@ pub fn crystal_codegen(g: &Graph, lib_path: &Path) -> usize {
         let ok = !f.gen
             && f.star.is_none()
             && f.kw.is_none()
-            && f.defaults.iter().all(|d| d.is_none())
-            && f.params.len() <= 8; // arité FFI bornée (native::call)
+            && f.defaults.iter().all(|d| d.is_none());
+        // arité >8 → signature tableau `f(int64_t* a)` côté emit
         let sig_num = crystal
             .get(&f.name)
             .filter(|s| s.len() == 1)
@@ -90,10 +90,19 @@ pub fn crystal_codegen(g: &Graph, lib_path: &Path) -> usize {
          static int64_t juv_ulen(const char*s){int64_t n=0;\
          while(*s){if((*s&0xC0)!=0x80)n++;s++;}return n;}\n",
     );
-    // Prototypes int64_t universels (récursion mutuelle possible).
+    // Prototypes int64_t universels (récursion mutuelle possible) ;
+    // arité >8 → `f(int64_t* a)` (tableau, voir emit.rs).
     for n in &alive {
-        let ps: Vec<_> = ptys[n].iter().map(|_| "int64_t").collect();
-        c += &format!("int64_t {}({});\n", juv_cgen::c_name(n), ps.join(","));
+        if ptys[n].len() > 8 {
+            c += &format!("int64_t {}(int64_t* a);\n", juv_cgen::c_name(n));
+        } else {
+            let ps: Vec<_> = ptys[n].iter().map(|_| "int64_t").collect();
+            c += &format!(
+                "int64_t {}({});\n",
+                juv_cgen::c_name(n),
+                ps.join(",")
+            );
+        }
     }
     for (_, src, _) in &emitted {
         c += src;

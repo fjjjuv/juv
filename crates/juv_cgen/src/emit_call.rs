@@ -60,7 +60,12 @@ pub(crate) fn call(
             _ => return None,
         });
     }
-    let c = format!("{}({})", crate::c_name(n), as_.join(", "));
+    // Arité >8 : `f(int64_t* a)` — compound literal C99.
+    let c = if ptys.len() > 8 {
+        format!("{}((int64_t[]){{{}}})", crate::c_name(n), as_.join(", "))
+    } else {
+        format!("{}({})", crate::c_name(n), as_.join(", "))
+    };
     Some((
         if *ret == Ty::Float {
             format!("juv_i2d({c})")

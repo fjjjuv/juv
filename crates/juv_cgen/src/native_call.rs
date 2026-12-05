@@ -11,8 +11,16 @@ pub fn call(name: &str, args: &[i64]) -> Option<i64> {
     let g = NATIVES.lock().unwrap();
     let (map, _) = g.as_ref()?;
     let n = map.get(name)?;
-    if n.arity != args.len() || args.len() > 8 {
+    if n.arity != args.len() || (!n.arr && args.len() > 8) {
         return None;
+    }
+    // Arité >8 (codegen) : `f(int64_t* a)` — pointeur tableau.
+    if n.arr {
+        return unsafe {
+            Some(std::mem::transmute::<_, extern "C" fn(*const i64) -> i64>(
+                n.ptr,
+            )(args.as_ptr()))
+        };
     }
     Some(dispatch(n.ptr, args))
 }

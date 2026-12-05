@@ -261,3 +261,12 @@ fn emits_str_native() {
     let (c, ret) = emit("def f(s):\n    return len(s)\n", &[Ty::CStr]).unwrap();
     assert!(ret == Ty::Int && c.contains("juv_ulen"), "{c}");
 }
+
+/// Arité >8 : signature tableau `f(int64_t* a)`, params `a[i]`.
+#[test]
+fn emits_arity_over_8() {
+    let src = "def f(a,b,c,d,e,f,g,h,i,j):\n    return a + j\n";
+    let (c, _) = emit(src, &[Ty::Int; 10]).unwrap();
+    assert!(c.contains("(int64_t* a)"), "{c}");
+    assert!(c.contains("int64_t a = a[0];") && c.contains("a[9];"), "{c}");
+}

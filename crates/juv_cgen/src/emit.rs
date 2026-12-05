@@ -46,19 +46,31 @@ pub fn emit_fn(
         crate::emit_vars::collect_vars(&mut ctx, *s)?;
     }
     // Signature C : tout paramètre = slot int64_t ; float → `_p`
-    // puis `double p` en prologue.
-    let args: Vec<String> = params
-        .iter()
-        .zip(ptys)
-        .map(|(p, t)| match t {
-            Ty::Float => format!("int64_t _{p}"),
-            _ => format!("int64_t {p}"),
-        })
-        .collect();
-    let mut w = format!("int64_t {}({}) {{\n", c_name(name), args.join(", "));
-    for (p, t) in params.iter().zip(ptys) {
-        if *t == Ty::Float {
-            w += &format!("  double {p} = juv_i2d(_{p});\n");
+    // puis `double p` en prologue. Arité >8 → `f(int64_t* a)`.
+    let arr = params.len() > 8;
+    let mut w = if arr {
+        format!("int64_t {}(int64_t* a) {{\n", c_name(name))
+    } else {
+        let args: Vec<String> = params
+            .iter()
+            .zip(ptys)
+            .map(|(p, t)| match t {
+                Ty::Float => format!("int64_t _{p}"),
+                _ => format!("int64_t {p}"),
+            })
+            .collect();
+        format!("int64_t {}({}) {{\n", c_name(name), args.join(", "))
+    };
+    for (i, (p, t)) in params.iter().zip(ptys).enumerate() {
+        match (t, arr) {
+            (Ty::Float, true) => {
+                w += &format!("  double {p} = juv_i2d(a[{i}]);\n");
+            }
+            (Ty::Float, false) => {
+                w += &format!("  double {p} = juv_i2d(_{p});\n");
+            }
+            (_, true) => w += &format!("  int64_t {p} = a[{i}];\n"),
+            _ => {}
         }
     }
     // Locaux hissés (typés) — portée Juv = fn entière.
