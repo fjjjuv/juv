@@ -1218,70 +1218,127 @@ fn call_func(
     // ici — ABI int64_t universelle) ; sinon interprété (déopt C9).
     if let Some((kinds, ret)) = juv_cgen::native_sig(&fd.name) {
         if kinds.len() == args.len() {
-            // `spills` garde les buffers vivants pendant l'appel.
-            let mut spills: Vec<Vec<i64>> = Vec::new();
-            let mut bits = Vec::with_capacity(args.len());
-            let ok = args.iter().zip(kinds.iter()).all(|(v, k)| {
-                use juv_cgen::Ty as T;
-                match (v, k) {
-                    (Value::Int(i), T::Int) => {
-                        bits.push(*i);
-                        true
-                    }
-                    (Value::Bool(b), T::Bool) => {
-                        bits.push(*b as i64);
-                        true
-                    }
-                    (Value::Float(f), T::Float) => {
-                        bits.push(f.to_bits() as i64);
-                        true
-                    }
-                    (Value::List(l), T::ListI) => {
-                        let it = l.lock().unwrap();
-                        if it.iter().all(|x| matches!(x, Value::Int(_))) {
-                            let mut b = Vec::with_capacity(it.len() + 1);
-                            b.push(it.len() as i64);
-                            b.extend(it.iter().map(|x| {
-                                let Value::Int(i) = x else { unreachable!() };
-                                *i
-                            }));
-                            spills.push(b);
-                            bits.push(spills.last().unwrap().as_ptr() as i64);
-                            true
-                        } else {
-                            false
+            // Buffers `[err|len|cap|data]` — `spills` les garde
+            // vivants ; `lists` = (arg, spill) pour le write-back ;
+            // `grow` = capacité supplémentaire demandée par `err=2`
+            // (push au-delà de cap → buffer agrandi, appel rejoué —
+            // sûr car les listes Juv ne sont écrites qu'au succès).
+            let mut grow = vec![0usize; args.len()];
+            let mut attempt = 0usize;
+            let r = 'native: loop {
+                attempt += 1;
+                let mut spills: Vec<Vec<i64>> = Vec::new();
+                let mut lists: Vec<(usize, usize)> = Vec::new();
+                let mut bits = Vec::with_capacity(args.len());
+                let ok = args
+                    .iter()
+                    .zip(kinds.iter())
+                    .enumerate()
+                    .all(|(ai, (v, k))| {
+                        use juv_cgen::Ty as T;
+                        match (v, k) {
+                            (Value::Int(i), T::Int) => {
+                                bits.push(*i);
+                                true
+                            }
+                            (Value::Bool(b), T::Bool) => {
+                                bits.push(*b as i64);
+                                true
+                            }
+                            (Value::Float(f), T::Float) => {
+                                bits.push(f.to_bits() as i64);
+                                true
+                            }
+                            (Value::List(l), T::ListI | T::ListF) => {
+                                let want_f = matches!(k, T::ListF);
+                                let it = l.lock().unwrap();
+                                let conv = |x: &Value| match x {
+                                    Value::Int(i) if !want_f => Some(*i),
+                                    Value::Float(f) if want_f => {
+                                        Some(f.to_bits() as i64)
+                                    }
+                                    _ => None,
+                                };
+                                let Some(data) =
+                                    it.iter().map(conv).collect::<Option<Vec<_>>>()
+                                else {
+                                    return false;
+                                };
+                                let len = data.len();
+                                let cap = len * 2 + 64 + grow[ai];
+                                let mut b = Vec::with_capacity(3 + cap);
+                                b.push(0);
+                                b.push(len as i64);
+                                b.push(cap as i64);
+                                b.extend(data);
+                                lists.push((ai, spills.len()));
+                                spills.push(b);
+                                bits.push(
+                                    spills.last().unwrap().as_ptr() as i64
+                                );
+                                true
+                            }
+                            _ => false,
                         }
-                    }
-                    (Value::List(l), T::ListF) => {
-                        let it = l.lock().unwrap();
-                        if it.iter().all(|x| matches!(x, Value::Float(_))) {
-                            let mut b = Vec::with_capacity(it.len() + 1);
-                            b.push(it.len() as i64);
-                            b.extend(it.iter().map(|x| {
-                                let Value::Float(f) = x else { unreachable!() };
-                                f.to_bits() as i64
-                            }));
-                            spills.push(b);
-                            bits.push(spills.last().unwrap().as_ptr() as i64);
-                            true
-                        } else {
-                            false
-                        }
-                    }
-                    _ => false,
-                }
-            });
-            if ok {
-                if let Some(r) = juv_cgen::native_call(&fd.name, &bits) {
-                    return Ok(match ret {
-                        juv_cgen::Ty::Int => Value::Int(r),
-                        juv_cgen::Ty::Bool => Value::Bool(r != 0),
-                        juv_cgen::Ty::Float => {
-                            Value::Float(f64::from_bits(r as u64))
-                        }
-                        _ => Value::None, // listes : refusé au codegen
                     });
+                if !ok {
+                    break 'native None;
                 }
+                let Some(r) = juv_cgen::native_call(&fd.name, &bits)
+                else {
+                    break 'native None;
+                };
+                match lists.iter().find_map(|&(ai, si)| {
+                    match spills[si][0] {
+                        0 => None,
+                        e => Some((ai, e)),
+                    }
+                }) {
+                    Some((_, 1)) => {
+                        return Err(EvalError::new(
+                            "index hors limites (code natif)",
+                            line,
+                        ));
+                    }
+                    Some((ai, 2)) if attempt < 3 => {
+                        grow[ai] = grow[ai] * 8 + 128;
+                        continue 'native;
+                    }
+                    Some((_, 2)) => {
+                        return Err(EvalError::new(
+                            "push : capacité du buffer natif dépassée",
+                            line,
+                        ));
+                    }
+                    _ => {}
+                }
+                // Write-back : len/data du buffer → liste Juv.
+                for &(ai, si) in &lists {
+                    let Value::List(l) = &args[ai] else {
+                        continue;
+                    };
+                    let b = &spills[si];
+                    let nl = b[1].max(0) as usize;
+                    let f = matches!(kinds[ai], juv_cgen::Ty::ListF);
+                    let mut it = l.lock().unwrap();
+                    it.clear();
+                    it.extend((0..nl).map(|j| {
+                        if f {
+                            Value::Float(f64::from_bits(b[3 + j] as u64))
+                        } else {
+                            Value::Int(b[3 + j])
+                        }
+                    }));
+                }
+                break 'native Some(r);
+            };
+            if let Some(r) = r {
+                return Ok(match ret {
+                    juv_cgen::Ty::Int => Value::Int(r),
+                    juv_cgen::Ty::Bool => Value::Bool(r != 0),
+                    juv_cgen::Ty::Float => Value::Float(f64::from_bits(r as u64)),
+                    _ => Value::None, // listes : refusé au codegen
+                });
             }
         }
     }

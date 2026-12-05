@@ -16,6 +16,7 @@ mod emit;
 mod emit_call;
 mod emit_expr;
 mod emit_for;
+mod emit_mut;
 mod emit_stmt;
 mod emit_vars;
 mod native;

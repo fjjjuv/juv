@@ -119,7 +119,7 @@ fn refuses_unsupported_constructs() {
     }
 }
 
-/// `xs[i]` et `len(xs)` sur `list<int>` — buffer `[len | data]`.
+/// `xs[i]` et `len(xs)` sur `list<int>` — buffer `[err|len|cap|data]`.
 #[test]
 fn list_index_and_len() {
     let (c, ret) = emit(
@@ -128,15 +128,15 @@ fn list_index_and_len() {
     )
     .unwrap();
     assert_eq!(ret, Ty::Int);
-    assert!(c.contains("(((int64_t*)(xs))[1+(i)])"));
+    assert!(c.contains("((int64_t*)(xs))[3+("));
 
     let (c, ret) =
         emit("def n(xs):\n    return len(xs)\n", &[Ty::ListI]).unwrap();
     assert_eq!(ret, Ty::Int);
-    assert!(c.contains("(((int64_t*)(xs))[0])"));
+    assert!(c.contains("(((int64_t*)(xs))[1])"));
 }
 
-/// `for x in xs` — itération lecture seule sur `list<int>`/`<float>`.
+/// `for x in xs` — itération sur `list<int>`/`<float>`.
 #[test]
 fn list_for_loop() {
     let (c, ret) = emit(
@@ -146,7 +146,7 @@ fn list_for_loop() {
     .unwrap();
     assert_eq!(ret, Ty::Int);
     assert!(c.contains("for (int64_t __i_x"));
-    assert!(c.contains("((int64_t*)(xs))[1+__i_x]"));
+    assert!(c.contains("((int64_t*)(xs))[3+__i_x]"));
 
     let (c, ret) = emit(
         "def fsum(xs):\n    mut t = 0.0\n    for x in xs:\n        t += x\n    return t\n",
@@ -154,16 +154,36 @@ fn list_for_loop() {
     )
     .unwrap();
     assert_eq!(ret, Ty::Float);
-    assert!(c.contains("((double*)((xs)+1))[__i_x]"));
+    assert!(c.contains("((double*)((xs)+3))[__i_x]"));
 }
 
-/// Listes refusées : retour liste, écriture `xs[i]=v`, indexation
-/// d'un scalaire, liste dans l'arithmétique, `for` sur un int.
+/// Mutation native : `xs[i]=v` borné (index négatif ajusté,
+/// hors-limites → err=1) et `xs.push(v)` (cap → err=2).
+#[test]
+fn list_mutation_emits() {
+    let (c, _) = emit(
+        "def bump(xs):\n    xs[0] = 9\n    xs[-1] = 8\n    xs.push(7)\n    return 0\n",
+        &[Ty::ListI],
+    )
+    .unwrap();
+    assert!(c.contains("=1; return 0"), "{c}"); // garde index
+    assert!(c.contains("=2; return 0"), "{c}"); // garde capacité
+    assert!(c.contains("[1]++"), "{c}"); // push incrémente len
+    // `def g(xs): for x in xs: xs.push(x)` — mutation en boucle.
+    let (c, _) = emit(
+        "def g(xs):\n    for x in xs:\n        xs.push(x)\n    return 0\n",
+        &[Ty::ListI],
+    )
+    .unwrap();
+    assert!(c.contains("[1]++"), "{c}");
+}
+
+/// Listes refusées : retour liste, indexation d'un scalaire, liste
+/// dans l'arithmétique, `for` sur un int.
 #[test]
 fn refuses_unsupported_list_ops() {
     for (src, ptys) in [
         ("def f(xs):\n    return xs\n", vec![Ty::ListI]),
-        ("def f(xs):\n    xs[0] = 1\n    return 0\n", vec![Ty::ListI]),
         ("def f(xs):\n    return xs[0] + 1\n", vec![Ty::Int]),
         ("def f(xs):\n    return xs + 1\n", vec![Ty::ListI]),
         ("def f(n):\n    for x in n:\n        return x\n    return 0\n", vec![Ty::Int]),

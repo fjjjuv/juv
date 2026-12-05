@@ -39,12 +39,12 @@ fn for_list(
     let pad = "  ".repeat(ind);
     let (len, load) = match et {
         Ty::Int => (
-            format!("((int64_t*)({xs}))[0]"),
-            format!("((int64_t*)({xs}))[1+__i_{v}]"),
+            format!("((int64_t*)({xs}))[1]"),
+            format!("((int64_t*)({xs}))[3+__i_{v}]"),
         ),
         Ty::Float => (
-            format!("((int64_t*)({xs}))[0]"),
-            format!("((double*)(({xs})+1))[__i_{v}]"),
+            format!("((int64_t*)({xs}))[1]"),
+            format!("((double*)(({xs})+3))[__i_{v}]"),
         ),
         _ => return None,
     };

@@ -16,13 +16,13 @@ pub(crate) fn call(
     let Ident(n) = ctx.g.kind(func) else {
         return None;
     };
-    // `len(xs)` → en-tête du buffer `[len | data]` (lecture seule).
+    // `len(xs)` → en-tête `[err|len|cap|data]` (len = slot 1).
     if n == "len" {
         if let [a] = args {
             let (o, ot) = expr(ctx, *a)?;
             if matches!(ot, Ty::ListI | Ty::ListF) {
                 return Some((
-                    format!("(((int64_t*)({o}))[0])"),
+                    format!("(((int64_t*)({o}))[1])"),
                     Ty::Int,
                 ));
             }

@@ -159,3 +159,64 @@ fn auto_crystal_on_gspdb() {
     assert!(!err.contains("fn compilées"), "--no-crystal: {err}");
     std::fs::remove_dir_all(&d).ok();
 }
+
+/// Mutation native : `xs[i]=v` (+négatif), `xs.push(v)` avec retry
+/// capacité, write-back dans la liste Juv après l'appel.
+#[test]
+fn list_mutation_native() {
+    if !have_cc() {
+        return;
+    }
+    let d = dir("m");
+    std::fs::write(
+        d.join("f.juv"),
+        "def double_up(xs):\n    mut i = 0\n    while i < len(xs):\n        xs[i] = xs[i] * 2\n        i = i + 1\n    return 0\n\
+         def fill(xs, n):\n    for i in range(0, n):\n        xs.push(i * i)\n    return 0\n\
+         def neg(xs):\n    xs[-1] = 99\n    return xs[-1]\n\
+         xs = [1, 2, 3]\nprint(double_up(xs), xs)\nys = []\nprint(fill(ys, 300), len(ys), ys[299])\n\
+         print(neg(xs), xs)\n",
+    )
+    .unwrap();
+    let (i_out, _, i_ok) = run(&d, &["run", "f.juv"]);
+    assert!(i_ok);
+    run(&d, &["trace", "f.juv"]);
+    let (c_out, c_err, c_ok) = run(&d, &["run", "--crystal", "f.juv"]);
+    assert_eq!(c_out, i_out, "sortie native ≠ interprétée");
+    assert!(c_ok && c_err.contains("fn compilées"), "err: {c_err}");
+    assert!(c_out.contains("[2, 4, 6]"), "out: {c_out}");
+    assert!(c_out.contains("300 89401"), "out: {c_out}");
+    assert!(c_out.contains("99 [2, 4, 99]"), "out: {c_out}");
+    std::fs::remove_dir_all(&d).ok();
+}
+
+/// `xs[i]` hors limites en natif → err=1 → erreur FR propre. La
+/// trace est prise sur une version saine ; le `.gspdb` est copié
+/// vers une version dont l'appel déborde — la fn compilée tourne
+/// en natif et le buffer `err` remonte l'erreur.
+#[test]
+fn list_oob_native_errors() {
+    if !have_cc() {
+        return;
+    }
+    let ok = dir("o1");
+    std::fs::write(
+        ok.join("f.juv"),
+        "def bad(xs, i):\n    return xs[i]\nprint(bad([1], 0))\n",
+    )
+    .unwrap();
+    run(&ok, &["trace", "f.juv"]);
+    let d = dir("o2");
+    std::fs::write(
+        d.join("f.juv"),
+        "def bad(xs, i):\n    return xs[i]\nprint(bad([1], 99))\n",
+    )
+    .unwrap();
+    std::fs::copy(ok.join("f.gspdb"), d.join("f.gspdb")).unwrap();
+    let (_, c_err, c_ok) = run(&d, &["run", "--crystal", "f.juv"]);
+    assert!(
+        !c_ok && c_err.contains("hors limites") && c_err.contains("natif"),
+        "err: {c_err}"
+    );
+    std::fs::remove_dir_all(&ok).ok();
+    std::fs::remove_dir_all(&d).ok();
+}

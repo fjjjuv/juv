@@ -49,8 +49,27 @@ pub(crate) fn stmts(
             *w += &format!("{name} = {s};\n");
         }
         ExprStmt(e) => {
+            // `xs.push(v)` — écriture dans le buffer (MethodCall).
+            if let MethodCall { obj, name, args } = ctx.g.kind(*e) {
+                if name == "push" && args.len() == 1 {
+                    return crate::emit_mut::push_stmt(ctx, *obj, args[0], w, ind);
+                }
+            }
+            // `push(xs, v)` — forme desucrée (Call).
+            if let Call { func, args } = ctx.g.kind(*e) {
+                if let Ident(n) = ctx.g.kind(*func) {
+                    if n == "push" && args.len() == 2 {
+                        return crate::emit_mut::push_stmt(
+                            ctx, args[0], args[1], w, ind,
+                        );
+                    }
+                }
+            }
             pad(w, ind);
             *w += &format!("{};\n", expr(ctx, *e)?.0);
+        }
+        IndexAssign { target, index, value } => {
+            return crate::emit_mut::index_assign(ctx, *target, *index, *value, w, ind);
         }
         If { arms, else_ } => {
             for (i, a) in arms.iter().enumerate() {

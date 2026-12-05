@@ -95,20 +95,23 @@ pub(crate) fn expr(
             }
             Some((format!("({c} ? {t} : {e})"), join(tt, et)))
         }
-        // `xs[i]` — lecture seule : buffer `[len | data]` (v0).
+        // `xs[i]` — buffer `[err|len|cap|data]` : lecture bornée,
+        // hors-limites → `err=1` (l'appelant Juv lève l'erreur FR).
         Index { obj, index } => {
             let (o, ot) = expr(ctx, *obj)?;
             let (i, it) = expr(ctx, *index)?;
             if it != Ty::Int {
                 return None;
             }
+            // index négatif = depuis la fin (sémantique Juv/Python)
+            let j = format!("(({i})<0?((int64_t*)({o}))[1]+({i}):({i}))");
+            let ok = |v: &str| {
+                format!("(({j})>=0&&({j})<((int64_t*)({o}))[1]?{v}:(((int64_t*)({o}))[0]=1,0))")
+            };
             match ot {
-                Ty::ListI => Some((
-                    format!("(((int64_t*)({o}))[1+({i})])"),
-                    Ty::Int,
-                )),
+                Ty::ListI => Some((ok(&format!("((int64_t*)({o}))[3+({j})]")), Ty::Int)),
                 Ty::ListF => Some((
-                    format!("(((double*)(({o})+1))[{i}])"),
+                    ok(&format!("((double*)(({o})+3))[{j}]")),
                     Ty::Float,
                 )),
                 _ => None, // str/dict/slice → interprété

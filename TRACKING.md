@@ -27,12 +27,13 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
 
 ## À FAIRE (ouvert, par priorité)
 
-- [x] **Codegen C : listes v0** — `list<int>`/`list<float>` en
-  **lecture seule** : params natifs = buffer `[len | data]` préparé
-  par l'appelant (même ABI i64 — pointeur), `xs[i]`, `len(xs)`,
-  `for x in xs` ; signature de trace enrichie `list<int>` (homogène).
-  Arité FFI portée à 0..=8. Reste : strings, listes mutables /
-  retours de liste, `list<bool>/<str>`, arité >8.
+- [x] **Codegen C : listes v1** — `list<int>`/`list<float>` : params
+  natifs = buffer `[err|len|cap|data]` (ABI i64), `xs[i]` borné
+  (négatif ajusté, hors-limites → `err=1` → erreur FR), `xs[i]=v`,
+  `xs.push(v)` (`cap` → `err=2` → retry buffer agrandi ×3, sinon
+  erreur FR), `for x in xs`, `len` ; write-back post-appel dans la
+  liste Juv. Signature `list<int>` homogène. Arité FFI 0..=8.
+  Reste : strings, retours de liste, `list<bool>/<str>`, arité >8.
 - [x] **C8 déclencheur v0** — `.gspdb` présent → `juv run` cristallise
   sans flag ; `--no-crystal` désactive. Reste : seuil de traces fin
   ou `@static` explicite.
@@ -135,14 +136,17 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   56 en fin d'enum (compat .gspdb préservée). e2e : lib C compilée
   à la volée → `add2`, `halfb` float, `greet` str, `count`/`first3`
   buffer liste ; 4 erreurs propres (lib/symbole/arité/type)
-- [x] **E2 v2 — listes natives v0** : `list<int>`/`list<float>`
-  lecture seule — buffer `[len:i64 | données]` alloué par l'appelant
-  (`spills` vivants pendant l'appel), `xs[i]`, `len(xs)`→en-tête,
-  `for x in xs`→boucle indexée ; traces `sig_name` portent l'élément
-  (`list<int>`…), hétérogène/vide → `list` (non compilé) ; arité
-  0..=8 ; **fix env::assign** — affectation depuis un bloc imbriqué
-  ≥2 niveaux (`if` dans `for`…) avalée dans une ombre locale :
-  remontée de chaîne complète (bug trouvé par le e2e, test régression)
+- [x] **E2 v2 — listes natives v1** : `list<int>`/`list<float>` —
+  buffer `[err|len|cap|data]` alloué par l'appelant (ABI i64) ;
+  `xs[i]`/`len`/`for` + **mutation** : `xs[i]=v` et `xs.push(v)`
+  bornés (négatif ajusté, hors-limites → `err=1`, cap → `err=2` →
+  retry buffer agrandi ×3 — sûr car write-back seulement au succès) ;
+  write-back post-appel dans la liste Juv. Traces `sig_name` portent
+  l'élément (`list<int>`…), hétérogène/vide → `list` (non compilé) ;
+  arité 0..=8 ; **fix env::assign** — affectation depuis un bloc
+  imbriqué ≥2 niveaux avalée : remontée de chaîne complète.
+  e2e : double_up/fill 300 push+retry/neg/oob-natif. Dette :
+  `native.rs` 202 lignes → scinder
 - [x] **M7 v0 — pont Python** : `foreign "python:mod": f(a) -> ty`
   — même syntaxe `foreign`, préfixe `python:` → subprocess
   `python -c` (args JSON stdin → résultat JSON stdout, pas de
