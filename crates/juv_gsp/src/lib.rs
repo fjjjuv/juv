@@ -10,6 +10,7 @@
 //! - le graphe mémorise traces et preuves entre sessions (jalon M1+).
 
 pub mod children;
+pub mod egraph;
 pub mod graph;
 pub mod lower;
 pub mod node;

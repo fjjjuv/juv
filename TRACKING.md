@@ -136,7 +136,10 @@ naissant : seq 2.35s / par 0.82s sur fib27).
 - [ ] 🔴 **M2** — pool de threads réutilisable (remplacer scoped threads)
 - [x] 🟢 **M3-v0** — réécriture GSP : pliage constant + code mort
   (`optimize`, `juv opt`, `run --opt`) — 13 tests
-- [ ] 🔴 **M3** — e-classes + saturation d'égalité (rewrite rules)
+- [x] 🟢 **M3-v0** — e-classes : union-find + fermeture de congruence
+  (`a==b ≡ b==a`, `a<b ≡ b>a`, `-(-x) ≡ x`, congruence remonte les
+  contextes) — extraction canonique dans `optimize` ; symétrie restreinte
+  aux opérandes purs (typage dynamique + effets de bord)
 - [x] 🟢 **M4-v0** — traces : `juv trace` enregistre les signatures
   observées par fn (opt-in, zéro coût inactif) ; monomorphe =
   candidate à la cristallisation

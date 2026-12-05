@@ -1,0 +1,86 @@
+//! E-classes (M3) : `a==b ≡ b==a`, `a<b ≡ b>a`, `-(-x) ≡ x`,
+//! fermeture de congruence — dedup via `optimize`.
+
+use juv_gsp::egraph::EClasses;
+use juv_gsp::{lower_module, optimize, Graph, NodeKind};
+use juv_syntax::parse_source;
+
+fn gsp(src: &str) -> Graph {
+    let m = parse_source(src).unwrap();
+    let mut g = Graph::new();
+    lower_module(&mut g, &m);
+    g
+}
+
+/// Nb de nœuds `Assign` distincts par valeur pointée.
+fn distinct_assign_values(g: &Graph) -> usize {
+    let mut vals = std::collections::HashSet::new();
+    for i in 0..g.len() {
+        if let NodeKind::Assign { value, .. } = g.kind(i as u32) {
+            vals.insert(*value);
+        }
+    }
+    vals.len()
+}
+
+#[test]
+fn eq_commutes() {
+    let g = optimize(&gsp("x = a == b\ny = b == a"));
+    // les deux comparaisons fusionnent en un seul nœud Binary
+    assert_eq!(distinct_assign_values(&g), 1);
+}
+
+#[test]
+fn ne_commutes() {
+    let g = optimize(&gsp("x = a != b\ny = b != a"));
+    assert_eq!(distinct_assign_values(&g), 1);
+}
+
+#[test]
+fn lt_reverses_to_gt() {
+    let g = optimize(&gsp("u = a < b\nv = b > a"));
+    assert_eq!(distinct_assign_values(&g), 1);
+}
+
+#[test]
+fn le_reverses_to_ge() {
+    let g = optimize(&gsp("u = a <= b\nv = b >= a"));
+    assert_eq!(distinct_assign_values(&g), 1);
+}
+
+#[test]
+fn double_negation() {
+    let g = optimize(&gsp("w = -(-x)\nv = x"));
+    assert_eq!(distinct_assign_values(&g), 1);
+}
+
+#[test]
+fn congruence_climbs() {
+    // l'égalité interne fait fusionner les contextes englobants
+    let g = optimize(&gsp("x = f(a == b)\ny = f(b == a)"));
+    assert_eq!(distinct_assign_values(&g), 1);
+}
+
+#[test]
+fn concat_not_commutative() {
+    // `s + t` et `t + s` NE fusionnent PAS (strings non commutatives)
+    let g = optimize(&gsp("x = s + t\ny = t + s"));
+    assert_eq!(distinct_assign_values(&g), 2);
+}
+
+#[test]
+fn impure_operands_not_commuted() {
+    // `f() == g()` vs `g() == f()` — effets de bord → pas de symétrie
+    let g = optimize(&gsp(
+        "def f(): return 1\ndef g(): return 2\nx = f() == g()\ny = g() == f()",
+    ));
+    assert_eq!(distinct_assign_values(&g), 2);
+}
+
+#[test]
+fn saturate_counts_classes() {
+    let g = gsp("x = a == b\ny = b == a\nz = a < b\nw = b > a");
+    let mut ec = EClasses::saturate(&g);
+    // 4 exprs → 2 classes d'expressions
+    assert!(ec.n_classes() < g.len());
+}

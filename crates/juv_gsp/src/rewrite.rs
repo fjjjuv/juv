@@ -11,8 +11,15 @@ use crate::children::map_children;
 use crate::graph::Graph;
 use crate::node::{NodeId, NodeKind};
 
-/// Reconstruit le graphe avec les règles de simplification appliquées.
+/// Reconstruit le graphe : pliage constant + saturation d'égalité
+/// (e-classes → extraction canonique).
 pub fn optimize(g: &Graph) -> Graph {
+    let folded = fold(g);
+    crate::egraph::EClasses::saturate(&folded).rebuild(&folded)
+}
+
+/// Passe 1 : pliage bottom-up des littéraux et conditions constantes.
+pub fn fold(g: &Graph) -> Graph {
     let mut out = Graph::new();
     let mut map = vec![0u32; g.len()];
     for i in 0..g.len() {
