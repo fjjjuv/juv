@@ -1,0 +1,34 @@
+# Retour implicite : le corps vaut sa dernière expression.
+def fib(n):
+    if n < 2: n
+    else: fib(n - 1) + fib(n - 2)
+
+def square(x):
+    x * x
+
+def nested():
+    if true:
+        if true:
+            42
+        else:
+            0
+    else:
+        1
+
+print(fib(10))
+print(square(9))
+print(nested())
+
+# return explicite reste prioritaire et court-circuite
+def both():
+    return "explicit"
+    99
+
+print(both())
+
+# if sans else et condition fausse → none
+def maybe(x):
+    if x > 0:
+        "pos"
+
+print(maybe(-1))

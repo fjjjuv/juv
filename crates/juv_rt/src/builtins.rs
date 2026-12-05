@@ -6,10 +6,14 @@ use crate::RtValue;
 /// Noms des builtins, liés dans le scope global par juv_eval.
 pub const BUILTINS: &[&str] = &[
     "print", "len", "range", "str", "int", "float", "type", "push", "pop", "abs",
+    "sum", "min", "max", "reverse", "join", "upper", "lower",
 ];
 
 /// Exécute un builtin. Erreur = message (le caller ajoute la ligne).
 pub fn call_builtin(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
+    if crate::agg::AGG_BUILTINS.contains(&name) {
+        return crate::agg::call_agg(name, args);
+    }
     match name {
         "print" => {
             let parts: Vec<String> = args.iter().map(|a| format!("{a}")).collect();

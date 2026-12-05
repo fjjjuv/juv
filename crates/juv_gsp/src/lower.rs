@@ -56,6 +56,8 @@ fn lower_stmt(g: &mut Graph, s: &Stmt) -> NodeId {
         },
         StmtKind::Seq { body } => NodeKind::Seq { body: block(g, body) },
         StmtKind::Expr(e) => NodeKind::ExprStmt(lower_expr(g, e)),
+        StmtKind::Break => NodeKind::Break,
+        StmtKind::Continue => NodeKind::Continue,
     };
     g.intern(kind, line)
 }

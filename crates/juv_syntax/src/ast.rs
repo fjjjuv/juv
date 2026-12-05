@@ -33,6 +33,10 @@ pub enum StmtKind {
     For { var: String, iter: Expr, body: Vec<Stmt> },
     /// `seq:` bloc — force l'exécution séquentielle des instructions
     Seq { body: Vec<Stmt> },
+    /// `break`
+    Break,
+    /// `continue`
+    Continue,
     /// Statement expression (ex: appel `print(x)`)
     Expr(Expr),
 }

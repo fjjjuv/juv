@@ -2,8 +2,9 @@
 //! appels `f(...)`, suffixe `?`.
 
 use super::expr::parse_expr;
-use super::{parse_inline_expr, Parser};
-use crate::ast::{Expr, ExprKind, FPart};
+use super::fstr::parse_fstr;
+use super::Parser;
+use crate::ast::{Expr, ExprKind};
 use crate::token::TokenKind;
 use crate::{Span, SyntaxError};
 
@@ -23,6 +24,20 @@ pub fn parse_postfix(p: &mut Parser) -> Result<Expr, SyntaxError> {
                     sp,
                 );
             }
+            // `obj.meth(args)` — desucré en `meth(obj, args)` : les
+            // builtins/fonctions s'appliquent en notation méthode.
+            TokenKind::Dot => {
+                p.bump();
+                let name = match p.bump() {
+                    TokenKind::Ident(n) => n,
+                    other => return Err(p.err(&format!("méthode attendue, trouvé {other:?}"))),
+                };
+                if !matches!(p.peek(), TokenKind::LParen) {
+                    return Err(p.err("attendu '(' après le nom de méthode"));
+                }
+                let callee = Expr::new(ExprKind::Ident(name), sp);
+                e = parse_call_with_first(p, callee, e, sp)?;
+            }
             TokenKind::Question => {
                 p.bump();
                 e = Expr::new(ExprKind::Try(Box::new(e)), sp);
@@ -35,6 +50,24 @@ pub fn parse_postfix(p: &mut Parser) -> Result<Expr, SyntaxError> {
 
 fn parse_call(p: &mut Parser, func: Expr, sp: Span) -> Result<Expr, SyntaxError> {
     p.bump(); // (
+    let args = parse_args(p)?;
+    Ok(Expr::new(ExprKind::Call { func: Box::new(func), args }, sp))
+}
+
+/// `meth(obj, args...)` — appel où le 1er argument est déjà connu.
+fn parse_call_with_first(
+    p: &mut Parser,
+    func: Expr,
+    first: Expr,
+    sp: Span,
+) -> Result<Expr, SyntaxError> {
+    p.bump(); // (
+    let mut args = vec![first];
+    args.extend(parse_args(p)?);
+    Ok(Expr::new(ExprKind::Call { func: Box::new(func), args }, sp))
+}
+
+fn parse_args(p: &mut Parser) -> Result<Vec<Expr>, SyntaxError> {
     let mut args = Vec::new();
     if !matches!(p.peek(), TokenKind::RParen) {
         loop {
@@ -46,7 +79,7 @@ fn parse_call(p: &mut Parser, func: Expr, sp: Span) -> Result<Expr, SyntaxError>
         }
     }
     p.expect(&TokenKind::RParen)?;
-    Ok(Expr::new(ExprKind::Call { func: Box::new(func), args }, sp))
+    Ok(args)
 }
 
 fn parse_atom(p: &mut Parser) -> Result<Expr, SyntaxError> {
@@ -84,51 +117,3 @@ fn parse_list(p: &mut Parser, sp: Span) -> Result<Expr, SyntaxError> {
     Ok(Expr::new(ExprKind::List(items), sp))
 }
 
-/// f"..." → découpe `{expr}` / texte ; chaque expr est re-parsée.
-fn parse_fstr(raw: &str, sp: Span) -> Result<Expr, SyntaxError> {
-    let mut parts = Vec::new();
-    let mut lit = String::new();
-    let mut chars = raw.chars().peekable();
-    while let Some(c) = chars.next() {
-        match c {
-            '{' if chars.peek() == Some(&'{') => {
-                chars.next();
-                lit.push('{');
-            }
-            '{' => {
-                let mut depth = 1;
-                let mut inner = String::new();
-                for c2 in chars.by_ref() {
-                    if c2 == '{' {
-                        depth += 1;
-                    } else if c2 == '}' {
-                        depth -= 1;
-                        if depth == 0 {
-                            break;
-                        }
-                    }
-                    inner.push(c2);
-                }
-                if depth != 0 {
-                    return Err(SyntaxError {
-                        msg: "accolade non fermée dans f-string".into(),
-                        span: sp,
-                    });
-                }
-                if !lit.is_empty() {
-                    parts.push(FPart::Lit(std::mem::take(&mut lit)));
-                }
-                parts.push(FPart::Expr(parse_inline_expr(&inner)?));
-            }
-            '}' if chars.peek() == Some(&'}') => {
-                chars.next();
-                lit.push('}');
-            }
-            _ => lit.push(c),
-        }
-    }
-    if !lit.is_empty() {
-        parts.push(FPart::Lit(lit));
-    }
-    Ok(Expr::new(ExprKind::FStr(parts), sp))
-}

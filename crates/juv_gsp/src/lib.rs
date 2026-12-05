@@ -12,6 +12,7 @@
 pub mod graph;
 pub mod lower;
 pub mod node;
+pub mod persist;
 
 pub use graph::Graph;
 pub use lower::lower_module;

@@ -2,7 +2,9 @@
 
 mod atom;
 mod expr;
+mod fstr;
 mod stmt;
+mod stmt_kw;
 
 use crate::token::{Token, TokenKind};
 use crate::{Module, Span, SyntaxError};

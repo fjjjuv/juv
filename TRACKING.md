@@ -1,0 +1,122 @@
+# TRACKING — Juv : état des décisions et du code
+
+**État : ✅ M1 COMPLET — tout est tranché, tout est codé, tout est testé.**
+`juv run|graph|lex|test|repl` fonctionnent. **66 tests verts.**
+Perf mesurée sur i7-870 : fib(27) séquentiel 2.35s → causal **0.82s (×2.9,
+zéro annotation)**. Rust stable-gnu. Apache-2.0.
+Repo privé : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
+
+Nouveau depuis M1 : **retour implicite** (bloc = dernière expression,
+expression-orienté), `xs.push(4)` méthode-desucrée, `break`/`continue`,
+persistance GSP (format JUVG1 + `save`/`load` REPL), agrégats
+`sum/min/max/reverse/join/upper/lower`, `--time`, `?` suffixe parsé,
+garde anti-récursion (thread 64 Mo, erreur propre), fix `else` après
+corps inline, var de boucle persistée post-`for`.
+
+Légende : `🟢 tranché + codé` / `🟣 tranché, codé plus tard` / `🔴 ouvert`.
+
+---
+
+## A. Identité
+
+- [x] 🟢 **A1. Nom** — **Juv**. (Juvix existe mais nom court, domaine
+  différent ; on garde — si conflit : `juv-lang`.)
+- [x] 🟢 **A2. Licence** — **Apache-2.0** (protection brevets). `LICENSE` posé.
+- [x] 🟢 **A3. Extension** — **`.juv`**.
+- [x] 🟢 **A4. Signature syntaxique** — **`seq:`** est le gimmick de Juv :
+  l'inversion historique du parallélisme (tout est libre, `seq` ordonne).
+- [x] 🟣 **A5. Public premier** — devs Python qui veulent de la perf sans
+  réapprendre. Conséquence : stdlib data/nombre d'abord (M4+).
+
+## B. Syntaxe
+
+- [x] 🟢 **B1. Proximité Python** — famille (pas copie exacte).
+- [x] 🟢 **B2. Blocs** — indentation significative. Fait.
+- [x] 🟢 **B3. Causalité** — automatique partout + `seq:` explicite. **Codé.**
+- [x] 🟢 **B4. Types** — `x: int` optionnel, lu mais non vérifié (M4).
+- [x] 🟢 **B5. Mutabilité** — immuable par défaut, `mut` explicite. Fait.
+- [x] 🟢 **B6. Erreurs** — v1 : erreurs runtime typées (EvalError avec ligne).
+  Cible M6 : erreurs comme arêtes causales du graphe.
+- [x] 🟣 **B7. Contrats** — `requires/ensures` prévu syntaxiquement (M6).
+- [x] 🟢 **B8. Imports** — 1 fichier = 1 module. Étranger plus tard :
+  `foreign c: ...` (M5+, PPS).
+- [x] 🟢 **B9. Strings** — UTF-8, **`f"..."` interpolation codée**.
+- [x] 🟢 **B10. Types de base** — int(i64), float(f64), bool, str, list,
+  none, fn. Tensor = M8.
+- [x] 🟢 **B11. none** — oui, `none` + `T?` prévu ; jamais de null pointer.
+- [x] 🟢 **B12. Appels** — `f(x)` ; **multi-lignes dans ()[]{} codé** ;
+  trailing commas OK.
+
+## C. Sémantique
+
+- [x] 🟢 **C1. Valeurs** — par valeur ; listes partageables `Arc<Mutex>`.
+- [x] 🟢 **C2. Effets** — v1 : statements = séquentiels ; `print` = effet.
+- [x] 🟢 **C3. Déterminisme** — garanti : stress test ×20 runs identiques.
+- [x] 🟣 **C4. État mutable** — `mut` dans scope + `xs[i]=`; zone `state{}` = M6.
+- [x] 🟢 **C5. Boucles** — `for` (listes + strings), `while`. Fait.
+- [x] 🟢 **C6. Récursion** — native ; TCO plus tard.
+- [x] 🟢 **C7. I/O** — print/read séquencés par structure de bloc.
+- [x] 🟣 **C8. Cristallisation** — déclencheur hybride (`@static` ou seuil
+  de traces) ; traces dans le GSP persistant (M4).
+- [x] 🟣 **C9. Graduation** — valeur inconnue sur type cristal → déopt vers
+  gazeux + re-cristallisation (M4).
+
+## D. GSP
+
+- [x] 🟢 **D1. Représentation** — **DAG hash-consé** (fait) → e-classes en M3.
+- [x] 🟣 **D2. Persistance** — choix : SQLite (M2).
+- [x] 🟢 **D3. Granularité** — tout : exprs, stmts, fns, module. Traces M4.
+- [x] 🟢 **D4. Content-addressed** — oui, NodeKind hash → NodeId. **Fait.**
+- [x] 🟣 **D5. Règles de réécriture** — Rust natif d'abord (M3), langage
+  déclaratif ensuite.
+- [x] 🟣 **D6. Budget saturation** — limite de nœuds par e-classe + prof. max.
+
+## E. Exécution
+
+- [x] 🟢 **E1. Backend v1** — interpréteur sur le GSP. **Fait.**
+- [x] 🟣 **E2. Ensuite** — codegen C d'abord (rampe), VM bytecode pour
+  les traces de cristallisation (M2/M4).
+- [x] 🟢 **E3. Ordonnanceur** — opportuniste : slot budget + branches
+  "heavy" (contiennent un Call) uniquement. **Fait + mesuré ×2.9.**
+- [x] 🟢 **E4. Partage mutable** — listes `Arc<Mutex>`, `xs[i]=` OK ;
+  cellules causales = M5.
+- [x] 🟢 **E5. Debug** — `juv graph` dump + REPL `graph`. Trace causale = M5.
+
+## F. Toolchain
+
+- [x] 🟢 **F1. Repo** — git init ✔, workspace cargo 5 crates, docs/,
+  examples/, tests/golden/.
+- [x] 🟢 **F2. Rust** — 1.100.1 stable-gnu installé.
+- [x] 🟢 **F3. Parseur** — hand-written recursive descent. Fait.
+- [x] 🟢 **F4. CLI** — `juv run [--seq|--par=N]`, `graph`, `lex`, `test`, `repl`.
+- [x] 🟢 **F5. Tests** — unitaires par crate + golden e2e + 7 stress.
+- [x] 🟣 **F6. Editor** — coloration syntaxe : plus tard, pas bloquant.
+
+## G. Objectif M1 — ✅ FAIT
+
+- [x] 🟢 fib interprété, parallélisme auto **mesuré ×2.9**, `juv graph`.
+- [x] 🟢 REPL : graphe cumulatif, état persistant, commande `graph`.
+- [x] 🟢 Bonus livrés : index `l[i]`, `l[i]=v`, f-strings, multi-lignes,
+  `#` dans strings, `pop`, for sur strings, `--seq/--par`, `juv test`.
+
+## H. Tranché pour la suite
+
+- [x] 🟢 H1. Mémoire : `Arc<Mutex>` Rust (RAII) ; GC régionalisé = M6.
+- [x] 🟢 H2. `int` = i64 wrapping ; bignum = M8.
+- [x] 🟢 H3. strings : chars (Unicode scalar), pas graphemes.
+- [x] 🟣 H4. Premier pont : C via codegen C (M5) puis TMAD.
+- [x] 🟢 H5. binaire `juv` ✔.
+- [x] 🟣 H6. README + docs fait ; site/gouvernance = post-V1.
+
+## I. Ordre d'attaque — ✅ EXÉCUTÉ
+
+1..7 faits + benchmark `--seq`/`--par` livré (le "dashboard Juv sur Juv-870"
+naissant : seq 2.35s / par 0.82s sur fib27).
+
+## Jalons suivants (priorité)
+
+- [ ] 🔴 **M2** — persistance GSP (SQLite) : le graphe survit entre sessions
+- [ ] 🔴 **M2** — pool de threads réutilisable (remplacer scoped threads)
+- [ ] 🔴 **M2** — méthodes `xs.push(4)` (desucre → builtin) : token Dot prêt
+- [ ] 🔴 **M3** — e-classes + saturation d'égalité (rewrite rules)
+- [ ] 🔴 **M4** — traces d'exécution dans le GSP → cristallisation v0

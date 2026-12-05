@@ -14,7 +14,24 @@ use juv_rt::{call_builtin, BUILTINS};
 use std::sync::Arc;
 
 /// Exécute un module : collecte les fonctions, puis le top-level.
+/// L'évaluation tourne dans un thread à pile large (64 Mo) : un
+/// interpréteur récursif a besoin de profondeur — la garde MAX_DEPTH
+/// transforme le débordement en erreur propre, pas en crash.
 pub fn run_module(g: &Graph, root: NodeId) -> Result<(), EvalError> {
+    let g = &*g;
+    std::thread::scope(|s| {
+        std::thread::Builder::new()
+            .stack_size(64 * 1024 * 1024)
+            .spawn_scoped(s, || run_module_inner(g, root))
+            .expect("spawn évaluateur")
+            .join()
+            .unwrap_or_else(|_| {
+                Err(EvalError::new("panique interne de l'évaluateur", 0))
+            })
+    })
+}
+
+fn run_module_inner(g: &Graph, root: NodeId) -> Result<(), EvalError> {
     crate::init_parallelism();
     let fns = collect_fns(g);
     let resolve = build_resolve(&fns);
@@ -22,7 +39,15 @@ pub fn run_module(g: &Graph, root: NodeId) -> Result<(), EvalError> {
     let env = Env::root();
     register_fn_values(&env, &fns);
     if let NodeKind::Module(stmts) = g.kind(root) {
-        run_block(&ctx, &env, stmts)?;
+        match run_block(&ctx, &env, stmts)? {
+            Flow::Normal(_) => {}
+            Flow::Return(_) => {
+                return Err(EvalError::new("return hors fonction", 0))
+            }
+            Flow::Break | Flow::Continue => {
+                return Err(EvalError::new("break/continue hors boucle", 0))
+            }
+        }
     }
     Ok(())
 }
@@ -79,33 +104,37 @@ pub(crate) fn run_block(
     env: &Env,
     stmts: &[NodeId],
 ) -> Result<Flow, EvalError> {
+    let mut last = Value::None;
     for &s in stmts {
-        if let Flow::Return(v) = run_stmt(ctx, env, s)? {
-            return Ok(Flow::Return(v));
+        match run_stmt(ctx, env, s)? {
+            Flow::Normal(v) => last = v,
+            f => return Ok(f),
         }
     }
-    Ok(Flow::Normal)
+    Ok(Flow::Normal(last))
 }
 
 fn run_stmt(ctx: &Ctx, env: &Env, id: NodeId) -> Result<Flow, EvalError> {
     let node = ctx.g.get(id);
     match &node.kind {
-        NodeKind::FnDef { .. } => Ok(Flow::Normal), // déjà enregistrée
+        // déjà enregistrée — sa valeur est none
+        NodeKind::FnDef { .. } => Ok(Flow::Normal(Value::None)),
         NodeKind::Return(e) => Ok(Flow::Return(eval_expr(ctx, env, *e)?)),
         NodeKind::Assign { name, value, .. } => {
             let v = eval_expr(ctx, env, *value)?;
             env.assign(name, v);
-            Ok(Flow::Normal)
+            Ok(Flow::Normal(Value::None))
         }
         NodeKind::ExprStmt(e) => {
-            eval_expr(ctx, env, *e)?;
-            Ok(Flow::Normal)
+            Ok(Flow::Normal(eval_expr(ctx, env, *e)?))
         }
         NodeKind::IndexAssign { target, index, value } => {
             run_index_assign(ctx, env, *target, *index, *value, node.line)
         }
         NodeKind::Seq { body } => run_block(ctx, env, body),
         NodeKind::If { arms, else_ } => run_if(ctx, env, arms, else_),
+        NodeKind::Break => Ok(Flow::Break),
+        NodeKind::Continue => Ok(Flow::Continue),
         NodeKind::While { cond, body } => run_while(ctx, env, *cond, body),
         NodeKind::For { var, iter, body } => run_for(ctx, env, var, *iter, body),
         _ => Err(EvalError::new("nœud non exécutable en statement", node.line)),
@@ -128,7 +157,7 @@ fn run_if(
     if !else_.is_empty() {
         return run_block(ctx, &env.child(), else_);
     }
-    Ok(Flow::Normal)
+    Ok(Flow::Normal(Value::None))
 }
 
 fn run_while(
@@ -138,11 +167,13 @@ fn run_while(
     body: &[NodeId],
 ) -> Result<Flow, EvalError> {
     while eval_expr(ctx, env, cond)?.truthy() {
-        if let Flow::Return(v) = run_block(ctx, &env.child(), body)? {
-            return Ok(Flow::Return(v));
+        match run_block(ctx, &env.child(), body)? {
+            Flow::Normal(_) | Flow::Continue => {}
+            Flow::Break => break,
+            Flow::Return(v) => return Ok(Flow::Return(v)),
         }
     }
-    Ok(Flow::Normal)
+    Ok(Flow::Normal(Value::None))
 }
 
 fn run_for(
@@ -165,13 +196,54 @@ fn run_for(
         }
     };
     for item in items {
-        let scope = env.child();
-        scope.set(var, item);
-        if let Flow::Return(v) = run_block(ctx, &scope, body)? {
-            return Ok(Flow::Return(v));
+        // La variable de boucle est liée dans le scope COURANT : elle
+        // persiste après la boucle (sémantique famille Python).
+        env.set(var, item);
+        match run_block(ctx, &env.child(), body)? {
+            Flow::Normal(_) | Flow::Continue => {}
+            Flow::Break => break,
+            Flow::Return(v) => return Ok(Flow::Return(v)),
         }
     }
-    Ok(Flow::Normal)
+    Ok(Flow::Normal(Value::None))
+}
+
+/// Profondeur max d'appels imbriqués par thread.
+/// (Le module tourne dans un thread à pile de 64 Mo — voir run_module.)
+#[cfg(debug_assertions)]
+const MAX_DEPTH: u32 = 8000;
+#[cfg(not(debug_assertions))]
+const MAX_DEPTH: u32 = 16000;
+
+thread_local! {
+    static DEPTH: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+}
+
+/// RAII : décrémente le compteur en sortie de scope.
+struct DepthGuard;
+
+impl DepthGuard {
+    fn enter(line: u32) -> Result<Self, EvalError> {
+        DEPTH.with(|d| {
+            let v = d.get() + 1;
+            d.set(v);
+            if v > MAX_DEPTH {
+                d.set(v - 1);
+                Err(EvalError::new(
+                    format!("récursion trop profonde (max {MAX_DEPTH})"),
+                    line,
+                ))
+            } else {
+                Ok(DepthGuard)
+            }
+        })
+    }
+}
+
+impl Drop for DepthGuard {
+    fn drop(&mut self) {
+        DEPTH.with(|d| d.set(d.get().saturating_sub(1)));
+    }
 }
 
 /// `l[i] = v` — mutation d'un élément indexé (négatifs OK).
@@ -203,7 +275,7 @@ fn run_index_assign(
                 return Err(EvalError::new(format!("index {i} hors limites (len {n})"), line));
             }
             items[j as usize] = v;
-            Ok(Flow::Normal)
+            Ok(Flow::Normal(Value::None))
         }
         other => Err(EvalError::new(
             format!("{} non assignable par index", other.type_name()),
@@ -224,6 +296,9 @@ pub(crate) fn call_fn(
         Value::Builtin(name) => call_builtin(name, &args)
             .map_err(|m| EvalError::new(m, line)),
         Value::Func(i) => {
+            // Garde anti stack-overflow : profondeur d'appels bornée.
+            // Compteur thread-local → correct aussi en éval parallèle.
+            let _guard = DepthGuard::enter(line)?;
             let fd = &ctx.fns[i as usize];
             if args.len() != fd.params.len() {
                 return Err(EvalError::new(
@@ -242,7 +317,12 @@ pub(crate) fn call_fn(
             }
             match run_block(ctx, &scope, &fd.body)? {
                 Flow::Return(v) => Ok(v),
-                Flow::Normal => Ok(Value::None),
+                // Retour implicite : le corps vaut sa dernière expression.
+                Flow::Normal(v) => Ok(v),
+                Flow::Break | Flow::Continue => Err(EvalError::new(
+                    "break/continue hors boucle",
+                    line,
+                )),
             }
         }
         other => Err(EvalError::new(

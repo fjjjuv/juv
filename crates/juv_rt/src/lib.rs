@@ -5,6 +5,7 @@
 //! pas le type Value de juv_eval : il utilise sa propre `RtValue`
 //! convertible — frontière propre pour le futur TMAD (I-3).
 
+mod agg;
 mod builtins;
 mod rt_value;
 

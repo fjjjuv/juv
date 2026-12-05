@@ -25,20 +25,20 @@ pub(crate) fn load(path: &str) -> Result<(Graph, NodeId), i32> {
     Ok((g, root))
 }
 
-/// Extrait le fichier et applique les flags de parallélisme.
-/// Accepte : `--seq`, `--par`, `--par=N`, puis le chemin.
-fn file_and_par(args: &[String]) -> Result<(String, Option<usize>), i32> {
+/// Extrait le fichier et les flags : `--seq`, `--par[=N]`, `--time`.
+/// Retourne (fichier, budget_opt, show_time).
+fn file_and_par(args: &[String]) -> Result<(String, Option<usize>, bool), i32> {
     let mut par = None;
     let mut file = None;
+    let mut show_time = false;
     for a in args {
         match a.as_str() {
             "--seq" => par = Some(0),
-            "--par" => par = Some(usize::MAX - 1), // reset auto → init fera 2×cœurs
+            "--par" => par = Some(usize::MAX - 1), // auto → 2×cœurs
+            "--time" => show_time = true,
             s if s.starts_with("--par=") => {
-                par = s[6..].parse::<usize>().ok().or(Some(0));
-                if let Some(usize::MAX) = par {
-                    par = Some(usize::MAX - 1);
-                }
+                let n = s[6..].parse::<usize>().unwrap_or(0);
+                par = Some(if n == usize::MAX { usize::MAX - 1 } else { n });
             }
             _ => file = Some(a.clone()),
         }
@@ -47,23 +47,22 @@ fn file_and_par(args: &[String]) -> Result<(String, Option<usize>), i32> {
         eprintln!("fichier .juv manquant");
         return Err(2);
     };
-    Ok((f, par))
+    Ok((f, par, show_time))
 }
 
-/// `juv run [--seq|--par=N] file.juv`
+/// `juv run [--seq|--par=N|--time] file.juv`
 pub fn run(args: &[String]) -> i32 {
-    let (file, par) = match file_and_par(args) {
+    let (file, par, show_time) = match file_and_par(args) {
         Ok(v) => v,
         Err(c) => return c,
     };
     if let Some(b) = par {
-        if b == usize::MAX - 1 {
-            // --par seul : laisser l'auto-init
-        } else {
+        if b != usize::MAX - 1 {
             set_par_budget(b);
         }
     }
-    match load(&file).and_then(|(g, root)| {
+    let t = std::time::Instant::now();
+    let code = match load(&file).and_then(|(g, root)| {
         run_module(&g, root).map_err(|e| {
             eprintln!("erreur: {e}");
             1
@@ -71,7 +70,11 @@ pub fn run(args: &[String]) -> i32 {
     }) {
         Ok(()) => 0,
         Err(code) => code,
+    };
+    if show_time {
+        eprintln!("[juv: {} en {:?}]", file, t.elapsed());
     }
+    code
 }
 
 /// `juv graph file.juv` — dump du GSP.

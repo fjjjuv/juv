@@ -1,0 +1,73 @@
+//! Persistance du GSP sur disque — format texte échappé, zéro dépendance.
+//!
+//! Chaque ligne : `id | line | TAG | champs`.
+//! NodeIds : `,`-séparés ; strings : `\n` → `\\n`, `|` → `\\|`, `\\` → `\\\\`.
+//! C'est la pierre angulaire de la "compilation incrémentale totale" :
+//! le graphe survit entre les sessions (REPL save/load, cache futur).
+
+mod codec;
+mod decode;
+
+pub use decode::load;
+
+use crate::node::{NodeId, NodeKind};
+use crate::Graph;
+use codec::{esc, ids};
+use std::io::Write;
+
+/// Sauvegarde le graphe dans un writer (par ordre de NodeId).
+pub fn save(g: &Graph, w: &mut impl Write) -> std::io::Result<()> {
+    writeln!(w, "JUVG1")?;
+    for i in 0..g.len() {
+        let n = g.get(i as NodeId);
+        writeln!(w, "{i}|{}|{}", n.line, encode(&n.kind))?;
+    }
+    Ok(())
+}
+
+/// Sérialise un graphe en string (debug/tests).
+pub fn to_string(g: &Graph) -> String {
+    let mut buf = Vec::new();
+    save(g, &mut buf).unwrap();
+    String::from_utf8(buf).unwrap_or_default()
+}
+
+fn encode(k: &NodeKind) -> String {
+    use NodeKind::*;
+    match k {
+        Int(v) => format!("INT|{v}"),
+        Float(b) => format!("FLT|{b}"),
+        Str(s) => format!("STR|{}", esc(s)),
+        Bool(b) => format!("BL|{b}"),
+        NoneLit => "NIL".into(),
+        Ident(n) => format!("ID|{}", esc(n)),
+        Call { func, args } => format!("CALL|{func}|{}", ids(args)),
+        Binary { op, lhs, rhs } => format!("BIN|{op}|{lhs}|{rhs}"),
+        Unary { op, operand } => format!("UN|{op}|{operand}"),
+        List(v) => format!("LST|{}", ids(v)),
+        Index { obj, index } => format!("IDX|{obj}|{index}"),
+        FStr(v) => format!("FSTR|{}", ids(v)),
+        FnDef { name, params, body } => {
+            let ps: Vec<String> = params.iter().map(|p| esc(p)).collect();
+            format!("FN|{}|{}|{}", esc(name), ps.join(","), ids(body))
+        }
+        Return(e) => format!("RET|{e}"),
+        Assign { name, mutable, value } => {
+            format!("ASN|{}|{mutable}|{value}", esc(name))
+        }
+        IndexAssign { target, index, value } => {
+            format!("IASN|{target}|{index}|{value}")
+        }
+        If { arms, else_ } => format!("IF|{}|{}", ids(arms), ids(else_)),
+        Arm { cond, body } => format!("ARM|{cond}|{}", ids(body)),
+        While { cond, body } => format!("WH|{cond}|{}", ids(body)),
+        For { var, iter, body } => {
+            format!("FOR|{}|{iter}|{}", esc(var), ids(body))
+        }
+        Seq { body } => format!("SEQ|{}", ids(body)),
+        ExprStmt(e) => format!("EXPR|{e}"),
+        Break => "BRK".into(),
+        Continue => "CONT".into(),
+        Module(v) => format!("MOD|{}", ids(v)),
+    }
+}

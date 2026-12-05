@@ -21,9 +21,15 @@ impl std::fmt::Display for EvalError {
 
 impl std::error::Error for EvalError {}
 
-/// Flux de contrôle d'un bloc : normal ou propagation d'un return.
+/// Flux de contrôle d'un bloc : valeur normale ou propagation.
+/// `Normal(v)` — tout bloc produit la valeur de sa dernière
+/// expression (retour implicite, Juv est expression-orienté).
 #[derive(Debug)]
 pub(crate) enum Flow {
-    Normal,
+    Normal(crate::value::Value),
     Return(crate::value::Value),
+    Break,
+    Continue,
 }
+
+

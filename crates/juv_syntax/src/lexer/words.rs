@@ -29,6 +29,8 @@ pub fn word(cur: &mut Cursor) -> TokenKind {
         "and" => TokenKind::And,
         "or" => TokenKind::Or,
         "not" => TokenKind::Not,
+        "break" => TokenKind::Break,
+        "continue" => TokenKind::Continue,
         "true" => TokenKind::Bool(true),
         "false" => TokenKind::Bool(false),
         "none" => TokenKind::NoneLit,

@@ -29,6 +29,8 @@ pub enum TokenKind {
     And,
     Or,
     Not,
+    Break,
+    Continue,
 
     // Structure de ligne / blocs
     Newline,

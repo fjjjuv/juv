@@ -41,6 +41,8 @@ pub enum NodeKind {
     /// Bloc `seq:` — exécution strictement séquentielle
     Seq { body: Vec<NodeId> },
     ExprStmt(NodeId),
+    Break,
+    Continue,
 
     /// Racine d'un module.
     Module(Vec<NodeId>),

@@ -6,10 +6,12 @@
 //! les saisies. C'est l'embryon de la "compilation incrémentale totale".
 
 use crate::env::Env;
+use crate::error::Flow;
 use crate::eval_expr::Ctx;
 use crate::eval_stmt::{
     build_resolve, collect_fns_pub as collect_fns, register_fn_values, run_block,
 };
+use crate::value::Value;
 use juv_gsp::{lower_module, Graph, NodeId, NodeKind};
 
 /// Une session : graphe cumulatif + scope global persistant.
@@ -33,7 +35,8 @@ impl Session {
     /// Évalue un fragment de source : parse, lower dans le graphe
     /// persistant, exécute les statements. Les fonctions déjà
     /// enregistrées restent ; les nouvelles s'ajoutent.
-    pub fn eval_source(&mut self, src: &str) -> Result<(), String> {
+    /// Retourne la valeur de la dernière expression (écho REPL).
+    pub fn eval_source(&mut self, src: &str) -> Result<Option<String>, String> {
         let module = juv_syntax::parse_source(src).map_err(|e| e.to_string())?;
         let root = lower_module(&mut self.g, &module);
         let fns = collect_fns(&self.g);
@@ -41,9 +44,18 @@ impl Session {
         let resolve = build_resolve(&fns);
         let ctx = Ctx { g: &self.g, fns: &fns, resolve: &resolve };
         if let NodeKind::Module(stmts) = self.g.kind(root) {
-            run_block(&ctx, &self.env, stmts).map_err(|e| e.to_string())?;
+            let flow =
+                run_block(&ctx, &self.env, stmts).map_err(|e| e.to_string())?;
+            return match flow {
+                Flow::Normal(Value::None) => Ok(None),
+                Flow::Normal(v) => Ok(Some(format!("{v}"))),
+                Flow::Return(_) => Err("return hors fonction".into()),
+                Flow::Break | Flow::Continue => {
+                    Err("break/continue hors boucle".into())
+                }
+            };
         }
-        Ok(())
+        Ok(None)
     }
 
     /// Accès au graphe (pour `juv graph`, debug, métriques).
@@ -54,5 +66,23 @@ impl Session {
     /// NodeId racine du dernier module évalué (si besoin).
     pub fn root(&self) -> Option<NodeId> {
         self.g.root
+    }
+
+    /// Sauvegarde le GSP sur disque (format JUVG1).
+    pub fn save_graph(&self, path: &str) -> Result<(), String> {
+        let mut f = std::fs::File::create(path).map_err(|e| e.to_string())?;
+        let mut w = std::io::BufWriter::new(&mut f);
+        juv_gsp::persist::save(&self.g, &mut w).map_err(|e| e.to_string())?;
+        use std::io::Write;
+        w.flush().map_err(|e| e.to_string())
+    }
+
+    /// Remplace le GSP par celui d'un fichier (l'env est conservé ;
+    /// les fonctions sont re-résolues à la prochaine évaluation).
+    pub fn load_graph(&mut self, path: &str) -> Result<(), String> {
+        let f = std::fs::File::open(path).map_err(|e| e.to_string())?;
+        let mut r = std::io::BufReader::new(f);
+        self.g = juv_gsp::persist::load(&mut r).map_err(|e| e.to_string())?;
+        Ok(())
     }
 }

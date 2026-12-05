@@ -1,0 +1,75 @@
+//! Décodage du format JUVG1 : texte → Graph.
+
+use super::codec::{unesc, unids};
+use crate::node::NodeKind;
+use crate::Graph;
+use std::io::BufRead;
+
+/// Recharge un graphe sauvegardé par `save`.
+pub fn load(r: &mut impl BufRead) -> std::io::Result<Graph> {
+    let mut g = Graph::new();
+    let mut first = String::new();
+    if r.read_line(&mut first)? == 0 || first.trim() != "JUVG1" {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::InvalidData,
+            "pas un fichier JUVG1",
+        ));
+    }
+    for line in r.lines() {
+        let line = line?;
+        if line.trim().is_empty() {
+            continue;
+        }
+        let mut parts = line.splitn(3, '|');
+        parts.next(); // id implicite = ordre
+        let node_line: u32 = parts.next().unwrap_or("0").parse().unwrap_or(0);
+        g.intern(decode_kind(parts.next().unwrap_or("")), node_line);
+    }
+    Ok(g)
+}
+
+fn decode_kind(s: &str) -> NodeKind {
+    use NodeKind::*;
+    let f: Vec<&str> = s.split('|').collect();
+    // num → u32 (NodeId), num64 → i64 (valeurs signées/flottantes)
+    let num = |i: usize| -> u32 { f.get(i).and_then(|x| x.parse().ok()).unwrap_or(0) };
+    let num64 = |i: usize| -> i64 { f.get(i).and_then(|x| x.parse().ok()).unwrap_or(0) };
+    let fld = |i: usize| f.get(i).copied().unwrap_or("");
+    match f.first().copied().unwrap_or("") {
+        "INT" => Int(num64(1)),
+        "FLT" => Float(num64(1) as u64),
+        "STR" => Str(unesc(fld(1))),
+        "BL" => Bool(fld(1) == "true"),
+        "NIL" => NoneLit,
+        "ID" => Ident(unesc(fld(1))),
+        "CALL" => Call { func: num(1), args: unids(fld(2)) },
+        "BIN" => Binary { op: num(1) as u8, lhs: num(2), rhs: num(3) },
+        "UN" => Unary { op: num(1) as u8, operand: num(2) },
+        "LST" => List(unids(fld(1))),
+        "IDX" => Index { obj: num(1), index: num(2) },
+        "FSTR" => FStr(unids(fld(1))),
+        "FN" => FnDef {
+            name: unesc(fld(1)),
+            params: fld(2).split(',')
+                .filter(|x| !x.is_empty()).map(unesc).collect(),
+            body: unids(fld(3)),
+        },
+        "RET" => Return(num(1)),
+        "ASN" => Assign {
+            name: unesc(fld(1)),
+            mutable: fld(2) == "true",
+            value: num(3),
+        },
+        "IASN" => IndexAssign { target: num(1), index: num(2), value: num(3) },
+        "IF" => If { arms: unids(fld(1)), else_: unids(fld(2)) },
+        "ARM" => Arm { cond: num(1), body: unids(fld(2)) },
+        "WH" => While { cond: num(1), body: unids(fld(2)) },
+        "FOR" => For { var: unesc(fld(1)), iter: num(2), body: unids(fld(3)) },
+        "SEQ" => Seq { body: unids(fld(1)) },
+        "EXPR" => ExprStmt(num(1)),
+        "BRK" => Break,
+        "CONT" => Continue,
+        "MOD" => Module(unids(fld(1))),
+        other => panic!("tag inconnu '{other}'"),
+    }
+}

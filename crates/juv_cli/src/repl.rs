@@ -28,6 +28,22 @@ pub fn repl() -> i32 {
                 println!("{} nœuds\n{}", session.graph().len(), session.graph().dump());
                 continue;
             }
+            cmd if cmd.starts_with("save ") => {
+                let p = cmd[5..].trim();
+                match session.save_graph(p) {
+                    Ok(()) => println!("graphe sauvegardé → {p}"),
+                    Err(e) => eprintln!("save: {e}"),
+                }
+                continue;
+            }
+            cmd if cmd.starts_with("load ") => {
+                let p = cmd[5..].trim();
+                match session.load_graph(p) {
+                    Ok(()) => println!("graphe chargé ({} nœuds)", session.graph().len()),
+                    Err(e) => eprintln!("load: {e}"),
+                }
+                continue;
+            }
             _ => {}
         }
         // Bloc multi-lignes si la ligne finit par ':'
@@ -36,7 +52,8 @@ pub fn repl() -> i32 {
             read_block(&stdin, &mut src, &mut stdout);
         }
         match session.eval_source(&src) {
-            Ok(()) => {}
+            Ok(Some(v)) => println!("{v}"),
+            Ok(None) => {}
             Err(e) => eprintln!("erreur: {e}"),
         }
     }
