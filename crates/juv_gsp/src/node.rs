@@ -74,6 +74,11 @@ pub enum NodeKind {
     If { arms: Vec<NodeId>, else_: Vec<NodeId> },
     /// Un bras `if cond: body` (ou elif).
     Arm { cond: NodeId, body: Vec<NodeId> },
+    /// `match subject:` — arms = nœuds `MatchArm`.
+    Match { subject: NodeId, arms: Vec<NodeId> },
+    /// `case pat [if guard]: body` — pat est un expr (Ident `_` =
+    /// joker, autre Ident = capture, List = déstructuration).
+    MatchArm { pat: NodeId, guard: Option<NodeId>, body: Vec<NodeId> },
     /// `while c:` (`else_` exécuté si pas de break)
     While { cond: NodeId, body: Vec<NodeId>, else_: Vec<NodeId> },
     /// `for vars in it:` (else_ idem — sémantique Python)

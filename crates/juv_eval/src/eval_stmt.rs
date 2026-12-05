@@ -292,6 +292,9 @@ fn run_stmt(ctx: &Ctx, env: &Env, id: NodeId) -> Result<Flow, EvalError> {
             run_index_assign(ctx, env, *target, *index, *value, node.line)
         }
         NodeKind::Seq { body } => run_block(ctx, env, body),
+        NodeKind::Match { subject, arms } => {
+            run_match(ctx, env, *subject, arms, node.line)
+        }
         NodeKind::If { arms, else_ } => run_if(ctx, env, arms, else_),
         NodeKind::Break => Ok(Flow::Break),
         NodeKind::Continue => Ok(Flow::Continue),
@@ -399,6 +402,78 @@ fn run_if(
         return run_block(ctx, &env.child(), else_);
     }
     Ok(Flow::Normal(Value::None))
+}
+
+/// `match subject:` — premier case qui matche gagne (ordre source).
+/// Le pattern est un expr : `_` joker, ident = capture, liste =
+/// déstructuration récursive, autre = égalité littérale.
+fn run_match(
+    ctx: &Ctx,
+    env: &Env,
+    subject: NodeId,
+    arms: &[NodeId],
+    line: u32,
+) -> Result<Flow, EvalError> {
+    let v = eval_expr(ctx, env, subject)?;
+    for &arm in arms {
+        let NodeKind::MatchArm { pat, guard, body } = ctx.g.kind(arm) else {
+            continue;
+        };
+        // Scope de bras : les captures y vivent (visibles par la garde
+        // et le corps), jetées ensuite.
+        let scope = env.child();
+        if !match_pattern(ctx, &scope, *pat, &v, line)? {
+            continue;
+        }
+        if let Some(g) = guard {
+            if !eval_expr(ctx, &scope, *g)?.truthy() {
+                continue;
+            }
+        }
+        return run_block(ctx, &scope, body);
+    }
+    Err(EvalError::new(
+        format!("match non exhaustif : {v}"),
+        line,
+    ))
+}
+
+/// Tente de faire correspondre `v` au pattern `pat`. Les captures
+/// sont liées dans `scope`. `false` si ça ne matche pas.
+fn match_pattern(
+    ctx: &Ctx,
+    scope: &Env,
+    pat: NodeId,
+    v: &Value,
+    line: u32,
+) -> Result<bool, EvalError> {
+    match ctx.g.kind(pat) {
+        // `_` joker ; `x` capture (tout ident lie la valeur)
+        NodeKind::Ident(name) => {
+            if name != "_" {
+                scope.set(name, v.clone());
+            }
+            Ok(true)
+        }
+        // `[p, q, ..]` — déstructure une liste de même taille
+        NodeKind::List(pats) => {
+            let Value::List(items) = v else {
+                return Ok(false);
+            };
+            let items = items.lock().unwrap().clone();
+            if items.len() != pats.len() {
+                return Ok(false);
+            }
+            for (p, item) in pats.iter().zip(items) {
+                if !match_pattern(ctx, scope, *p, &item, line)? {
+                    return Ok(false);
+                }
+            }
+            Ok(true)
+        }
+        // Littéral / expr quelconque : égalité avec la valeur évaluée
+        _ => Ok(eval_expr(ctx, scope, pat)? == *v),
+    }
 }
 
 fn run_while(

@@ -140,5 +140,34 @@ naissant : seq 2.35s / par 0.82s sur fib27).
 - [x] 🟢 **M4-v0** — traces : `juv trace` enregistre les signatures
   observées par fn (opt-in, zéro coût inactif) ; monomorphe =
   candidate à la cristallisation
+- [x] 🟢 **C9** — garanties graduées : `juv trace` écrit `.juvtraces`,
+  `juv run --crystal` le charge et erre si une fn monomorphe reçoit
+  une signature inconnue (cristal brisé)
 - [ ] 🔴 **M4** — traces persistées dans le GSP + cristallisation v0
   (déopt si signature inconnue)
+
+## Livré post-M1 (salves récentes)
+
+- 🟢 **POO** : `class C(B):`, `self`, `init`, attributs classe/instance,
+  méthodes liées + non liées (`A.m(self, x)` = super-idiome),
+  `isinstance`, `type`, dunder `str`
+- 🟢 **try/except/finally + raise**, `for/while...else`, `return` nu
+- 🟢 **Params par défaut** `def f(a, b=10)`, **kwargs** `f(x=1)`,
+  `f(*l)` éclaté, `def f(*rest)`
+- 🟢 **Décorateurs** `@d` sur def/class (fabrique `@mk(a)` incluse)
+- 🟢 **`match`/`case`** — littéraux, captures, joker `_`,
+  déstructuration de listes (récursif), gardes `if`,
+  alternatives `case 1, 2:`, erreur "non exhaustif"
+- 🟢 **Fermetures réelles** : `def` imbriqué capture l'env de
+  définition (BoundFn — chaque exécution = fermeture distincte)
+- 🟢 **Générateurs eager** `yield` → liste de retour
+- 🟢 **`expr?`** — propagation de `none` (retour anticipé)
+- 🟢 **Sets** `{1, 2}` + compréhension + algèbre (union/inter/diff)
+- 🟢 **I/O** : read_file/write_file/append_file/read_lines/exists/
+  env_var/sys_args/eprint + `juv run f.juv -- args`
+- 🟢 **Temps** : now/clock/sleep ; **nums** : ord/chr/hex/bin/oct/
+  round/floor/ceil/divmod/sqrt/sign
+- 🟢 **Compréhensions** list/dict/set, ternaire, `in`/`not in`/`is`,
+  slices `l[a:b:c]`, `**` `//`, `+=`…, unpacking `a, b = v`,
+  multi-assign, comparaisons chaînées, `assert c, msg`, `del l[i]`
+- 🟢 **Lambdas + map/filter/reduce/sorted(key)** ; `from "f" import n`

@@ -5,7 +5,10 @@ mod expr;
 mod fstr;
 mod lit;
 mod stmt;
+mod stmt_assign;
 mod stmt_kw;
+mod stmt_kw2;
+mod stmt_kw3;
 
 use crate::token::{Token, TokenKind};
 use crate::{Module, Span, SyntaxError};

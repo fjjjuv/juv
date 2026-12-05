@@ -35,6 +35,22 @@ fn lower_stmt(g: &mut Graph, s: &Stmt) -> NodeId {
             mutable: *mutable,
             value: lower_expr(g, value),
         },
+        StmtKind::Match { subject, arms } => {
+            let mut arm_ids = Vec::new();
+            for (pat, guard, body) in arms {
+                let p = lower_expr(g, pat);
+                let gd = guard.as_ref().map(|e| lower_expr(g, e));
+                let b = block(g, body);
+                arm_ids.push(g.intern(
+                    NodeKind::MatchArm { pat: p, guard: gd, body: b },
+                    s.span.line,
+                ));
+            }
+            NodeKind::Match {
+                subject: lower_expr(g, subject),
+                arms: arm_ids,
+            }
+        }
         StmtKind::If { arms, else_ } => {
             let mut arm_ids = Vec::new();
             for (cond, body) in arms {

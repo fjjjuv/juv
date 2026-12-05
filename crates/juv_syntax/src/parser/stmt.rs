@@ -1,9 +1,13 @@
-//! Parsing des statements : def, if/elif/else, while, for, seq,
-//! return, assign, expression. Les blocs reposent sur INDENT/DEDENT.
+//! Parsing des statements : dispatch par mot-clé + expressions.
+//! Les blocs reposent sur INDENT/DEDENT.
 
 use super::expr::{parse_expr, parse_expr_or_tuple};
+use super::stmt_assign::{parse_assign, parse_expr_stmt};
+use super::stmt_kw::*;
+use super::stmt_kw2::*;
+use super::stmt_kw3::*;
 use super::Parser;
-use crate::ast::{Expr, ExprKind, Stmt, StmtKind};
+use crate::ast::{Stmt, StmtKind};
 use crate::token::TokenKind;
 use crate::SyntaxError;
 
@@ -42,21 +46,9 @@ pub(crate) fn parse_body(p: &mut Parser) -> Result<Vec<Stmt>, SyntaxError> {
 
 fn parse_stmt(p: &mut Parser) -> Result<Stmt, SyntaxError> {
     let sp = p.span();
-    use super::stmt_kw::*;
     let kind = match p.peek() {
         TokenKind::Def => parse_def(p)?,
-        TokenKind::Return => {
-            p.bump();
-            // `return` nu → none ; sinon valeur (tuple possible)
-            if matches!(
-                p.peek(),
-                TokenKind::Newline | TokenKind::Dedent | TokenKind::Eof
-            ) {
-                StmtKind::Return(Expr::new(ExprKind::NoneLit, sp))
-            } else {
-                StmtKind::Return(parse_expr_or_tuple(p)?)
-            }
-        }
+        TokenKind::Return => parse_return(p, sp)?,
         TokenKind::Try => return parse_try(p),
         TokenKind::Raise => {
             p.bump();
@@ -66,73 +58,11 @@ fn parse_stmt(p: &mut Parser) -> Result<Stmt, SyntaxError> {
             p.bump();
             StmtKind::Yield(parse_expr_or_tuple(p)?)
         }
-        TokenKind::Import => {
-            p.bump();
-            let path = match p.bump() {
-                TokenKind::Str(s) => s,
-                other => {
-                    return Err(p.err(&format!("chemin \"..juv\" attendu, trouvé {other:?}")))
-                }
-            };
-            let alias = if p.eat(&TokenKind::As) {
-                match p.bump() {
-                    TokenKind::Ident(n) => Some(n),
-                    other => return Err(p.err(&format!("alias attendu, trouvé {other:?}"))),
-                }
-            } else {
-                None
-            };
-            StmtKind::Import { path, alias }
-        }
-        TokenKind::From => {
-            p.bump();
-            let path = match p.bump() {
-                TokenKind::Str(s) => s,
-                other => {
-                    return Err(p.err(&format!("chemin \"..juv\" attendu, trouvé {other:?}")))
-                }
-            };
-            if !p.eat(&TokenKind::Import) {
-                return Err(p.err("'import' attendu après from \"chemin\""));
-            }
-            let mut names = Vec::new();
-            loop {
-                match p.bump() {
-                    TokenKind::Ident(n) => names.push(n),
-                    other => {
-                        return Err(p.err(&format!("membre attendu, trouvé {other:?}")))
-                    }
-                }
-                if !p.eat(&TokenKind::Comma) {
-                    break;
-                }
-            }
-            StmtKind::FromImport { path, names }
-        }
+        TokenKind::Import => parse_import(p)?,
+        TokenKind::From => parse_from(p)?,
         TokenKind::Class => parse_class(p)?,
-        // `@d` + `def`/`class` — désucré en `f = d(f)` (proche d'abord)
-        TokenKind::At => {
-            let mut decs = Vec::new();
-            while matches!(p.peek(), TokenKind::At) {
-                p.bump();
-                decs.push(parse_expr(p)?);
-                if !matches!(p.peek(), TokenKind::Newline) {
-                    return Err(p.err("décorateur seul sur sa ligne"));
-                }
-                p.skip_newlines();
-            }
-            let mut kind = match p.peek() {
-                TokenKind::Def => parse_def(p)?,
-                TokenKind::Class => parse_class(p)?,
-                _ => return Err(p.err("décorateur sans def/class")),
-            };
-            match &mut kind {
-                StmtKind::FnDef { decorators, .. }
-                | StmtKind::Class { decorators, .. } => *decorators = decs,
-                _ => unreachable!(),
-            }
-            kind
-        }
+        TokenKind::At => parse_decorated(p)?,
+        TokenKind::Match => return parse_match(p),
         TokenKind::If => return parse_if(p),
         TokenKind::While => return parse_while(p),
         TokenKind::For => return parse_for(p),
@@ -188,96 +118,7 @@ fn parse_stmt(p: &mut Parser) -> Result<Stmt, SyntaxError> {
             // `a, b = b, a` — le RHS est un tuple (sucre liste)
             StmtKind::Unpack { names, value: parse_expr_or_tuple(p)? }
         }
-        _ => {
-            let e = parse_expr(p)?;
-            if let Some(op) = eat_aug(p) {
-                // `x += v` → `x = x + v` ; `l[i] += v` → `l[i] = l[i] + v`
-                let value = parse_expr(p)?;
-                let aug = Expr::new(
-                    ExprKind::Binary {
-                        op,
-                        lhs: Box::new(e.clone()),
-                        rhs: Box::new(value),
-                    },
-                    sp,
-                );
-                match e.kind {
-                    ExprKind::Ident(name) => StmtKind::Assign {
-                        name,
-                        mutable: false,
-                        value: aug,
-                    },
-                    ExprKind::Index { obj, index } => StmtKind::IndexAssign {
-                        target: *obj,
-                        index: *index,
-                        value: aug,
-                    },
-                    ExprKind::Attr { obj, name } => StmtKind::AttrAssign {
-                        obj: *obj,
-                        name,
-                        value: aug,
-                    },
-                    _ => return Err(p.err("cible d'assignation composée invalide")),
-                }
-            } else if p.eat(&TokenKind::Assign) {
-                // Cible : index `l[i] = v` (Ident déjà traité plus haut)
-                match e.kind {
-                    ExprKind::Index { obj, index } => {
-                        let value = parse_expr(p)?;
-                        StmtKind::IndexAssign {
-                            target: *obj,
-                            index: *index,
-                            value,
-                        }
-                    }
-                    ExprKind::Attr { obj, name } => {
-                        let value = parse_expr(p)?;
-                        StmtKind::AttrAssign { obj: *obj, name, value }
-                    }
-                    _ => return Err(p.err("cible d'assignation invalide")),
-                }
-            } else {
-                StmtKind::Expr(e)
-            }
-        }
+        _ => parse_expr_stmt(p, sp)?,
     };
     Ok(Stmt::new(kind, sp))
-}
-
-/// `class Nom(Base):` — héritage simple (expr : valeur classe).
-fn parse_class(p: &mut Parser) -> Result<StmtKind, SyntaxError> {
-    p.bump(); // class
-    let name = match p.bump() {
-        TokenKind::Ident(n) => n,
-        other => return Err(p.err(&format!("nom de classe attendu, trouvé {other:?}"))),
-    };
-    let base = if p.eat(&TokenKind::LParen) {
-        let b = parse_expr(p)?;
-        p.expect(&TokenKind::RParen)?;
-        Some(b)
-    } else {
-        None
-    };
-    Ok(StmtKind::Class {
-        name,
-        base,
-        decorators: Vec::new(),
-        body: parse_body(p)?,
-    })
-}
-
-/// Consomme un token d'assignation composée et rend l'op de base.
-fn eat_aug(p: &mut Parser) -> Option<crate::ast::BinOp> {
-    let op = match p.peek() {
-        TokenKind::AddEq => crate::ast::BinOp::Add,
-        TokenKind::SubEq => crate::ast::BinOp::Sub,
-        TokenKind::MulEq => crate::ast::BinOp::Mul,
-        TokenKind::DivEq => crate::ast::BinOp::Div,
-        TokenKind::ModEq => crate::ast::BinOp::Mod,
-        TokenKind::PowEq => crate::ast::BinOp::Pow,
-        TokenKind::FloorDivEq => crate::ast::BinOp::FloorDiv,
-        _ => return None,
-    };
-    p.bump();
-    Some(op)
 }

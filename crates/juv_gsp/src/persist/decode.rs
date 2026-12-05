@@ -133,6 +133,12 @@ fn decode_kind(s: &str) -> NodeKind {
         "IASN" => IndexAssign { target: num(1), index: num(2), value: num(3) },
         "IF" => If { arms: unids(fld(1)), else_: unids(fld(2)) },
         "ARM" => Arm { cond: num(1), body: unids(fld(2)) },
+        "MTC" => Match { subject: num(1), arms: unids(fld(2)) },
+        "MARM" => MatchArm {
+            pat: num(1),
+            guard: onum(fld(2)),
+            body: unids(fld(3)),
+        },
         "WH" => While { cond: num(1), body: unids(fld(2)), else_: unids(fld(3)) },
         "FOR" => For {
             vars: fld(1).split(',')

@@ -112,6 +112,10 @@ fn encode(k: &NodeKind) -> String {
         }
         If { arms, else_ } => format!("IF|{}|{}", ids(arms), ids(else_)),
         Arm { cond, body } => format!("ARM|{cond}|{}", ids(body)),
+        Match { subject, arms } => format!("MTC|{subject}|{}", ids(arms)),
+        MatchArm { pat, guard, body } => {
+            format!("MARM|{pat}|{}|{}", oid(*guard), ids(body))
+        }
         While { cond, body, else_ } => {
             format!("WH|{cond}|{}|{}", ids(body), ids(else_))
         }

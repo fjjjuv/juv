@@ -86,6 +86,12 @@ pub fn map_children(kind: &NodeKind, f: &mut impl FnMut(NodeId) -> NodeId) -> No
         }
         If { arms, else_ } => If { arms: mv!(arms), else_: mv!(else_) },
         Arm { cond, body } => Arm { cond: f(*cond), body: mv!(body) },
+        Match { subject, arms } => Match { subject: f(*subject), arms: mv!(arms) },
+        MatchArm { pat, guard, body } => MatchArm {
+            pat: f(*pat),
+            guard: ov!(guard),
+            body: mv!(body),
+        },
         While { cond, body, else_ } => {
             While { cond: f(*cond), body: mv!(body), else_: mv!(else_) }
         }

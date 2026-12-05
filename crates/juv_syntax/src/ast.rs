@@ -76,6 +76,13 @@ pub enum StmtKind {
     Class { name: String, base: Option<Expr>, decorators: Vec<Expr>, body: Vec<Stmt> },
     /// `obj.x = expr` — assignation d'un champ d'objet
     AttrAssign { obj: Expr, name: String, value: Expr },
+    /// `match e: case pat [if c]: body` — le pattern est une Expr :
+    /// `_` = joker, `x` = capture, `[p, ..]` = déstructuration,
+    /// autre = égalité littérale.
+    Match {
+        subject: Expr,
+        arms: Vec<(Expr, Option<Expr>, Vec<Stmt>)>,
+    },
     /// Statement expression (ex: appel `print(x)`)
     Expr(Expr),
 }

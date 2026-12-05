@@ -1,0 +1,19 @@
+def f(n):
+  match n:
+    case 0: return "zero"
+    case 1, 2: return "petit"
+    case x if x < 10: return "moins de 10"
+    case _: return "grand"
+
+print(f(0), f(2), f(7), f(42))
+
+match [3, 4]:
+  case [a, b]: print("paire", a + b)
+  case _: print("autre")
+
+match [1, [2, 3]]:
+  case [x, [y, z]]: print(x + y + z)
+
+match "juv":
+  case "python": print("non")
+  case "juv": print("oui")
