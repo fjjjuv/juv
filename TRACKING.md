@@ -164,10 +164,12 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   30 appels Python en ~0.2 s. **Objets distants** : `enc` n'envoie
   par valeur que les types JSON exacts ; le reste → `{"h":id}` →
   `Dict{__fobj,__foid}` intercepté avant desucre/index — `h.m(a)`,
-  `h[k]` (`__getitem__`), `h[k]=v` (`__setitem__`), `o.apply`
-  préserve `this` côté Node ; `print` affiche `<objet distant
-  py#0>`. e2e : `Counter` (index/méthodes/mutation), `StringIO`
-  stateful, `crypto.createHash→update→digest`
+  `h[k]` (`__getitem__`), `h[k]=v` (`__setitem__`), `h.attr`
+  (`{"h","g"}` — `StringIO.closed` e2e), `o.apply` préserve `this`
+  côté Node ; `print` affiche `<objet distant py#0>`. e2e :
+  `Counter` (index/méthodes/mutation), `StringIO` stateful,
+  `crypto.createHash→update→digest`. Ménage : `native.rs` scindé
+  en `sysdl`+`native_call`+registre, scratch retirés du repo
 - [x] **M6 v0 — contrats + state** : `requires:`/`ensures:`/`state:`
   = blocs contextuels (ident+`:`, pas de nouveau mot-clé — `x: ty`
   intact) en tête de `def` uniquement. `requires` re-vérifié à
