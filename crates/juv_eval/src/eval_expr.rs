@@ -55,6 +55,16 @@ pub fn eval_expr(ctx: &Ctx, env: &Env, id: NodeId) -> Result<Value, EvalError> {
             }
             Ok(Value::dict(m))
         }
+        NodeKind::Set(items) => {
+            let mut s = std::collections::BTreeSet::new();
+            for i in items {
+                let v = eval_expr(ctx, env, *i)?;
+                s.insert(
+                    juv_rt::RtKey::of(&v).map_err(|e| err(&e, node.line))?,
+                );
+            }
+            Ok(Value::set(s))
+        }
         NodeKind::Index { obj, index } => eval_index(ctx, env, *obj, *index, node.line),
         NodeKind::Slice { obj, lo, hi, step } => crate::eval_slice::eval_slice(
             ctx, env, *obj, *lo, *hi, *step, node.line,
@@ -96,6 +106,9 @@ pub fn eval_expr(ctx: &Ctx, env: &Env, id: NodeId) -> Result<Value, EvalError> {
         ),
         NodeKind::DComp { k, v, vars, iter, cond } => crate::eval_comp::eval_dcomp(
             ctx, env, *k, *v, vars, *iter, *cond, node.line,
+        ),
+        NodeKind::SComp { expr, vars, iter, cond } => crate::eval_comp::eval_scomp(
+            ctx, env, *expr, vars, *iter, *cond, node.line,
         ),
         // `e?` — none → sentinelle de propagation (retour none anticipé
         // de la fonction englobante), sinon valeur de e

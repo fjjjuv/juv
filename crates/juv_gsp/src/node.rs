@@ -34,6 +34,10 @@ pub enum NodeKind {
     FStr(Vec<NodeId>),
     /// `{k: v}` — littéral dict : paires (clé, valeur)
     Dict(Vec<(NodeId, NodeId)>),
+    /// `{e, ...}` — littéral set
+    Set(Vec<NodeId>),
+    /// `{e for vars in it if c}` — compréhension set
+    SComp { expr: NodeId, vars: Vec<String>, iter: NodeId, cond: Option<NodeId> },
     /// `[e for vars in it if c]` — compréhension de liste
     LComp { expr: NodeId, vars: Vec<String>, iter: NodeId, cond: Option<NodeId> },
     /// `{k: v for vars in it if c}` — compréhension de dict

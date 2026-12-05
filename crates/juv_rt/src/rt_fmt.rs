@@ -28,6 +28,10 @@ impl PartialEq for RtValue {
                 std::sync::Arc::ptr_eq(a, b)
                     || *a.lock().unwrap() == *b.lock().unwrap()
             }
+            (Set(a), Set(b)) => {
+                std::sync::Arc::ptr_eq(a, b)
+                    || *a.lock().unwrap() == *b.lock().unwrap()
+            }
             _ => false,
         }
     }
@@ -63,6 +67,15 @@ impl fmt::Display for RtValue {
                     .map(|v| format!("{v}"))
                     .collect();
                 write!(f, "[{}]", inner.join(", "))
+            }
+            RtValue::Set(s) => {
+                let g = s.lock().unwrap();
+                if g.is_empty() {
+                    return write!(f, "set()");
+                }
+                let inner: Vec<String> =
+                    g.iter().map(|k| format!("{k}")).collect();
+                write!(f, "{{{}}}", inner.join(", "))
             }
             RtValue::Dict(m) => {
                 let inner: Vec<String> = m

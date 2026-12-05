@@ -42,6 +42,28 @@ pub fn parse_dict(p: &mut Parser, sp: Span) -> Result<Expr, SyntaxError> {
         return Ok(Expr::new(ExprKind::DictLit(Vec::new()), sp));
     }
     let k = parse_expr(p)?;
+    // `{e}`/`{e, ...}`/`{e for ...}` — set (pas de `:` après le 1er)
+    if !matches!(p.peek(), TokenKind::Colon) {
+        if matches!(p.peek(), TokenKind::For) {
+            let (vars, iter, cond) = parse_comp_tail(p)?;
+            p.expect(&TokenKind::RBrace)?;
+            return Ok(Expr::new(
+                ExprKind::SetComp {
+                    expr: Box::new(k),
+                    vars,
+                    iter: Box::new(iter),
+                    cond: cond.map(Box::new),
+                },
+                sp,
+            ));
+        }
+        let mut items = vec![k];
+        while p.eat(&TokenKind::Comma) && !matches!(p.peek(), TokenKind::RBrace) {
+            items.push(parse_expr(p)?);
+        }
+        p.expect(&TokenKind::RBrace)?;
+        return Ok(Expr::new(ExprKind::SetLit(items), sp));
+    }
     p.expect(&TokenKind::Colon)?;
     let v = parse_expr(p)?;
     if matches!(p.peek(), TokenKind::For) {

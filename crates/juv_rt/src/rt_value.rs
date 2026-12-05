@@ -6,7 +6,7 @@
 //! `List` est un `Arc<Mutex<Vec>>` : mutation in-place sûre
 //! (`xs.push(4)`, `xs[i] = v`) ET partage entre threads verrouillé.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 use std::sync::{Arc, Mutex};
 
@@ -17,6 +17,9 @@ pub type JuvList = Arc<Mutex<Vec<RtValue>>>;
 /// déterministe** (crucial pour la causalité I-5 : l'ordre ne dépend
 /// pas du hasard d'une table de hachage).
 pub type JuvDict = Arc<Mutex<BTreeMap<RtKey, RtValue>>>;
+
+/// Set partageable mutable — BTreeSet → itération triée déterministe.
+pub type JuvSet = Arc<Mutex<BTreeSet<RtKey>>>;
 
 /// Clé de dict : seuls les types hachables simples sont admis.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
@@ -68,6 +71,7 @@ pub enum RtValue {
     None,
     List(JuvList),
     Dict(JuvDict),
+    Set(JuvSet),
     Func(u32),
     Builtin(&'static str),
     /// Lambda (closure) : index dans le registre de juv_eval — le
@@ -94,6 +98,11 @@ impl RtValue {
         RtValue::Dict(Arc::new(Mutex::new(items)))
     }
 
+    /// Construit un set frais.
+    pub fn set(items: std::collections::BTreeSet<RtKey>) -> Self {
+        RtValue::Set(Arc::new(Mutex::new(items)))
+    }
+
     /// Vérité façon Python : 0, "", none, [] sont faux.
     pub fn truthy(&self) -> bool {
         match self {
@@ -104,6 +113,7 @@ impl RtValue {
             RtValue::None => false,
             RtValue::List(l) => !l.lock().unwrap().is_empty(),
             RtValue::Dict(d) => !d.lock().unwrap().is_empty(),
+            RtValue::Set(s) => !s.lock().unwrap().is_empty(),
             RtValue::Func(_) | RtValue::Builtin(_) | RtValue::Closure(_) | RtValue::Module(_)
             | RtValue::Class(_) | RtValue::Object(_) => true,
         }
@@ -119,6 +129,7 @@ impl RtValue {
             RtValue::None => "none",
             RtValue::List(_) => "list",
             RtValue::Dict(_) => "dict",
+            RtValue::Set(_) => "set",
             RtValue::Func(_) | RtValue::Builtin(_) | RtValue::Closure(_) => "fn",
             RtValue::Module(_) => "module",
             RtValue::Class(_) => "class",

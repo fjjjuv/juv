@@ -433,6 +433,15 @@ pub(crate) fn iter_items(
                 Ok(m.keys().map(|k| k.to_value()).collect())
             }
         }
+        Value::Set(s) => {
+            if want_pairs {
+                return Err(EvalError::new(
+                    "dépaquetage sur set (non ordonné par paires)",
+                    line,
+                ));
+            }
+            Ok(s.lock().unwrap().iter().map(|k| k.to_value()).collect())
+        }
         other => Err(EvalError::new(
             format!("itération sur non-itérable ({})", other.type_name()),
             line,

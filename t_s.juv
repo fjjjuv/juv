@@ -1,0 +1,18 @@
+s = {3, 1, 2, 1}
+print(s, len(s))
+print(1 in s, 9 in s)
+mut t = set()
+t.add(7)
+t.add(3)
+t.discard(7)
+print(t)
+print(union({1, 2}, {2, 3}))
+print(inter({1, 2, 3}, {2, 4}))
+print(diff({1, 2, 3}, {2}))
+print({x * x for x in [1, 2, 3, 2]})
+for k in {5, 1, 9}:
+    print(k)
+print(list({3, 1, 2}))
+print(set([1, 1, 2]), set("aab"))
+d = {"a": 1, "b": 2}
+print(set(d))

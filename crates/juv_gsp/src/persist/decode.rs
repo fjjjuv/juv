@@ -69,6 +69,7 @@ fn decode_kind(s: &str) -> NodeKind {
                 .zip(unids(fld(2)))
                 .collect(),
         ),
+        "SET" => Set(unids(fld(1))),
         "ASS" => Assert { cond: num(1), msg: onum(fld(2)) },
         "LCP" => LComp {
             expr: num(1),
@@ -84,6 +85,13 @@ fn decode_kind(s: &str) -> NodeKind {
                 .filter(|x| !x.is_empty()).map(unesc).collect(),
             iter: num(4),
             cond: onum(fld(5)),
+        },
+        "SCP" => SComp {
+            expr: num(1),
+            vars: fld(2).split(',')
+                .filter(|x| !x.is_empty()).map(unesc).collect(),
+            iter: num(3),
+            cond: onum(fld(4)),
         },
         "TER" => Ternary { cond: num(1), then: num(2), else_: num(3) },
         "LAM" => Lambda {

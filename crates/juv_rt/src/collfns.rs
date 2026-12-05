@@ -25,8 +25,8 @@ pub fn call_coll(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
             )),
             _ => Err(format!("insert attend 3 args, reçu {}", args.len())),
         },
-        // `remove(l, v)` — supprime la première occurrence
-        // `remove(d, k)` — supprime la clé
+        // `remove(l, v)` — 1re occurrence ; `remove(d, k)` — clé ;
+        // `remove(s, v)` — erreur si absent (vs discard)
         "remove" => match args {
             [RtValue::List(l), v] => {
                 let mut items = l.lock().unwrap();
@@ -41,6 +41,13 @@ pub fn call_coll(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
             [RtValue::Dict(d), k] => {
                 let key = crate::RtKey::of(k)?;
                 d.lock().unwrap().remove(&key);
+                Ok(RtValue::None)
+            }
+            [RtValue::Set(s), v] => {
+                let key = crate::RtKey::of(v)?;
+                if !s.lock().unwrap().remove(&key) {
+                    return Err("remove: élément absent".into());
+                }
                 Ok(RtValue::None)
             }
             [v, _] => {

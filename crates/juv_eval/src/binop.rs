@@ -175,6 +175,11 @@ fn contains(x: &Value, c: &Value, line: u32) -> Result<Value, EvalError> {
                 .map_err(|e| EvalError::new(e, line))?;
             Ok(Bool(d.lock().unwrap().contains_key(&k)))
         }
+        Set(s) => {
+            let k = juv_rt::RtKey::of(x)
+                .map_err(|e| EvalError::new(e, line))?;
+            Ok(Bool(s.lock().unwrap().contains(&k)))
+        }
         other => Err(EvalError::new(
             format!("'in' sur non-conteneur ({})", other.type_name()),
             line,

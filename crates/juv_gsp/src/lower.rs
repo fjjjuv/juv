@@ -175,6 +175,15 @@ fn lower_expr(g: &mut Graph, e: &Expr) -> NodeId {
             iter: lower_expr(g, iter),
             cond: cond.as_ref().map(|c| lower_expr(g, c)),
         },
+        ExprKind::SetLit(items) => NodeKind::Set(
+            items.iter().map(|e| lower_expr(g, e)).collect(),
+        ),
+        ExprKind::SetComp { expr, vars, iter, cond } => NodeKind::SComp {
+            expr: lower_expr(g, expr),
+            vars: vars.clone(),
+            iter: lower_expr(g, iter),
+            cond: cond.as_ref().map(|c| lower_expr(g, c)),
+        },
         ExprKind::DictComp { k, v, vars, iter, cond } => NodeKind::DComp {
             k: lower_expr(g, k),
             v: lower_expr(g, v),

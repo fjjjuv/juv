@@ -14,9 +14,10 @@ mod listfns;
 mod numfns;
 mod rt_fmt;
 mod rt_value;
+mod setfns;
 mod strfns;
 mod strfns2;
 
 pub use builtins::{call_builtin, BUILTINS};
 pub use iofns::set_script_args;
-pub use rt_value::{RtKey, RtValue};
+pub use rt_value::{JuvSet, RtKey, RtValue};

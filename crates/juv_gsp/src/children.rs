@@ -35,6 +35,13 @@ pub fn map_children(kind: &NodeKind, f: &mut impl FnMut(NodeId) -> NodeId) -> No
         }
         FStr(xs) => FStr(mv!(xs)),
         Dict(ps) => Dict(ps.iter().map(|(k, x)| (f(*k), f(*x))).collect()),
+        Set(xs) => Set(mv!(xs)),
+        SComp { expr, vars, iter, cond } => SComp {
+            expr: f(*expr),
+            vars: vars.clone(),
+            iter: f(*iter),
+            cond: ov!(cond),
+        },
         LComp { expr, vars, iter, cond } => LComp {
             expr: f(*expr),
             vars: vars.clone(),

@@ -60,6 +60,7 @@ fn encode(k: &NodeKind) -> String {
             let vs: Vec<String> = pairs.iter().map(|p| p.1.to_string()).collect();
             format!("DCT|{}|{}", ks.join(","), vs.join(","))
         }
+        Set(xs) => format!("SET|{}", ids(xs)),
         Assert { cond, msg } => format!("ASS|{cond}|{}", oid(*msg)),
         LComp { expr, vars, iter, cond } => {
             let vs: Vec<String> = vars.iter().map(|v| esc(v)).collect();
@@ -68,6 +69,10 @@ fn encode(k: &NodeKind) -> String {
         DComp { k, v, vars, iter, cond } => {
             let vs: Vec<String> = vars.iter().map(|v| esc(v)).collect();
             format!("DCP|{k}|{v}|{}|{iter}|{}", vs.join(","), oid(*cond))
+        }
+        SComp { expr, vars, iter, cond } => {
+            let vs: Vec<String> = vars.iter().map(|v| esc(v)).collect();
+            format!("SCP|{expr}|{}|{iter}|{}", vs.join(","), oid(*cond))
         }
         Ternary { cond, then, else_ } => format!("TER|{cond}|{then}|{else_}"),
         Lambda { params, body } => {

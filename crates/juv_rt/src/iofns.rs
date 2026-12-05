@@ -5,6 +5,7 @@ use crate::RtValue;
 pub const IO_FNS: &[&str] = &[
     "read_file", "write_file", "append_file", "read_lines",
     "exists", "env_var", "sys_args", "eprint",
+    "now", "clock", "sleep",
 ];
 
 /// Args passés après `--` : `juv run f.juv -- a b`.
@@ -78,6 +79,33 @@ pub fn call_io(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
             let parts: Vec<String> = args.iter().map(|a| format!("{a}")).collect();
             eprintln!("{}", parts.join(" "));
             Ok(RtValue::None)
+        }
+        // `now()` — secondes Unix (float) ; `clock()` — mono µs-approx
+        "now" => {
+            let t = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_secs_f64())
+                .unwrap_or(0.0);
+            Ok(RtValue::Float(t))
+        }
+        "clock" => {
+            // Instant n'est pas sérialisable : base arbitraire stable
+            // (durée depuis le lancement du processus).
+            static T0: std::sync::OnceLock<std::time::Instant> =
+                std::sync::OnceLock::new();
+            let t0 = T0.get_or_init(std::time::Instant::now);
+            Ok(RtValue::Float(t0.elapsed().as_secs_f64()))
+        }
+        // `sleep(ms)` — dort n millisecondes, retourne none
+        "sleep" => match args {
+            [RtValue::Int(ms)] => {
+                std::thread::sleep(std::time::Duration::from_millis(
+                    (*ms).max(0) as u64,
+                ));
+                Ok(RtValue::None)
+            }
+            [v] => Err(format!("sleep attend int, pas {}", v.type_name())),
+            _ => Err(format!("sleep attend 1 arg, reçu {}", args.len())),
         }
         _ => Err(format!("io inconnu: {name}")),
     }

@@ -21,6 +21,8 @@ pub const BUILTINS: &[&str] = &[
     "index", "title", "zfill", "ljust", "rjust", "center",
     "isdigit", "isalpha", "isspace", "isalnum", "swapcase", "capitalize",
     "insert", "remove", "extend", "sort", "setdefault", "update",
+    "now", "clock", "sleep",
+    "set", "add", "discard", "union", "inter", "diff",
 ];
 
 /// Exécute un builtin. Erreur = message (le caller ajoute la ligne).
@@ -49,6 +51,9 @@ pub fn call_builtin(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
     if crate::collfns::COLL_FNS.contains(&name) {
         return crate::collfns::call_coll(name, args);
     }
+    if crate::setfns::SET_FNS.contains(&name) {
+        return crate::setfns::call_set(name, args);
+    }
     match name {
         "print" => {
             let parts: Vec<String> = args.iter().map(|a| format!("{a}")).collect();
@@ -59,6 +64,7 @@ pub fn call_builtin(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
             [RtValue::Str(s)] => Ok(RtValue::Int(s.chars().count() as i64)),
             [RtValue::List(l)] => Ok(RtValue::Int(l.lock().unwrap().len() as i64)),
             [RtValue::Dict(d)] => Ok(RtValue::Int(d.lock().unwrap().len() as i64)),
+            [RtValue::Set(s)] => Ok(RtValue::Int(s.lock().unwrap().len() as i64)),
             [v] => Err(format!("len({}) invalide", v.type_name())),
             _ => Err(format!("len attend 1 arg, reçu {}", args.len())),
         },
@@ -163,6 +169,9 @@ pub fn call_builtin(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
             )),
             [RtValue::Dict(d)] => Ok(RtValue::list(
                 d.lock().unwrap().keys().map(|k| k.to_value()).collect(),
+            )),
+            [RtValue::Set(s)] => Ok(RtValue::list(
+                s.lock().unwrap().iter().map(|k| k.to_value()).collect(),
             )),
             [v] => Err(format!("list({}) invalide", v.type_name())),
             _ => Err("list attend 1 arg".into()),

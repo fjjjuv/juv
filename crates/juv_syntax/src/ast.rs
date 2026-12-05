@@ -109,6 +109,15 @@ pub enum ExprKind {
         cond: Option<Box<Expr>>,
     },
     /// `{k: v for vars in iter if cond}` — compréhension de dict
+    /// `{e, ...}` — littéral set (`{}` reste le dict vide)
+    SetLit(Vec<Expr>),
+    /// `{e for vars in it if c}` — compréhension set
+    SetComp {
+        expr: Box<Expr>,
+        vars: Vec<String>,
+        iter: Box<Expr>,
+        cond: Option<Box<Expr>>,
+    },
     DictComp {
         k: Box<Expr>,
         v: Box<Expr>,
