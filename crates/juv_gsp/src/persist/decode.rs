@@ -153,6 +153,10 @@ fn decode_kind(s: &str) -> NodeKind {
             path: unesc(fld(1)),
             alias: if fld(2) == "~" { None } else { Some(unesc(fld(2))) },
         },
+        "FIMP" => FromImport {
+            path: unesc(fld(1)),
+            names: fld(2).split(',').filter(|s| !s.is_empty()).map(unesc).collect(),
+        },
         "CLS" => Class {
             name: unesc(fld(1)),
             base: if fld(2) == "~" { None } else { Some(num(2)) },

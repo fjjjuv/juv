@@ -47,6 +47,28 @@ pub fn build_module_env(
     Ok(idx)
 }
 
+/// `from "p" import a, b` — lie les membres du module dans l'env.
+pub fn eval_from_import(
+    ctx: &Ctx,
+    env: &Env,
+    path: &str,
+    names: &[String],
+    line: u32,
+) -> Result<(), EvalError> {
+    let root = ctx.rt.roots.get(path).copied().ok_or_else(|| {
+        EvalError::new(format!("module '{path}' non résolu à la pré-passe"), line)
+    })?;
+    let idx = build_module_env(ctx, root, line)?;
+    let menv = ctx.rt.env_of(idx).unwrap();
+    for n in names {
+        let v = menv.get(n).ok_or_else(|| {
+            EvalError::new(format!("'{path}' sans membre '{n}'"), line)
+        })?;
+        env.set(n, v);
+    }
+    Ok(())
+}
+
 /// Évalue `import "p" [as n]` : lie `Value::Module(idx)` sous `n`.
 pub fn eval_import(
     ctx: &Ctx,

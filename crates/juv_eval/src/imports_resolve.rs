@@ -27,9 +27,12 @@ pub fn resolve_imports(
     roots: &mut HashMap<String, NodeId>,
 ) -> Result<(), EvalError> {
     for s in &m.stmts {
-        if let juv_syntax::StmtKind::Import { path, .. } = &s.kind {
-            resolve_file(g, base, path, roots, s.span.line)?;
-        }
+        let path = match &s.kind {
+            juv_syntax::StmtKind::Import { path, .. }
+            | juv_syntax::StmtKind::FromImport { path, .. } => path,
+            _ => continue,
+        };
+        resolve_file(g, base, path, roots, s.span.line)?;
     }
     Ok(())
 }

@@ -95,6 +95,10 @@ fn lower_stmt(g: &mut Graph, s: &Stmt) -> NodeId {
             name: name.clone(),
             value: lower_expr(g, value),
         },
+        StmtKind::FromImport { path, names } => NodeKind::FromImport {
+            path: path.clone(),
+            names: names.clone(),
+        },
         StmtKind::Import { path, alias } => NodeKind::Import {
             path: path.clone(),
             alias: alias.clone(),

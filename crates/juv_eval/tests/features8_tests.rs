@@ -102,6 +102,23 @@ fn method_sugar_still_works() {
 }
 
 #[test]
+fn from_import_binds_members() {
+    let d = dir("fromimp");
+    lib(&d, "fm.juv", "def f(x):\n    return x * 2\nC = 5\n");
+    assert_eq!(
+        evals(&d, "from \"fm.juv\" import f, C\nf(C)").unwrap(),
+        Some("10".into())
+    );
+}
+
+#[test]
+fn from_import_missing_member_err() {
+    let d = dir("frommiss");
+    lib(&d, "fm2.juv", "x = 1\n");
+    assert!(evals(&d, "from \"fm2.juv\" import absent").is_err());
+}
+
+#[test]
 fn module_fn_shares_module_state() {
     let d = dir("state");
     lib(&d, "cnt.juv", "mut n = 0\ndef inc():\n    n = n + 1\n    return n\n");

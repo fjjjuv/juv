@@ -64,7 +64,12 @@ pub fn eval_expr(ctx: &Ctx, env: &Env, id: NodeId) -> Result<Value, EvalError> {
             for p in parts {
                 match ctx.g.kind(*p) {
                     NodeKind::Str(lit) => s.push_str(lit),
-                    _ => s.push_str(&eval_expr(ctx, env, *p)?.to_string()),
+                    _ => {
+                        let v = eval_expr(ctx, env, *p)?;
+                        s.push_str(&crate::eval_stmt::display_value(
+                            ctx, env, &v, node.line,
+                        )?)
+                    }
                 }
             }
             Ok(Value::Str(s))
@@ -316,6 +321,14 @@ fn eval_method_call(
     if let Value::Object(i) = o {
         // `obj.m(args)` → `classe.m(obj, args)` — méthode liée
         return crate::eval_class::call_method(ctx, env, i, name, vals, line);
+    }
+    if let Value::Class(i) = o {
+        // `C.m(self, args)` — méthode NON liée (idiome "super" :
+        // `Animal.init(self, x)` dans `Dog.init`)
+        let f = crate::eval_class::class_member(ctx, i, name).ok_or_else(|| {
+            err(&format!("classe sans méthode '{name}'"), line)
+        })?;
+        return call_fn(ctx, env, f, vals, line);
     }
     // Sucre méthode : `xs.push(1)` → `push(xs, 1)`
     let mut all = Vec::with_capacity(vals.len() + 1);

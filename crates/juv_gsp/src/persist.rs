@@ -126,6 +126,10 @@ fn encode(k: &NodeKind) -> String {
             let al = alias.as_deref().map(esc).unwrap_or_else(|| "~".into());
             format!("IMP|{}|{al}", esc(path))
         }
+        FromImport { path, names } => {
+            let ns: Vec<String> = names.iter().map(|n| esc(n)).collect();
+            format!("FIMP|{}|{}", esc(path), ns.join(","))
+        }
         Class { name, base, body } => {
             let b = base.map(|n| n.to_string()).unwrap_or_else(|| "~".into());
             format!("CLS|{}|{b}|{}", esc(name), ids(body))

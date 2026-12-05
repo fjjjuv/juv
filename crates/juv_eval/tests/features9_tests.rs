@@ -151,6 +151,17 @@ fn base_must_be_class() {
 }
 
 #[test]
+fn unbound_method_super_idiom() {
+    // `A.m(self, args)` — appel de méthode parente explicite.
+    assert_eq!(
+        eval_str(
+            "class A:\n    def v(self):\n        return 3\nclass B(A):\n    def v(self):\n        return A.v(self) * 4\nB().v()"
+        ),
+        "12"
+    );
+}
+
+#[test]
 fn class_in_function_scope() {
     assert_eq!(
         eval_str(

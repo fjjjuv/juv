@@ -80,6 +80,31 @@ fn parse_stmt(p: &mut Parser) -> Result<Stmt, SyntaxError> {
             };
             StmtKind::Import { path, alias }
         }
+        TokenKind::From => {
+            p.bump();
+            let path = match p.bump() {
+                TokenKind::Str(s) => s,
+                other => {
+                    return Err(p.err(&format!("chemin \"..juv\" attendu, trouvé {other:?}")))
+                }
+            };
+            if !p.eat(&TokenKind::Import) {
+                return Err(p.err("'import' attendu après from \"chemin\""));
+            }
+            let mut names = Vec::new();
+            loop {
+                match p.bump() {
+                    TokenKind::Ident(n) => names.push(n),
+                    other => {
+                        return Err(p.err(&format!("membre attendu, trouvé {other:?}")))
+                    }
+                }
+                if !p.eat(&TokenKind::Comma) {
+                    break;
+                }
+            }
+            StmtKind::FromImport { path, names }
+        }
         TokenKind::Class => {
             p.bump();
             let name = match p.bump() {

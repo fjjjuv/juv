@@ -43,10 +43,13 @@ pub fn run_module_at(
     // Résoudre les imports top-level déjà abaissés dans le graphe
     if let NodeKind::Module(stmts) = g.kind(root).clone() {
         for &s in &stmts {
-            if let NodeKind::Import { path, .. } = g.kind(s) {
-                let p = path.clone();
-                crate::imports::resolve_path(g, base, &p, &mut rt.roots, 0)?;
-            }
+            let path = match g.kind(s) {
+                NodeKind::Import { path, .. }
+                | NodeKind::FromImport { path, .. } => path,
+                _ => continue,
+            };
+            let p = path.clone();
+            crate::imports::resolve_path(g, base, &p, &mut rt.roots, 0)?;
         }
     }
     let rt = &rt;
@@ -190,6 +193,10 @@ fn run_stmt(ctx: &Ctx, env: &Env, id: NodeId) -> Result<Flow, EvalError> {
         }
         NodeKind::Import { path, alias } => {
             crate::imports::eval_import(ctx, env, path, alias, node.line)?;
+            Ok(Flow::Normal(Value::None))
+        }
+        NodeKind::FromImport { path, names } => {
+            crate::imports::eval_from_import(ctx, env, path, names, node.line)?;
             Ok(Flow::Normal(Value::None))
         }
         NodeKind::Class { name, base, body } => {
@@ -561,6 +568,32 @@ pub(crate) fn call_fn(
                         other => Value::Str(other.type_name().into()),
                     });
                 }
+                // Dunder `str` : `def str(self)` personnalise l'affichage
+                "str" | "print" => {
+                    let has_obj = args.iter().any(|a| matches!(a, Value::Object(_)));
+                    if has_obj {
+                        let mut out = Vec::with_capacity(args.len());
+                        for a in &args {
+                            out.push(display_value(ctx, env, a, line)?);
+                        }
+                        return Ok(match name {
+                            "str" => {
+                                if let [v] = out.as_slice() {
+                                    Value::Str(v.clone())
+                                } else {
+                                    return Err(EvalError::new(
+                                        "str attend 1 arg",
+                                        line,
+                                    ));
+                                }
+                            }
+                            _ => {
+                                println!("{}", out.join(" "));
+                                Value::None
+                            }
+                        });
+                    }
+                }
                 _ => {}
             }
             call_builtin(name, &args).map_err(|m| EvalError::new(m, line))
@@ -640,6 +673,34 @@ pub(crate) fn call_fn(
             line,
         )),
     }
+}
+
+/// Affichage d'une valeur — `def str(self)` personnalise les objets
+/// (dunder), sinon `<ClassName>`.
+/// Affichage d'une valeur — `def str(self)` personnalise les objets
+/// (dunder), sinon `<ClassName>`. Partagé avec l'interpolation f-string.
+pub(crate) fn display_value(
+    ctx: &Ctx,
+    env: &Env,
+    v: &Value,
+    line: u32,
+) -> Result<String, EvalError> {
+    if let Value::Object(i) = v {
+        let (class, _) = ctx
+            .rt
+            .object(*i)
+            .ok_or_else(|| EvalError::new("objet inconnu", line))?;
+        if let Some(f) = crate::eval_class::class_member(ctx, class, "str") {
+            let r = call_fn(ctx, env, f, vec![v.clone()], line)?;
+            return Ok(match r {
+                Value::Str(s) => s,
+                other => format!("{other}"),
+            });
+        }
+        let n = ctx.rt.class_name(class).unwrap_or_else(|| "object".into());
+        return Ok(format!("<{n}>"));
+    }
+    Ok(format!("{v}"))
 }
 
 fn one_arg(name: &str, args: &[Value], line: u32) -> Result<Value, EvalError> {

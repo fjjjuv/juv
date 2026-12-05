@@ -72,6 +72,21 @@ fn get(args: &[RtValue]) -> Result<RtValue, String> {
 
 /// `del(d, k)` — supprime la clé (silencieux si absente).
 fn del(args: &[RtValue]) -> Result<RtValue, String> {
+    // `del(xs, i)` supprime l'index d'une liste ; `del(d, k)` la clé.
+    if let Some(RtValue::List(l)) = args.first() {
+        let i = match args.get(1) {
+            Some(RtValue::Int(i)) => *i,
+            _ => return Err("del attend (list, index int)".into()),
+        };
+        let mut v = l.lock().unwrap();
+        let n = v.len() as i64;
+        let j = if i < 0 { i + n } else { i };
+        if j < 0 || j >= n {
+            return Err(format!("del: index {i} hors limites"));
+        }
+        v.remove(j as usize);
+        return Ok(RtValue::None);
+    }
     let d = dict_of(args)?;
     let k = RtKey::of(args.get(1).ok_or("del attend (dict, clé)")?)?;
     d.lock().unwrap().remove(&k);

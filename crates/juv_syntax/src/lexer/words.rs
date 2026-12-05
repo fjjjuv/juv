@@ -40,6 +40,7 @@ pub fn word(cur: &mut Cursor) -> TokenKind {
         "finally" => TokenKind::Finally,
         "raise" => TokenKind::Raise,
         "import" => TokenKind::Import,
+        "from" => TokenKind::From,
         "as" => TokenKind::As,
         "class" => TokenKind::Class,
         "true" => TokenKind::Bool(true),

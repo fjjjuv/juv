@@ -40,6 +40,7 @@ pub enum TokenKind {
     Finally,
     Raise,
     Import,
+    From,
     As,
     Class,
 
