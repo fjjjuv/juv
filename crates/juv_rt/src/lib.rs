@@ -6,8 +6,10 @@
 //! convertible — frontière propre pour le futur TMAD (I-3).
 
 mod agg;
+mod buffns;
 mod builtins;
 mod collfns;
+mod corefns;
 mod dictfns;
 mod iofns;
 mod listfns;

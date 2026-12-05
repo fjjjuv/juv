@@ -41,8 +41,9 @@ fn traces_end_to_end() {
 
     set_tracing(false);
 
-    // ---------- Graduation (C9) ----------
-    // Trace → .juvtraces → cristal : signature connue OK, inconnue KO.
+    // ---------- Graduation (C9 douce) ----------
+    // Trace → .juvtraces → cristal : signature connue OK, inconnue
+    // → déopt interprété + re-trace (la fn devient polymorphe).
     let dir = std::env::temp_dir().join(format!("juv_crystal_{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let tp = dir.join("t.juvtraces");
@@ -55,12 +56,19 @@ fn traces_end_to_end() {
 
     // appel conforme → OK
     run_src("def add(a, b):\n    return a + b\nadd(3, 4)");
-    // appel avec signature inconnue → cristal brisé
+    // signature inconnue → déopt douce : "x"+"y" interprété = "xy",
+    // le programme ne casse PAS et la trace cristal s'élargit.
     let m = juv_syntax::parse_source("def add(a, b):\n    return a + b\nadd(\"x\", \"y\")").unwrap();
     let mut g = Graph::new();
     let root = lower_module(&mut g, &m);
-    let r = run_module(&g, root);
-    assert!(r.is_err());
-    assert!(r.unwrap_err().to_string().contains("cristal brisé"));
+    run_module(&g, root).expect("déopt douce : l'appel doit passer");
+    let cm = juv_eval::crystal_map();
+    assert_eq!(
+        cm.get("add").map(|s| s.len()),
+        Some(2),
+        "re-cristal : 'add' doit avoir absorbé la sig str,str"
+    );
+    // après déopt, la fn n'est plus monomorphe → plus de déopt
+    run_src("def add(a, b):\n    return a + b\nadd(\"p\", \"q\")");
     juv_eval::clear_crystal();
 }

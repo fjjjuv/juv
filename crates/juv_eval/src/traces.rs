@@ -123,21 +123,31 @@ pub fn crystal_map() -> BTreeMap<String, BTreeSet<String>> {
     CRYSTAL.lock().unwrap().clone().unwrap_or_default()
 }
 
-/// Vérifie un appel en mode cristal : si `name` est monomorphe et que
-/// `sig` n'est pas la signature observée → erreur de graduation.
-pub fn check_crystal(name: &str, sig: &str, line: u32) -> Result<(), String> {
+/// Vérifie un appel en mode cristal (C9 douce) : `None` = ok (fn
+/// absente, polymorphe, ou signature connue) ; `Some(msg)` = fn
+/// monomorphe + signature inconnue → la caller déopte vers
+/// l'interpréteur au lieu de casser le programme.
+pub fn check_crystal(name: &str, sig: &str, line: u32) -> Option<String> {
     let g = CRYSTAL.lock().unwrap();
-    let Some(m) = g.as_ref() else {
-        return Ok(());
-    };
-    if let Some(sigs) = m.get(name) {
-        if sigs.len() == 1 && !sigs.contains(sig) {
-            let _ = line;
-            return Err(format!(
-                "cristal brisé — '{name}' attend [{}], reçu [{sig}]",
-                sigs.iter().next().cloned().unwrap_or_default()
-            ));
-        }
+    let m = g.as_ref()?;
+    let sigs = m.get(name)?;
+    if sigs.len() == 1 && !sigs.contains(sig) {
+        let _ = line;
+        return Some(format!(
+            "cristal brisé — '{name}' attend [{}], reçu [{sig}]",
+            sigs.iter().next().cloned().unwrap_or_default()
+        ));
     }
-    Ok(())
+    None
+}
+
+/// Déopt : enregistre la signature inconnue dans la carte cristal.
+/// La fn devient polymorphe — plus jamais cristallisable jusqu'à
+/// re-traçage (c'est la re-cristallisation C9).
+pub fn note_deopt(name: &str, sig: &str) {
+    if let Some(m) = CRYSTAL.lock().unwrap().as_mut() {
+        m.entry(name.to_string())
+            .or_default()
+            .insert(sig.to_string());
+    }
 }

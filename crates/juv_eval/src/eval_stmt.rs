@@ -1113,10 +1113,13 @@ fn call_func(
         .collect::<Vec<_>>()
         .join(",");
     crate::traces::record_call(&fd.name, sig.clone());
-    // Mode cristal (C9) : fn monomorphe + signature inconnue
-    // → erreur de graduation, pas de fallback silencieux.
-    crate::traces::check_crystal(&fd.name, &sig, line)
-        .map_err(|m| EvalError::new(m, line))?;
+    // Mode cristal (C9 douce) : fn monomorphe + signature inconnue
+    // → déopt : l'appel continue interprété et la trace s'élargit
+    // (la fn devient polymorphe — re-cristallisation future).
+    if let Some(m) = crate::traces::check_crystal(&fd.name, &sig, line) {
+        crate::traces::note_deopt(&fd.name, &sig);
+        eprintln!("[déopt] {m}");
+    }
     // E2 : fn cristallisée compilée en C — appel natif si tous les
     // args sont int (sinon : interprété, prépare la déopt C9).
     let iargs: Option<Vec<i64>> = args

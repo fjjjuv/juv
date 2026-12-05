@@ -77,23 +77,20 @@ fn unsupported_fn_stays_interpreted() {
     std::fs::remove_dir_all(&d).ok();
 }
 
-/// Cristal brisé : signature inconnue → erreur, jamais d'appel natif
-/// (la garde check_crystal passe AVANT le dispatch).
+/// Déopt douce (C9) : signature inconnue → l'appel retombe sur
+/// l'interpréteur (note [déopt] sur stderr), le programme continue.
 #[test]
-fn crystal_still_breaks_on_unknown_sig() {
+fn crystal_deopts_to_interpreter() {
     if !have_cc() {
         return;
     }
     let d = dir("c");
-    std::fs::write(d.join("f.juv"), FIB).unwrap();
+    std::fs::write(d.join("f.juv"), "def f(x):\n    return x\nprint(f(5))\n").unwrap();
     run(&d, &["trace", "f.juv"]);
-    std::fs::write(
-        d.join("f.juv"),
-        "def fib(n):\n    if n < 2:\n        return n\n    return fib(n-1) + fib(n-2)\nprint(fib(\"x\"))\n",
-    )
-    .unwrap();
-    let (_, err, ok) = run(&d, &["run", "--crystal", "f.juv"]);
-    assert!(!ok);
-    assert!(err.contains("cristal brisé"));
+    std::fs::write(d.join("f.juv"), "def f(x):\n    return x\nprint(f(\"yo\"))\n").unwrap();
+    let (out, err, ok) = run(&d, &["run", "--crystal", "f.juv"]);
+    assert!(ok, "la déopt ne doit pas casser le programme : {err}");
+    assert_eq!(out.trim(), "yo");
+    assert!(err.contains("déopt") && err.contains("cristal brisé"));
     std::fs::remove_dir_all(&d).ok();
 }

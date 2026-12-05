@@ -34,8 +34,9 @@ pub use eval_stmt::{run_module, run_module_at};
 pub use session::Session;
 pub use juv_rt::set_script_args;
 pub use traces::{
-    clear_crystal, dump as dump_traces, load_crystal, save as save_traces,
-    set_crystal, set_tracing, snapshot as snapshot_traces,
+    clear_crystal, crystal_map, dump as dump_traces, load_crystal,
+    save as save_traces, set_crystal, set_tracing,
+    snapshot as snapshot_traces,
 };
 pub use value::{FnDef, Value};
 
