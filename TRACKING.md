@@ -58,9 +58,8 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   `h.attr`, `h(args)` callable (`__call__`), kwargs distants
   (`**kwargs` Python, dernier arg objet côté Node —
   `od.update(x=3)`, `itemgetter(1)` e2e).
-  Reste : zéro-copie mémoire (X2). **Jamais**
-  zéro-copie sur du code Python existant (exige CPython embarqué
-  = dépendance).
+  Reste : zéro-copie données (I1) ; code Python sans runtime
+  = voie X1 (front-end → GSP), pas CPython embarqué.
 - [ ] **M6 suite** — erreurs comme arêtes causales du graphe ;
   contrats dans le codegen C ; `state` par instance de closure
   (actuel : partagé par définition).
@@ -69,9 +68,25 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   Sublime, TextMate…) — mots-clés, f-strings+interpolation,
   builtins, décorateurs, indentation auto.
 - [ ] **H6** — site + gouvernance (post-V1).
-- [ ] **M8** — bignum, tenseurs.
+- [ ] **M8** — bignum, tenseurs (IR polyèdres = fondation).
+- [ ] **I1 — TMAD mémoire partagée zéro-copie** — la couche clé de
+  l'interop universelle : layout canonique compatible Apache Arrow,
+  `mmap` / mémoire partagée nommée / IPC pour qu'un module compilé
+  Juv, un worker Python et une lib C lisent **le même buffer sans
+  copie**. TMAD v0 (fichier) posé ; cible : headers partagés +
+  compteurs de référence inter-processus.
+- [ ] **I2 — WebAssembly / Component Model** — pont universel
+  sandboxé : `foreign "wasm:mod.wasm": f(a) -> ty` ; couvre Rust,
+  C/C++, Go, C#, Kotlin… compilés vers Wasm. Host maison (zéro-dep).
+- [ ] **I3 — Ponts runtimes managés** — généraliser le patron
+  `worker.rs` (process + protocole lignes) puis natif : JNI/FFM →
+  JVM (Java, Kotlin, Scala, Clojure) ; .NET (C#/F#) ; BEAM
+  (Erlang/Elixir) ; Lua, Ruby, PHP, R, Julia.
+- [ ] **I4 — GPU & matériel** — tenseurs (M8) → CUDA, Vulkan/
+  SPIR-V, Metal, LLVM via ABI C + TMAD zéro-copie.
 - [ ] **Docs/README** — permanent : tenir README + TRACKING à jour à
-  chaque salve (fait cette salve — règle à respecter en continu).
+  chaque salve (README réécrit : vision méta-langage universel +
+  architecture interop par couches — règle à respecter en continu).
 
 ## Vision X — l'« impossible » (recherche, pas promesse)
 
@@ -82,9 +97,8 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   Un moteur, plusieurs front-ends (approche Truffle/Graal) : une fn
   Python-ingérée deviendrait native Juv. Périmètre honnête : sous-
   ensemble du langage source (pas eval/exec/monkey-patching).
-- [ ] **X2. Tissu mémoire zéro-copie inter-processus** — TMAD v0 fait
-  fichier ; suite : mmap / mémoire partagée nommée pour qu'un module
-  compilé Juv et un processus Python lisent le même buffer sans copie.
+- [ ] ~~X2. Tissu mémoire zéro-copie~~ → promu jalon **I1** (feuille
+  de route interop — plus "impossible", c'est l'architecture).
 
 ## FAIT — jalons livrés
 

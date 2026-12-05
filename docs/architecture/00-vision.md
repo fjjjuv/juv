@@ -1,11 +1,21 @@
 # Architecture Juv — vue d'ensemble
 
+**Vision** : un langage et méta-langage universel — syntaxe aussi
+simple que Python, moteur bien plus puissant (GSP, parallélisme causal,
+compilation multi-niveaux AOT/JIT/LLVM, IR tenseurs), et
+**interopérable avec tous les langages** via une architecture par
+couches d'ABI universelles (voir `03-interop.md`).
+
 ```
 file.juv ──► juv_syntax ──► AST ──► juv_gsp ──► GSP ──► juv_eval ──► sortie
              (lexer+parser)        (lowering)         (éval causale)
                                                     ▲
                                               juv_rt (builtins, RtValue)
 ```
+
+Sorties du moteur : interprétation (défaut) → **code C natif**
+(`juv_cgen`, ≈×150 mesuré) → trajectoire : JIT/LLVM, tenseurs/polyèdres,
+front-ends étrangers (X1 : code étranger abaissé dans le même GSP).
 
 ## Décisions de fond
 
