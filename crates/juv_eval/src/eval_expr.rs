@@ -303,20 +303,36 @@ fn eval_call(
     line: u32,
 ) -> Result<Value, EvalError> {
     let f = eval_expr(ctx, env, func)?;
-    let vals = eval_args(ctx, env, args)?;
-    call_fn(ctx, env, f, vals, line)
+    let (pos, named) = eval_args(ctx, env, args)?;
+    crate::eval_stmt::call_fn_named(ctx, env, f, pos, named, line)
 }
 
+/// Évalue les args d'un appel → (positionnels, nommés).
+/// `*l` éclate un itérable ; `x = e` devient un argument nommé.
 fn eval_args(
     ctx: &Ctx,
     env: &Env,
     args: &[NodeId],
-) -> Result<Vec<Value>, EvalError> {
-    let mut vals = Vec::with_capacity(args.len());
+) -> Result<(Vec<Value>, Vec<(String, Value)>), EvalError> {
+    let mut pos = Vec::with_capacity(args.len());
+    let mut named = Vec::new();
     for a in args {
-        vals.push(eval_expr(ctx, env, *a)?);
+        match ctx.g.kind(*a) {
+            NodeKind::Spread(e) => {
+                let v = eval_expr(ctx, env, *e)?;
+                for item in
+                    crate::eval_stmt::iter_items(&v, ctx.g.get(*e).line, false)?
+                {
+                    pos.push(item);
+                }
+            }
+            NodeKind::Kwarg { name, value } => {
+                named.push((name.clone(), eval_expr(ctx, env, *value)?));
+            }
+            _ => pos.push(eval_expr(ctx, env, *a)?),
+        }
     }
-    Ok(vals)
+    Ok((pos, named))
 }
 
 /// `e.name(args)` — module → membre appelé ; sinon sucre `name(e, ...)`.
@@ -329,7 +345,7 @@ fn eval_method_call(
     line: u32,
 ) -> Result<Value, EvalError> {
     let o = eval_expr(ctx, env, obj)?;
-    let vals = eval_args(ctx, env, args)?;
+    let (vals, named) = eval_args(ctx, env, args)?;
     if let Value::Module(i) = o {
         // `lib.f(args)` — appel direct du membre du module
         let f = ctx
@@ -337,11 +353,13 @@ fn eval_method_call(
             .env_of(i)
             .and_then(|m| m.get(name))
             .ok_or_else(|| err(&format!("module sans membre '{name}'"), line))?;
-        return call_fn(ctx, env, f, vals, line);
+        return crate::eval_stmt::call_fn_named(ctx, env, f, vals, named, line);
     }
     if let Value::Object(i) = o {
         // `obj.m(args)` → `classe.m(obj, args)` — méthode liée
-        return crate::eval_class::call_method(ctx, env, i, name, vals, line);
+        return crate::eval_class::call_method_named(
+            ctx, env, i, name, vals, named, line,
+        );
     }
     if let Value::Class(i) = o {
         // `C.m(self, args)` — méthode NON liée (idiome "super" :
@@ -349,7 +367,10 @@ fn eval_method_call(
         let f = crate::eval_class::class_member(ctx, i, name).ok_or_else(|| {
             err(&format!("classe sans méthode '{name}'"), line)
         })?;
-        return call_fn(ctx, env, f, vals, line);
+        return crate::eval_stmt::call_fn_named(ctx, env, f, vals, named, line);
+    }
+    if !named.is_empty() {
+        return Err(err(&format!("kwargs sur la méthode-desucrée '{name}'"), line));
     }
     // Sucre méthode : `xs.push(1)` → `push(xs, 1)`
     let mut all = Vec::with_capacity(vals.len() + 1);

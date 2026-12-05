@@ -105,7 +105,7 @@ fn parse_args(p: &mut Parser) -> Result<Vec<Expr>, SyntaxError> {
     let mut args = Vec::new();
     if !matches!(p.peek(), TokenKind::RParen) {
         loop {
-            args.push(parse_expr(p)?);
+            args.push(parse_arg(p)?);
             // virgule traînante autorisée : `f(a, b,)`
             if !p.eat(&TokenKind::Comma) || matches!(p.peek(), TokenKind::RParen) {
                 break;
@@ -114,6 +114,30 @@ fn parse_args(p: &mut Parser) -> Result<Vec<Expr>, SyntaxError> {
     }
     p.expect(&TokenKind::RParen)?;
     Ok(args)
+}
+
+/// Un argument : `*l` (éclaté), `x = e` (nommé) ou positionnel.
+fn parse_arg(p: &mut Parser) -> Result<Expr, SyntaxError> {
+    let sp = p.span();
+    if matches!(p.peek(), TokenKind::Star) {
+        p.bump();
+        return Ok(Expr::new(
+            ExprKind::Spread(Box::new(parse_expr(p)?)),
+            sp,
+        ));
+    }
+    if let TokenKind::Ident(n) = p.peek() {
+        if matches!(p.peek_n(1), TokenKind::Assign) {
+            let name = n.clone();
+            p.bump(); // ident
+            p.bump(); // '='
+            return Ok(Expr::new(
+                ExprKind::Kwarg { name, value: Box::new(parse_expr(p)?) },
+                sp,
+            ));
+        }
+    }
+    parse_expr(p)
 }
 
 fn parse_atom(p: &mut Parser) -> Result<Expr, SyntaxError> {

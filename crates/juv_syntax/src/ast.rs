@@ -17,11 +17,13 @@ pub struct Stmt {
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum StmtKind {
-    /// `def f(a, b=10):` + bloc — params avec défauts optionnels
+    /// `def f(a, b=10, *rest):` + bloc — params avec défauts
+    /// optionnels ; `star` collecte les args positionnels restants.
     FnDef {
         name: String,
         params: Vec<String>,
         defaults: Vec<Option<Expr>>,
+        star: Option<String>,
         body: Vec<Stmt>,
     },
     /// `return expr`
@@ -91,8 +93,12 @@ pub enum ExprKind {
     Bool(bool),
     NoneLit,
     Ident(String),
-    /// `f(a, b)`
+    /// `f(a, b)` — args peut contenir `Spread(e)` / `Kwarg{name,e}`
     Call { func: Box<Expr>, args: Vec<Expr> },
+    /// `*l` dans une liste d'arguments — éclate l'itérable
+    Spread(Box<Expr>),
+    /// `x = e` dans une liste d'arguments — argument nommé
+    Kwarg { name: String, value: Box<Expr> },
     /// `a + b` etc. (binaire)
     Binary { op: BinOp, lhs: Box<Expr>, rhs: Box<Expr> },
     /// `not x`, `-x`

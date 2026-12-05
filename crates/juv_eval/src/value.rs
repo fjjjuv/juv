@@ -19,6 +19,8 @@ pub struct FnDef {
     pub params: Vec<String>,
     /// Valeurs par défaut : 1:1 avec params (None = param requis).
     pub defaults: Arc<[Option<NodeId>]>,
+    /// `def f(*rest)` — collecte les args positionnels excédentaires.
+    pub star: Option<String>,
     pub body: Arc<[NodeId]>,
     /// Contient un `yield` → générateur eager (retourne la liste).
     pub gen: bool,

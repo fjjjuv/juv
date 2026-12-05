@@ -10,9 +10,9 @@ pub const AGG_BUILTINS: &[&str] =
 /// Dispatch des builtins d'agrégation/texte.
 pub fn call_agg(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
     match name {
-        "sum" => fold(args, |acc, v| acc + v, 0.0, |f| f),
-        "min" => fold(args, f64::min, f64::INFINITY, |f| f),
-        "max" => fold(args, f64::max, f64::NEG_INFINITY, |f| f),
+        "sum" => fold(args, |acc, v| acc + v, 0.0, |f| f, true),
+        "min" => fold(args, f64::min, f64::INFINITY, |f| f, false),
+        "max" => fold(args, f64::max, f64::NEG_INFINITY, |f| f, false),
         "reverse" => reverse(args),
         "join" => join(args),
         "upper" => map_str(args, |s| s.to_uppercase()),
@@ -22,15 +22,20 @@ pub fn call_agg(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
 }
 
 /// sum/min/max : liste ou varargs d'int/float → int si tout int.
+/// `allow_empty` : sum([]) = 0 (Python) ; min/max errent toujours.
 fn fold(
     args: &[RtValue],
     f: impl Fn(f64, f64) -> f64,
     init: f64,
     out: impl Fn(f64) -> f64,
+    allow_empty: bool,
 ) -> Result<RtValue, String> {
     let items = extract(args)?;
     if items.is_empty() {
-        return Err("agrégat sur collection vide".into());
+        if !allow_empty {
+            return Err("agrégat sur collection vide".into());
+        }
+        return Ok(RtValue::Int(0));
     }
     let mut all_int = true;
     let mut acc = init;

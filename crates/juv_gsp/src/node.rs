@@ -58,10 +58,14 @@ pub enum NodeKind {
     Propagate(NodeId),
     /// `yield e` — produit une valeur vers le générateur appelant.
     Yield(NodeId),
+    /// `*l` en position d'argument — éclate l'itérable en args
+    Spread(NodeId),
+    /// `x = e` en position d'argument — argument nommé
+    Kwarg { name: String, value: NodeId },
 
     // ---- Statements ----
     /// `def f(p, q=def):` — defaults : 1:1 avec params (None = requis)
-    FnDef { name: String, params: Vec<String>, defaults: Vec<Option<NodeId>>, body: Vec<NodeId> },
+    FnDef { name: String, params: Vec<String>, defaults: Vec<Option<NodeId>>, star: Option<String>, body: Vec<NodeId> },
     Return(NodeId),
     Assign { name: String, mutable: bool, value: NodeId },
     /// `l[i] = v` — mutation d'élément indexé

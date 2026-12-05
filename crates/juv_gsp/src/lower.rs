@@ -17,13 +17,14 @@ pub fn lower_module(g: &mut Graph, m: &Module) -> NodeId {
 fn lower_stmt(g: &mut Graph, s: &Stmt) -> NodeId {
     let line = s.span.line;
     let kind = match &s.kind {
-        StmtKind::FnDef { name, params, defaults, body } => NodeKind::FnDef {
+        StmtKind::FnDef { name, params, defaults, star, body } => NodeKind::FnDef {
             name: name.clone(),
             params: params.clone(),
             defaults: defaults
                 .iter()
                 .map(|d| d.as_ref().map(|e| lower_expr(g, e)))
                 .collect(),
+            star: star.clone(),
             body: body.iter().map(|st| lower_stmt(g, st)).collect(),
         },
         StmtKind::Return(e) => NodeKind::Return(lower_expr(g, e)),
@@ -215,6 +216,11 @@ fn lower_expr(g: &mut Graph, e: &Expr) -> NodeId {
             obj: lower_expr(g, obj),
             name: name.clone(),
             args: args.iter().map(|a| lower_expr(g, a)).collect(),
+        },
+        ExprKind::Spread(e) => NodeKind::Spread(lower_expr(g, e)),
+        ExprKind::Kwarg { name, value } => NodeKind::Kwarg {
+            name: name.clone(),
+            value: lower_expr(g, value),
         },
         ExprKind::Try(_) => unreachable!(),
     };

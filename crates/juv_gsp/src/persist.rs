@@ -88,11 +88,20 @@ fn encode(k: &NodeKind) -> String {
             let rs: Vec<String> = ops.iter().map(|(_, r)| r.to_string()).collect();
             format!("CHN|{first}|{}|{}", os.join(","), rs.join(","))
         }
-        FnDef { name, params, defaults, body } => {
+        FnDef { name, params, defaults, star, body } => {
             let ps: Vec<String> = params.iter().map(|p| esc(p)).collect();
             let ds: Vec<String> = defaults.iter().map(|d| oid(*d)).collect();
-            format!("FN|{}|{}|{}|{}", esc(name), ps.join(","), ids(body), ds.join(","))
+            format!(
+                "FN|{}|{}|{}|{}|{}",
+                esc(name),
+                ps.join(","),
+                ids(body),
+                ds.join(","),
+                star.as_deref().map(esc).unwrap_or_else(|| "-".into())
+            )
         }
+        Spread(e) => format!("SPR|{e}"),
+        Kwarg { name, value } => format!("KW|{}|{value}", esc(name)),
         Return(e) => format!("RET|{e}"),
         Assign { name, mutable, value } => {
             format!("ASN|{}|{mutable}|{value}", esc(name))

@@ -9,7 +9,7 @@
 use crate::env::Env;
 use crate::error::EvalError;
 use crate::eval_expr::{eval_expr, Ctx};
-use crate::eval_stmt::{call_fn, fn_index_of, run_block};
+use crate::eval_stmt::{call_fn_named, fn_index_of, run_block};
 use crate::rt::{ClassDef, ObjectInst};
 use crate::value::Value;
 use juv_gsp::NodeId;
@@ -67,12 +67,13 @@ pub fn eval_class(
     Ok(())
 }
 
-/// `C(args)` — nouvelle instance + `init(obj, args)` si défini.
+/// `C(args, x=v)` — nouvelle instance + `init(obj, args)` si défini.
 pub fn instantiate(
     ctx: &Ctx,
     env: &Env,
     class_idx: u32,
     args: Vec<Value>,
+    named: Vec<(String, Value)>,
     line: u32,
 ) -> Result<Value, EvalError> {
     if ctx.rt.class_env(class_idx).is_none() {
@@ -87,8 +88,8 @@ pub fn instantiate(
         let mut all = Vec::with_capacity(args.len() + 1);
         all.push(obj.clone());
         all.extend(args);
-        call_fn(ctx, env, init, all, line)?;
-    } else if !args.is_empty() {
+        call_fn_named(ctx, env, init, all, named, line)?;
+    } else if !args.is_empty() || !named.is_empty() {
         let n = ctx.rt.class_name(class_idx).unwrap_or_default();
         return Err(EvalError::new(
             format!("'{n}' sans init n'attend pas d'arguments"),
@@ -129,13 +130,14 @@ pub fn obj_member(
         .ok_or_else(|| EvalError::new(format!("objet sans membre '{name}'"), line))
 }
 
-/// `obj.m(args)` → `classe.m(obj, args)`.
-pub fn call_method(
+/// `obj.m(args)` → `classe.m(obj, args)` (avec kwargs possibles).
+pub fn call_method_named(
     ctx: &Ctx,
     env: &Env,
     obj_idx: u32,
     name: &str,
     args: Vec<Value>,
+    named: Vec<(String, Value)>,
     line: u32,
 ) -> Result<Value, EvalError> {
     let (class, _) = ctx
@@ -148,7 +150,7 @@ pub fn call_method(
     let mut all = Vec::with_capacity(args.len() + 1);
     all.push(Value::Object(obj_idx));
     all.extend(args);
-    call_fn(ctx, env, f, all, line)
+    call_fn_named(ctx, env, f, all, named, line)
 }
 
 /// `obj.x = v` — écrit dans les champs de l'instance.

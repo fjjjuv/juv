@@ -17,9 +17,22 @@ pub(crate) fn parse_def(p: &mut Parser) -> Result<StmtKind, SyntaxError> {
     let mut params = Vec::new();
     let mut defaults = Vec::new();
     let mut seen_default = false;
+    let mut star = None;
     if !matches!(p.peek(), TokenKind::RParen) {
         loop {
             match p.bump() {
+                // `def f(*rest)` — collecte les args positionnels restants
+                TokenKind::Star => {
+                    match p.bump() {
+                        TokenKind::Ident(n) => star = Some(n),
+                        _ => return Err(p.err("nom attendu après *")),
+                    }
+                    // *rest doit être le dernier paramètre
+                    if p.eat(&TokenKind::Comma) {
+                        return Err(p.err("paramètre après *rest"));
+                    }
+                    break;
+                }
                 TokenKind::Ident(n) => {
                     params.push(n);
                     if p.eat(&TokenKind::Assign) {
@@ -45,7 +58,7 @@ pub(crate) fn parse_def(p: &mut Parser) -> Result<StmtKind, SyntaxError> {
     if p.eat(&TokenKind::Arrow) {
         parse_expr(p)?; // annotation de retour : lue, ignorée pour l'instant
     }
-    Ok(StmtKind::FnDef { name, params, defaults, body: parse_body(p)? })
+    Ok(StmtKind::FnDef { name, params, defaults, star, body: parse_body(p)? })
 }
 
 pub(crate) fn parse_assign(p: &mut Parser, mutable: bool) -> Result<StmtKind, SyntaxError> {

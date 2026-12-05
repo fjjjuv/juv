@@ -116,7 +116,13 @@ fn decode_kind(s: &str) -> NodeKind {
             body: unids(fld(3)),
             defaults: fld(4).split(',')
                 .filter(|x| !x.is_empty()).map(onum).collect(),
+            star: match fld(5) {
+                "-" | "" => None,
+                s => Some(unesc(s)),
+            },
         },
+        "SPR" => Spread(num(1)),
+        "KW" => Kwarg { name: unesc(fld(1)), value: num(2) },
         "RET" => Return(num(1)),
         "ASN" => Assign {
             name: unesc(fld(1)),

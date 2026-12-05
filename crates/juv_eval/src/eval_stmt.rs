@@ -144,12 +144,15 @@ fn collect_fns(g: &Graph) -> Vec<FnDef> {
 pub(crate) fn collect_fns_pub(g: &Graph) -> Vec<FnDef> {
     let mut fns = Vec::new();
     for i in 0..g.len() {
-        if let NodeKind::FnDef { name, params, defaults, body } = g.kind(i as NodeId) {
+        if let NodeKind::FnDef { name, params, defaults, star, body } =
+            g.kind(i as NodeId)
+        {
             fns.push(FnDef {
                 node: i as NodeId,
                 name: name.clone(),
                 params: params.clone(),
                 defaults: Arc::from(defaults.as_slice()),
+                star: star.clone(),
                 body: Arc::from(body.as_slice()),
                 gen: contains_yield(g, body),
             });
@@ -643,6 +646,25 @@ pub(crate) fn call_fn(
     args: Vec<Value>,
     line: u32,
 ) -> Result<Value, EvalError> {
+    call_fn_named(ctx, env, f, args, Vec::new(), line)
+}
+
+/// Appel avec arguments nommés (`f(x=1)`) — positionnels d'abord,
+/// puis nommés liés par le bras Func (erreur sur builtin/lambda).
+pub(crate) fn call_fn_named(
+    ctx: &Ctx,
+    env: &Env,
+    f: Value,
+    args: Vec<Value>,
+    named: Vec<(String, Value)>,
+    line: u32,
+) -> Result<Value, EvalError> {
+    if !named.is_empty() && !matches!(f, Value::Func(_) | Value::Class(_)) {
+        return Err(EvalError::new(
+            format!("kwargs sur {}", f.type_name()),
+            line,
+        ));
+    }
     match f {
         Value::Builtin(name) => {
             // HOF (map/filter/reduce/sorted+key) : ils rappellent du
@@ -744,38 +766,81 @@ pub(crate) fn call_fn(
             // → erreur de graduation, pas de fallback silencieux.
             crate::traces::check_crystal(&fd.name, &sig, line)
                 .map_err(|m| EvalError::new(m, line))?;
-            // Arité : [n_req, n_params] — les défauts comblent la fin.
-            let n_req = fd
-                .defaults
-                .iter()
-                .position(|d| d.is_some())
-                .unwrap_or(fd.params.len());
-            if args.len() < n_req || args.len() > fd.params.len() {
-                return Err(EvalError::new(
-                    format!(
-                        "'{}' attend {}..{} args, reçu {}",
-                        fd.name,
-                        n_req,
-                        fd.params.len(),
-                        args.len()
-                    ),
-                    line,
-                ));
-            }
             // Portée lexicale : fn de module → env du module ; sinon
             // env appelant (règle historique pour le module principal).
             let scope = ctx.rt.home_of(i)
                 .map(|h| h.child())
                 .unwrap_or_else(|| env.child());
-            for (p, a) in fd.params.iter().zip(&args) {
-                scope.set(p, a.clone());
-            }
-            // Paramètres omis → évaluation du défaut dans le scope
-            // (peut référencer les params déjà liés : `def f(a, b=a)`).
-            for (i, def) in fd.defaults.iter().enumerate().skip(args.len()) {
-                if let Some(d) = def {
-                    scope.set(&fd.params[i], eval_expr(ctx, &scope, *d)?);
+            let mut bound = vec![false; fd.params.len()];
+            // Arité : [n_req, n_params] — format de message historique.
+            let n_req = fd
+                .defaults
+                .iter()
+                .position(|d| d.is_some())
+                .unwrap_or(fd.params.len());
+            let arity_err = |got: usize| {
+                EvalError::new(
+                    format!(
+                        "'{}' attend {}..{} args, reçu {}",
+                        fd.name,
+                        n_req,
+                        fd.params.len(),
+                        got
+                    ),
+                    line,
+                )
+            };
+            // 1) Positionnels → params[0..], l'excès → *rest.
+            let mut rest: Vec<Value> = Vec::new();
+            for (ai, a) in args.iter().enumerate() {
+                if ai < fd.params.len() {
+                    scope.set(&fd.params[ai], a.clone());
+                    bound[ai] = true;
+                } else if fd.star.is_some() {
+                    rest.push(a.clone());
+                } else {
+                    return Err(arity_err(args.len()));
                 }
+            }
+            // 2) Nommés → param du même nom non encore lié.
+            for (n, v) in &named {
+                match fd.params.iter().position(|p| p == n) {
+                    Some(idx) if bound[idx] => {
+                        return Err(EvalError::new(
+                            format!("'{n}' déjà passé à '{}'", fd.name),
+                            line,
+                        ));
+                    }
+                    Some(idx) => {
+                        scope.set(&fd.params[idx], v.clone());
+                        bound[idx] = true;
+                    }
+                    None => {
+                        return Err(EvalError::new(
+                            format!("paramètre '{n}' inconnu de '{}'", fd.name),
+                            line,
+                        ));
+                    }
+                }
+            }
+            // 3) Paramètres omis → défaut évalué dans le scope (peut
+            // référencer les params déjà liés : `def f(a, b=a)`).
+            for (i, def) in fd.defaults.iter().enumerate() {
+                if !bound[i] {
+                    match def {
+                        Some(d) => {
+                            scope.set(&fd.params[i], eval_expr(ctx, &scope, *d)?);
+                            bound[i] = true;
+                        }
+                        None => {
+                            return Err(arity_err(bound.iter().filter(|b| **b).count()));
+                        }
+                    }
+                }
+            }
+            // 4) `*rest` — toujours lié (liste vide si rien en trop).
+            if let Some(s) = &fd.star {
+                scope.set(s, Value::list(rest));
             }
             // Générateur eager : baseline de yields AVANT le corps —
             // les yields internes sont drainés en liste de retour.
@@ -803,7 +868,7 @@ pub(crate) fn call_fn(
         }
         Value::Class(i) => {
             // `C(args)` — instanciation (+ init si défini)
-            crate::eval_class::instantiate(ctx, env, i, args, line)
+            crate::eval_class::instantiate(ctx, env, i, args, named, line)
         }
         other => Err(EvalError::new(
             format!("{} non appelable", other.type_name()),
