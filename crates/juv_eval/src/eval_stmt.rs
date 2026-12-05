@@ -1232,9 +1232,12 @@ fn call_func(
             // sûr car les listes Juv ne sont écrites qu'au succès).
             let mut grow = vec![0usize; args.len()];
             let mut attempt = 0usize;
+            // Hors de la boucle : le buffer retourné (`r` = ptr) doit
+            // rester vivant jusqu'au décodage du retour.
+            let mut spills: Vec<Vec<i64>> = Vec::new();
             let r = 'native: loop {
                 attempt += 1;
-                let mut spills: Vec<Vec<i64>> = Vec::new();
+                spills.clear();
                 let mut lists: Vec<(usize, usize)> = Vec::new();
                 let mut bits = Vec::with_capacity(args.len());
                 let ok = args
@@ -1325,31 +1328,65 @@ fn call_func(
                     }
                     _ => {}
                 }
-                // Write-back : len/data du buffer → liste Juv.
+                // Write-back : len/data du buffer → liste Juv. Le C a
+                // pu écrire au-delà du `len` Rust (push) → lecture
+                // brute dans la capacité du spill, pas `Vec::index`.
                 for &(ai, si) in &lists {
                     let Value::List(l) = &args[ai] else {
                         continue;
                     };
                     let b = &spills[si];
-                    let nl = b[1].max(0) as usize;
+                    let cap = b.capacity();
+                    let raw = unsafe {
+                        std::slice::from_raw_parts(b.as_ptr(), cap)
+                    };
+                    let nl = (raw[1].max(0) as usize).min(cap - 3);
                     let mut it = l.lock().unwrap();
                     it.clear();
                     it.extend((0..nl).map(|j| match kinds[ai] {
                         juv_cgen::Ty::ListF => {
-                            Value::Float(f64::from_bits(b[3 + j] as u64))
+                            Value::Float(f64::from_bits(raw[3 + j] as u64))
                         }
-                        juv_cgen::Ty::ListB => Value::Bool(b[3 + j] != 0),
-                        _ => Value::Int(b[3 + j]),
+                        juv_cgen::Ty::ListB => Value::Bool(raw[3 + j] != 0),
+                        _ => Value::Int(raw[3 + j]),
                     }));
                 }
                 break 'native Some(r);
             };
             if let Some(r) = r {
+                use juv_cgen::Ty;
                 return Ok(match ret {
-                    juv_cgen::Ty::Int => Value::Int(r),
-                    juv_cgen::Ty::Bool => Value::Bool(r != 0),
-                    juv_cgen::Ty::Float => Value::Float(f64::from_bits(r as u64)),
-                    _ => Value::None, // listes : refusé au codegen
+                    Ty::Int => Value::Int(r),
+                    Ty::Bool => Value::Bool(r != 0),
+                    Ty::Float => Value::Float(f64::from_bits(r as u64)),
+                    // Retour de liste : `r` = ptr buffer `[err|len|cap|data]`.
+                    t @ (Ty::ListI | Ty::ListF | Ty::ListB) => {
+                        let b = r as *const i64;
+                        let (err, len, cap) =
+                            unsafe { (*b, *b.add(1), *b.add(2)) };
+                        if err != 0 {
+                            return Err(EvalError::new(
+                                "index hors limites (code natif)",
+                                line,
+                            ));
+                        }
+                        let len = len.clamp(0, cap.max(0)) as usize;
+                        let d = unsafe {
+                            std::slice::from_raw_parts(b.add(3), len)
+                        };
+                        Value::list(
+                            d.iter()
+                                .map(|&v| match t {
+                                    Ty::ListF => {
+                                        Value::Float(f64::from_bits(v as u64))
+                                    }
+                                    Ty::ListB => Value::Bool(v != 0),
+                                    _ => Value::Int(v),
+                                })
+                                .collect(),
+                        )
+                    }
+                    _ => Value::None,
                 });
             }
         }

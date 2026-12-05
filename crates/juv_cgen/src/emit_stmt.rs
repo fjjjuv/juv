@@ -18,6 +18,56 @@ fn pad(w: &mut String, n: usize) {
     w.push_str(&"  ".repeat(n));
 }
 
+/// `return [e0, e1, ..]` — éléments numériques, pas de spread,
+/// cap `juv_rb` 4096. Écrit `[err|len|cap|data]` puis rend le ptr.
+fn ret_list(
+    ctx: &mut Ctx,
+    items: &[NodeId],
+    w: &mut String,
+    ind: usize,
+) -> Option<()> {
+    if items.len() > 4096 {
+        return None;
+    }
+    let mut es = Vec::with_capacity(items.len());
+    let mut et: Option<Ty> = None;
+    for i in items {
+        let (s, t) = expr(ctx, *i)?;
+        if !crate::ty::is_num(t) {
+            return None; // spread/non-num → refus
+        }
+        et = Some(match et {
+            None => t,
+            Some(a) => crate::ty::join(a, t),
+        });
+        es.push((s, t));
+    }
+    let rt = match et.unwrap_or(Ty::Int) {
+        Ty::Float => Ty::ListF,
+        Ty::Bool => Ty::ListB,
+        _ => Ty::ListI,
+    };
+    match ctx.ret {
+        None => ctx.ret = Some(rt),
+        Some(r) if r == rt => {}
+        _ => return None,
+    }
+    pad(w, ind);
+    *w += &format!("juv_rb[0]=0;juv_rb[1]={0};juv_rb[2]={0};\n", items.len());
+    for (k, (s, t)) in es.iter().enumerate() {
+        pad(w, ind);
+        let v = match (rt, t) {
+            (Ty::ListF, Ty::Float) => format!("juv_d2i({s})"),
+            (Ty::ListF, _) => format!("juv_d2i(juv_i2d({s}))"),
+            _ => s.clone(),
+        };
+        *w += &format!("juv_rb[{}]={v};\n", k + 3);
+    }
+    pad(w, ind);
+    *w += "return (int64_t)juv_rb;\n";
+    Some(())
+}
+
 pub(crate) fn stmts(
     ctx: &mut Ctx,
     id: NodeId,
@@ -27,9 +77,13 @@ pub(crate) fn stmts(
     use NodeKind::*;
     match ctx.g.kind(id) {
         Return(e) => {
+            // `return [a, b, ..]` — littéral → buffer statique juv_rb.
+            if let List(items) = ctx.g.kind(*e) {
+                return ret_list(ctx, items, w, ind);
+            }
             let (s, t) = expr(ctx, *e)?;
-            if !crate::ty::is_num(t) {
-                return None; // retours de listes : v1 non supportés
+            if !crate::ty::is_num(t) && crate::ty::elem(t).is_none() {
+                return None;
             }
             match ctx.ret {
                 None => ctx.ret = Some(t),
@@ -40,7 +94,7 @@ pub(crate) fn stmts(
             if t == Ty::Float {
                 *w += &format!("return juv_d2i({s});\n");
             } else {
-                *w += &format!("return {s};\n");
+                *w += &format!("return {s};\n"); // liste : `s` = ptr
             }
         }
         Assign { name, value, .. } => {

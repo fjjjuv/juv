@@ -17,7 +17,10 @@ pub(crate) fn expr(
     let g = ctx.g;
     match g.kind(id) {
         Int(v) => Some((format!("{v}LL"), Ty::Int)),
-        Float(v) => Some((format!("{v}"), Ty::Float)),
+        // `v` = bits u64 du f64 (Eq+Hash du graphe) → littéral C.
+        Float(v) => {
+            Some((format!("{:?}", f64::from_bits(*v)), Ty::Float))
+        }
         Bool(b) => Some((if *b { "1".into() } else { "0".into() }, Ty::Bool)),
         Ident(n) => ctx.vars.get(n).map(|t| (n.clone(), *t)),
         Unary { op, operand } => {

@@ -112,7 +112,7 @@ fn refuses_unsupported_constructs() {
         "def f(n):\n    print(n)\n",
         "def f(n):\n    try:\n        return n\n    except:\n        return 0\n",
         "def f(n):\n    return \"x\"\n",
-        "def f(n):\n    return [n, n]\n",
+        "def f(n):\n    return {1: n}\n",
         "def f(n):\n    return n ** 2\n", // pow int → refusé (précision)
     ] {
         assert!(emit(src, &[Ty::Int]).is_none(), "{src} devrait être refusé");
@@ -178,12 +178,12 @@ fn list_mutation_emits() {
     assert!(c.contains("[1]++"), "{c}");
 }
 
-/// Listes refusées : retour liste, indexation d'un scalaire, liste
-/// dans l'arithmétique, `for` sur un int.
+/// Listes refusées : littéral à élément liste, indexation d'un
+/// scalaire, liste dans l'arithmétique, `for` sur un int.
 #[test]
 fn refuses_unsupported_list_ops() {
     for (src, ptys) in [
-        ("def f(xs):\n    return xs\n", vec![Ty::ListI]),
+        ("def f(xs):\n    return [xs]\n", vec![Ty::ListI]),
         ("def f(xs):\n    return xs[0] + 1\n", vec![Ty::Int]),
         ("def f(xs):\n    return xs + 1\n", vec![Ty::ListI]),
         ("def f(n):\n    for x in n:\n        return x\n    return 0\n", vec![Ty::Int]),
@@ -193,6 +193,18 @@ fn refuses_unsupported_list_ops() {
             "{src} devrait être refusé"
         );
     }
+}
+
+/// Retours de liste : passthrough buffer + littéral → `juv_rb`.
+#[test]
+fn emits_list_returns() {
+    let (c, ret) = emit("def f(xs):\n    return xs\n", &[Ty::ListI]).unwrap();
+    assert!(ret == Ty::ListI && c.contains("return xs;"), "{c}");
+    let (c, ret) =
+        emit("def f(a):\n    return [a, a + 1]\n", &[Ty::Int]).unwrap();
+    assert!(ret == Ty::ListI, "{c}");
+    assert!(c.contains("juv_rb[1]=2"), "{c}");
+    assert!(c.contains("return (int64_t)juv_rb;"), "{c}");
 }
 
 /// Appels croisés : les kinds du callee consomment les args.
