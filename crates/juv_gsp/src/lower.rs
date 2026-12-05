@@ -59,6 +59,10 @@ fn lower_stmt(g: &mut Graph, s: &Stmt) -> NodeId {
             value: lower_expr(g, value),
         },
         StmtKind::Seq { body } => NodeKind::Seq { body: block(g, body) },
+        StmtKind::Assert { cond, msg } => NodeKind::Assert {
+            cond: lower_expr(g, cond),
+            msg: msg.as_ref().map(|m| lower_expr(g, m)),
+        },
         StmtKind::Expr(e) => NodeKind::ExprStmt(lower_expr(g, e)),
         StmtKind::Break => NodeKind::Break,
         StmtKind::Continue => NodeKind::Continue,
@@ -98,6 +102,12 @@ fn lower_expr(g: &mut Graph, e: &Expr) -> NodeId {
         ExprKind::List(items) => {
             NodeKind::List(items.iter().map(|i| lower_expr(g, i)).collect())
         }
+        ExprKind::DictLit(pairs) => NodeKind::Dict(
+            pairs
+                .iter()
+                .map(|(k, v)| (lower_expr(g, k), lower_expr(g, v)))
+                .collect(),
+        ),
         ExprKind::Index { obj, index } => NodeKind::Index {
             obj: lower_expr(g, obj),
             index: lower_expr(g, index),

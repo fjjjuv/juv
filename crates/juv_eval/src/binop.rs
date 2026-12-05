@@ -18,8 +18,26 @@ pub fn apply_binop(op: BinOp, l: Value, r: Value, line: u32) -> Result<Value, Ev
         (op, Float(a), Float(b)) => float_op(op, a, b, line),
         (op, Int(a), Float(b)) => float_op(op, a as f64, b, line),
         (op, Float(a), Int(b)) => float_op(op, a, b as f64, line),
-        // Concaténation
+        // Concaténation et répétition
         (BinOp::Add, Str(a), Str(b)) => Ok(Str(a + &b)),
+        (BinOp::Mul, Str(a), Int(n)) => Ok(Str(a.repeat(n.max(0) as usize))),
+        (BinOp::Mul, Int(n), Str(a)) => Ok(Str(a.repeat(n.max(0) as usize))),
+        (BinOp::Mul, List(l), Int(n)) => {
+            let items = l.lock().unwrap();
+            let mut out = Vec::with_capacity(items.len() * n.max(0) as usize);
+            for _ in 0..n.max(0) {
+                out.extend(items.iter().cloned());
+            }
+            Ok(Value::list(out))
+        }
+        (BinOp::Mul, Int(n), List(l)) => {
+            let items = l.lock().unwrap();
+            let mut out = Vec::with_capacity(items.len() * n.max(0) as usize);
+            for _ in 0..n.max(0) {
+                out.extend(items.iter().cloned());
+            }
+            Ok(Value::list(out))
+        }
         (BinOp::Add, List(a), List(b)) => {
             let mut out = a.lock().unwrap().clone();
             out.extend(b.lock().unwrap().iter().cloned());
@@ -46,25 +64,30 @@ pub fn apply_binop(op: BinOp, l: Value, r: Value, line: u32) -> Result<Value, Ev
 
 fn int_op(op: BinOp, a: i64, b: i64, line: u32) -> Result<Value, EvalError> {
     use juv_rt::RtValue::*;
+    // Débordement → erreur propre, jamais de wrap silencieux.
+    let ovf = |what: &str| EvalError::new(format!("débordement i64 ({what})"), line);
     Ok(match op {
-        BinOp::Add => Int(a.wrapping_add(b)),
-        BinOp::Sub => Int(a.wrapping_sub(b)),
-        BinOp::Mul => Int(a.wrapping_mul(b)),
+        BinOp::Add => Int(a.checked_add(b).ok_or_else(|| ovf("add"))?),
+        BinOp::Sub => Int(a.checked_sub(b).ok_or_else(|| ovf("sub"))?),
+        BinOp::Mul => Int(a.checked_mul(b).ok_or_else(|| ovf("mul"))?),
         BinOp::Div => {
             if b == 0 {
                 return Err(EvalError::new("division par zéro", line));
             }
-            Float(a as f64 / b as f64)
+            match a.checked_div(b) {
+                Some(_) => Float(a as f64 / b as f64),
+                _ => return Err(ovf("div")),
+            }
         }
         BinOp::Mod => {
             if b == 0 {
                 return Err(EvalError::new("modulo par zéro", line));
             }
-            Int(a % b)
+            Int(a.checked_rem(b).ok_or_else(|| ovf("mod"))?)
         }
         BinOp::Pow => {
             if b >= 0 {
-                Int(a.wrapping_pow(b as u32))
+                Int(a.checked_pow(b as u32).ok_or_else(|| ovf("pow"))?)
             } else {
                 Float((a as f64).powf(b as f64))
             }
@@ -74,8 +97,8 @@ fn int_op(op: BinOp, a: i64, b: i64, line: u32) -> Result<Value, EvalError> {
                 return Err(EvalError::new("division par zéro", line));
             }
             // Division plancher (sémantique Python) : -7//2 = -4.
-            let q = a / b;
-            let r = a % b;
+            let q = a.checked_div(b).ok_or_else(|| ovf("//"))?;
+            let r = a.checked_rem(b).ok_or_else(|| ovf("//"))?;
             Int(if r != 0 && (r < 0) != (b < 0) { q - 1 } else { q })
         }
         BinOp::Eq => Bool(a == b),
@@ -131,6 +154,11 @@ fn contains(x: &Value, c: &Value, line: u32) -> Result<Value, EvalError> {
             )),
         },
         List(l) => Ok(Bool(l.lock().unwrap().iter().any(|v| v == x))),
+        Dict(d) => {
+            let k = juv_rt::RtKey::of(x)
+                .map_err(|e| EvalError::new(e, line))?;
+            Ok(Bool(d.lock().unwrap().contains_key(&k)))
+        }
         other => Err(EvalError::new(
             format!("'in' sur non-conteneur ({})", other.type_name()),
             line,

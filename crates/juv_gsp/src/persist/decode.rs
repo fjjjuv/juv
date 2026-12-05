@@ -63,6 +63,13 @@ fn decode_kind(s: &str) -> NodeKind {
             step: onum(fld(4)),
         },
         "FSTR" => FStr(unids(fld(1))),
+        "DCT" => Dict(
+            unids(fld(1))
+                .into_iter()
+                .zip(unids(fld(2)))
+                .collect(),
+        ),
+        "ASS" => Assert { cond: num(1), msg: onum(fld(2)) },
         "FN" => FnDef {
             name: unesc(fld(1)),
             params: fld(2).split(',')

@@ -140,6 +140,19 @@ fn run_stmt(ctx: &Ctx, env: &Env, id: NodeId) -> Result<Flow, EvalError> {
         NodeKind::Unpack { names, value } => {
             run_unpack(ctx, env, names, *value, node.line)
         }
+        NodeKind::Assert { cond, msg } => {
+            if !eval_expr(ctx, env, *cond)?.truthy() {
+                let detail = match msg {
+                    Some(m) => format!(" : {}", eval_expr(ctx, env, *m)?),
+                    None => String::new(),
+                };
+                return Err(EvalError::new(
+                    format!("assertion échouée{detail}"),
+                    node.line,
+                ));
+            }
+            Ok(Flow::Normal(Value::None))
+        }
         _ => Err(EvalError::new("nœud non exécutable en statement", node.line)),
     }
 }
@@ -191,6 +204,10 @@ fn run_for(
         // Snapshot : on itère sur une copie → `push` dans le corps est sûr
         Value::List(l) => l.lock().unwrap().clone(),
         Value::Str(s) => s.chars().map(|c| Value::Str(c.to_string())).collect(),
+        // `for k in d` — itère les clés triées (déterminisme garanti)
+        Value::Dict(d) => {
+            d.lock().unwrap().keys().map(|k| k.to_value()).collect()
+        }
         other => {
             return Err(EvalError::new(
                 format!("for sur non-itérable ({})", other.type_name()),
@@ -309,17 +326,24 @@ fn run_index_assign(
 ) -> Result<Flow, EvalError> {
     let t = eval_expr(ctx, env, target)?;
     let v = eval_expr(ctx, env, value)?;
-    let i = match eval_expr(ctx, env, index)? {
-        Value::Int(i) => i,
-        other => {
-            return Err(EvalError::new(
-                format!("index doit être int, pas {}", other.type_name()),
-                line,
-            ))
-        }
-    };
+    let idx = eval_expr(ctx, env, index)?;
     match t {
+        // `d[k] = v` — insertion/mise à jour de clé (avant l'index int)
+        Value::Dict(d) => {
+            let k = juv_rt::RtKey::of(&idx).map_err(|e| EvalError::new(e, line))?;
+            d.lock().unwrap().insert(k, v);
+            Ok(Flow::Normal(Value::None))
+        }
         Value::List(l) => {
+            let i = match idx {
+                Value::Int(i) => i,
+                other => {
+                    return Err(EvalError::new(
+                        format!("index doit être int, pas {}", other.type_name()),
+                        line,
+                    ))
+                }
+            };
             let mut items = l.lock().unwrap();
             let n = items.len() as i64;
             let j = if i < 0 { i + n } else { i };

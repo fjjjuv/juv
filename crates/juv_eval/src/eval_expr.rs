@@ -43,6 +43,16 @@ pub fn eval_expr(ctx: &Ctx, env: &Env, id: NodeId) -> Result<Value, EvalError> {
             }
             Ok(Value::list(out))
         }
+        NodeKind::Dict(pairs) => {
+            let mut m = std::collections::BTreeMap::new();
+            for (k, v) in pairs {
+                let key = eval_expr(ctx, env, *k)?;
+                let rk = juv_rt::RtKey::of(&key)
+                    .map_err(|e| err(&e, node.line))?;
+                m.insert(rk, eval_expr(ctx, env, *v)?);
+            }
+            Ok(Value::dict(m))
+        }
         NodeKind::Index { obj, index } => eval_index(ctx, env, *obj, *index, node.line),
         NodeKind::Slice { obj, lo, hi, step } => crate::eval_slice::eval_slice(
             ctx, env, *obj, *lo, *hi, *step, node.line,
@@ -144,6 +154,16 @@ fn eval_index(
 ) -> Result<Value, EvalError> {
     let target = eval_expr(ctx, env, obj)?;
     let idx = eval_expr(ctx, env, index)?;
+    // `d[k]` — accès dict par clé hachable (avant l'index int)
+    if let Value::Dict(d) = &target {
+        let k = juv_rt::RtKey::of(&idx).map_err(|e| err(&e, line))?;
+        return d
+            .lock()
+            .unwrap()
+            .get(&k)
+            .cloned()
+            .ok_or_else(|| err(&format!("clé '{k}' absente"), line));
+    }
     let i = match idx {
         Value::Int(i) => i,
         other => {

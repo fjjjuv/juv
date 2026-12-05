@@ -56,6 +56,16 @@ fn parse_stmt(p: &mut Parser) -> Result<Stmt, SyntaxError> {
             p.bump();
             StmtKind::Seq { body: parse_body(p)? }
         }
+        TokenKind::Assert => {
+            p.bump();
+            let cond = parse_expr(p)?;
+            let msg = if p.eat(&TokenKind::Comma) {
+                Some(parse_expr(p)?)
+            } else {
+                None
+            };
+            StmtKind::Assert { cond, msg }
+        }
         TokenKind::Break => {
             p.bump();
             StmtKind::Break

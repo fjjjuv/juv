@@ -55,6 +55,12 @@ fn encode(k: &NodeKind) -> String {
             format!("SLC|{obj}|{}|{}|{}", oid(*lo), oid(*hi), oid(*step))
         }
         FStr(v) => format!("FSTR|{}", ids(v)),
+        Dict(pairs) => {
+            let ks: Vec<String> = pairs.iter().map(|p| p.0.to_string()).collect();
+            let vs: Vec<String> = pairs.iter().map(|p| p.1.to_string()).collect();
+            format!("DCT|{}|{}", ks.join(","), vs.join(","))
+        }
+        Assert { cond, msg } => format!("ASS|{cond}|{}", oid(*msg)),
         FnDef { name, params, body } => {
             let ps: Vec<String> = params.iter().map(|p| esc(p)).collect();
             format!("FN|{}|{}|{}", esc(name), ps.join(","), ids(body))

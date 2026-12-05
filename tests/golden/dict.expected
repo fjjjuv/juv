@@ -1,0 +1,17 @@
+{age: 2, lang: fr, nom: juv}
+juv
+3
+true false
+[age, lang, nom]
+[[age, 2], [lang, fr], [nom, juv]]
+?
+age=2
+lang=fr
+nom=juv
+age -> 2
+lang -> fr
+nom -> juv
+[age, nom]
+ababab
+[0, 0, 0]
+20

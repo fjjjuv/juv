@@ -31,6 +31,7 @@ pub enum TokenKind {
     Not,
     Break,
     Continue,
+    Assert,
 
     // Structure de ligne / blocs
     Newline,
@@ -44,6 +45,8 @@ pub enum TokenKind {
     RParen,    // )
     LBracket,  // [
     RBracket,  // ]
+    LBrace,    // {
+    RBrace,    // }
     Arrow,     // ->
     Question,  // ?
     Dot,       // .

@@ -32,6 +32,8 @@ pub enum NodeKind {
     },
     /// `f"..."` — parties : nœuds Str (lit) ou expressions
     FStr(Vec<NodeId>),
+    /// `{k: v}` — littéral dict : paires (clé, valeur)
+    Dict(Vec<(NodeId, NodeId)>),
 
     // ---- Statements ----
     FnDef { name: String, params: Vec<String>, body: Vec<NodeId> },
@@ -50,6 +52,8 @@ pub enum NodeKind {
     /// Bloc `seq:` — exécution strictement séquentielle
     Seq { body: Vec<NodeId> },
     ExprStmt(NodeId),
+    /// `assert cond` / `assert cond, msg`
+    Assert { cond: NodeId, msg: Option<NodeId> },
     Break,
     Continue,
 

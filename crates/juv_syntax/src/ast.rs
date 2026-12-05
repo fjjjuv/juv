@@ -39,6 +39,8 @@ pub enum StmtKind {
     Break,
     /// `continue`
     Continue,
+    /// `assert cond` / `assert cond, "msg"`
+    Assert { cond: Expr, msg: Option<Expr> },
     /// Statement expression (ex: appel `print(x)`)
     Expr(Expr),
 }
@@ -66,6 +68,8 @@ pub enum ExprKind {
     Unary { op: UnOp, operand: Box<Expr> },
     /// `[a, b, c]`
     List(Vec<Expr>),
+    /// `{k: v, ...}` — littéral dict (clés : int/str/bool)
+    DictLit(Vec<(Expr, Expr)>),
     /// `l[i]` — indexation (négatifs autorisés)
     Index { obj: Box<Expr>, index: Box<Expr> },
     /// `l[a:b:pas]` — découpe (bornes optionnelles, négatives OK)

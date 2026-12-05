@@ -7,9 +7,11 @@
 
 mod agg;
 mod builtins;
+mod dictfns;
 mod listfns;
+mod rt_fmt;
 mod rt_value;
 mod strfns;
 
 pub use builtins::{call_builtin, BUILTINS};
-pub use rt_value::RtValue;
+pub use rt_value::{RtKey, RtValue};

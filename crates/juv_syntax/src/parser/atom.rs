@@ -135,9 +135,28 @@ fn parse_atom(p: &mut Parser) -> Result<Expr, SyntaxError> {
             return Ok(e);
         }
         TokenKind::LBracket => return parse_list(p, sp),
+        TokenKind::LBrace => return parse_dict(p, sp),
         other => return Err(p.err(&format!("expression attendue, trouvé {other:?}"))),
     };
     Ok(Expr::new(kind, sp))
+}
+
+/// `{k: v, ...}` — littéral dict ; `{}` → dict vide.
+fn parse_dict(p: &mut Parser, sp: Span) -> Result<Expr, SyntaxError> {
+    let mut pairs = Vec::new();
+    if !matches!(p.peek(), TokenKind::RBrace) {
+        loop {
+            let k = parse_expr(p)?;
+            p.expect(&TokenKind::Colon)?;
+            let v = parse_expr(p)?;
+            pairs.push((k, v));
+            if !p.eat(&TokenKind::Comma) || matches!(p.peek(), TokenKind::RBrace) {
+                break;
+            }
+        }
+    }
+    p.expect(&TokenKind::RBrace)?;
+    Ok(Expr::new(ExprKind::DictLit(pairs), sp))
 }
 
 fn parse_list(p: &mut Parser, sp: Span) -> Result<Expr, SyntaxError> {

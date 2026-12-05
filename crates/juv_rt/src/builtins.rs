@@ -9,6 +9,7 @@ pub const BUILTINS: &[&str] = &[
     "sum", "min", "max", "reverse", "join", "upper", "lower",
     "split", "strip", "replace", "startswith", "endswith",
     "sorted", "enumerate", "zip",
+    "keys", "values", "has", "get", "del", "items",
 ];
 
 /// Exécute un builtin. Erreur = message (le caller ajoute la ligne).
@@ -22,6 +23,9 @@ pub fn call_builtin(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
     if crate::listfns::LIST_FNS.contains(&name) {
         return crate::listfns::call_listfn(name, args);
     }
+    if crate::dictfns::DICT_FNS.contains(&name) {
+        return crate::dictfns::call_dictfn(name, args);
+    }
     match name {
         "print" => {
             let parts: Vec<String> = args.iter().map(|a| format!("{a}")).collect();
@@ -31,6 +35,7 @@ pub fn call_builtin(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
         "len" => match args {
             [RtValue::Str(s)] => Ok(RtValue::Int(s.chars().count() as i64)),
             [RtValue::List(l)] => Ok(RtValue::Int(l.lock().unwrap().len() as i64)),
+            [RtValue::Dict(d)] => Ok(RtValue::Int(d.lock().unwrap().len() as i64)),
             [v] => Err(format!("len({}) invalide", v.type_name())),
             _ => Err(format!("len attend 1 arg, reçu {}", args.len())),
         },

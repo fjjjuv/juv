@@ -31,6 +31,7 @@ pub fn word(cur: &mut Cursor) -> TokenKind {
         "not" => TokenKind::Not,
         "break" => TokenKind::Break,
         "continue" => TokenKind::Continue,
+        "assert" => TokenKind::Assert,
         "true" => TokenKind::Bool(true),
         "false" => TokenKind::Bool(false),
         "none" => TokenKind::NoneLit,
@@ -94,6 +95,8 @@ pub fn operator(cur: &mut Cursor, line: u32, col0: u32) -> Result<TokenKind, Syn
         ')' => TokenKind::RParen,
         '[' => TokenKind::LBracket,
         ']' => TokenKind::RBracket,
+        '{' => TokenKind::LBrace,
+        '}' => TokenKind::RBrace,
         '?' => TokenKind::Question,
         '.' => TokenKind::Dot,
         other => {
