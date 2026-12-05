@@ -84,3 +84,19 @@ fn saturate_counts_classes() {
     // 4 exprs → 2 classes d'expressions
     assert!(ec.n_classes() < g.len());
 }
+
+/// D6 — chaîne `-(-(-…-x))` de 500 négations : la récursion de
+/// signature doit s'arrêter à MAX_SIG_DEPTH sans déborder la pile.
+#[test]
+fn deep_negation_chain_no_stack_overflow() {
+    let mut g = Graph::new();
+    let mut cur = g.intern(NodeKind::Ident("x".into()), 1);
+    for _ in 0..500 {
+        cur = g.intern(NodeKind::Unary { op: 0, operand: cur }, 1);
+    }
+    g.root = Some(cur);
+    let mut ec = EClasses::saturate(&g);
+    let out = ec.rebuild(&g);
+    // sortie finie et cohérente — atteindre ce point = pas de débordement
+    assert!(out.len() <= g.len());
+}

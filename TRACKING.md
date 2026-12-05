@@ -81,7 +81,9 @@ Légende : `🟢 tranché + codé` / `🟣 tranché, codé plus tard` / `🔴 ou
   code mort (`if false`, `while false`, `for []`, `elif true` → else).
   Règles sûres uniquement (opérandes littéraux — Juv est dynamique).
   `juv opt`/`--opt`. Langage de règles déclaratif = M3+.
-- [x] 🟣 **D6. Budget saturation** — limite de nœuds par e-classe + prof. max.
+- [x] 🟢 **D6. Budget saturation** — codé : MAX_CLASS (fusion refusée
+  au-delà), MAX_ITERS (point fixe borné), MAX_SIG_DEPTH (récursion
+  `-(-x)` bornée — test chaîne 500 sans débordement). `ufind.rs` scindé.
 
 ## E. Exécution
 

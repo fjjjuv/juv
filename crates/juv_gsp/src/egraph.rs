@@ -1,39 +1,45 @@
-//! E-classes — M3 v0 : union-find + fermeture de congruence.
+//! E-classes — M3 v0 : union-find (`UFind`) + fermeture de congruence.
 //!
 //! Deux nœuds sont dans la même e-class s'ils dénotent la même valeur.
 //! `saturate` boucle jusqu'à point fixe ; `rebuild` extrait le graphe
 //! canonique (chaque enfant remplacé par le représentant de sa classe).
 //!
-//! ⚠️ Même prudence que `rewrite` : Juv est dynamiquement typé et les
-//! opérandes peuvent avoir des effets de bord → la symétrie n'est
-//! appliquée qu'aux opérandes **purs** (littéraux, identifiants) et aux
-//! opérateurs réellement symétriques (`==`, `≠`, comparaisons renversées).
-//! `a + b ≡ b + a` est FAUX ("a"+"b" ≠ "b"+"a") — jamais appliqué.
+//! ⚠️ Prudence `rewrite` : Juv est dynamiquement typé → symétrie sur
+//! opérandes **purs** seulement ; `a + b ≡ b + a` est FAUX ("a"+"b"
+//! ≠ "b"+"a") — jamais appliqué.
+//!
+//! Budget D6 : itérations de point fixe et récursion de signature
+//! plafonnées (graphes adversariaux) ; MAX_CLASS dans `ufind`.
 
 use crate::children::map_children;
 use crate::graph::Graph;
 use crate::node::{NodeId, NodeKind};
+use crate::ufind::UFind;
 use std::collections::HashMap;
 
-/// Union-find sur les NodeId d'un graphe. Représentant = plus petit
-/// id de la classe (canonique et stable, pas de union par rang).
+/// Bornes D6 : convergence du point fixe (atteint en quelques tours
+/// en pratique) + profondeur de récursion `-(-x)` des signatures.
+const MAX_ITERS: usize = 64;
+const MAX_SIG_DEPTH: u32 = 64;
+
+/// E-classes d'un graphe : saturées par congruence, extraites canoniques.
 pub struct EClasses {
-    parent: Vec<u32>,
+    uf: UFind,
 }
 
 impl EClasses {
     /// Saturate : signatures canoniques jusqu'à point fixe — deux nœuds
-    /// de même signature dénotent la même valeur → union.
+    /// de même signature → union.
     pub fn saturate(g: &Graph) -> Self {
-        let mut ec = Self { parent: (0..g.len() as u32).collect() };
-        loop {
+        let mut ec = Self { uf: UFind::new(g.len()) };
+        for _ in 0..MAX_ITERS {
             let mut sig: HashMap<NodeKind, u32> = HashMap::new();
             let mut changed = false;
             for i in 0..g.len() as u32 {
                 let s = ec.signature(g, i);
                 match sig.entry(s) {
                     std::collections::hash_map::Entry::Occupied(o) => {
-                        changed |= ec.union(i, *o.get())
+                        changed |= ec.uf.union(i, *o.get())
                     }
                     std::collections::hash_map::Entry::Vacant(v) => {
                         v.insert(i);
@@ -47,48 +53,29 @@ impl EClasses {
         ec
     }
 
-    /// Représentant de la classe de `i` (compression de chemin).
+    /// Représentant de la classe de `i`.
     pub fn find(&mut self, i: NodeId) -> NodeId {
-        let mut r = i;
-        while self.parent[r as usize] != r {
-            r = self.parent[r as usize];
-        }
-        let mut c = i;
-        while self.parent[c as usize] != r {
-            let n = self.parent[c as usize];
-            self.parent[c as usize] = r;
-            c = n;
-        }
-        r
-    }
-
-    /// Fusionne deux classes ; le représentant = min des ids.
-    fn union(&mut self, a: NodeId, b: NodeId) -> bool {
-        let (ra, rb) = (self.find(a), self.find(b));
-        if ra == rb {
-            return false;
-        }
-        self.parent[ra.max(rb) as usize] = ra.min(rb);
-        true
+        self.uf.find(i)
     }
 
     /// Nombre de classes distinctes.
     pub fn n_classes(&mut self) -> usize {
-        let mut n = 0;
-        for i in 0..self.parent.len() as u32 {
-            n += (self.find(i) == i) as usize;
-        }
-        n
+        self.uf.n_classes()
     }
 
     /// Signature canonique : enfants → représentants, normalisée pour
     /// les opérateurs symétriques. Même signature ⇒ même valeur.
     fn signature(&mut self, g: &Graph, i: NodeId) -> NodeKind {
+        self.sig_depth(g, i, MAX_SIG_DEPTH)
+    }
+
+    /// `depth` borne la récursion `-(-x)` (D6 — chaînes adversariales).
+    fn sig_depth(&mut self, g: &Graph, i: NodeId, depth: u32) -> NodeKind {
         let kind = map_children(g.kind(i), &mut |c| self.find(c));
         use NodeKind::*;
         match kind {
-            // `==`/`≠` : symétriques → enfants triés (purs seulement :
-            // `f() == g()` vs `g() == f()` inverserait l'ordre d'éval).
+            // `==`/`≠` symétriques → enfants triés (purs seulement —
+            // inverser l'ordre d'éval de f() == g() serait observable).
             Binary { op, lhs, rhs }
                 if matches!(op, 5 | 6)
                     && pure(g, lhs)
@@ -106,13 +93,17 @@ impl EClasses {
             }
             // `-(-x) ≡ x` — la négation double s'annule (même domaine) :
             // la signature de `-(-x)` est celle de `x` directement.
-            Unary { op: 0, operand } => match g.kind(self.find(operand)) {
-                Unary { op: 0, operand: y } => {
-                    let y = self.find(*y);
-                    self.signature(g, y)
+            Unary { op: 0, operand } => {
+                if depth > 0 {
+                    if let Unary { op: 0, operand: y } =
+                        g.kind(self.find(operand))
+                    {
+                        let y = self.find(*y);
+                        return self.sig_depth(g, y, depth - 1);
+                    }
                 }
-                _ => Unary { op: 0, operand },
-            },
+                Unary { op: 0, operand }
+            }
             k => k,
         }
     }
