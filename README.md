@@ -77,8 +77,13 @@ C, npm…) sans tout réécrire. Où on en est vraiment :
   (`docs/tmad/SPEC.md`) : Juv les écrit (`buf_write`), les lecteurs
   de référence C (`tmad.h`) et Python (`tmad.py`) les relisent.
   Échange par fichier aujourd'hui ; mémoire partagée zéro-copie après.
-- **À venir (M7)** : `foreign c:` pour appeler des libs .dll/.so, puis
-  pont Python via CPython (subprocess ou embarqué).
+- **Fait (B8)** : `foreign "lib.dll": f(a, b) -> int` — FFI C
+  déclaratif (n'importe quelle .dll/.so : C, C++, Rust, Zig, Go…).
+- **Fait (M7 v0)** : `foreign "python:math": sqrt(x) -> float` —
+  pont Python par subprocess (args JSON → `python -c` → JSON).
+  Tout module installé (`math`, `json`, `builtins`, pip…) est
+  appelable ; lent par appel (spawn ~30 ms), worker persistant =
+  suite. Noms validés anti-injection.
 - **Honnêteté** : "importer un module npm et l'exécuter en zéro-copie"
   n'existe nulle part — un module Python exige d'embarquer CPython.
   Juv visera l'interop **sans réécrire**, pas la magie impossible.

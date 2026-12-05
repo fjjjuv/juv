@@ -22,7 +22,8 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
 - [x] **C6** — TCO : récursion terminale sans pile (trampoline)
 - [x] **M6-v0** — contrats `requires:`/`ensures:` + état `state:`
   persistant par fn (erreurs causales = suite)
-- [ ] **M7** — ponts vers langages externes (`foreign c:` puis subprocess)
+- [x] **M7-v0** — `foreign "python:mod": f() -> ty` : pont Python
+  subprocess (JSON stdin/stdout) ; reste : worker persistant, Node
 
 ## À FAIRE (ouvert, par priorité)
 
@@ -41,12 +42,14 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   str→`char*`, list<int>/<float>→buffer `[len|data]`) ; rets
   `int/float/bool/str/none`. Reste : bloc multi-déclarations,
   callbacks Juv→C, structs.
-- [ ] **M7 ponts externes** — réutiliser les modules Python/Node/C
-  existants. Fait : `foreign` C (libs .so/.dll — couvre C/C++/Rust/
-  Zig/Go-cshared/.NET natif). Reste : pont CPython (subprocess ou
-  embed) → `import` de modules Python. **jamais** zéro-copie sur du
-  code Python existant (exige CPython embarqué = dépendance). C'est
-  l'interop "import ce qui existe" sans réécrire.
+- [x] **M7 ponts externes v0** — réutiliser les modules existants.
+  Fait : `foreign` C (libs .so/.dll — C/C++/Rust/Zig/Go-cshared/.NET
+  natif) **+ `foreign "python:mod"`** (subprocess `python -c` JSON :
+  `math`, `json`, `builtins`, modules pip installés ; noms validés
+  anti-injection ; erreurs Python remontées en FR). Reste : worker
+  Python persistant (perf), pont Node (`node -e`), zéro-copie
+  mémoire (X2). **Jamais** zéro-copie sur du code Python existant
+  (exige CPython embarqué = dépendance).
 - [ ] **M6 suite** — erreurs comme arêtes causales du graphe ;
   contrats dans le codegen C ; `state` par instance de closure
   (actuel : partagé par définition).
@@ -133,6 +136,14 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   0..=8 ; **fix env::assign** — affectation depuis un bloc imbriqué
   ≥2 niveaux (`if` dans `for`…) avalée dans une ombre locale :
   remontée de chaîne complète (bug trouvé par le e2e, test régression)
+- [x] **M7 v0 — pont Python** : `foreign "python:mod": f(a) -> ty`
+  — même syntaxe `foreign`, préfixe `python:` → subprocess
+  `python -c` (args JSON stdin → résultat JSON stdout, pas de
+  limite argv). `-> int/float/bool/str/none/list/any` ; `any` =
+  forme auto (dict→Dict, int exact→Int). Noms `[A-Za-z0-9_.]`
+  validés (anti-injection `-c`) ; `python`/`python3` résolus une
+  fois ; exceptions → dernière ligne du traceback en erreur FR.
+  e2e : sqrt/factorial/capwords/json.loads/dumps, 4 erreurs propres
 - [x] **M6 v0 — contrats + state** : `requires:`/`ensures:`/`state:`
   = blocs contextuels (ident+`:`, pas de nouveau mot-clé — `x: ty`
   intact) en tête de `def` uniquement. `requires` re-vérifié à

@@ -24,6 +24,10 @@ pub fn run_foreign(
     ret: &Option<String>,
     line: u32,
 ) -> Result<(), EvalError> {
+    // M7 — `python:` préfixe → pont subprocess (pas LoadLibrary).
+    if let Some(module) = lib.strip_prefix("python:") {
+        return crate::pybridge::register_py(env, module, name, params, ret, line);
+    }
     let rt = juv_cgen::parse_foreign_ret(ret.as_deref()).ok_or_else(|| {
         EvalError::new(
             format!(
@@ -60,7 +64,10 @@ pub fn call_foreign(
     args: &[Value],
     line: u32,
 ) -> Option<Result<Value, EvalError>> {
-    let (arity, ret) = juv_cgen::foreign_sig(name)?;
+    let Some((arity, ret)) = juv_cgen::foreign_sig(name) else {
+        // M7 — pas dans le registre C : peut-être une décl `python:`.
+        return crate::pybridge::call_py(name, args, line);
+    };
     if args.len() != arity {
         return Some(Err(EvalError::new(
             format!("{name} : attendu {arity} args, reçu {}", args.len()),
