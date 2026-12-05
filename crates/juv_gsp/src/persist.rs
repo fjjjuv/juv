@@ -61,6 +61,20 @@ fn encode(k: &NodeKind) -> String {
             format!("DCT|{}|{}", ks.join(","), vs.join(","))
         }
         Assert { cond, msg } => format!("ASS|{cond}|{}", oid(*msg)),
+        LComp { expr, vars, iter, cond } => {
+            let vs: Vec<String> = vars.iter().map(|v| esc(v)).collect();
+            format!("LCP|{expr}|{}|{iter}|{}", vs.join(","), oid(*cond))
+        }
+        DComp { k, v, vars, iter, cond } => {
+            let vs: Vec<String> = vars.iter().map(|v| esc(v)).collect();
+            format!("DCP|{k}|{v}|{}|{iter}|{}", vs.join(","), oid(*cond))
+        }
+        Ternary { cond, then, else_ } => format!("TER|{cond}|{then}|{else_}"),
+        CmpChain { first, ops } => {
+            let os: Vec<String> = ops.iter().map(|(o, _)| o.to_string()).collect();
+            let rs: Vec<String> = ops.iter().map(|(_, r)| r.to_string()).collect();
+            format!("CHN|{first}|{}|{}", os.join(","), rs.join(","))
+        }
         FnDef { name, params, body } => {
             let ps: Vec<String> = params.iter().map(|p| esc(p)).collect();
             format!("FN|{}|{}|{}", esc(name), ps.join(","), ids(body))
@@ -87,6 +101,7 @@ fn encode(k: &NodeKind) -> String {
         ExprStmt(e) => format!("EXPR|{e}"),
         Break => "BRK".into(),
         Continue => "CONT".into(),
+        Pass => "PASS".into(),
         Module(v) => format!("MOD|{}", ids(v)),
     }
 }

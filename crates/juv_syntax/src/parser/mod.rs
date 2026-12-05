@@ -3,6 +3,7 @@
 mod atom;
 mod expr;
 mod fstr;
+mod lit;
 mod stmt;
 mod stmt_kw;
 

@@ -34,6 +34,15 @@ pub enum NodeKind {
     FStr(Vec<NodeId>),
     /// `{k: v}` — littéral dict : paires (clé, valeur)
     Dict(Vec<(NodeId, NodeId)>),
+    /// `[e for vars in it if c]` — compréhension de liste
+    LComp { expr: NodeId, vars: Vec<String>, iter: NodeId, cond: Option<NodeId> },
+    /// `{k: v for vars in it if c}` — compréhension de dict
+    DComp { k: NodeId, v: NodeId, vars: Vec<String>, iter: NodeId, cond: Option<NodeId> },
+    /// `a if c else b` — ternaire
+    Ternary { cond: NodeId, then: NodeId, else_: NodeId },
+    /// `a < b < c` — chaîne : first + (op, rhs)* ; le milieu n'est évalué
+    /// qu'une fois (sémantique Python, pas de double éval).
+    CmpChain { first: NodeId, ops: Vec<(u8, NodeId)> },
 
     // ---- Statements ----
     FnDef { name: String, params: Vec<String>, body: Vec<NodeId> },
@@ -56,6 +65,8 @@ pub enum NodeKind {
     Assert { cond: NodeId, msg: Option<NodeId> },
     Break,
     Continue,
+    /// `pass` — statement vide
+    Pass,
 
     /// Racine d'un module.
     Module(Vec<NodeId>),

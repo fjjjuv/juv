@@ -70,6 +70,30 @@ fn decode_kind(s: &str) -> NodeKind {
                 .collect(),
         ),
         "ASS" => Assert { cond: num(1), msg: onum(fld(2)) },
+        "LCP" => LComp {
+            expr: num(1),
+            vars: fld(2).split(',')
+                .filter(|x| !x.is_empty()).map(unesc).collect(),
+            iter: num(3),
+            cond: onum(fld(4)),
+        },
+        "DCP" => DComp {
+            k: num(1),
+            v: num(2),
+            vars: fld(3).split(',')
+                .filter(|x| !x.is_empty()).map(unesc).collect(),
+            iter: num(4),
+            cond: onum(fld(5)),
+        },
+        "TER" => Ternary { cond: num(1), then: num(2), else_: num(3) },
+        "CHN" => CmpChain {
+            first: num(1),
+            ops: fld(2).split(',')
+                .filter(|x| !x.is_empty())
+                .filter_map(|x| x.parse::<u8>().ok())
+                .zip(unids(fld(3)))
+                .collect(),
+        },
         "FN" => FnDef {
             name: unesc(fld(1)),
             params: fld(2).split(',')
@@ -101,6 +125,7 @@ fn decode_kind(s: &str) -> NodeKind {
         "EXPR" => ExprStmt(num(1)),
         "BRK" => Break,
         "CONT" => Continue,
+        "PASS" => Pass,
         "MOD" => Module(unids(fld(1))),
         other => panic!("tag inconnu '{other}'"),
     }

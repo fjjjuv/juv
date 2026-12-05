@@ -70,6 +70,10 @@ fn parse_stmt(p: &mut Parser) -> Result<Stmt, SyntaxError> {
             p.bump();
             StmtKind::Break
         }
+        TokenKind::Pass => {
+            p.bump();
+            StmtKind::Pass
+        }
         TokenKind::Continue => {
             p.bump();
             StmtKind::Continue

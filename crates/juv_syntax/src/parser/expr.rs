@@ -9,6 +9,34 @@ use crate::SyntaxError;
 
 /// Entrée : expression (priorité la plus basse).
 pub fn parse_expr(p: &mut Parser) -> Result<Expr, SyntaxError> {
+    parse_ternary(p)
+}
+
+/// `a if c else b` — le plus lâche de tous, assoc droite.
+fn parse_ternary(p: &mut Parser) -> Result<Expr, SyntaxError> {
+    let lhs = parse_or(p)?;
+    if matches!(p.peek(), TokenKind::If) {
+        let sp = lhs.span;
+        p.bump();
+        let cond = parse_or(p)?;
+        p.expect(&TokenKind::Else)?;
+        let else_ = parse_ternary(p)?;
+        return Ok(Expr::new(
+            ExprKind::Ternary {
+                cond: Box::new(cond),
+                then: Box::new(lhs),
+                else_: Box::new(else_),
+            },
+            sp,
+        ));
+    }
+    Ok(lhs)
+}
+
+/// `or`-level — utilisé par les compréhensions : `for x in it if c`
+/// parse `it`/`c` sans ternaire (comme Python, sinon le `if` du
+/// filtre serait avalé par `a if c else b`).
+pub fn parse_or_expr(p: &mut Parser) -> Result<Expr, SyntaxError> {
     parse_or(p)
 }
 
@@ -50,32 +78,41 @@ fn parse_cmp(p: &mut Parser) -> Result<Expr, SyntaxError> {
     }
     let lhs = parse_add(p)?;
     let sp = lhs.span;
-    // `x not in y` → sucre pour `not (x in y)`
-    if matches!(p.peek(), TokenKind::Not)
-        && matches!(p.peek_n(1), TokenKind::In)
-    {
-        p.bump();
+    // Boucle de comparaisons : `a < b < c` → chaîne (éval unique du milieu)
+    let mut ops: Vec<(BinOp, Expr)> = Vec::new();
+    loop {
+        // Opérateurs à deux mots : `not in`, `is not`
+        let op = match (p.peek(), p.peek_n(1)) {
+            (TokenKind::Not, TokenKind::In) => {
+                p.bump();
+                BinOp::NotIn
+            }
+            (TokenKind::Is, TokenKind::Not) => {
+                p.bump();
+                BinOp::IsNot
+            }
+            (TokenKind::Eq, _) => BinOp::Eq,
+            (TokenKind::Ne, _) => BinOp::Ne,
+            (TokenKind::Lt, _) => BinOp::Lt,
+            (TokenKind::Gt, _) => BinOp::Gt,
+            (TokenKind::Le, _) => BinOp::Le,
+            (TokenKind::Ge, _) => BinOp::Ge,
+            (TokenKind::In, _) => BinOp::In,
+            (TokenKind::Is, _) => BinOp::Is,
+            _ => break,
+        };
         p.bump();
         let rhs = parse_add(p)?;
-        let inner = Expr::new(binary(BinOp::In, lhs, rhs), sp);
-        return Ok(Expr::new(
-            ExprKind::Unary { op: UnOp::Not, operand: Box::new(inner) },
-            sp,
-        ));
+        ops.push((op, rhs));
     }
-    let op = match p.peek() {
-        TokenKind::Eq => BinOp::Eq,
-        TokenKind::Ne => BinOp::Ne,
-        TokenKind::Lt => BinOp::Lt,
-        TokenKind::Gt => BinOp::Gt,
-        TokenKind::Le => BinOp::Le,
-        TokenKind::Ge => BinOp::Ge,
-        TokenKind::In => BinOp::In,
-        _ => return Ok(lhs),
-    };
-    p.bump();
-    let rhs = parse_add(p)?;
-    Ok(Expr::new(binary(op, lhs, rhs), sp))
+    match ops.len() {
+        0 => Ok(lhs),
+        1 => {
+            let (op, rhs) = ops.pop().unwrap();
+            Ok(Expr::new(binary(op, lhs, rhs), sp))
+        }
+        _ => Ok(Expr::new(ExprKind::CmpChain { first: Box::new(lhs), ops }, sp)),
+    }
 }
 
 fn parse_add(p: &mut Parser) -> Result<Expr, SyntaxError> {

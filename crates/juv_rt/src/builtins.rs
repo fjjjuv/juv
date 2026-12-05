@@ -10,6 +10,7 @@ pub const BUILTINS: &[&str] = &[
     "split", "strip", "replace", "startswith", "endswith",
     "sorted", "enumerate", "zip",
     "keys", "values", "has", "get", "del", "items",
+    "at", "input",
 ];
 
 /// Exécute un builtin. Erreur = message (le caller ajoute la ligne).
@@ -88,6 +89,50 @@ pub fn call_builtin(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
             [v] => Err(format!("abs({}) invalide", v.type_name())),
             _ => Err("abs attend 1 arg".into()),
         },
+        // `at(c, i)` — indexation sûre : `none` au lieu d'une erreur
+        // si hors limites / clé absente.
+        "at" => match args {
+            [RtValue::List(l), RtValue::Int(i)] => {
+                let items = l.lock().unwrap();
+                let n = items.len() as i64;
+                let j = if *i < 0 { i + n } else { *i };
+                if j < 0 || j >= n {
+                    Ok(RtValue::None)
+                } else {
+                    Ok(items[j as usize].clone())
+                }
+            }
+            [RtValue::Str(s), RtValue::Int(i)] => {
+                let n = s.chars().count() as i64;
+                let j = if *i < 0 { i + n } else { *i };
+                if j < 0 || j >= n {
+                    Ok(RtValue::None)
+                } else {
+                    Ok(RtValue::Str(
+                        s.chars().nth(j as usize).unwrap().to_string(),
+                    ))
+                }
+            }
+            [RtValue::Dict(d), k] => match crate::RtKey::of(k) {
+                Ok(rk) => Ok(d.lock().unwrap().get(&rk).cloned().unwrap_or(RtValue::None)),
+                Err(_) => Ok(RtValue::None),
+            },
+            _ => Err("at attend (conteneur, index)".into()),
+        },
+        "input" => {
+            if let [RtValue::Str(prompt)] = args {
+                print!("{prompt}");
+                use std::io::Write;
+                let _ = std::io::stdout().flush();
+            } else if !args.is_empty() {
+                return Err("input attend 0-1 arg (prompt)".into());
+            }
+            let mut line = String::new();
+            match std::io::stdin().read_line(&mut line) {
+                Ok(_) => Ok(RtValue::Str(line.trim_end().to_string())),
+                Err(e) => Err(format!("input: {e}")),
+            }
+        }
         _ => Err(format!("builtin inconnu '{name}'")),
     }
 }

@@ -3,6 +3,7 @@
 
 use super::expr::parse_expr;
 use super::fstr::parse_fstr;
+use super::lit::{parse_dict, parse_list};
 use super::Parser;
 use crate::ast::{Expr, ExprKind};
 use crate::token::TokenKind;
@@ -141,35 +142,5 @@ fn parse_atom(p: &mut Parser) -> Result<Expr, SyntaxError> {
     Ok(Expr::new(kind, sp))
 }
 
-/// `{k: v, ...}` — littéral dict ; `{}` → dict vide.
-fn parse_dict(p: &mut Parser, sp: Span) -> Result<Expr, SyntaxError> {
-    let mut pairs = Vec::new();
-    if !matches!(p.peek(), TokenKind::RBrace) {
-        loop {
-            let k = parse_expr(p)?;
-            p.expect(&TokenKind::Colon)?;
-            let v = parse_expr(p)?;
-            pairs.push((k, v));
-            if !p.eat(&TokenKind::Comma) || matches!(p.peek(), TokenKind::RBrace) {
-                break;
-            }
-        }
-    }
-    p.expect(&TokenKind::RBrace)?;
-    Ok(Expr::new(ExprKind::DictLit(pairs), sp))
-}
-
-fn parse_list(p: &mut Parser, sp: Span) -> Result<Expr, SyntaxError> {
-    let mut items = Vec::new();
-    if !matches!(p.peek(), TokenKind::RBracket) {
-        loop {
-            items.push(parse_expr(p)?);
-            if !p.eat(&TokenKind::Comma) || matches!(p.peek(), TokenKind::RBracket) {
-                break;
-            }
-        }
-    }
-    p.expect(&TokenKind::RBracket)?;
-    Ok(Expr::new(ExprKind::List(items), sp))
-}
+// Listes/dicts littéraux et compréhensions → `lit.rs`.
 

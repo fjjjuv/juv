@@ -1,0 +1,70 @@
+//! Compréhensions : `[e for vars in it if c]` et `{k: v for vars in it}`.
+//!
+//! Les variables de boucle vivent dans un scope dédié (elles ne fuient
+//! pas — sémantique Python 3). Itération déterministe : dicts = clés
+//! triées, listes = ordre.
+
+use crate::env::Env;
+use crate::error::EvalError;
+use crate::eval_expr::{eval_expr, Ctx};
+use crate::eval_stmt::{bind_vars, iter_items};
+use crate::value::Value;
+use juv_gsp::NodeId;
+use juv_rt::RtKey;
+use std::collections::BTreeMap;
+
+/// `[expr for vars in iter if cond]`.
+pub fn eval_lcomp(
+    ctx: &Ctx,
+    env: &Env,
+    expr: NodeId,
+    vars: &[String],
+    iter: NodeId,
+    cond: Option<NodeId>,
+    line: u32,
+) -> Result<Value, EvalError> {
+    let it = eval_expr(ctx, env, iter)?;
+    let items = iter_items(&it, line)?;
+    let scope = env.child();
+    let mut out = Vec::new();
+    for item in items {
+        bind_vars(&scope, vars, item, line)?;
+        if let Some(c) = cond {
+            if !eval_expr(ctx, &scope, c)?.truthy() {
+                continue;
+            }
+        }
+        out.push(eval_expr(ctx, &scope, expr)?);
+    }
+    Ok(Value::list(out))
+}
+
+/// `{k: v for vars in iter if cond}` — clé dupliquée : dernier gagne
+/// (sémantique Python).
+pub fn eval_dcomp(
+    ctx: &Ctx,
+    env: &Env,
+    k: NodeId,
+    v: NodeId,
+    vars: &[String],
+    iter: NodeId,
+    cond: Option<NodeId>,
+    line: u32,
+) -> Result<Value, EvalError> {
+    let it = eval_expr(ctx, env, iter)?;
+    let items = iter_items(&it, line)?;
+    let scope = env.child();
+    let mut m: BTreeMap<RtKey, Value> = BTreeMap::new();
+    for item in items {
+        bind_vars(&scope, vars, item, line)?;
+        if let Some(c) = cond {
+            if !eval_expr(ctx, &scope, c)?.truthy() {
+                continue;
+            }
+        }
+        let key = eval_expr(ctx, &scope, k)?;
+        let rk = RtKey::of(&key).map_err(|e| EvalError::new(e, line))?;
+        m.insert(rk, eval_expr(ctx, &scope, v)?);
+    }
+    Ok(Value::dict(m))
+}

@@ -32,6 +32,8 @@ pub enum TokenKind {
     Break,
     Continue,
     Assert,
+    Is,
+    Pass,
 
     // Structure de ligne / blocs
     Newline,

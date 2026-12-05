@@ -66,6 +66,7 @@ fn lower_stmt(g: &mut Graph, s: &Stmt) -> NodeId {
         StmtKind::Expr(e) => NodeKind::ExprStmt(lower_expr(g, e)),
         StmtKind::Break => NodeKind::Break,
         StmtKind::Continue => NodeKind::Continue,
+        StmtKind::Pass => NodeKind::Pass,
     };
     g.intern(kind, line)
 }
@@ -129,6 +130,31 @@ fn lower_expr(g: &mut Graph, e: &Expr) -> NodeId {
                 })
                 .collect(),
         ),
+        ExprKind::ListComp { expr, vars, iter, cond } => NodeKind::LComp {
+            expr: lower_expr(g, expr),
+            vars: vars.clone(),
+            iter: lower_expr(g, iter),
+            cond: cond.as_ref().map(|c| lower_expr(g, c)),
+        },
+        ExprKind::DictComp { k, v, vars, iter, cond } => NodeKind::DComp {
+            k: lower_expr(g, k),
+            v: lower_expr(g, v),
+            vars: vars.clone(),
+            iter: lower_expr(g, iter),
+            cond: cond.as_ref().map(|c| lower_expr(g, c)),
+        },
+        ExprKind::Ternary { cond, then, else_ } => NodeKind::Ternary {
+            cond: lower_expr(g, cond),
+            then: lower_expr(g, then),
+            else_: lower_expr(g, else_),
+        },
+        ExprKind::CmpChain { first, ops } => NodeKind::CmpChain {
+            first: lower_expr(g, first),
+            ops: ops
+                .iter()
+                .map(|(op, e)| (*op as u8, lower_expr(g, e)))
+                .collect(),
+        },
         ExprKind::Try(_) => unreachable!(),
     };
     g.intern(kind, line)

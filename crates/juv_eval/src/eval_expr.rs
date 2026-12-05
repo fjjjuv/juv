@@ -76,6 +76,20 @@ pub fn eval_expr(ctx: &Ctx, env: &Env, id: NodeId) -> Result<Value, EvalError> {
         }
         NodeKind::Binary { op, lhs, rhs } => eval_binary(ctx, env, *op, *lhs, *rhs, node.line),
         NodeKind::Call { func, args } => eval_call(ctx, env, *func, args, node.line),
+        NodeKind::Ternary { cond, then, else_ } => {
+            if eval_expr(ctx, env, *cond)?.truthy() {
+                eval_expr(ctx, env, *then)
+            } else {
+                eval_expr(ctx, env, *else_)
+            }
+        }
+        NodeKind::CmpChain { first, ops } => eval_cmp_chain(ctx, env, *first, ops, node.line),
+        NodeKind::LComp { expr, vars, iter, cond } => crate::eval_comp::eval_lcomp(
+            ctx, env, *expr, vars, *iter, *cond, node.line,
+        ),
+        NodeKind::DComp { k, v, vars, iter, cond } => crate::eval_comp::eval_dcomp(
+            ctx, env, *k, *v, vars, *iter, *cond, node.line,
+        ),
         _ => Err(err("nœud non évaluable en expression", node.line)),
     }
 }
@@ -142,6 +156,27 @@ fn eval_par(
         (l, r)
     });
     apply_binop(op, l?, r?, line)
+}
+
+/// `a < b < c` — chaque opérande du milieu n'est évaluée qu'une fois
+/// (le résultat de `rhs` devient le `lhs` de la comparaison suivante).
+fn eval_cmp_chain(
+    ctx: &Ctx,
+    env: &Env,
+    first: NodeId,
+    ops: &[(u8, NodeId)],
+    line: u32,
+) -> Result<Value, EvalError> {
+    let mut lhs = eval_expr(ctx, env, first)?;
+    for (op, rhs_id) in ops {
+        let op = BinOp::try_from(*op).map_err(|_| err("op binaire ?", line))?;
+        let rhs = eval_expr(ctx, env, *rhs_id)?;
+        if !apply_binop(op, lhs.clone(), rhs.clone(), line)?.truthy() {
+            return Ok(Value::Bool(false));
+        }
+        lhs = rhs;
+    }
+    Ok(Value::Bool(true))
 }
 
 /// `l[i]` — listes et chaînes ; indices négatifs façon Python.

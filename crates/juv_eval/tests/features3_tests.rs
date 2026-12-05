@@ -187,6 +187,7 @@ fn not_in_precedence() {
 fn combined() {
     assert_eq!(eval_str("sorted([5,3,8,1])[1:3]"), "[3, 5]");
     assert_eq!(eval_str("len(split(\"a b c\")[0:2])"), "2");
-    // Les compréhensions n'existent pas encore → erreur propre.
-    assert!(!runs_ok("print([x for x in []])"));
+    // Les compréhensions existent (M1.7) — vérifier qu'elles tournent.
+    assert!(runs_ok("print([x for x in []])"));
+    assert_eq!(eval_str("[x for x in []]"), "[]");
 }

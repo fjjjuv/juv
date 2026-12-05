@@ -41,6 +41,8 @@ pub enum StmtKind {
     Continue,
     /// `assert cond` / `assert cond, "msg"`
     Assert { cond: Expr, msg: Option<Expr> },
+    /// `pass` — statement vide (corps de bloc placeholder)
+    Pass,
     /// Statement expression (ex: appel `print(x)`)
     Expr(Expr),
 }
@@ -70,6 +72,29 @@ pub enum ExprKind {
     List(Vec<Expr>),
     /// `{k: v, ...}` — littéral dict (clés : int/str/bool)
     DictLit(Vec<(Expr, Expr)>),
+    /// `[expr for vars in iter if cond]` — compréhension de liste
+    ListComp {
+        expr: Box<Expr>,
+        vars: Vec<String>,
+        iter: Box<Expr>,
+        cond: Option<Box<Expr>>,
+    },
+    /// `{k: v for vars in iter if cond}` — compréhension de dict
+    DictComp {
+        k: Box<Expr>,
+        v: Box<Expr>,
+        vars: Vec<String>,
+        iter: Box<Expr>,
+        cond: Option<Box<Expr>>,
+    },
+    /// `a if c else b` — expression ternaire
+    Ternary {
+        cond: Box<Expr>,
+        then: Box<Expr>,
+        else_: Box<Expr>,
+    },
+    /// `a < b < c < ...` — comparaisons chaînées (éval unique du milieu)
+    CmpChain { first: Box<Expr>, ops: Vec<(BinOp, Expr)> },
     /// `l[i]` — indexation (négatifs autorisés)
     Index { obj: Box<Expr>, index: Box<Expr> },
     /// `l[a:b:pas]` — découpe (bornes optionnelles, négatives OK)
@@ -99,7 +124,10 @@ pub enum BinOp {
     And, Or,
     Pow,        // **  (associatif à droite)
     FloorDiv,   // //
-    In,         // `x in conteneur` (`not in` = sucre : Not(In))
+    In,         // `x in conteneur`
+    Is,         // `x is y` — identité
+    IsNot,      // `x is not y`
+    NotIn,      // `x not in y`
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -117,6 +145,7 @@ impl TryFrom<u8> for BinOp {
             0 => Add, 1 => Sub, 2 => Mul, 3 => Div, 4 => Mod,
             5 => Eq, 6 => Ne, 7 => Lt, 8 => Gt, 9 => Le, 10 => Ge,
             11 => And, 12 => Or, 13 => Pow, 14 => FloorDiv, 15 => In,
+            16 => Is, 17 => IsNot, 18 => NotIn,
             _ => return Err(()),
         })
     }

@@ -135,6 +135,7 @@ fn run_stmt(ctx: &Ctx, env: &Env, id: NodeId) -> Result<Flow, EvalError> {
         NodeKind::If { arms, else_ } => run_if(ctx, env, arms, else_),
         NodeKind::Break => Ok(Flow::Break),
         NodeKind::Continue => Ok(Flow::Continue),
+        NodeKind::Pass => Ok(Flow::Normal(Value::None)),
         NodeKind::While { cond, body } => run_while(ctx, env, *cond, body),
         NodeKind::For { vars, iter, body } => run_for(ctx, env, vars, *iter, body),
         NodeKind::Unpack { names, value } => {
@@ -200,21 +201,7 @@ fn run_for(
     body: &[NodeId],
 ) -> Result<Flow, EvalError> {
     let v = eval_expr(ctx, env, iter)?;
-    let items = match v {
-        // Snapshot : on itère sur une copie → `push` dans le corps est sûr
-        Value::List(l) => l.lock().unwrap().clone(),
-        Value::Str(s) => s.chars().map(|c| Value::Str(c.to_string())).collect(),
-        // `for k in d` — itère les clés triées (déterminisme garanti)
-        Value::Dict(d) => {
-            d.lock().unwrap().keys().map(|k| k.to_value()).collect()
-        }
-        other => {
-            return Err(EvalError::new(
-                format!("for sur non-itérable ({})", other.type_name()),
-                ctx.g.get(iter).line,
-            ))
-        }
-    };
+    let items = iter_items(&v, ctx.g.get(iter).line)?;
     for item in items {
         // Les variables de boucle sont liées dans le scope COURANT :
         // elles persistent après la boucle (sémantique famille Python).
@@ -228,8 +215,22 @@ fn run_for(
     Ok(Flow::Normal(Value::None))
 }
 
+/// Matérialise un itérable en items (snapshot → itération sûre même
+/// si le corps mute la collection ; `for k in d` = clés triées).
+pub(crate) fn iter_items(v: &Value, line: u32) -> Result<Vec<Value>, EvalError> {
+    match v {
+        Value::List(l) => Ok(l.lock().unwrap().clone()),
+        Value::Str(s) => Ok(s.chars().map(|c| Value::Str(c.to_string())).collect()),
+        Value::Dict(d) => Ok(d.lock().unwrap().keys().map(|k| k.to_value()).collect()),
+        other => Err(EvalError::new(
+            format!("itération sur non-itérable ({})", other.type_name()),
+            line,
+        )),
+    }
+}
+
 /// Lie 1 var → valeur, ou n vars → dépaquetage de liste.
-fn bind_vars(
+pub(crate) fn bind_vars(
     env: &Env,
     vars: &[String],
     item: Value,

@@ -1,0 +1,16 @@
+# M1.7 : compréhensions, ternaire, is, pass, chaînes, at
+xs = [x * x for x in range(5)]
+print(xs)
+print([x for x in range(8) if x % 3 == 0])
+print({k: k + 1 for k in range(3)})
+print("bien" if 5 > 3 else "mal")
+print("oui" if 1 < 2 < 3 else "non")
+l = [7, 8]
+m = l
+print(l is m)
+print(l is [7, 8])
+print(4 not in l)
+print(at(l, 9))
+if false:
+    pass
+print("fin")

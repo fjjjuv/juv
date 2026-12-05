@@ -13,6 +13,11 @@ pub fn apply_binop(op: BinOp, l: Value, r: Value, line: u32) -> Result<Value, Ev
     match (op, l, r) {
         // Appartenance : `x in conteneur` (avant la promotion numérique)
         (BinOp::In, a, b) => contains(&a, &b, line),
+        (BinOp::NotIn, a, b) => Ok(Bool(!contains(&a, &b, line)?.truthy())),
+        // Identité : `is` = même objet (ptr) pour les types partagés,
+        // égalité de valeur pour les scalaires immuables.
+        (BinOp::Is, a, b) => Ok(Bool(identical(&a, &b))),
+        (BinOp::IsNot, a, b) => Ok(Bool(!identical(&a, &b))),
         // Promotion numérique
         (op, Int(a), Int(b)) => int_op(op, a, b, line),
         (op, Float(a), Float(b)) => float_op(op, a, b, line),
@@ -107,8 +112,8 @@ fn int_op(op: BinOp, a: i64, b: i64, line: u32) -> Result<Value, EvalError> {
         BinOp::Gt => Bool(a > b),
         BinOp::Le => Bool(a <= b),
         BinOp::Ge => Bool(a >= b),
-        BinOp::And | BinOp::Or | BinOp::In => {
-            unreachable!("court-circuit / contenance gérés en amont")
+        BinOp::And | BinOp::Or | BinOp::In | BinOp::NotIn | BinOp::Is | BinOp::IsNot => {
+            unreachable!("court-circuit / contenance / identité gérés en amont")
         }
     })
 }
@@ -139,8 +144,19 @@ fn float_op(op: BinOp, a: f64, b: f64, line: u32) -> Result<Value, EvalError> {
         BinOp::Gt => Bool(a > b),
         BinOp::Le => Bool(a <= b),
         BinOp::Ge => Bool(a >= b),
-        BinOp::And | BinOp::Or | BinOp::In => unreachable!(),
+        BinOp::And | BinOp::Or | BinOp::In | BinOp::NotIn | BinOp::Is | BinOp::IsNot => {
+            unreachable!()
+        }
     })
+}
+
+/// `x is y` : ptr_eq pour les conteneurs partagés, valeur sinon.
+fn identical(a: &Value, b: &Value) -> bool {
+    match (a, b) {
+        (List(x), List(y)) => std::sync::Arc::ptr_eq(x, y),
+        (Dict(x), Dict(y)) => std::sync::Arc::ptr_eq(x, y),
+        _ => a == b,
+    }
 }
 
 /// `x in c` : sous-chaîne pour Str, égalité structurelle pour List.
