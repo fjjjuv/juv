@@ -29,8 +29,10 @@ pub enum StmtKind {
     If { arms: Vec<(Expr, Vec<Stmt>)>, else_: Option<Vec<Stmt>> },
     /// `while cond:` bloc
     While { cond: Expr, body: Vec<Stmt> },
-    /// `for x in expr:` bloc
-    For { var: String, iter: Expr, body: Vec<Stmt> },
+    /// `for x in expr:` / `for i, x in expr:` (dépaquetage)
+    For { vars: Vec<String>, iter: Expr, body: Vec<Stmt> },
+    /// `a, b = expr` — dépaquetage d'une liste
+    Unpack { names: Vec<String>, value: Expr },
     /// `seq:` bloc — force l'exécution séquentielle des instructions
     Seq { body: Vec<Stmt> },
     /// `break`
@@ -66,6 +68,13 @@ pub enum ExprKind {
     List(Vec<Expr>),
     /// `l[i]` — indexation (négatifs autorisés)
     Index { obj: Box<Expr>, index: Box<Expr> },
+    /// `l[a:b:pas]` — découpe (bornes optionnelles, négatives OK)
+    Slice {
+        obj: Box<Expr>,
+        lo: Option<Box<Expr>>,
+        hi: Option<Box<Expr>>,
+        step: Option<Box<Expr>>,
+    },
     /// `f"..."` — parties : Str literal ou expression à interpoler
     FStr(Vec<FPart>),
     /// `expr?` — optionnel : propage none
@@ -84,6 +93,9 @@ pub enum BinOp {
     Add, Sub, Mul, Div, Mod,
     Eq, Ne, Lt, Gt, Le, Ge,
     And, Or,
+    Pow,        // **  (associatif à droite)
+    FloorDiv,   // //
+    In,         // `x in conteneur` (`not in` = sucre : Not(In))
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -100,7 +112,7 @@ impl TryFrom<u8> for BinOp {
         Ok(match v {
             0 => Add, 1 => Sub, 2 => Mul, 3 => Div, 4 => Mod,
             5 => Eq, 6 => Ne, 7 => Lt, 8 => Gt, 9 => Le, 10 => Ge,
-            11 => And, 12 => Or,
+            11 => And, 12 => Or, 13 => Pow, 14 => FloorDiv, 15 => In,
             _ => return Err(()),
         })
     }

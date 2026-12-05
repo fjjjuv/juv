@@ -136,7 +136,10 @@ fn run_stmt(ctx: &Ctx, env: &Env, id: NodeId) -> Result<Flow, EvalError> {
         NodeKind::Break => Ok(Flow::Break),
         NodeKind::Continue => Ok(Flow::Continue),
         NodeKind::While { cond, body } => run_while(ctx, env, *cond, body),
-        NodeKind::For { var, iter, body } => run_for(ctx, env, var, *iter, body),
+        NodeKind::For { vars, iter, body } => run_for(ctx, env, vars, *iter, body),
+        NodeKind::Unpack { names, value } => {
+            run_unpack(ctx, env, names, *value, node.line)
+        }
         _ => Err(EvalError::new("nœud non exécutable en statement", node.line)),
     }
 }
@@ -179,7 +182,7 @@ fn run_while(
 fn run_for(
     ctx: &Ctx,
     env: &Env,
-    var: &str,
+    vars: &[String],
     iter: NodeId,
     body: &[NodeId],
 ) -> Result<Flow, EvalError> {
@@ -196,15 +199,64 @@ fn run_for(
         }
     };
     for item in items {
-        // La variable de boucle est liée dans le scope COURANT : elle
-        // persiste après la boucle (sémantique famille Python).
-        env.set(var, item);
+        // Les variables de boucle sont liées dans le scope COURANT :
+        // elles persistent après la boucle (sémantique famille Python).
+        bind_vars(env, vars, item, ctx.g.get(iter).line)?;
         match run_block(ctx, &env.child(), body)? {
             Flow::Normal(_) | Flow::Continue => {}
             Flow::Break => break,
             Flow::Return(v) => return Ok(Flow::Return(v)),
         }
     }
+    Ok(Flow::Normal(Value::None))
+}
+
+/// Lie 1 var → valeur, ou n vars → dépaquetage de liste.
+fn bind_vars(
+    env: &Env,
+    vars: &[String],
+    item: Value,
+    line: u32,
+) -> Result<(), EvalError> {
+    if vars.len() == 1 {
+        env.set(&vars[0], item);
+        return Ok(());
+    }
+    match item {
+        Value::List(l) => {
+            let items = l.lock().unwrap();
+            if items.len() != vars.len() {
+                return Err(EvalError::new(
+                    format!(
+                        "dépaquetage : {} vars pour {} éléments",
+                        vars.len(),
+                        items.len()
+                    ),
+                    line,
+                ));
+            }
+            for (n, v) in vars.iter().zip(items.iter()) {
+                env.set(n, v.clone());
+            }
+            Ok(())
+        }
+        other => Err(EvalError::new(
+            format!("dépaquetage sur non-liste ({})", other.type_name()),
+            line,
+        )),
+    }
+}
+
+/// `a, b = v` — dépaquetage en statement.
+fn run_unpack(
+    ctx: &Ctx,
+    env: &Env,
+    names: &[String],
+    value: NodeId,
+    line: u32,
+) -> Result<Flow, EvalError> {
+    let v = eval_expr(ctx, env, value)?;
+    bind_vars(env, names, v, line)?;
     Ok(Flow::Normal(Value::None))
 }
 

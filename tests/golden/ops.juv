@@ -1,0 +1,35 @@
+# ops.juv — opérateurs M1.5 : slices, in, **, //, +=, dépaquetage.
+
+mut l = [10, 20, 30, 40, 50]
+print(l[1:3])
+print(l[::-1])
+print(l[::2])
+print("hello"[1:4])
+
+print(2 ** 10)
+print(2 ** -1)
+print(-7 // 2)
+print(30 in l)
+print(99 not in l)
+print("ell" in "hello")
+
+mut x = 5
+x += 3
+x *= 2
+x **= 2
+x //= 10
+print(x)
+
+a, b = [1, 2]
+a, b = [b, a]
+print(a, b)
+
+for i, v in enumerate(["a", "b", "c"]):
+    print(f"{i}:{v}")
+
+print(sorted([3, 1, 2]))
+print("x,y,z".split(","))
+print(strip("  ok  "))
+print(replace("banana", "an", "AN"))
+print("hello".startswith("he"))
+print(zip([1, 2], ["a", "b"]))

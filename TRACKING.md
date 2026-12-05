@@ -1,7 +1,7 @@
 # TRACKING — Juv : état des décisions et du code
 
 **État : ✅ M1 COMPLET — tout est tranché, tout est codé, tout est testé.**
-`juv run|graph|lex|test|repl` fonctionnent. **66 tests verts.**
+`juv run|graph|lex|test|repl` fonctionnent. **83 tests verts.**
 Perf mesurée sur i7-870 : fib(27) séquentiel 2.35s → causal **0.82s (×2.9,
 zéro annotation)**. Rust stable-gnu. Apache-2.0.
 Repo privé : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
@@ -12,6 +12,13 @@ persistance GSP (format JUVG1 + `save`/`load` REPL), agrégats
 `sum/min/max/reverse/join/upper/lower`, `--time`, `?` suffixe parsé,
 garde anti-récursion (thread 64 Mo, erreur propre), fix `else` après
 corps inline, var de boucle persistée post-`for`.
+
+M1.5 : **slices `l[a:b:pas]`** (sém. Python exacte, pas négatif),
+**`in`/`not in`** (listes + sous-chaînes), **`**`/`//`** (pow
+associatif droit, division plancher), **`+=`/`-=`/`*=`/`/=`/`%=`/`**=`/`//=`**
+(desucrés), **dépaquetage** `a, b = [1,2]` et `for i, v in enumerate`,
+builtins `split/strip/replace/startswith/endswith/sorted/enumerate/zip`,
+fix priorité `not` (`not x in l` = `not (x in l)`).
 
 Légende : `🟢 tranché + codé` / `🟣 tranché, codé plus tard` / `🔴 ouvert`.
 

@@ -49,10 +49,14 @@ fn lower_stmt(g: &mut Graph, s: &Stmt) -> NodeId {
             cond: lower_expr(g, cond),
             body: block(g, body),
         },
-        StmtKind::For { var, iter, body } => NodeKind::For {
-            var: var.clone(),
+        StmtKind::For { vars, iter, body } => NodeKind::For {
+            vars: vars.clone(),
             iter: lower_expr(g, iter),
             body: block(g, body),
+        },
+        StmtKind::Unpack { names, value } => NodeKind::Unpack {
+            names: names.clone(),
+            value: lower_expr(g, value),
         },
         StmtKind::Seq { body } => NodeKind::Seq { body: block(g, body) },
         StmtKind::Expr(e) => NodeKind::ExprStmt(lower_expr(g, e)),
@@ -97,6 +101,12 @@ fn lower_expr(g: &mut Graph, e: &Expr) -> NodeId {
         ExprKind::Index { obj, index } => NodeKind::Index {
             obj: lower_expr(g, obj),
             index: lower_expr(g, index),
+        },
+        ExprKind::Slice { obj, lo, hi, step } => NodeKind::Slice {
+            obj: lower_expr(g, obj),
+            lo: lo.as_ref().map(|e| lower_expr(g, e)),
+            hi: hi.as_ref().map(|e| lower_expr(g, e)),
+            step: step.as_ref().map(|e| lower_expr(g, e)),
         },
         ExprKind::FStr(parts) => NodeKind::FStr(
             parts

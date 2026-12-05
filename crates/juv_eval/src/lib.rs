@@ -12,6 +12,7 @@ mod binop;
 mod env;
 mod error;
 mod eval_expr;
+mod eval_slice;
 mod eval_stmt;
 mod session;
 mod value;

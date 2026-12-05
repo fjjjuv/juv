@@ -81,11 +81,17 @@ pub(crate) fn parse_while(p: &mut Parser) -> Result<Stmt, SyntaxError> {
 pub(crate) fn parse_for(p: &mut Parser) -> Result<Stmt, SyntaxError> {
     let sp = p.span();
     p.bump();
-    let var = match p.bump() {
-        TokenKind::Ident(n) => n,
-        _ => return Err(p.err("variable de boucle attendue")),
-    };
+    let mut vars = Vec::new();
+    loop {
+        match p.bump() {
+            TokenKind::Ident(n) => vars.push(n),
+            _ => return Err(p.err("variable de boucle attendue")),
+        }
+        if !p.eat(&TokenKind::Comma) {
+            break;
+        }
+    }
     p.expect(&TokenKind::In)?;
     let iter = parse_expr(p)?;
-    Ok(Stmt::new(StmtKind::For { var, iter, body: parse_body(p)? }, sp))
+    Ok(Stmt::new(StmtKind::For { vars, iter, body: parse_body(p)? }, sp))
 }

@@ -1,0 +1,117 @@
+//! Découpe `c[a:b:pas]` — sémantique Python : bornes négatives,
+//! clampées, pas négatif inverse l'ordre.
+
+use crate::env::Env;
+use crate::error::EvalError;
+use crate::eval_expr::{eval_expr, Ctx};
+use crate::value::Value;
+use juv_gsp::NodeId;
+
+/// Évalue `obj[lo:hi:step]` sur List et Str.
+pub(crate) fn eval_slice(
+    ctx: &Ctx,
+    env: &Env,
+    obj: NodeId,
+    lo: Option<NodeId>,
+    hi: Option<NodeId>,
+    step: Option<NodeId>,
+    line: u32,
+) -> Result<Value, EvalError> {
+    let target = eval_expr(ctx, env, obj)?;
+    let lo = opt_int(ctx, env, lo, line)?;
+    let hi = opt_int(ctx, env, hi, line)?;
+    let step = opt_int(ctx, env, step, line)?.unwrap_or(1);
+    if step == 0 {
+        return Err(err("pas de slice nul", line));
+    }
+    match target {
+        Value::List(l) => {
+            let items = l.lock().unwrap();
+            let idxs = slice_indices(items.len() as i64, lo, hi, step);
+            Ok(Value::list(
+                idxs.iter().map(|&i| items[i as usize].clone()).collect(),
+            ))
+        }
+        Value::Str(s) => {
+            let chars: Vec<char> = s.chars().collect();
+            let idxs = slice_indices(chars.len() as i64, lo, hi, step);
+            Ok(Value::Str(
+                idxs.iter().map(|&i| chars[i as usize]).collect(),
+            ))
+        }
+        other => Err(err(
+            &format!("{} non découpable", other.type_name()),
+            line,
+        )),
+    }
+}
+
+fn opt_int(
+    ctx: &Ctx,
+    env: &Env,
+    id: Option<NodeId>,
+    line: u32,
+) -> Result<Option<i64>, EvalError> {
+    match id {
+        None => Ok(None),
+        Some(i) => match eval_expr(ctx, env, i)? {
+            Value::Int(v) => Ok(Some(v)),
+            other => Err(err(
+                &format!("borne de slice doit être int, pas {}", other.type_name()),
+                line,
+            )),
+        },
+    }
+}
+
+/// Indices produits par `[lo:hi:step]` sur une séquence de `n` éléments.
+/// Suit Python : négatifs relatifs à `n`, bornes clampées.
+pub(crate) fn slice_indices(n: i64, lo: Option<i64>, hi: Option<i64>, step: i64) -> Vec<i64> {
+    let mut out = Vec::new();
+    if step > 0 {
+        // défaut : 0..n
+        let mut a = lo.unwrap_or(0);
+        let mut b = hi.unwrap_or(n);
+        if a < 0 {
+            a += n;
+        }
+        if b < 0 {
+            b += n;
+        }
+        a = a.clamp(0, n);
+        b = b.clamp(0, n);
+        let mut i = a;
+        while i < b {
+            out.push(i);
+            i += step;
+        }
+    } else {
+        // défaut : n-1 .. -1 inclus (descente)
+        let mut a = lo.unwrap_or(n - 1);
+        if a < 0 {
+            a += n;
+        }
+        a = a.clamp(-1, n - 1);
+        // hi omis → -1 sentinelle ("inclure l'index 0") ; hi explicite
+        // se normalise comme un vrai index (`l[5:-1:-1]` → vide).
+        let b = match hi {
+            None => -1,
+            Some(mut h) => {
+                if h < 0 {
+                    h += n;
+                }
+                h.clamp(-1, n - 1)
+            }
+        };
+        let mut i = a;
+        while i > b {
+            out.push(i);
+            i += step; // step < 0
+        }
+    }
+    out
+}
+
+fn err(msg: &str, line: u32) -> EvalError {
+    EvalError::new(msg, line)
+}

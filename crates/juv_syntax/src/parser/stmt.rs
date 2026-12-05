@@ -3,7 +3,7 @@
 
 use super::expr::parse_expr;
 use super::Parser;
-use crate::ast::{ExprKind, Stmt, StmtKind};
+use crate::ast::{Expr, ExprKind, Stmt, StmtKind};
 use crate::token::TokenKind;
 use crate::SyntaxError;
 
@@ -73,9 +73,49 @@ fn parse_stmt(p: &mut Parser) -> Result<Stmt, SyntaxError> {
         {
             parse_assign(p, false)?
         }
+        TokenKind::Ident(_) if matches!(p.peek_n(1), TokenKind::Comma) => {
+            // `a, b = v` — dépaquetage (swap : `a, b = b, a`)
+            let name = match p.bump() {
+                TokenKind::Ident(n) => n,
+                _ => unreachable!(),
+            };
+            let mut names = vec![name];
+            while p.eat(&TokenKind::Comma) {
+                match p.bump() {
+                    TokenKind::Ident(n) => names.push(n),
+                    _ => return Err(p.err("identifiant attendu")),
+                }
+            }
+            p.expect(&TokenKind::Assign)?;
+            StmtKind::Unpack { names, value: parse_expr(p)? }
+        }
         _ => {
             let e = parse_expr(p)?;
-            if p.eat(&TokenKind::Assign) {
+            if let Some(op) = eat_aug(p) {
+                // `x += v` → `x = x + v` ; `l[i] += v` → `l[i] = l[i] + v`
+                let value = parse_expr(p)?;
+                let aug = Expr::new(
+                    ExprKind::Binary {
+                        op,
+                        lhs: Box::new(e.clone()),
+                        rhs: Box::new(value),
+                    },
+                    sp,
+                );
+                match e.kind {
+                    ExprKind::Ident(name) => StmtKind::Assign {
+                        name,
+                        mutable: false,
+                        value: aug,
+                    },
+                    ExprKind::Index { obj, index } => StmtKind::IndexAssign {
+                        target: *obj,
+                        index: *index,
+                        value: aug,
+                    },
+                    _ => return Err(p.err("cible d'assignation composée invalide")),
+                }
+            } else if p.eat(&TokenKind::Assign) {
                 // Cible : index `l[i] = v` (Ident déjà traité plus haut)
                 match e.kind {
                     ExprKind::Index { obj, index } => {
@@ -94,4 +134,20 @@ fn parse_stmt(p: &mut Parser) -> Result<Stmt, SyntaxError> {
         }
     };
     Ok(Stmt::new(kind, sp))
+}
+
+/// Consomme un token d'assignation composée et rend l'op de base.
+fn eat_aug(p: &mut Parser) -> Option<crate::ast::BinOp> {
+    let op = match p.peek() {
+        TokenKind::AddEq => crate::ast::BinOp::Add,
+        TokenKind::SubEq => crate::ast::BinOp::Sub,
+        TokenKind::MulEq => crate::ast::BinOp::Mul,
+        TokenKind::DivEq => crate::ast::BinOp::Div,
+        TokenKind::ModEq => crate::ast::BinOp::Mod,
+        TokenKind::PowEq => crate::ast::BinOp::Pow,
+        TokenKind::FloorDivEq => crate::ast::BinOp::FloorDiv,
+        _ => return None,
+    };
+    p.bump();
+    Some(op)
 }

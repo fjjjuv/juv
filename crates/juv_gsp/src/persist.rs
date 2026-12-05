@@ -32,6 +32,11 @@ pub fn to_string(g: &Graph) -> String {
     String::from_utf8(buf).unwrap_or_default()
 }
 
+/// Option<NodeId> → "~" si absent (borne de slice omise).
+fn oid(o: Option<NodeId>) -> String {
+    o.map(|i| i.to_string()).unwrap_or_else(|| "~".into())
+}
+
 fn encode(k: &NodeKind) -> String {
     use NodeKind::*;
     match k {
@@ -46,6 +51,9 @@ fn encode(k: &NodeKind) -> String {
         Unary { op, operand } => format!("UN|{op}|{operand}"),
         List(v) => format!("LST|{}", ids(v)),
         Index { obj, index } => format!("IDX|{obj}|{index}"),
+        Slice { obj, lo, hi, step } => {
+            format!("SLC|{obj}|{}|{}|{}", oid(*lo), oid(*hi), oid(*step))
+        }
         FStr(v) => format!("FSTR|{}", ids(v)),
         FnDef { name, params, body } => {
             let ps: Vec<String> = params.iter().map(|p| esc(p)).collect();
@@ -61,8 +69,13 @@ fn encode(k: &NodeKind) -> String {
         If { arms, else_ } => format!("IF|{}|{}", ids(arms), ids(else_)),
         Arm { cond, body } => format!("ARM|{cond}|{}", ids(body)),
         While { cond, body } => format!("WH|{cond}|{}", ids(body)),
-        For { var, iter, body } => {
-            format!("FOR|{}|{iter}|{}", esc(var), ids(body))
+        For { vars, iter, body } => {
+            let vs: Vec<String> = vars.iter().map(|v| esc(v)).collect();
+            format!("FOR|{}|{iter}|{}", vs.join(","), ids(body))
+        }
+        Unpack { names, value } => {
+            let ns: Vec<String> = names.iter().map(|n| esc(n)).collect();
+            format!("UNP|{}|{value}", ns.join(","))
         }
         Seq { body } => format!("SEQ|{}", ids(body)),
         ExprStmt(e) => format!("EXPR|{e}"),

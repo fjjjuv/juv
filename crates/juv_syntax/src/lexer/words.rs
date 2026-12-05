@@ -53,11 +53,41 @@ pub fn operator(cur: &mut Cursor, line: u32, col0: u32) -> Result<TokenKind, Syn
         },
         '<' => maybe_two(cur, '=', TokenKind::Le, TokenKind::Lt),
         '>' => maybe_two(cur, '=', TokenKind::Ge, TokenKind::Gt),
-        '-' => maybe_two(cur, '>', TokenKind::Arrow, TokenKind::Minus),
-        '+' => TokenKind::Plus,
-        '*' => TokenKind::Star,
-        '/' => TokenKind::Slash,
-        '%' => TokenKind::Percent,
+        '-' => match cur.peek() {
+            Some('>') => {
+                cur.next();
+                TokenKind::Arrow
+            }
+            Some('=') => {
+                cur.next();
+                TokenKind::SubEq
+            }
+            _ => TokenKind::Minus,
+        },
+        '+' => maybe_two(cur, '=', TokenKind::AddEq, TokenKind::Plus),
+        '*' => match cur.peek() {
+            Some('*') => {
+                cur.next();
+                maybe_two(cur, '=', TokenKind::PowEq, TokenKind::Pow)
+            }
+            Some('=') => {
+                cur.next();
+                TokenKind::MulEq
+            }
+            _ => TokenKind::Star,
+        },
+        '/' => match cur.peek() {
+            Some('/') => {
+                cur.next();
+                maybe_two(cur, '=', TokenKind::FloorDivEq, TokenKind::FloorDiv)
+            }
+            Some('=') => {
+                cur.next();
+                TokenKind::DivEq
+            }
+            _ => TokenKind::Slash,
+        },
+        '%' => maybe_two(cur, '=', TokenKind::ModEq, TokenKind::Percent),
         ':' => TokenKind::Colon,
         ',' => TokenKind::Comma,
         '(' => TokenKind::LParen,

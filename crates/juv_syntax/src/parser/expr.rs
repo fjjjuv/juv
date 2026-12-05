@@ -35,7 +35,34 @@ fn parse_and(p: &mut Parser) -> Result<Expr, SyntaxError> {
 }
 
 fn parse_cmp(p: &mut Parser) -> Result<Expr, SyntaxError> {
+    // `not` préfixe : lie plus lâche que les comparaisons
+    // (`not x in l` = `not (x in l)`, sémantique Python).
+    if matches!(p.peek(), TokenKind::Not)
+        && !matches!(p.peek_n(1), TokenKind::In)
+    {
+        let sp = p.span();
+        p.bump();
+        let inner = parse_cmp(p)?;
+        return Ok(Expr::new(
+            ExprKind::Unary { op: UnOp::Not, operand: Box::new(inner) },
+            sp,
+        ));
+    }
     let lhs = parse_add(p)?;
+    let sp = lhs.span;
+    // `x not in y` → sucre pour `not (x in y)`
+    if matches!(p.peek(), TokenKind::Not)
+        && matches!(p.peek_n(1), TokenKind::In)
+    {
+        p.bump();
+        p.bump();
+        let rhs = parse_add(p)?;
+        let inner = Expr::new(binary(BinOp::In, lhs, rhs), sp);
+        return Ok(Expr::new(
+            ExprKind::Unary { op: UnOp::Not, operand: Box::new(inner) },
+            sp,
+        ));
+    }
     let op = match p.peek() {
         TokenKind::Eq => BinOp::Eq,
         TokenKind::Ne => BinOp::Ne,
@@ -43,9 +70,9 @@ fn parse_cmp(p: &mut Parser) -> Result<Expr, SyntaxError> {
         TokenKind::Gt => BinOp::Gt,
         TokenKind::Le => BinOp::Le,
         TokenKind::Ge => BinOp::Ge,
+        TokenKind::In => BinOp::In,
         _ => return Ok(lhs),
     };
-    let sp = lhs.span;
     p.bump();
     let rhs = parse_add(p)?;
     Ok(Expr::new(binary(op, lhs, rhs), sp))
@@ -73,6 +100,7 @@ fn parse_mul(p: &mut Parser) -> Result<Expr, SyntaxError> {
         let op = match p.peek() {
             TokenKind::Star => BinOp::Mul,
             TokenKind::Slash => BinOp::Div,
+            TokenKind::FloorDiv => BinOp::FloorDiv,
             TokenKind::Percent => BinOp::Mod,
             _ => break,
         };
@@ -97,8 +125,21 @@ fn parse_unary(p: &mut Parser) -> Result<Expr, SyntaxError> {
             let e = parse_unary(p)?;
             Ok(Expr::new(ExprKind::Unary { op: UnOp::Not, operand: Box::new(e) }, sp))
         }
-        _ => parse_postfix(p),
+        _ => parse_pow(p),
     }
+}
+
+/// `**` — au-dessus de l'unaire à gauche (`-2**2` = `-(2**2)`),
+/// associatif à droite et unaire accepté à droite (`2**-1`, `a**b**c`).
+fn parse_pow(p: &mut Parser) -> Result<Expr, SyntaxError> {
+    let lhs = parse_postfix(p)?;
+    if matches!(p.peek(), TokenKind::Pow) {
+        let sp = lhs.span;
+        p.bump();
+        let rhs = parse_unary(p)?;
+        return Ok(Expr::new(binary(BinOp::Pow, lhs, rhs), sp));
+    }
+    Ok(lhs)
 }
 
 pub fn binary(op: BinOp, lhs: Expr, rhs: Expr) -> ExprKind {

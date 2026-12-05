@@ -23,6 +23,13 @@ pub enum NodeKind {
     List(Vec<NodeId>),
     /// `l[i]` — indexation
     Index { obj: NodeId, index: NodeId },
+    /// `l[a:b:pas]` — découpe (bornes optionnelles)
+    Slice {
+        obj: NodeId,
+        lo: Option<NodeId>,
+        hi: Option<NodeId>,
+        step: Option<NodeId>,
+    },
     /// `f"..."` — parties : nœuds Str (lit) ou expressions
     FStr(Vec<NodeId>),
 
@@ -37,7 +44,9 @@ pub enum NodeKind {
     /// Un bras `if cond: body` (ou elif).
     Arm { cond: NodeId, body: Vec<NodeId> },
     While { cond: NodeId, body: Vec<NodeId> },
-    For { var: String, iter: NodeId, body: Vec<NodeId> },
+    For { vars: Vec<String>, iter: NodeId, body: Vec<NodeId> },
+    /// `a, b = v` — dépaquetage d'une liste
+    Unpack { names: Vec<String>, value: NodeId },
     /// Bloc `seq:` — exécution strictement séquentielle
     Seq { body: Vec<NodeId> },
     ExprStmt(NodeId),

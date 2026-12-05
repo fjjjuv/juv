@@ -44,6 +44,9 @@ pub fn eval_expr(ctx: &Ctx, env: &Env, id: NodeId) -> Result<Value, EvalError> {
             Ok(Value::list(out))
         }
         NodeKind::Index { obj, index } => eval_index(ctx, env, *obj, *index, node.line),
+        NodeKind::Slice { obj, lo, hi, step } => crate::eval_slice::eval_slice(
+            ctx, env, *obj, *lo, *hi, *step, node.line,
+        ),
         NodeKind::FStr(parts) => {
             let mut s = String::new();
             for p in parts {

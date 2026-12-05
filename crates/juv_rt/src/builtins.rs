@@ -7,12 +7,20 @@ use crate::RtValue;
 pub const BUILTINS: &[&str] = &[
     "print", "len", "range", "str", "int", "float", "type", "push", "pop", "abs",
     "sum", "min", "max", "reverse", "join", "upper", "lower",
+    "split", "strip", "replace", "startswith", "endswith",
+    "sorted", "enumerate", "zip",
 ];
 
 /// Exécute un builtin. Erreur = message (le caller ajoute la ligne).
 pub fn call_builtin(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
     if crate::agg::AGG_BUILTINS.contains(&name) {
         return crate::agg::call_agg(name, args);
+    }
+    if crate::strfns::STR_FNS.contains(&name) {
+        return crate::strfns::call_strfn(name, args);
+    }
+    if crate::listfns::LIST_FNS.contains(&name) {
+        return crate::listfns::call_listfn(name, args);
     }
     match name {
         "print" => {

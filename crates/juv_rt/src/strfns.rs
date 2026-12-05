@@ -1,0 +1,70 @@
+//! Builtins chaînes : split, strip, replace, startswith, endswith.
+
+use crate::RtValue;
+
+/// Noms gérés par ce module (dispatch dans `call_builtin`).
+pub const STR_FNS: &[&str] =
+    &["split", "strip", "replace", "startswith", "endswith"];
+
+/// Dispatch des builtins chaînes.
+pub fn call_strfn(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
+    match name {
+        "split" => split(args),
+        "strip" => one_str(args, |s| s.trim().to_string()),
+        "replace" => replace(args),
+        "startswith" => pred2(args, |s, p| s.starts_with(p)),
+        "endswith" => pred2(args, |s, p| s.ends_with(p)),
+        _ => Err(format!("strfn inconnu '{name}'")),
+    }
+}
+
+/// `split(s)` → mots (espaces) ; `split(s, sep)` → séparateur exact.
+fn split(args: &[RtValue]) -> Result<RtValue, String> {
+    match args {
+        [RtValue::Str(s)] => Ok(RtValue::list(
+            s.split_whitespace()
+                .map(|w| RtValue::Str(w.to_string()))
+                .collect(),
+        )),
+        [RtValue::Str(s), RtValue::Str(sep)] => Ok(RtValue::list(
+            s.split(sep.as_str())
+                .map(|w| RtValue::Str(w.to_string()))
+                .collect(),
+        )),
+        [v, ..] => Err(format!("split attend str, reçu {}", v.type_name())),
+        _ => Err("split attend (str, sep?)".into()),
+    }
+}
+
+/// `replace(s, de, vers)` — remplacement global.
+fn replace(args: &[RtValue]) -> Result<RtValue, String> {
+    match args {
+        [RtValue::Str(s), RtValue::Str(from), RtValue::Str(to)] => {
+            Ok(RtValue::Str(s.replace(from.as_str(), to)))
+        }
+        _ => Err("replace attend (str, de, vers)".into()),
+    }
+}
+
+/// Prédicat à deux chaînes : `startswith(s, préfixe)` etc.
+fn pred2(
+    args: &[RtValue],
+    f: impl Fn(&str, &str) -> bool,
+) -> Result<RtValue, String> {
+    match args {
+        [RtValue::Str(a), RtValue::Str(b)] => Ok(RtValue::Bool(f(a, b))),
+        _ => Err("attendu (str, str)".into()),
+    }
+}
+
+/// Une chaîne → une chaîne.
+fn one_str(
+    args: &[RtValue],
+    f: impl Fn(&str) -> String,
+) -> Result<RtValue, String> {
+    match args {
+        [RtValue::Str(s)] => Ok(RtValue::Str(f(s))),
+        [v] => Err(format!("attendu str, reçu {}", v.type_name())),
+        _ => Err("attendu 1 arg".into()),
+    }
+}

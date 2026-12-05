@@ -17,12 +17,7 @@ pub fn parse_postfix(p: &mut Parser) -> Result<Expr, SyntaxError> {
             TokenKind::LParen => e = parse_call(p, e, sp)?,
             TokenKind::LBracket => {
                 p.bump();
-                let idx = parse_expr(p)?;
-                p.expect(&TokenKind::RBracket)?;
-                e = Expr::new(
-                    ExprKind::Index { obj: Box::new(e), index: Box::new(idx) },
-                    sp,
-                );
+                e = parse_index_or_slice(p, e, sp)?;
             }
             // `obj.meth(args)` — desucré en `meth(obj, args)` : les
             // builtins/fonctions s'appliquent en notation méthode.
@@ -46,6 +41,48 @@ pub fn parse_postfix(p: &mut Parser) -> Result<Expr, SyntaxError> {
         }
     }
     Ok(e)
+}
+
+/// `e[i]` ou `e[a:b]` / `e[a:b:pas]` — bornes optionnelles.
+fn parse_index_or_slice(p: &mut Parser, obj: Expr, sp: Span) -> Result<Expr, SyntaxError> {
+    // `:` tout de suite → slice sans borne basse (`e[:b]`)
+    let lo = if matches!(p.peek(), TokenKind::Colon) {
+        None
+    } else {
+        Some(parse_expr(p)?)
+    };
+    if !p.eat(&TokenKind::Colon) {
+        let idx = lo.ok_or_else(|| p.err("index attendu"))?;
+        p.expect(&TokenKind::RBracket)?;
+        return Ok(Expr::new(
+            ExprKind::Index { obj: Box::new(obj), index: Box::new(idx) },
+            sp,
+        ));
+    }
+    let hi = if matches!(p.peek(), TokenKind::RBracket | TokenKind::Colon) {
+        None
+    } else {
+        Some(parse_expr(p)?)
+    };
+    let step = if p.eat(&TokenKind::Colon) {
+        if matches!(p.peek(), TokenKind::RBracket) {
+            None
+        } else {
+            Some(parse_expr(p)?)
+        }
+    } else {
+        None
+    };
+    p.expect(&TokenKind::RBracket)?;
+    Ok(Expr::new(
+        ExprKind::Slice {
+            obj: Box::new(obj),
+            lo: lo.map(Box::new),
+            hi: hi.map(Box::new),
+            step: step.map(Box::new),
+        },
+        sp,
+    ))
 }
 
 fn parse_call(p: &mut Parser, func: Expr, sp: Span) -> Result<Expr, SyntaxError> {

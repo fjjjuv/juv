@@ -11,6 +11,8 @@ use juv_syntax::BinOp;
 /// Applique un opérateur binaire à deux valeurs.
 pub fn apply_binop(op: BinOp, l: Value, r: Value, line: u32) -> Result<Value, EvalError> {
     match (op, l, r) {
+        // Appartenance : `x in conteneur` (avant la promotion numérique)
+        (BinOp::In, a, b) => contains(&a, &b, line),
         // Promotion numérique
         (op, Int(a), Int(b)) => int_op(op, a, b, line),
         (op, Float(a), Float(b)) => float_op(op, a, b, line),
@@ -60,13 +62,31 @@ fn int_op(op: BinOp, a: i64, b: i64, line: u32) -> Result<Value, EvalError> {
             }
             Int(a % b)
         }
+        BinOp::Pow => {
+            if b >= 0 {
+                Int(a.wrapping_pow(b as u32))
+            } else {
+                Float((a as f64).powf(b as f64))
+            }
+        }
+        BinOp::FloorDiv => {
+            if b == 0 {
+                return Err(EvalError::new("division par zéro", line));
+            }
+            // Division plancher (sémantique Python) : -7//2 = -4.
+            let q = a / b;
+            let r = a % b;
+            Int(if r != 0 && (r < 0) != (b < 0) { q - 1 } else { q })
+        }
         BinOp::Eq => Bool(a == b),
         BinOp::Ne => Bool(a != b),
         BinOp::Lt => Bool(a < b),
         BinOp::Gt => Bool(a > b),
         BinOp::Le => Bool(a <= b),
         BinOp::Ge => Bool(a >= b),
-        BinOp::And | BinOp::Or => unreachable!("court-circuit géré en amont"),
+        BinOp::And | BinOp::Or | BinOp::In => {
+            unreachable!("court-circuit / contenance gérés en amont")
+        }
     })
 }
 
@@ -83,12 +103,37 @@ fn float_op(op: BinOp, a: f64, b: f64, line: u32) -> Result<Value, EvalError> {
             Float(a / b)
         }
         BinOp::Mod => Float(a % b),
+        BinOp::Pow => Float(a.powf(b)),
+        BinOp::FloorDiv => {
+            if b == 0.0 {
+                return Err(EvalError::new("division par zéro", line));
+            }
+            Float((a / b).floor())
+        }
         BinOp::Eq => Bool(a == b),
         BinOp::Ne => Bool(a != b),
         BinOp::Lt => Bool(a < b),
         BinOp::Gt => Bool(a > b),
         BinOp::Le => Bool(a <= b),
         BinOp::Ge => Bool(a >= b),
-        BinOp::And | BinOp::Or => unreachable!(),
+        BinOp::And | BinOp::Or | BinOp::In => unreachable!(),
     })
+}
+
+/// `x in c` : sous-chaîne pour Str, égalité structurelle pour List.
+fn contains(x: &Value, c: &Value, line: u32) -> Result<Value, EvalError> {
+    match c {
+        Str(s) => match x {
+            Str(sub) => Ok(Bool(s.contains(sub.as_str()))),
+            other => Err(EvalError::new(
+                format!("'in str' exige une str, pas {}", other.type_name()),
+                line,
+            )),
+        },
+        List(l) => Ok(Bool(l.lock().unwrap().iter().any(|v| v == x))),
+        other => Err(EvalError::new(
+            format!("'in' sur non-conteneur ({})", other.type_name()),
+            line,
+        )),
+    }
 }

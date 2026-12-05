@@ -51,9 +51,14 @@ pub enum TokenKind {
     // Opérateurs
     Assign,    // =
     Plus, Minus, Star, Slash, Percent,
+    Pow,       // **
+    FloorDiv,  // //
     Eq,        // ==
     Ne,        // !=
     Lt, Gt, Le, Ge,
+    // Assignations composées
+    AddEq, SubEq, MulEq, DivEq, ModEq,  // += -= *= /= %=
+    PowEq, FloorDivEq,                  // **= //=
 
     Eof,
 }

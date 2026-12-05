@@ -28,6 +28,15 @@ pub fn load(r: &mut impl BufRead) -> std::io::Result<Graph> {
     Ok(g)
 }
 
+/// "~" → None, sinon u32 (borne de slice).
+fn onum(s: &str) -> Option<u32> {
+    if s == "~" {
+        None
+    } else {
+        s.parse().ok()
+    }
+}
+
 fn decode_kind(s: &str) -> NodeKind {
     use NodeKind::*;
     let f: Vec<&str> = s.split('|').collect();
@@ -47,6 +56,12 @@ fn decode_kind(s: &str) -> NodeKind {
         "UN" => Unary { op: num(1) as u8, operand: num(2) },
         "LST" => List(unids(fld(1))),
         "IDX" => Index { obj: num(1), index: num(2) },
+        "SLC" => Slice {
+            obj: num(1),
+            lo: onum(fld(2)),
+            hi: onum(fld(3)),
+            step: onum(fld(4)),
+        },
         "FSTR" => FStr(unids(fld(1))),
         "FN" => FnDef {
             name: unesc(fld(1)),
@@ -64,7 +79,17 @@ fn decode_kind(s: &str) -> NodeKind {
         "IF" => If { arms: unids(fld(1)), else_: unids(fld(2)) },
         "ARM" => Arm { cond: num(1), body: unids(fld(2)) },
         "WH" => While { cond: num(1), body: unids(fld(2)) },
-        "FOR" => For { var: unesc(fld(1)), iter: num(2), body: unids(fld(3)) },
+        "FOR" => For {
+            vars: fld(1).split(',')
+                .filter(|x| !x.is_empty()).map(unesc).collect(),
+            iter: num(2),
+            body: unids(fld(3)),
+        },
+        "UNP" => Unpack {
+            names: fld(1).split(',')
+                .filter(|x| !x.is_empty()).map(unesc).collect(),
+            value: num(2),
+        },
         "SEQ" => Seq { body: unids(fld(1)) },
         "EXPR" => ExprStmt(num(1)),
         "BRK" => Break,
