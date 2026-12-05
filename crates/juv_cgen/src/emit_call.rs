@@ -1,0 +1,61 @@
+//! Appels `f(args)` dans le sous-ensemble compilé : `len(xs)` sur
+//! buffer liste, sinon fn croisée du set `ctx.sigs` (même passe de
+//! cristallisation) avec conversion d'args vers les kinds cibles.
+
+use crate::emit_expr::expr;
+use crate::emit_stmt::Ctx;
+use crate::ty::Ty;
+use juv_gsp::NodeKind::*;
+
+/// `Call { func, args }` → `(code, Ty)` ; `None` = non compilable.
+pub(crate) fn call(
+    ctx: &Ctx,
+    func: juv_gsp::NodeId,
+    args: &[juv_gsp::NodeId],
+) -> Option<(String, Ty)> {
+    let Ident(n) = ctx.g.kind(func) else {
+        return None;
+    };
+    // `len(xs)` → en-tête du buffer `[len | data]` (lecture seule).
+    if n == "len" {
+        if let [a] = args {
+            let (o, ot) = expr(ctx, *a)?;
+            if matches!(ot, Ty::ListI | Ty::ListF) {
+                return Some((
+                    format!("(((int64_t*)({o}))[0])"),
+                    Ty::Int,
+                ));
+            }
+        }
+        return None;
+    }
+    let (ptys, ret) = ctx.sigs.get(n)?;
+    if ptys.len() != args.len() {
+        return None;
+    }
+    // Chaque arg converti au kind du paramètre cible (bits i64).
+    let mut as_ = Vec::with_capacity(args.len());
+    for (a, pt) in args.iter().zip(ptys) {
+        let (s, t) = expr(ctx, *a)?;
+        as_.push(match (t, pt) {
+            (Ty::Int, Ty::Int)
+            | (Ty::Bool, Ty::Bool)
+            | (Ty::Bool, Ty::Int) => s,
+            (Ty::Int, Ty::Float) | (Ty::Bool, Ty::Float) => {
+                format!("juv_d2i((double)({s}))")
+            }
+            (Ty::Float, Ty::Float) => format!("juv_d2i({s})"),
+            (Ty::ListI, Ty::ListI) | (Ty::ListF, Ty::ListF) => s,
+            _ => return None,
+        });
+    }
+    let c = format!("{}({})", crate::c_name(n), as_.join(", "));
+    Some((
+        if *ret == Ty::Float {
+            format!("juv_i2d({c})")
+        } else {
+            c
+        },
+        *ret,
+    ))
+}

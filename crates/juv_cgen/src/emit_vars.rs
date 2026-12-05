@@ -4,7 +4,7 @@
 
 use crate::emit_expr::expr;
 use crate::emit_stmt::Ctx;
-use crate::ty::Ty;
+use crate::ty::{elem, Ty};
 use juv_gsp::NodeId;
 use juv_gsp::NodeKind::*;
 
@@ -21,25 +21,31 @@ pub(crate) fn collect_vars(ctx: &mut Ctx, id: NodeId) -> Option<()> {
             }
         }
         For { vars, iter, body, .. } => {
-            let Call { func, args } = ctx.g.kind(*iter) else {
-                return None;
-            };
-            if !matches!(ctx.g.kind(*func), Ident(n) if n == "range")
-                || vars.len() != 1
-                || args.len() > 3
-            {
+            if vars.len() != 1 {
                 return None;
             }
-            for a in args {
-                if expr(ctx, *a)?.1 != Ty::Int {
-                    return None; // range exige des int
+            // `for x in xs` (liste) ou `for v in range(..)` (ints).
+            let elem_ty = match ctx.g.kind(*iter) {
+                Ident(n) => ctx.vars.get(n).and_then(|t| elem(*t)),
+                Call { func, args }
+                    if matches!(ctx.g.kind(*func), Ident(n) if n == "range")
+                        && args.len() <= 3 =>
+                {
+                    for a in args {
+                        if expr(ctx, *a)?.1 != Ty::Int {
+                            return None; // range exige des int
+                        }
+                    }
+                    Some(Ty::Int)
                 }
-            }
+                _ => None,
+            };
+            let Some(et) = elem_ty else { return None };
             match ctx.vars.get(&vars[0]) {
                 None => {
-                    ctx.vars.insert(vars[0].clone(), Ty::Int);
+                    ctx.vars.insert(vars[0].clone(), et);
                 }
-                Some(Ty::Int) => {}
+                Some(v) if *v == et => {}
                 _ => return None,
             }
             for b in body {

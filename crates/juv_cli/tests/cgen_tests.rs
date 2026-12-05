@@ -117,6 +117,31 @@ fn float_and_mixed_sigs_compile() {
     std::fs::remove_dir_all(&d).ok();
 }
 
+/// Listes natif (v0 lecture seule) : `list<int>` → buffer `[len|data]`,
+/// `xs[i]`/`len`/`for x in xs` — résultat identique à l'interprété.
+/// NB : `smax` doit travailler sa liste à chaque appel → grosse liste
+/// pour stresser la conversion Rust→C (10k éléments).
+#[test]
+fn list_int_compiles_native() {
+    if !have_cc() {
+        return;
+    }
+    let d = dir("h");
+    std::fs::write(
+        d.join("f.juv"),
+        "def smax(xs):\n    mut m = xs[0]\n    for x in xs:\n        if x > m:\n            m = x\n    return m\ndef total(xs):\n    mut t = 0\n    for x in xs:\n        t += x\n    return t\ndef pick(xs, i):\n    return xs[i] + len(xs)\n\
+         xs = []\nfor i in range(10000):\n    xs.push(i)\nprint(smax(xs), total(xs), pick([5, 7], 0))\n",
+    )
+    .unwrap();
+    let (i_out, _, i_ok) = run(&d, &["run", "f.juv"]);
+    assert!(i_ok);
+    run(&d, &["trace", "f.juv"]);
+    let (c_out, c_err, c_ok) = run(&d, &["run", "--crystal", "f.juv"]);
+    assert_eq!(c_out, i_out, "sortie native ≠ interprétée");
+    assert!(c_ok && c_err.contains("fn compilées"), "err: {c_err}");
+    std::fs::remove_dir_all(&d).ok();
+}
+
 /// C8 : `.gspdb` présent → `juv run` cristallise sans `--crystal` ;
 /// `--no-crystal` le désactive.
 #[test]

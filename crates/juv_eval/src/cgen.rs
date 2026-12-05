@@ -28,7 +28,7 @@ pub fn crystal_codegen(g: &Graph, lib_path: &Path) -> usize {
             && f.star.is_none()
             && f.kw.is_none()
             && f.defaults.iter().all(|d| d.is_none())
-            && f.params.len() <= 4; // arité FFI bornée (native::call)
+            && f.params.len() <= 8; // arité FFI bornée (native::call)
         let sig_num = crystal
             .get(&f.name)
             .filter(|s| s.len() == 1)

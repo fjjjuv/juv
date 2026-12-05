@@ -39,6 +39,18 @@ fn while_loop_with_mut() {
     run("mut i = 0\nwhile i < 5:\n    i = i + 1\nprint(i)\n").unwrap();
 }
 
+/// Régression env::assign : `m = v` dans un bloc imbriqué ≥2 niveaux
+/// (`if` dans `for`, `while` dans `if`…) doit atteindre la variable
+/// externe — l'ancien code ne testait que le parent immédiat et
+/// avalait l'affectation dans une ombre locale perdue au bloc.
+#[test]
+fn assign_through_nested_scopes() {
+    run("def smax(xs):\n    mut m = xs[0]\n    for x in xs:\n        if x > m:\n            m = x\n    return m\nassert smax([3, 9, 1, 7]) == 9\n").unwrap();
+    run("mut m = 0\nfor x in [1, 5]:\n    if x > 2:\n        m = 99\nassert m == 99\n").unwrap();
+    run("def outer():\n    mut n = 0\n    if true:\n        while n < 3:\n            n = n + 1\n    return n\nassert outer() == 3\n").unwrap();
+    run("mut t = 0\nfor i in range(4):\n    if i > 1:\n        if i > 2:\n            t = t + 10\n        else:\n            t = t + 1\nassert t == 11\n").unwrap();
+}
+
 #[test]
 fn for_over_range_and_list() {
     run("for i in range(3):\n    print(i)\nfor x in [1, 2]:\n    print(x)\n")

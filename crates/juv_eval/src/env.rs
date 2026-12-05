@@ -83,6 +83,8 @@ impl Env {
 
     /// Écrit dans la frame qui possède le nom, sinon dans la courante.
     /// Un nom déclaré `global` écrit à la racine, point.
+    /// La recherche remonte TOUTE la chaîne de scopes — `m = 1` dans
+    /// un `if` imbriqué dans un `for` doit trouver le `m` de la fn.
     pub fn assign(&self, name: &str, v: Value) {
         if self.frame.globals.read().unwrap().contains(name) {
             self.root_env().set(name, v);
@@ -91,17 +93,13 @@ impl Env {
         if self.frame.vars.read().unwrap().contains_key(name) {
             self.frame.vars.write().unwrap().insert(name.to_string(), v);
         } else if let Some(p) = &self.frame.parent {
-            if p.has_local(name) {
+            if p.get(name).is_some() {
                 p.assign(name, v);
-                return;
+            } else {
+                self.set(name, v);
             }
-            self.set(name, v);
         } else {
             self.set(name, v);
         }
-    }
-
-    fn has_local(&self, name: &str) -> bool {
-        self.frame.vars.read().unwrap().contains_key(name)
     }
 }

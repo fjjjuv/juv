@@ -1089,6 +1089,30 @@ pub(crate) fn call_fn_named(
     }
 }
 
+/// Nom de signature pour la trace : liste homogène → `list<int>` /
+/// `list<float>` / `list<bool>` / `list<str>`, sinon `"list"`.
+fn sig_name(v: &Value) -> &'static str {
+    let Value::List(l) = v else {
+        return v.type_name();
+    };
+    let it = l.lock().unwrap();
+    if it.is_empty() {
+        return "list";
+    }
+    let first = it[0].type_name();
+    if it.iter().all(|x| x.type_name() == first) {
+        match first {
+            "int" => "list<int>",
+            "float" => "list<float>",
+            "bool" => "list<bool>",
+            "str" => "list<str>",
+            _ => "list",
+        }
+    } else {
+        "list"
+    }
+}
+
 /// Cœur d'appel d'une fonction utilisateur : traces, arité, liaison
 /// positionnels/nommés/défauts/*rest, exécution du corps.
 /// `home` : env capturé forcé (BoundFn — `def` imbriqué) ; sinon
@@ -1106,10 +1130,11 @@ fn call_func(
     // Compteur thread-local → correct aussi en éval parallèle.
     let _guard = DepthGuard::enter(line)?;
     let fd = &ctx.fns[i as usize];
-    // Trace I-6 : signature observée (cristallisation future)
+    // Trace I-6 : signature observée (cristallisation future) —
+    // les listes homogènes portent leur élément (`list<int>`…).
     let sig: String = args
         .iter()
-        .map(|a| a.type_name())
+        .map(sig_name)
         .collect::<Vec<_>>()
         .join(",");
     crate::traces::record_call(&fd.name, sig.clone());
@@ -1121,10 +1146,13 @@ fn call_func(
         eprintln!("[déopt] {m}");
     }
     // E2 : fn cristallisée compilée en C — appel natif si les args
-    // matchent la signature (Int valeur, Bool 0/1, Float bit-pattern
-    // — ABI int64_t universelle) ; sinon interprété (déopt C9).
+    // matchent la signature (Int valeur, Bool 0/1, Float bit-pattern,
+    // liste homogène → pointeur sur buffer `[len | data]` préparé
+    // ici — ABI int64_t universelle) ; sinon interprété (déopt C9).
     if let Some((kinds, ret)) = juv_cgen::native_sig(&fd.name) {
         if kinds.len() == args.len() {
+            // `spills` garde les buffers vivants pendant l'appel.
+            let mut spills: Vec<Vec<i64>> = Vec::new();
             let mut bits = Vec::with_capacity(args.len());
             let ok = args.iter().zip(kinds.iter()).all(|(v, k)| {
                 use juv_cgen::Ty as T;
@@ -1141,6 +1169,38 @@ fn call_func(
                         bits.push(f.to_bits() as i64);
                         true
                     }
+                    (Value::List(l), T::ListI) => {
+                        let it = l.lock().unwrap();
+                        if it.iter().all(|x| matches!(x, Value::Int(_))) {
+                            let mut b = Vec::with_capacity(it.len() + 1);
+                            b.push(it.len() as i64);
+                            b.extend(it.iter().map(|x| {
+                                let Value::Int(i) = x else { unreachable!() };
+                                *i
+                            }));
+                            spills.push(b);
+                            bits.push(spills.last().unwrap().as_ptr() as i64);
+                            true
+                        } else {
+                            false
+                        }
+                    }
+                    (Value::List(l), T::ListF) => {
+                        let it = l.lock().unwrap();
+                        if it.iter().all(|x| matches!(x, Value::Float(_))) {
+                            let mut b = Vec::with_capacity(it.len() + 1);
+                            b.push(it.len() as i64);
+                            b.extend(it.iter().map(|x| {
+                                let Value::Float(f) = x else { unreachable!() };
+                                f.to_bits() as i64
+                            }));
+                            spills.push(b);
+                            bits.push(spills.last().unwrap().as_ptr() as i64);
+                            true
+                        } else {
+                            false
+                        }
+                    }
                     _ => false,
                 }
             });
@@ -1152,6 +1212,7 @@ fn call_func(
                         juv_cgen::Ty::Float => {
                             Value::Float(f64::from_bits(r as u64))
                         }
+                        _ => Value::None, // listes : refusé au codegen
                     });
                 }
             }

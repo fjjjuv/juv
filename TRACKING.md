@@ -24,9 +24,12 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
 
 ## À FAIRE (ouvert, par priorité)
 
-- [ ] **Codegen C : listes/strings** — fait : float, bool, signatures
-  mixtes, retour inféré, `/` (int→float), `pow`/`fmod`/`floor`, arité
-  0..=4. Reste : listes (buffers TMAD natifs), strings, >4 params.
+- [x] **Codegen C : listes v0** — `list<int>`/`list<float>` en
+  **lecture seule** : params natifs = buffer `[len | data]` préparé
+  par l'appelant (même ABI i64 — pointeur), `xs[i]`, `len(xs)`,
+  `for x in xs` ; signature de trace enrichie `list<int>` (homogène).
+  Arité FFI portée à 0..=8. Reste : strings, listes mutables /
+  retours de liste, `list<bool>/<str>`, arité >8.
 - [x] **C8 déclencheur v0** — `.gspdb` présent → `juv run` cristallise
   sans flag ; `--no-crystal` désactive. Reste : seuil de traces fin
   ou `@static` explicite.
@@ -102,6 +105,14 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   arité 0..=4. e2e : `sq(2.5)`, `half(7)`→3.5, `scale(3,1.5)`
 - [x] **C8 v0 — cristal auto** : `.gspdb` présent → `juv run` compile
   sans flag ; `--no-crystal` désactive
+- [x] **E2 v2 — listes natives v0** : `list<int>`/`list<float>`
+  lecture seule — buffer `[len:i64 | données]` alloué par l'appelant
+  (`spills` vivants pendant l'appel), `xs[i]`, `len(xs)`→en-tête,
+  `for x in xs`→boucle indexée ; traces `sig_name` portent l'élément
+  (`list<int>`…), hétérogène/vide → `list` (non compilé) ; arité
+  0..=8 ; **fix env::assign** — affectation depuis un bloc imbriqué
+  ≥2 niveaux (`if` dans `for`…) avalée dans une ombre locale :
+  remontée de chaîne complète (bug trouvé par le e2e, test régression)
 
 ## FAIT — surface du langage (post-M1)
 

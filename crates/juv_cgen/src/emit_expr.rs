@@ -6,7 +6,7 @@
 //! flottants via `fmod`/`floor`. Comparaisons → Bool (0/1).
 
 use crate::emit_stmt::Ctx;
-use crate::ty::{join, num, Ty};
+use crate::ty::{is_num, join, num, Ty};
 use juv_gsp::{NodeId, NodeKind};
 
 pub(crate) fn expr(
@@ -22,6 +22,9 @@ pub(crate) fn expr(
         Ident(n) => ctx.vars.get(n).map(|t| (n.clone(), *t)),
         Unary { op, operand } => {
             let (s, t) = expr(ctx, *operand)?;
+            if !is_num(t) {
+                return None;
+            }
             match op {
                 // -x : Bool promu Int (`-True` = -1, Python)
                 0 => Some((format!("(-{s})"), num(t))),
@@ -33,6 +36,9 @@ pub(crate) fn expr(
         Binary { op, lhs, rhs } => {
             let (l, lt) = expr(ctx, *lhs)?;
             let (r, rt) = expr(ctx, *rhs)?;
+            if !is_num(lt) || !is_num(rt) {
+                return None; // listes/autres : pas d'ops en C
+            }
             let f = lt == Ty::Float || rt == Ty::Float;
             let b = |s, t| Some((s, t));
             match *op {
@@ -84,41 +90,31 @@ pub(crate) fn expr(
             let (c, _) = expr(ctx, *cond)?;
             let (t, tt) = expr(ctx, *then)?;
             let (e, et) = expr(ctx, *else_)?;
+            if !is_num(tt) || !is_num(et) {
+                return None;
+            }
             Some((format!("({c} ? {t} : {e})"), join(tt, et)))
         }
-        Call { func, args } => {
-            let Ident(n) = g.kind(*func) else {
-                return None;
-            };
-            let (ptys, ret) = ctx.sigs.get(n)?;
-            if ptys.len() != args.len() {
+        // `xs[i]` — lecture seule : buffer `[len | data]` (v0).
+        Index { obj, index } => {
+            let (o, ot) = expr(ctx, *obj)?;
+            let (i, it) = expr(ctx, *index)?;
+            if it != Ty::Int {
                 return None;
             }
-            // Chaque arg converti au kind du paramètre cible (bits i64).
-            let mut as_ = Vec::with_capacity(args.len());
-            for (a, pt) in args.iter().zip(ptys) {
-                let (s, t) = expr(ctx, *a)?;
-                as_.push(match (t, pt) {
-                    (Ty::Int, Ty::Int)
-                    | (Ty::Bool, Ty::Bool)
-                    | (Ty::Bool, Ty::Int) => s,
-                    (Ty::Int, Ty::Float) | (Ty::Bool, Ty::Float) => {
-                        format!("juv_d2i((double)({s}))")
-                    }
-                    (Ty::Float, Ty::Float) => format!("juv_d2i({s})"),
-                    _ => return None, // Float→Int, Int→Bool : refusé
-                });
+            match ot {
+                Ty::ListI => Some((
+                    format!("(((int64_t*)({o}))[1+({i})])"),
+                    Ty::Int,
+                )),
+                Ty::ListF => Some((
+                    format!("(((double*)(({o})+1))[{i}])"),
+                    Ty::Float,
+                )),
+                _ => None, // str/dict/slice → interprété
             }
-            let call = format!("{}({})", crate::c_name(n), as_.join(", "));
-            Some((
-                if *ret == Ty::Float {
-                    format!("juv_i2d({call})")
-                } else {
-                    call
-                },
-                *ret,
-            ))
         }
-        _ => None, // Str, List, Index, FStr, CmpChain…
+        Call { func, args } => crate::emit_call::call(ctx, *func, args),
+        _ => None, // Str, List lit., FStr, CmpChain, Slice…
     }
 }

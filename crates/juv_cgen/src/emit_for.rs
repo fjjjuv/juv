@@ -1,12 +1,65 @@
-//! `for v in range(..)` → boucle for C. Bornes int requises.
+//! `for v in it` → boucle for C : `range(..)` (bornes int) ou
+//! `for x in xs` sur `list<int>`/`list<float>` (lecture seule v0).
 
 use crate::emit_expr::expr;
 use crate::emit_stmt::{stmts, Ctx};
-use crate::ty::Ty;
+use crate::ty::{elem, Ty};
 use juv_gsp::{NodeId, NodeKind};
 
+/// Dispatch selon la forme de l'itérable.
+pub(crate) fn for_loop(
+    ctx: &mut Ctx,
+    v: &str,
+    iter: NodeId,
+    body: &[NodeId],
+    w: &mut String,
+    ind: usize,
+) -> Option<()> {
+    use NodeKind::*;
+    match ctx.g.kind(iter) {
+        Call { .. } => for_range(ctx, v, iter, body, w, ind),
+        Ident(n) => match ctx.vars.get(n).and_then(|t| elem(*t)) {
+            Some(_) => for_list(ctx, v, n, body, w, ind),
+            None => None,
+        },
+        _ => None,
+    }
+}
+
+/// `for x in xs` — `x` reçoit l'élément (ty connu du buffer).
+fn for_list(
+    ctx: &mut Ctx,
+    v: &str,
+    xs: &str,
+    body: &[NodeId],
+    w: &mut String,
+    ind: usize,
+) -> Option<()> {
+    let et = elem(*ctx.vars.get(xs)?)?;
+    let pad = "  ".repeat(ind);
+    let (len, load) = match et {
+        Ty::Int => (
+            format!("((int64_t*)({xs}))[0]"),
+            format!("((int64_t*)({xs}))[1+__i_{v}]"),
+        ),
+        Ty::Float => (
+            format!("((int64_t*)({xs}))[0]"),
+            format!("((double*)(({xs})+1))[__i_{v}]"),
+        ),
+        _ => return None,
+    };
+    *w += &format!(
+        "{pad}for (int64_t __i_{v} = 0; __i_{v} < {len}; __i_{v}++) {{\n{pad}  {v} = {load};\n"
+    );
+    for s in body {
+        stmts(ctx, *s, w, ind + 1)?;
+    }
+    *w += &format!("{pad}}}\n");
+    Some(())
+}
+
 /// `for v in range(lo, hi, step)` — pas négatif géré à l'exécution.
-pub(crate) fn for_range(
+fn for_range(
     ctx: &mut Ctx,
     v: &str,
     iter: NodeId,

@@ -13,6 +13,7 @@
 
 mod build;
 mod emit;
+mod emit_call;
 mod emit_expr;
 mod emit_for;
 mod emit_stmt;

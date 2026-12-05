@@ -119,6 +119,62 @@ fn refuses_unsupported_constructs() {
     }
 }
 
+/// `xs[i]` et `len(xs)` sur `list<int>` — buffer `[len | data]`.
+#[test]
+fn list_index_and_len() {
+    let (c, ret) = emit(
+        "def get(xs, i):\n    return xs[i]\n",
+        &[Ty::ListI, Ty::Int],
+    )
+    .unwrap();
+    assert_eq!(ret, Ty::Int);
+    assert!(c.contains("(((int64_t*)(xs))[1+(i)])"));
+
+    let (c, ret) =
+        emit("def n(xs):\n    return len(xs)\n", &[Ty::ListI]).unwrap();
+    assert_eq!(ret, Ty::Int);
+    assert!(c.contains("(((int64_t*)(xs))[0])"));
+}
+
+/// `for x in xs` — itération lecture seule sur `list<int>`/`<float>`.
+#[test]
+fn list_for_loop() {
+    let (c, ret) = emit(
+        "def smax(xs):\n    mut m = xs[0]\n    for x in xs:\n        if x > m:\n            m = x\n    return m\n",
+        &[Ty::ListI],
+    )
+    .unwrap();
+    assert_eq!(ret, Ty::Int);
+    assert!(c.contains("for (int64_t __i_x"));
+    assert!(c.contains("((int64_t*)(xs))[1+__i_x]"));
+
+    let (c, ret) = emit(
+        "def fsum(xs):\n    mut t = 0.0\n    for x in xs:\n        t += x\n    return t\n",
+        &[Ty::ListF],
+    )
+    .unwrap();
+    assert_eq!(ret, Ty::Float);
+    assert!(c.contains("((double*)((xs)+1))[__i_x]"));
+}
+
+/// Listes refusées : retour liste, écriture `xs[i]=v`, indexation
+/// d'un scalaire, liste dans l'arithmétique, `for` sur un int.
+#[test]
+fn refuses_unsupported_list_ops() {
+    for (src, ptys) in [
+        ("def f(xs):\n    return xs\n", vec![Ty::ListI]),
+        ("def f(xs):\n    xs[0] = 1\n    return 0\n", vec![Ty::ListI]),
+        ("def f(xs):\n    return xs[0] + 1\n", vec![Ty::Int]),
+        ("def f(xs):\n    return xs + 1\n", vec![Ty::ListI]),
+        ("def f(n):\n    for x in n:\n        return x\n    return 0\n", vec![Ty::Int]),
+    ] {
+        assert!(
+            emit(src, &ptys).is_none(),
+            "{src} devrait être refusé"
+        );
+    }
+}
+
 /// Appels croisés : les kinds du callee consomment les args.
 #[test]
 fn calls_convert_arg_kinds() {

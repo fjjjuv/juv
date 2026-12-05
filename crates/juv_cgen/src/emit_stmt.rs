@@ -28,6 +28,9 @@ pub(crate) fn stmts(
     match ctx.g.kind(id) {
         Return(e) => {
             let (s, t) = expr(ctx, *e)?;
+            if !crate::ty::is_num(t) {
+                return None; // retours de listes : v1 non supportés
+            }
             match ctx.ret {
                 None => ctx.ret = Some(t),
                 Some(r) if r == t => {}
@@ -83,7 +86,7 @@ pub(crate) fn stmts(
         For { vars, iter, body, else_ }
             if vars.len() == 1 && else_.is_empty() =>
         {
-            crate::emit_for::for_range(ctx, &vars[0], *iter, body, w, ind)?;
+            crate::emit_for::for_loop(ctx, &vars[0], *iter, body, w, ind)?;
         }
         Seq { body } => {
             for s in body {
