@@ -25,53 +25,78 @@ pub(crate) fn load(path: &str) -> Result<(Graph, NodeId), i32> {
     Ok((g, root))
 }
 
-/// Extrait le fichier et les flags : `--seq`, `--par[=N]`, `--time`, `--opt`.
-/// Retourne (fichier, budget_opt, show_time, optimize).
-fn file_and_par(args: &[String]) -> Result<(String, Option<usize>, bool, bool), i32> {
-    let mut par = None;
-    let mut file = None;
-    let mut show_time = false;
-    let mut opt = false;
-    for a in args {
-        match a.as_str() {
-            "--seq" => par = Some(0),
-            "--par" => par = Some(usize::MAX - 1), // auto → 2×cœurs
-            "--time" => show_time = true,
-            "--opt" => opt = true,
-            s if s.starts_with("--par=") => {
-                let n = s[6..].parse::<usize>().unwrap_or(0);
-                par = Some(if n == usize::MAX { usize::MAX - 1 } else { n });
-            }
-            _ => file = Some(a.clone()),
-        }
-    }
-    let Some(f) = file else {
-        eprintln!("fichier .juv manquant");
-        return Err(2);
-    };
-    Ok((f, par, show_time, opt))
+/// Flags de `juv run` : `--seq`, `--par[=N]`, `--time`, `--opt`, `--crystal`.
+struct RunFlags {
+    file: String,
+    par: Option<usize>,
+    show_time: bool,
+    opt: bool,
+    crystal: bool,
 }
 
-/// `juv run [--seq|--par=N|--time|--opt] file.juv`
+fn file_and_par(args: &[String]) -> Result<RunFlags, i32> {
+    let mut f = RunFlags {
+        file: String::new(),
+        par: None,
+        show_time: false,
+        opt: false,
+        crystal: false,
+    };
+    let mut have_file = false;
+    for a in args {
+        match a.as_str() {
+            "--seq" => f.par = Some(0),
+            "--par" => f.par = Some(usize::MAX - 1), // auto → 2×cœurs
+            "--time" => f.show_time = true,
+            "--opt" => f.opt = true,
+            "--crystal" => f.crystal = true,
+            s if s.starts_with("--par=") => {
+                let n = s[6..].parse::<usize>().unwrap_or(0);
+                f.par = Some(if n == usize::MAX { usize::MAX - 1 } else { n });
+            }
+            _ => {
+                f.file = a.clone();
+                have_file = true;
+            }
+        }
+    }
+    if !have_file {
+        eprintln!("fichier .juv manquant");
+        return Err(2);
+    }
+    Ok(f)
+}
+
+/// `juv run [--seq|--par=N|--time|--opt|--crystal] file.juv`
 pub fn run(args: &[String]) -> i32 {
-    let (file, par, show_time, opt) = match file_and_par(args) {
+    let f = match file_and_par(args) {
         Ok(v) => v,
         Err(c) => return c,
     };
-    if let Some(b) = par {
+    if let Some(b) = f.par {
         if b != usize::MAX - 1 {
             set_par_budget(b);
         }
     }
+    if f.crystal {
+        // Garanties graduées : charge les traces si présentes —
+        // les fns monomorphes rejettent les signatures inconnues.
+        let tp = Path::new(&f.file).with_extension("juvtraces");
+        if tp.exists() {
+            if let Err(e) = juv_eval::load_crystal(&tp) {
+                eprintln!("cristal: {e}");
+            }
+        }
+    }
     let t = std::time::Instant::now();
-    let code = match load(&file).and_then(|(mut g, mut root)| {
-        if opt {
+    let code = match load(&f.file).and_then(|(mut g, mut root)| {
+        if f.opt {
             // Réécriture du GSP : pliage constant + code mort (M3-v0)
             g = juv_gsp::optimize(&g);
             root = g.root.unwrap_or(root);
         }
         // Base = répertoire du fichier → `import "lib.juv"` relatif.
-        let base = Path::new(&file)
+        let base = Path::new(&f.file)
             .parent()
             .unwrap_or(Path::new("."))
             .to_path_buf();
@@ -83,8 +108,8 @@ pub fn run(args: &[String]) -> i32 {
         Ok(()) => 0,
         Err(code) => code,
     };
-    if show_time {
-        eprintln!("[juv: {} en {:?}]", file, t.elapsed());
+    if f.show_time {
+        eprintln!("[juv: {} en {:?}]", f.file, t.elapsed());
     }
     code
 }
@@ -124,6 +149,13 @@ pub fn trace(path: Option<&String>) -> i32 {
     }) {
         Ok(()) => {
             eprintln!("\n--- traces ---\n{}", juv_eval::dump_traces());
+            // Persiste : `f.juvtraces` alimente `juv run --crystal`
+            let tp = Path::new(path.as_str()).with_extension("juvtraces");
+            if let Err(e) = juv_eval::save_traces(&tp) {
+                eprintln!("traces non sauvées: {e}");
+            } else {
+                eprintln!("[traces → {}]", tp.display());
+            }
             0
         }
         Err(code) => code,

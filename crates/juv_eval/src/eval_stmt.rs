@@ -622,10 +622,16 @@ pub(crate) fn call_fn(
             let _guard = DepthGuard::enter(line)?;
             let fd = &ctx.fns[i as usize];
             // Trace I-6 : signature observée (cristallisation future)
-            crate::traces::record_call(
-                &fd.name,
-                args.iter().map(|a| a.type_name()).collect::<Vec<_>>().join(","),
-            );
+            let sig: String = args
+                .iter()
+                .map(|a| a.type_name())
+                .collect::<Vec<_>>()
+                .join(",");
+            crate::traces::record_call(&fd.name, sig.clone());
+            // Mode cristal (C9) : fn monomorphe + signature inconnue
+            // → erreur de graduation, pas de fallback silencieux.
+            crate::traces::check_crystal(&fd.name, &sig, line)
+                .map_err(|m| EvalError::new(m, line))?;
             // Arité : [n_req, n_params] — les défauts comblent la fin.
             let n_req = fd
                 .defaults

@@ -60,3 +60,68 @@ pub fn dump() -> String {
     ));
     out
 }
+
+// ---------- Graduation des garanties (C9) ----------
+//
+// `juv trace` écrit `f.juvtraces` ; `juv run --crystal` le charge :
+// chaque fn MONOMORPHE devient un "cristal" — un appel avec une
+// signature inconnue est une erreur, pas un fallback silencieux.
+
+static CRYSTAL: Mutex<Option<BTreeMap<String, BTreeSet<String>>>> =
+    Mutex::new(None);
+
+/// Sérialise les traces → `path` (format texte : `nom|sig1|sig2`).
+pub fn save(path: &std::path::Path) -> Result<(), String> {
+    let g = TRACES.lock().unwrap();
+    let Some(m) = g.as_ref() else {
+        return Ok(()); // rien observé → pas de fichier
+    };
+    let mut s = String::from("JUVTRACE1\n");
+    for (name, sigs) in m {
+        s.push_str(&format!("{}|{}\n", name, sigs.iter().cloned().collect::<Vec<_>>().join("|")));
+    }
+    std::fs::write(path, s).map_err(|e| e.to_string())
+}
+
+/// Charge un `.juvtraces` → mode cristal actif.
+pub fn load_crystal(path: &std::path::Path) -> Result<(), String> {
+    let src = std::fs::read_to_string(path).map_err(|e| e.to_string())?;
+    if !src.starts_with("JUVTRACE1") {
+        return Err("format .juvtraces inconnu".into());
+    }
+    let mut m = BTreeMap::new();
+    for line in src.lines().skip(1) {
+        if line.is_empty() {
+            continue;
+        }
+        let mut it = line.split('|');
+        let name = it.next().unwrap_or("").to_string();
+        let sigs: BTreeSet<String> = it.map(|s| s.to_string()).collect();
+        m.insert(name, sigs);
+    }
+    *CRYSTAL.lock().unwrap() = Some(m);
+    Ok(())
+}
+
+pub fn clear_crystal() {
+    *CRYSTAL.lock().unwrap() = None;
+}
+
+/// Vérifie un appel en mode cristal : si `name` est monomorphe et que
+/// `sig` n'est pas la signature observée → erreur de graduation.
+pub fn check_crystal(name: &str, sig: &str, line: u32) -> Result<(), String> {
+    let g = CRYSTAL.lock().unwrap();
+    let Some(m) = g.as_ref() else {
+        return Ok(());
+    };
+    if let Some(sigs) = m.get(name) {
+        if sigs.len() == 1 && !sigs.contains(sig) {
+            let _ = line;
+            return Err(format!(
+                "cristal brisé — '{name}' attend [{}], reçu [{sig}]",
+                sigs.iter().next().cloned().unwrap_or_default()
+            ));
+        }
+    }
+    Ok(())
+}
