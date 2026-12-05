@@ -62,6 +62,10 @@ fn parse_stmt(p: &mut Parser) -> Result<Stmt, SyntaxError> {
             p.bump();
             StmtKind::Raise(parse_expr(p)?)
         }
+        TokenKind::Yield => {
+            p.bump();
+            StmtKind::Yield(parse_expr_or_tuple(p)?)
+        }
         TokenKind::Import => {
             p.bump();
             let path = match p.bump() {

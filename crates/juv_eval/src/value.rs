@@ -20,4 +20,6 @@ pub struct FnDef {
     /// Valeurs par défaut : 1:1 avec params (None = param requis).
     pub defaults: Arc<[Option<NodeId>]>,
     pub body: Arc<[NodeId]>,
+    /// Contient un `yield` → générateur eager (retourne la liste).
+    pub gen: bool,
 }

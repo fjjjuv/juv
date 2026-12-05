@@ -39,6 +39,7 @@ pub fn word(cur: &mut Cursor) -> TokenKind {
         "except" => TokenKind::Except,
         "finally" => TokenKind::Finally,
         "raise" => TokenKind::Raise,
+        "yield" => TokenKind::Yield,
         "import" => TokenKind::Import,
         "from" => TokenKind::From,
         "as" => TokenKind::As,

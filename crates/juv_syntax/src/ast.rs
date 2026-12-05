@@ -59,6 +59,9 @@ pub enum StmtKind {
     },
     /// `raise expr` — lève une erreur (message = valeur affichée)
     Raise(Expr),
+    /// `yield e` — produit une valeur (générateur eager : la fn
+    /// retourne la liste des valeurs yields).
+    Yield(Expr),
     /// `import "lib.juv"` / `import "lib.juv" as nom` — charge et lie
     /// un module (valeur module accessible par son alias ou stem).
     Import { path: String, alias: Option<String> },

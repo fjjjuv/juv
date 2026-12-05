@@ -27,6 +27,7 @@ pub fn map_children(kind: &NodeKind, f: &mut impl FnMut(NodeId) -> NodeId) -> No
         Binary { op, lhs, rhs } => Binary { op: *op, lhs: f(*lhs), rhs: f(*rhs) },
         Unary { op, operand } => Unary { op: *op, operand: f(*operand) },
         Propagate(e) => Propagate(f(*e)),
+        Yield(e) => Yield(f(*e)),
         List(xs) => List(mv!(xs)),
         Index { obj, index } => Index { obj: f(*obj), index: f(*index) },
         Slice { obj, lo, hi, step } => {

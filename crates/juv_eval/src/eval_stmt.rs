@@ -91,6 +91,9 @@ fn run_module_inner(
             }
         }
     }
+    if ctx.rt.yields_len() > 0 {
+        return Err(EvalError::new("yield hors fonction", 0));
+    }
     Ok(())
 }
 
@@ -148,10 +151,41 @@ pub(crate) fn collect_fns_pub(g: &Graph) -> Vec<FnDef> {
                 params: params.clone(),
                 defaults: Arc::from(defaults.as_slice()),
                 body: Arc::from(body.as_slice()),
+                gen: contains_yield(g, body),
             });
         }
     }
     fns
+}
+
+/// Le corps contient-il un `yield` ? DFS sur le DAG (hash-consé →
+/// les sous-graphes sont partagés : ensemble de visités requis).
+fn contains_yield(g: &Graph, ids: &[NodeId]) -> bool {
+    fn visit(g: &Graph, id: NodeId, seen: &mut std::collections::HashSet<NodeId>) -> bool {
+        if !seen.insert(id) {
+            return false;
+        }
+        if matches!(g.kind(id), NodeKind::Yield(_)) {
+            return true;
+        }
+        // Frontières de fonction : un yield dans une fn/classe/lambda
+        // imbriquée appartient à ELLE, pas à cette fonction.
+        if matches!(
+            g.kind(id),
+            NodeKind::FnDef { .. } | NodeKind::Class { .. } | NodeKind::Lambda { .. }
+        ) {
+            return false;
+        }
+        let mut kids = Vec::new();
+        // map_children en collecteur d'enfants (identité → rien remappé)
+        juv_gsp::children::map_children(g.kind(id), &mut |c| {
+            kids.push(c);
+            c
+        });
+        kids.iter().any(|&k| visit(g, k, seen))
+    }
+    let mut seen = std::collections::HashSet::new();
+    ids.iter().any(|&id| visit(g, id, &mut seen))
 }
 
 /// Index d'une fn dans ctx.fns PAR NŒUD FnDef — la résolution par nom
@@ -224,6 +258,12 @@ fn run_stmt(ctx: &Ctx, env: &Env, id: NodeId) -> Result<Flow, EvalError> {
         NodeKind::Raise(e) => {
             let v = eval_expr(ctx, env, *e)?;
             Err(EvalError::new(format!("{v}"), node.line))
+        }
+        // `yield e` — produit une valeur vers le générateur englobant
+        NodeKind::Yield(e) => {
+            let v = eval_expr(ctx, env, *e)?;
+            ctx.rt.push_yield(v);
+            Ok(Flow::Normal(Value::None))
         }
         NodeKind::Try { body, err_var, handler, finally_ } => {
             run_try(ctx, env, body, err_var, handler, finally_)
@@ -717,17 +757,28 @@ pub(crate) fn call_fn(
                     scope.set(&fd.params[i], eval_expr(ctx, &scope, *d)?);
                 }
             }
+            // Générateur eager : baseline de yields AVANT le corps —
+            // les yields internes sont drainés en liste de retour.
+            let base = ctx.rt.yields_len();
             match run_block(ctx, &scope, &fd.body) {
                 // `expr?` : none propage → la fonction retourne none
                 Err(e) if e.propagate => Ok(Value::None),
                 Err(e) => Err(e),
-                Ok(Flow::Return(v)) => Ok(v),
-                // Retour implicite : le corps vaut sa dernière expression.
-                Ok(Flow::Normal(v)) => Ok(v),
-                Ok(Flow::Break | Flow::Continue) => Err(EvalError::new(
-                    "break/continue hors boucle",
-                    line,
-                )),
+                Ok(flow) => {
+                    if fd.gen {
+                        let vs = ctx.rt.drain_yields(base);
+                        return Ok(Value::list(vs));
+                    }
+                    match flow {
+                        Flow::Return(v) => Ok(v),
+                        // Retour implicite : dernière expression.
+                        Flow::Normal(v) => Ok(v),
+                        Flow::Break | Flow::Continue => Err(EvalError::new(
+                            "break/continue hors boucle",
+                            line,
+                        )),
+                    }
+                }
             }
         }
         Value::Class(i) => {

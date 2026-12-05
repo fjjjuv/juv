@@ -150,6 +150,7 @@ fn decode_kind(s: &str) -> NodeKind {
         },
         "RSE" => Raise(num(1)),
         "PRP" => Propagate(num(1)),
+        "YLD" => Yield(num(1)),
         "IMP" => Import {
             path: unesc(fld(1)),
             alias: if fld(2) == "~" { None } else { Some(unesc(fld(2))) },

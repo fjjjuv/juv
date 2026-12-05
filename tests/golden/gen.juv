@@ -1,0 +1,10 @@
+def fibs(n):
+    mut a = 0
+    mut b = 1
+    for i in range(n):
+        yield a
+        a, b = [b, a + b]
+
+print(fibs(8))
+for x in fibs(5):
+    print(x * 10)

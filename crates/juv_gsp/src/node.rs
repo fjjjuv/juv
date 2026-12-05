@@ -52,6 +52,8 @@ pub enum NodeKind {
     /// `e?` — si e == none : retour anticipé `none` de la fonction
     /// (propagation d'option, ~`?` de Rust) ; sinon valeur de e.
     Propagate(NodeId),
+    /// `yield e` — produit une valeur vers le générateur appelant.
+    Yield(NodeId),
 
     // ---- Statements ----
     /// `def f(p, q=def):` — defaults : 1:1 avec params (None = requis)

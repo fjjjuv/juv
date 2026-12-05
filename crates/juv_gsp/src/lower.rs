@@ -85,6 +85,7 @@ fn lower_stmt(g: &mut Graph, s: &Stmt) -> NodeId {
             finally_: finally_.as_ref().map(|b| block(g, b)).unwrap_or_default(),
         },
         StmtKind::Raise(e) => NodeKind::Raise(lower_expr(g, e)),
+        StmtKind::Yield(e) => NodeKind::Yield(lower_expr(g, e)),
         StmtKind::Class { name, base, body } => NodeKind::Class {
             name: name.clone(),
             base: base.as_ref().map(|b| lower_expr(g, b)),

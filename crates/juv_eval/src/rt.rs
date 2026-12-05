@@ -40,6 +40,9 @@ pub struct Rt {
     classes: Mutex<Vec<ClassDef>>,
     /// instances d'objets
     objects: Mutex<Vec<ObjectInst>>,
+    /// valeurs `yield` accumulées — drainées à la frontière d'une
+    /// fonction génératrice (générateurs EAGER : liste de retour)
+    yields: Mutex<Vec<crate::value::Value>>,
 }
 
 impl Rt {
@@ -51,7 +54,27 @@ impl Rt {
             homes: Mutex::new(HashMap::new()),
             classes: Mutex::new(Vec::new()),
             objects: Mutex::new(Vec::new()),
+            yields: Mutex::new(Vec::new()),
         }
+    }
+
+    /// `yield v` — empile une valeur produite.
+    pub fn push_yield(&self, v: crate::value::Value) {
+        self.yields.lock().unwrap().push(v);
+    }
+
+    /// Position courante (baseline d'un générateur appelant).
+    pub fn yields_len(&self) -> usize {
+        self.yields.lock().unwrap().len()
+    }
+
+    /// Retire et retourne les valeurs yieldées depuis `from`.
+    pub fn drain_yields(&self, from: usize) -> Vec<crate::value::Value> {
+        let mut ys = self.yields.lock().unwrap();
+        if ys.len() <= from {
+            return Vec::new();
+        }
+        ys.split_off(from)
     }
 
     /// `Value::Module(i)` → env du module.

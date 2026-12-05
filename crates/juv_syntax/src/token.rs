@@ -39,6 +39,7 @@ pub enum TokenKind {
     Except,
     Finally,
     Raise,
+    Yield,
     Import,
     From,
     As,

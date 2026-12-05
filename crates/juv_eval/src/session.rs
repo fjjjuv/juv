@@ -71,6 +71,9 @@ impl Session {
                     }
                     e.to_string()
                 })?;
+            if self.rt.yields_len() > 0 {
+                return Err("yield hors fonction".into());
+            }
             return match flow {
                 Flow::Normal(Value::None) => Ok(None),
                 Flow::Normal(v) => Ok(Some(format!("{v}"))),
