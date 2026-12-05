@@ -205,7 +205,8 @@ fn eval_binary(
     }
 }
 
-/// Évalue lhs sur le thread courant, rhs sur un scoped thread.
+/// Évalue lhs sur le thread courant, rhs sur un worker du pool (M2) —
+/// plus de thread neuf par branche : les workers dorment sur un canal.
 fn eval_par(
     ctx: &Ctx,
     env: &Env,
@@ -215,12 +216,26 @@ fn eval_par(
     line: u32,
     _slot: ParSlot,
 ) -> Result<Value, EvalError> {
-    let (l, r) = std::thread::scope(|s| {
-        let h = s.spawn(|| eval_expr(ctx, env, rhs));
-        let l = eval_expr(ctx, env, lhs);
-        let r = h.join().expect("thread parallèle paniqué");
-        (l, r)
-    });
+    // Safety : `recv` bloque jusqu'à la fin du job — les emprunts
+    // `ctx`/`env` capturés restent valides pendant toute l'exécution.
+    // Pool saturé (jobs parallèles imbriqués) → rhs évalué inline,
+    // jamais de deadlock par starvation.
+    let h = unsafe { crate::pool::submit_scoped(|| eval_expr(ctx, env, rhs)) };
+    let Some(h) = h else {
+        let l = eval_expr(ctx, env, lhs)?;
+        let r = eval_expr(ctx, env, rhs)?;
+        return apply_binop(op, l, r, line);
+    };
+    // Un panic de lhs court-circuiterait le recv → les emprunts
+    // échapperaient : catch_unwind garantit le join.
+    let l = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        eval_expr(ctx, env, lhs)
+    }));
+    let r = h.recv().expect("worker du pool mort");
+    let l = match l {
+        Ok(v) => v,
+        Err(p) => std::panic::resume_unwind(p),
+    };
     apply_binop(op, l?, r?, line)
 }
 

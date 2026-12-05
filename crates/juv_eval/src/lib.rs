@@ -20,6 +20,7 @@ mod eval_stmt;
 mod hofs;
 pub mod imports;
 mod imports_resolve;
+mod pool;
 mod rt;
 mod session;
 mod traces;

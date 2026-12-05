@@ -133,7 +133,10 @@ naissant : seq 2.35s / par 0.82s sur fib27).
 - [x] 🟢 **M2 — méthodes** — `xs.push(4)`, `"s".upper()` : dispatch à
   l'exécution (module → membre ; sinon desucre `name(obj, args)`).
 - [ ] 🔴 **M2** — persistance GSP (SQLite) : JUVG1 texte existe, SQLite reste
-- [ ] 🔴 **M2** — pool de threads réutilisable (remplacer scoped threads)
+- [x] 🟢 **M2** — pool de threads réutilisable (`pool.rs`, global
+  `OnceLock`, workers dormants sur canal) remplace `thread::scope` ;
+  saturation → fallback inline (anti-deadlock jobs imbriqués) ;
+  `catch_unwind` garantit le join ; fib(25) : 3.4s → 1.3s
 - [x] 🟢 **M3-v0** — réécriture GSP : pliage constant + code mort
   (`optimize`, `juv opt`, `run --opt`) — 13 tests
 - [x] 🟢 **M3-v0** — e-classes : union-find + fermeture de congruence
