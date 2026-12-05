@@ -60,12 +60,17 @@ impl Session {
         .map_err(|e| e.to_string())?;
         let root = lower_module(&mut self.g, &module);
         let fns = collect_fns(&self.g);
-        register_fn_values(&self.env, &fns);
-        let resolve = build_resolve(&fns);
+        register_fn_values(&self.env, &self.g, &fns);
+        let resolve = build_resolve(&self.g, &fns);
         let ctx = Ctx { g: &self.g, fns: &fns, resolve: &resolve, rt: &self.rt };
         if let NodeKind::Module(stmts) = self.g.kind(root) {
-            let flow =
-                run_block(&ctx, &self.env, stmts).map_err(|e| e.to_string())?;
+            let flow = run_block(&ctx, &self.env, stmts)
+                .map_err(|e| {
+                    if e.propagate {
+                        return "? hors fonction".to_string();
+                    }
+                    e.to_string()
+                })?;
             return match flow {
                 Flow::Normal(Value::None) => Ok(None),
                 Flow::Normal(v) => Ok(Some(format!("{v}"))),

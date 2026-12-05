@@ -24,7 +24,7 @@ pub fn build_module_env(
         return Ok(i);
     }
     let env = Env::root();
-    register_fn_values(&env, &[]); // builtins visibles dans le module
+    register_fn_values(&env, ctx.g, &[]); // builtins visibles dans le module
     let NodeKind::Module(stmts) = ctx.g.kind(root) else {
         return Err(EvalError::new("import : racine invalide", line));
     };

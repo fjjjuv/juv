@@ -122,6 +122,7 @@ fn encode(k: &NodeKind) -> String {
             format!("TRY|{}|{ev}|{}|{}", ids(body), ids(handler), ids(finally_))
         }
         Raise(e) => format!("RSE|{e}"),
+        Propagate(e) => format!("PRP|{e}"),
         Import { path, alias } => {
             let al = alias.as_deref().map(esc).unwrap_or_else(|| "~".into());
             format!("IMP|{}|{al}", esc(path))

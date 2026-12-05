@@ -5,11 +5,19 @@
 pub struct EvalError {
     pub msg: String,
     pub line: u32,
+    /// Sentinelle interne : propagation `expr?` (retour `none`
+    /// anticipé) — n'est PAS une erreur attrapable par `except`.
+    pub propagate: bool,
 }
 
 impl EvalError {
     pub fn new(msg: impl Into<String>, line: u32) -> Self {
-        Self { msg: msg.into(), line }
+        Self { msg: msg.into(), line, propagate: false }
+    }
+
+    /// Sentinelle de propagation `none` (`x?` avec x = none).
+    pub fn propagate_none(line: u32) -> Self {
+        Self { msg: "propagation none".into(), line, propagate: true }
     }
 }
 

@@ -73,12 +73,15 @@ fn run_module_inner(
 ) -> Result<(), EvalError> {
     crate::init_parallelism();
     let fns = collect_fns(g);
-    let resolve = build_resolve(&fns);
+    let resolve = build_resolve(g, &fns);
     let ctx = Ctx { g, fns: &fns, resolve: &resolve, rt };
     let env = Env::root();
-    register_fn_values(&env, &fns);
+    register_fn_values(&env, g, &fns);
     if let NodeKind::Module(stmts) = g.kind(root) {
-        match run_block(&ctx, &env, stmts)? {
+        match run_block(&ctx, &env, stmts).map_err(|e| {
+            // sentinelle `x?` atteignant le top-level : pas de fonction
+            if e.propagate { EvalError::new("? hors fonction", e.line) } else { e }
+        })? {
             Flow::Normal(_) => {}
             Flow::Return(_) => {
                 return Err(EvalError::new("return hors fonction", 0))
@@ -91,18 +94,40 @@ fn run_module_inner(
     Ok(())
 }
 
-/// Map nom → valeur pour fonctions et builtins : lookups lock-free
-/// pendant l'évaluation parallèle (évite la contention sur le scope
-/// global — chaque thread lit la map figée sans verrou).
+/// FnDef visibles globalement : celles listées directement dans un
+/// nœud Module (pas les méthodes de classe, qui vivent dans l'env de
+/// la classe, ni les defs imbriquées, liées à l'exécution).
+pub(crate) fn top_level_fns(g: &Graph) -> std::collections::HashSet<NodeId> {
+    let mut s = std::collections::HashSet::new();
+    for i in 0..g.len() {
+        if let NodeKind::Module(stmts) = g.kind(i as NodeId) {
+            for &t in stmts {
+                if matches!(g.kind(t), NodeKind::FnDef { .. }) {
+                    s.insert(t);
+                }
+            }
+        }
+    }
+    s
+}
+
+/// Map nom → valeur pour fonctions top-level et builtins : lookups
+/// lock-free pendant l'évaluation parallèle (évite la contention sur
+/// le scope global — chaque thread lit la map figée sans verrou).
 pub(crate) fn build_resolve(
+    g: &Graph,
     fns: &[FnDef],
 ) -> std::collections::HashMap<String, Value> {
+    let top = top_level_fns(g);
     let mut m = std::collections::HashMap::new();
-    for (i, f) in fns.iter().enumerate() {
-        m.insert(f.name.clone(), Value::Func(i as u32));
-    }
+    // Builtins d'abord : un `def` utilisateur masque le builtin
     for b in juv_rt::BUILTINS {
         m.insert(b.to_string(), Value::Builtin(b));
+    }
+    for (i, f) in fns.iter().enumerate() {
+        if top.contains(&f.node) {
+            m.insert(f.name.clone(), Value::Func(i as u32));
+        }
     }
     m
 }
@@ -136,13 +161,17 @@ pub(crate) fn fn_index_of(ctx: &Ctx, node: NodeId) -> Option<u32> {
     ctx.fns.iter().position(|f| f.node == node).map(|i| i as u32)
 }
 
-/// Lie fonctions utilisateur et builtins dans le scope global.
-pub(crate) fn register_fn_values(env: &Env, fns: &[FnDef]) {
-    for (i, f) in fns.iter().enumerate() {
-        env.set(&f.name, Value::Func(i as u32));
-    }
+/// Lie fonctions top-level et builtins dans le scope global.
+pub(crate) fn register_fn_values(env: &Env, g: &Graph, fns: &[FnDef]) {
+    // Builtins d'abord : un `def` utilisateur masque le builtin
     for b in BUILTINS {
         env.set(b, Value::Builtin(b));
+    }
+    let top = top_level_fns(g);
+    for (i, f) in fns.iter().enumerate() {
+        if top.contains(&f.node) {
+            env.set(&f.name, Value::Func(i as u32));
+        }
     }
 }
 
@@ -165,8 +194,16 @@ pub(crate) fn run_block(
 fn run_stmt(ctx: &Ctx, env: &Env, id: NodeId) -> Result<Flow, EvalError> {
     let node = ctx.g.get(id);
     match &node.kind {
-        // déjà enregistrée — sa valeur est none
-        NodeKind::FnDef { .. } => Ok(Flow::Normal(Value::None)),
+        // Portée : le `def` lie sa fonction dans l'env COURANT — les
+        // defs imbriquées/classe-deviennent locales (les top-level
+        // sont aussi pré-liées globalement pour le hissage).
+        NodeKind::FnDef { name, .. } => {
+            let v = fn_index_of(ctx, id)
+                .map(|i| Value::Func(i))
+                .unwrap_or(Value::None);
+            env.set(name, v);
+            Ok(Flow::Normal(Value::None))
+        }
         NodeKind::Return(e) => Ok(Flow::Return(eval_expr(ctx, env, *e)?)),
         NodeKind::Assign { name, value, .. } => {
             let v = eval_expr(ctx, env, *value)?;
@@ -462,7 +499,14 @@ fn run_try(
     handler: &[NodeId],
     finally_: &[NodeId],
 ) -> Result<Flow, EvalError> {
+    // `expr?` n'est pas une exception — la sentinelle traverse except
+    // mais `finally` s'exécute quand même avant de repartir.
+    let mut sent: Option<EvalError> = None;
     let mut flow = match run_block(ctx, &env.child(), body) {
+        Err(e) if e.propagate => {
+            sent = Some(e);
+            Flow::Normal(Value::None)
+        }
         Err(e) if !handler.is_empty() => {
             // `except e:` — e liée dans le scope COURANT (persiste
             // après le bloc, comme les vars de `for`).
@@ -477,9 +521,13 @@ fn run_try(
         let f = run_block(ctx, &env.child(), finally_)?;
         if !matches!(f, Flow::Normal(Value::None)) {
             flow = f;
+            sent = None; // le finally produit un flux qui remplace
         }
     }
-    Ok(flow)
+    match sent {
+        Some(e) => Err(e),
+        None => Ok(flow),
+    }
 }
 
 /// `l[i] = v` — mutation d'un élément indexé (négatifs OK).
@@ -614,7 +662,11 @@ pub(crate) fn call_fn(
             for (p, a) in params.iter().zip(args) {
                 scope.set(p, a);
             }
-            eval_expr(ctx, &scope, body)
+            match eval_expr(ctx, &scope, body) {
+                // `expr?` atteint la frontière de la lambda → none
+                Err(e) if e.propagate => Ok(Value::None),
+                r => r,
+            }
         }
         Value::Func(i) => {
             // Garde anti stack-overflow : profondeur d'appels bornée.
@@ -665,11 +717,14 @@ pub(crate) fn call_fn(
                     scope.set(&fd.params[i], eval_expr(ctx, &scope, *d)?);
                 }
             }
-            match run_block(ctx, &scope, &fd.body)? {
-                Flow::Return(v) => Ok(v),
+            match run_block(ctx, &scope, &fd.body) {
+                // `expr?` : none propage → la fonction retourne none
+                Err(e) if e.propagate => Ok(Value::None),
+                Err(e) => Err(e),
+                Ok(Flow::Return(v)) => Ok(v),
                 // Retour implicite : le corps vaut sa dernière expression.
-                Flow::Normal(v) => Ok(v),
-                Flow::Break | Flow::Continue => Err(EvalError::new(
+                Ok(Flow::Normal(v)) => Ok(v),
+                Ok(Flow::Break | Flow::Continue) => Err(EvalError::new(
                     "break/continue hors boucle",
                     line,
                 )),

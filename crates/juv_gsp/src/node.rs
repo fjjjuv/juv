@@ -49,6 +49,9 @@ pub enum NodeKind {
     Attr { obj: NodeId, name: String },
     /// `e.name(args)` — membre appelé (module) ou sucre méthode
     MethodCall { obj: NodeId, name: String, args: Vec<NodeId> },
+    /// `e?` — si e == none : retour anticipé `none` de la fonction
+    /// (propagation d'option, ~`?` de Rust) ; sinon valeur de e.
+    Propagate(NodeId),
 
     // ---- Statements ----
     /// `def f(p, q=def):` — defaults : 1:1 avec params (None = requis)

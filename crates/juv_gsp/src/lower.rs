@@ -113,7 +113,9 @@ fn block(g: &mut Graph, stmts: &[Stmt]) -> Vec<NodeId> {
 
 fn lower_expr(g: &mut Graph, e: &Expr) -> NodeId {
     if let ExprKind::Try(inner) = &e.kind {
-        return lower_expr(g, inner); // `?` ignoré en M1
+        // `e?` — propagation de none (retour anticipé de la fonction)
+        let id = lower_expr(g, inner);
+        return g.intern(NodeKind::Propagate(id), e.span.line);
     }
     let line = e.span.line;
     let kind = match &e.kind {

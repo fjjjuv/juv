@@ -40,7 +40,7 @@ pub fn eval_class(
     // Env de classe = enfant de l'env englobant : les méthodes voient
     // le module/scope de définition (`Counter.total` dans `inc`).
     let cenv = env.child();
-    register_fn_values(&cenv, &[]); // builtins visibles dans le corps
+    register_fn_values(&cenv, ctx.g, &[]); // builtins visibles dans le corps
     // Pré-liage des méthodes (comme un module : resolve → Func + home)
     for &s in body {
         if let juv_gsp::NodeKind::FnDef { name: m, .. } = ctx.g.kind(s) {

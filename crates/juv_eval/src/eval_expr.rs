@@ -97,6 +97,14 @@ pub fn eval_expr(ctx: &Ctx, env: &Env, id: NodeId) -> Result<Value, EvalError> {
         NodeKind::DComp { k, v, vars, iter, cond } => crate::eval_comp::eval_dcomp(
             ctx, env, *k, *v, vars, *iter, *cond, node.line,
         ),
+        // `e?` — none → sentinelle de propagation (retour none anticipé
+        // de la fonction englobante), sinon valeur de e
+        NodeKind::Propagate(e) => {
+            match eval_expr(ctx, env, *e)? {
+                Value::None => Err(EvalError::propagate_none(node.line)),
+                v => Ok(v),
+            }
+        }
         NodeKind::Attr { obj, name } => {
             let o = eval_expr(ctx, env, *obj)?;
             match o {
