@@ -20,6 +20,7 @@ mod eval_slice;
 mod eval_stmt;
 mod foreign;
 mod hofs;
+mod jsbridge;
 mod json;
 mod json_parse;
 mod pybridge;

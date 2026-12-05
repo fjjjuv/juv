@@ -22,8 +22,9 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
 - [x] **C6** — TCO : récursion terminale sans pile (trampoline)
 - [x] **M6-v0** — contrats `requires:`/`ensures:` + état `state:`
   persistant par fn (erreurs causales = suite)
-- [x] **M7-v0** — `foreign "python:mod": f() -> ty` : pont Python
-  subprocess (JSON stdin/stdout) ; reste : worker persistant, Node
+- [x] **M7-v0** — `foreign "python:mod"` + `foreign "node:mod"` :
+  ponts Python/Node subprocess (JSON stdin/stdout) ; reste : workers
+  persistants (perf)
 
 ## À FAIRE (ouvert, par priorité)
 
@@ -46,10 +47,11 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   Fait : `foreign` C (libs .so/.dll — C/C++/Rust/Zig/Go-cshared/.NET
   natif) **+ `foreign "python:mod"`** (subprocess `python -c` JSON :
   `math`, `json`, `builtins`, modules pip installés ; noms validés
-  anti-injection ; erreurs Python remontées en FR). Reste : worker
-  Python persistant (perf), pont Node (`node -e`), zéro-copie
-  mémoire (X2). **Jamais** zéro-copie sur du code Python existant
-  (exige CPython embarqué = dépendance).
+  anti-injection ; erreurs Python remontées en FR) **+ `foreign
+  "node:mod"`** (`node -e` + `require`, `node:` natifs inclus).
+  Reste : workers persistants (perf : spawn ~30-40 ms/appel),
+  zéro-copie mémoire (X2). **Jamais** zéro-copie sur du code
+  Python existant (exige CPython embarqué = dépendance).
 - [ ] **M6 suite** — erreurs comme arêtes causales du graphe ;
   contrats dans le codegen C ; `state` par instance de closure
   (actuel : partagé par définition).
@@ -143,7 +145,10 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   forme auto (dict→Dict, int exact→Int). Noms `[A-Za-z0-9_.]`
   validés (anti-injection `-c`) ; `python`/`python3` résolus une
   fois ; exceptions → dernière ligne du traceback en erreur FR.
-  e2e : sqrt/factorial/capwords/json.loads/dumps, 4 erreurs propres
+  e2e : sqrt/factorial/capwords/json.loads/dumps, 4 erreurs propres.
+  **+ Node** (`jsbridge.rs`) : `foreign "node:mod"` — même protocole
+  via `node -e` + `require("mod")` (natifs `node:crypto` inclus) ;
+  e2e : randomInt/stripVTControlCharacters + erreurs propres
 - [x] **M6 v0 — contrats + state** : `requires:`/`ensures:`/`state:`
   = blocs contextuels (ident+`:`, pas de nouveau mot-clé — `x: ty`
   intact) en tête de `def` uniquement. `requires` re-vérifié à
