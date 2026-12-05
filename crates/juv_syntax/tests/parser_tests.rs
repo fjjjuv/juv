@@ -87,3 +87,22 @@ fn foreign_decl() {
     assert!(parse_source("foreign 5: f(a)\n").is_err());
     assert!(parse_source("foreign \"m\": f(a) -> bogus!\n").is_err());
 }
+
+/// M6 — `requires:`/`ensures:`/`state:` blocs contextuels (dans def,
+/// inline ou indenté) — `x: ty` annotation intacte ailleurs.
+#[test]
+fn contract_and_state_blocks() {
+    let m = parse_source(
+        "def f(x):\n    requires: x > 0\n    ensures:\n        result > 0\n    state:\n        n = 0\n    return x\n",
+    )
+    .unwrap();
+    let StmtKind::FnDef { body, .. } = &m.stmts[0].kind else {
+        panic!("FnDef attendu : {:?}", m.stmts[0]);
+    };
+    assert!(matches!(body[0].kind, StmtKind::Requires { .. }));
+    assert!(matches!(body[1].kind, StmtKind::Ensures { .. }));
+    assert!(matches!(body[2].kind, StmtKind::State { .. }));
+    // `x: int = v` reste une annotation (pas hijackée)
+    let m2 = parse_source("x: int = 5\n").unwrap();
+    assert!(matches!(m2.stmts[0].kind, StmtKind::Assign { .. }));
+}

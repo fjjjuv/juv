@@ -31,7 +31,8 @@ fn bin_roundtrip_full_lang() {
          with P(1) as p:\n    pass\n\
          g = lambda x: x * 2\nq = [x * 2 for x in l if x > 1]\n\
          s = f\"{l[0]} et {d[\\\"k\\\"]}\"\nx = a if true else b\n\
-         foreign \"t.dll\": nat(a, b) -> int\nforeign \"t.dll\": g() -> str\n",
+         foreign \"t.dll\": nat(a, b) -> int\nforeign \"t.dll\": g() -> str\n\
+         def ctr(x):\n    requires: x > 0\n    ensures: result >= 0\n    state:\n        n = 0\n    n = n + x\n    return n\n",
     );
 }
 

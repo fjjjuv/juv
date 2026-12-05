@@ -20,7 +20,8 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
 - [x] **M5 TMAD v0** — format + builtins `buf_*` + lecteurs C/Python
   (zéro-copie via codegen = suite, voir "codegen au-delà de int")
 - [x] **C6** — TCO : récursion terminale sans pile (trampoline)
-- [ ] **M6** — `state{}`, contrats `requires/ensures`, erreurs causales
+- [x] **M6-v0** — contrats `requires:`/`ensures:` + état `state:`
+  persistant par fn (erreurs causales = suite)
 - [ ] **M7** — ponts vers langages externes (`foreign c:` puis subprocess)
 
 ## À FAIRE (ouvert, par priorité)
@@ -46,8 +47,9 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   embed) → `import` de modules Python. **jamais** zéro-copie sur du
   code Python existant (exige CPython embarqué = dépendance). C'est
   l'interop "import ce qui existe" sans réécrire.
-- [ ] **M6** — zone `state{}` délimitée, `requires/ensures`, erreurs
-  comme arêtes causales du graphe.
+- [ ] **M6 suite** — erreurs comme arêtes causales du graphe ;
+  contrats dans le codegen C ; `state` par instance de closure
+  (actuel : partagé par définition).
 - [ ] **E2 suite** — VM bytecode pour traces de cristallisation.
 - [x] **F6** — grammaire TextMate `editors/vscode/` (VS Code,
   Sublime, TextMate…) — mots-clés, f-strings+interpolation,
@@ -131,6 +133,14 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   0..=8 ; **fix env::assign** — affectation depuis un bloc imbriqué
   ≥2 niveaux (`if` dans `for`…) avalée dans une ombre locale :
   remontée de chaîne complète (bug trouvé par le e2e, test régression)
+- [x] **M6 v0 — contrats + state** : `requires:`/`ensures:`/`state:`
+  = blocs contextuels (ident+`:`, pas de nouveau mot-clé — `x: ty`
+  intact) en tête de `def` uniquement. `requires` re-vérifié à
+  chaque appel (itérations TCO comprises) ; `ensures` après le
+  corps avec `result` lié ; violation → erreur FR propre. `state:`
+  = env persistant par fn (exécuté au 1er appel, liaisons et
+  mutations survivent : compteur, accumulateur). NodeKind tags
+  57/58/59 en fin d'enum + REQ/ENS/STA texte — compat `.gspdb`.
 - [x] **C6 — TCO** : `return f(args)` où `f` = fn en cours →
   `Flow::TailCall` propagé comme Return jusqu'à `call_func`, qui
   reboucle (rebind args→params, `run_block` rejoué) sans empiler.

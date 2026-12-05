@@ -119,6 +119,9 @@ fn decode_kind(s: &mut R) -> NodeKind {
             lib: s.str(), name: s.str(), params: s.strs(),
             ret: s.ostr(),
         },
+        57 => Requires(s.ids()),
+        58 => Ensures(s.ids()),
+        59 => State(s.ids()),
         _ => {
             s.bad = true;
             NoneLit

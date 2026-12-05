@@ -135,5 +135,8 @@ pub fn map_children(kind: &NodeKind, f: &mut impl FnMut(NodeId) -> NodeId) -> No
             AttrAssign { obj: f(*obj), name: name.clone(), value: f(*value) }
         }
         Module(xs) => Module(mv!(xs)),
+        Requires(xs) => Requires(mv!(xs)),
+        Ensures(xs) => Ensures(mv!(xs)),
+        State(xs) => State(mv!(xs)),
     }
 }

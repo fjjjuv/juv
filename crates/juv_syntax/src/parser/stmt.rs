@@ -112,6 +112,22 @@ fn parse_stmt(p: &mut Parser) -> Result<Stmt, SyntaxError> {
             p.bump();
             parse_assign(p, true)?
         }
+        // M6 — blocs contextuels `requires:`/`ensures:`/`state:` :
+        // ident + ':' (prioritaire sur l'annotation `x: ty` — un
+        // paramètre/portée ne peut pas s'appeler ainsi annoté).
+        TokenKind::Ident(n)
+            if matches!(n.as_str(), "requires" | "ensures" | "state")
+                && matches!(p.peek_n(1), TokenKind::Colon) =>
+        {
+            let n = n.clone();
+            p.bump();
+            let body = parse_body(p)?;
+            match n.as_str() {
+                "requires" => StmtKind::Requires { body },
+                "ensures" => StmtKind::Ensures { body },
+                _ => StmtKind::State { body },
+            }
+        }
         TokenKind::Ident(_)
             if matches!(p.peek_n(1), TokenKind::Assign | TokenKind::Colon) =>
         {

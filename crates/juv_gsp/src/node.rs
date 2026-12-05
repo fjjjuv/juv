@@ -135,14 +135,22 @@ pub enum NodeKind {
     /// `foreign "lib": name(params) [-> ty]` — symbole FFI (B8) :
     /// lie `name` à une fonction native de `lib` ; `ret` = annotation
     /// de retour (`int`/`float`/`bool`/`str`/`none`).
-    /// NB : variante en DERNIÈRE position — les tags binaires suivent
-    /// l'ordre de l'enum, jamais renuméroter (compat .gspdb).
     Foreign {
         lib: String,
         name: String,
         params: Vec<String>,
         ret: Option<String>,
     },
+
+    /// `requires:` bloc dans un def — préconditions (M6) évaluées
+    /// après liaison des params ; falsy = violation de contrat.
+    /// Variantes en fin d'enum — jamais renuméroter (compat .gspdb).
+    Requires(Vec<NodeId>),
+    /// `ensures:` bloc — postconditions ; `result` lié au retour.
+    Ensures(Vec<NodeId>),
+    /// `state:` bloc — liaisons persistantes entre appels (env par
+    /// fn, initialisé au premier appel).
+    State(Vec<NodeId>),
 }
 
 /// Un nœud avec métadonnées (span source, futur : traces, preuves).

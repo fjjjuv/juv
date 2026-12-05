@@ -115,3 +115,26 @@ fn non_tail_recursion_still_guarded() {
         .unwrap_err();
     assert!(e.contains("profonde"));
 }
+
+/// M6 — contrats `requires:`/`ensures:` + état persistant `state:`.
+#[test]
+fn contracts_and_state() {
+    // requires vérifié sur les args à l'entrée, chaque appel
+    run("def d(a, b):\n    requires: b != 0\n    return a / b\nassert d(10, 2) == 5.0\n").unwrap();
+    let e = run("def d(a, b):\n    requires: b != 0\n    return a / b\nd(1, 0)\n").unwrap_err();
+    assert!(e.contains("requires") && e.contains("d"), "erreur: {e}");
+    // ensures avec `result` lié au retour
+    run("def p(x):\n    ensures: result > 0\n    return x\nassert p(3) == 3\n").unwrap();
+    let e = run("def p(x):\n    ensures: result > 0\n    return x\np(-1)\n").unwrap_err();
+    assert!(e.contains("ensures") && e.contains("p"), "erreur: {e}");
+    // forme bloc multi-lignes
+    run("def f(x):\n    requires:\n        x > 0\n        x < 10\n    return x\nassert f(5) == 5\n").unwrap();
+    // hors def → erreur propre
+    assert!(run("requires: true\n").unwrap_err().contains("def"));
+    // state : liaisons persistantes entre appels
+    run("def c():\n    state:\n        n = 0\n    n = n + 1\n    return n\nassert c() == 1\nassert c() == 2\nassert c() == 3\n").unwrap();
+    // state + mutation de liste partagée
+    run("def acc(x):\n    state:\n        total = 0\n    total = total + x\n    return total\nassert acc(10) == 10\nassert acc(5) == 15\n").unwrap();
+    // requires voit les params + state
+    run("def take():\n    state:\n        left = 2\n    requires: left > 0\n    left = left - 1\n    return left\nassert take() == 1\nassert take() == 0\n").unwrap();
+}

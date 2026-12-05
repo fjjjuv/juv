@@ -51,6 +51,9 @@ pub struct Rt {
     /// Index des fns en cours d'exécution — détection TCO :
     /// `return f(..)` vers la fn du sommet = appel terminal.
     cur_fns: Mutex<Vec<u32>>,
+    /// M6 `state:` — env persistant par fn : (env, initialisé).
+    /// Les liaisons du bloc survivent entre les appels.
+    states: Mutex<HashMap<u32, (Env, bool)>>,
 }
 
 impl Rt {
@@ -65,6 +68,7 @@ impl Rt {
             yields: Mutex::new(Vec::new()),
             closures: Mutex::new(Vec::new()),
             cur_fns: Mutex::new(Vec::new()),
+            states: Mutex::new(HashMap::new()),
         }
     }
 
@@ -77,6 +81,30 @@ impl Rt {
     /// Index de la fn en cours (sommet de la pile TCO).
     pub fn cur_fn(&self) -> Option<u32> {
         self.cur_fns.lock().unwrap().last().copied()
+    }
+
+    /// M6 `state:` — env persistant de la fn `i`, enfant de `parent`
+    /// (env home/appelant). Retourne (env, à_initialiser) : true au
+    /// premier appel seulement — le bloc `state:` ne tourne qu'une
+    /// fois ; les liaisons suivantes y persistent par la chaîne
+    /// scope→state_env→home (env::assign remonte la chaîne).
+    pub fn state_env(&self, i: u32, parent: &Env) -> (Env, bool) {
+        let mut m = self.states.lock().unwrap();
+        match m.get(&i) {
+            Some((e, inited)) => (e.clone(), !inited),
+            None => {
+                let e = parent.child();
+                m.insert(i, (e.clone(), false));
+                (e, true)
+            }
+        }
+    }
+
+    /// Marque le bloc `state:` de la fn `i` comme initialisé.
+    pub fn mark_state_init(&self, i: u32) {
+        if let Some((_, inited)) = self.states.lock().unwrap().get_mut(&i) {
+            *inited = true;
+        }
     }
 
     /// Enregistre une closure (lambda ou `def` exécuté) → index.

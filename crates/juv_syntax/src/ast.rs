@@ -103,6 +103,16 @@ pub enum StmtKind {
         params: Vec<String>,
         ret: Option<String>,
     },
+    /// `requires:` bloc en tête d'un `def` — préconditions (M6) :
+    /// chaque statement est évalué après la liaison des params ;
+    /// un résultat non-truthy = violation de contrat.
+    Requires { body: Vec<Stmt> },
+    /// `ensures:` bloc dans un `def` — postconditions : évaluées
+    /// après le corps avec `result` lié à la valeur de retour.
+    Ensures { body: Vec<Stmt> },
+    /// `state:` bloc dans un `def` — liaisons persistantes entre
+    /// appels (env par fonction, initialisé au premier appel).
+    State { body: Vec<Stmt> },
     /// Statement expression (ex: appel `print(x)`)
     Expr(Expr),
 }

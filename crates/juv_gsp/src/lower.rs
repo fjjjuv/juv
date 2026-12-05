@@ -147,6 +147,9 @@ fn lower_stmt(g: &mut Graph, s: &Stmt) -> NodeId {
             params: params.clone(),
             ret: ret.clone(),
         },
+        StmtKind::Requires { body } => NodeKind::Requires(block(g, body)),
+        StmtKind::Ensures { body } => NodeKind::Ensures(block(g, body)),
+        StmtKind::State { body } => NodeKind::State(block(g, body)),
     };
     g.intern(kind, line)
 }

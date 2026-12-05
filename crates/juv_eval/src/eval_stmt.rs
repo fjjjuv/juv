@@ -328,6 +328,14 @@ fn run_stmt(ctx: &Ctx, env: &Env, id: NodeId) -> Result<Flow, EvalError> {
         NodeKind::Try { body, excepts, finally_ } => {
             run_try(ctx, env, body, excepts, finally_, node.line)
         }
+        // M6 — ces blocs n'ont de sens qu'en TÊTE d'un def :
+        // call_func les extrait avant d'exécuter le corps normal.
+        NodeKind::Requires(_) | NodeKind::Ensures(_) | NodeKind::State(_) => {
+            Err(EvalError::new(
+                "requires/ensures/state : en tête d'un def uniquement",
+                node.line,
+            ))
+        }
         NodeKind::Global(names) => {
             for n in names {
                 env.declare_global(n);
@@ -1275,14 +1283,36 @@ fn call_func(
     // Pile TCO : la fn courante est visible pour `return f(..)` →
     // TailCall. `_f` poppe la marque à la sortie (toutes branches).
     let _f = ctx.rt.enter_fn(i);
+    // M6 — partition du corps : `requires:`/`ensures:`/`state:` sont
+    // extraits (blocs en tête de def seulement) ; `normal` = corps.
+    let mut reqs: Vec<&Vec<NodeId>> = Vec::new();
+    let mut enss: Vec<&Vec<NodeId>> = Vec::new();
+    let mut stas: Vec<&Vec<NodeId>> = Vec::new();
+    let mut normal: Vec<NodeId> = Vec::new();
+    for s in fd.body.iter() {
+        match ctx.g.kind(*s) {
+            NodeKind::Requires(b) => reqs.push(b),
+            NodeKind::Ensures(b) => enss.push(b),
+            NodeKind::State(b) => stas.push(b),
+            _ => normal.push(*s),
+        }
+    }
     let mut cur_args = args;
     let mut cur_named = named;
-    loop {
-        let scope = home
-            .clone()
-            .or_else(|| ctx.rt.home_of(i))
-            .map(|h| h.child())
-            .unwrap_or_else(|| env.child());
+    'trampoline: loop {
+        let home_env = home.clone().or_else(|| ctx.rt.home_of(i));
+        // `state:` → env persistant intercalé entre scope et home :
+        // les liaisons survivent aux appels (initialisé une fois).
+        let (scope, state_init) = if stas.is_empty() {
+            (
+                home_env.map(|h| h.child()).unwrap_or_else(|| env.child()),
+                None,
+            )
+        } else {
+            let parent = home_env.as_ref().unwrap_or(env);
+            let (senv, need) = ctx.rt.state_env(i, parent);
+            (senv.child(), if need { Some(senv) } else { None })
+        };
         {
             let mut bound = vec![false; fd.params.len()];
             // Arité : [n_req, n_params] — format de message historique.
@@ -1368,10 +1398,47 @@ fn call_func(
                 }
                 scope.set(k, Value::dict(m));
             }
+            // M6 — `state:` : exécuté UNE fois, dans l'env persistant
+            // (pas le scope d'appel — il ne verrait pas les params).
+            if let Some(senv) = state_init {
+                for b in &stas {
+                    for s in b.iter() {
+                        run_stmt(ctx, &senv, *s)?;
+                    }
+                }
+                ctx.rt.mark_state_init(i);
+            }
+            // M6 — `requires:` : re-vérifié à CHAQUE itération (args
+            // du trampoline = contrat appliqué aux nouveaux args).
+            for b in &reqs {
+                for s in b.iter() {
+                    match run_stmt(ctx, &scope, *s)? {
+                        Flow::Normal(v) if !v.truthy() => {
+                            return Err(EvalError::new(
+                                format!("contrat 'requires' violé dans '{}'", fd.name),
+                                line,
+                            ));
+                        }
+                        Flow::Normal(_) => {}
+                        Flow::TailCall(ta) => {
+                            cur_args = ta;
+                            cur_named = Vec::new();
+                            continue 'trampoline;
+                        }
+                        Flow::Return(v) => return Ok(v),
+                        _ => {
+                            return Err(EvalError::new(
+                                "break/continue dans un contrat",
+                                line,
+                            ))
+                        }
+                    }
+                }
+            }
             // Générateur eager : baseline de yields AVANT le corps —
             // les yields internes sont drainés en liste de retour.
             let base = ctx.rt.yields_len();
-            match run_block(ctx, &scope, &fd.body) {
+            match run_block(ctx, &scope, &normal) {
                 // `expr?` : none propage → la fonction retourne none
                 Err(e) if e.propagate => return Ok(Value::None),
                 Err(e) => return Err(e),
@@ -1381,14 +1448,43 @@ fn call_func(
                     if let Flow::TailCall(ta) = flow {
                         cur_args = ta;
                         cur_named = Vec::new();
-                        continue;
+                        continue 'trampoline;
                     }
                     if fd.gen {
                         let vs = ctx.rt.drain_yields(base);
                         return Ok(Value::list(vs));
                     }
                     return match flow {
-                        Flow::Return(v) | Flow::Normal(v) => Ok(v),
+                        Flow::Return(v) | Flow::Normal(v) => {
+                            // M6 — `ensures:` : `result` lié à la
+                            // valeur retournée, contrats évalués.
+                            if !enss.is_empty() {
+                                scope.set("result", v.clone());
+                                for b in &enss {
+                                    for s in b.iter() {
+                                        match run_stmt(ctx, &scope, *s)? {
+                                            Flow::Normal(v2) if !v2.truthy() => {
+                                                return Err(EvalError::new(
+                                                    format!(
+                                                        "contrat 'ensures' violé dans '{}'",
+                                                        fd.name
+                                                    ),
+                                                    line,
+                                                ));
+                                            }
+                                            Flow::Normal(_) => {}
+                                            _ => {
+                                                return Err(EvalError::new(
+                                                    "break/continue dans un contrat",
+                                                    line,
+                                                ))
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            Ok(v)
+                        }
                         Flow::Break | Flow::Continue | Flow::TailCall(_) => {
                             Err(EvalError::new(
                                 "break/continue hors boucle",

@@ -217,6 +217,9 @@ fn decode_kind(s: &str) -> NodeKind {
             value: num(3),
         },
         "MOD" => Module(unids(fld(1))),
+        "REQ" => Requires(unids(fld(1))),
+        "ENS" => Ensures(unids(fld(1))),
+        "STA" => State(unids(fld(1))),
         "FRN" => Foreign {
             lib: unesc(fld(1)),
             name: unesc(fld(2)),
