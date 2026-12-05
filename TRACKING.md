@@ -132,7 +132,10 @@ naissant : seq 2.35s / par 0.82s sur fib27).
   imbriqués + cycles (module partiel), portée lexicale des fns.
 - [x] 🟢 **M2 — méthodes** — `xs.push(4)`, `"s".upper()` : dispatch à
   l'exécution (module → membre ; sinon desucre `name(obj, args)`).
-- [ ] 🔴 **M2** — persistance GSP (SQLite) : JUVG1 texte existe, SQLite reste
+- [x] 🟢 **M2** — persistance GSP : **JUVG2 binaire maison** (`persist/bin*.rs`
+  — varint LEB128, magic-sniffing, `.gspdb` ; `juv trace --text` écrit
+  JUVG1 pour le debug, `--crystal` lit les deux). SQLite écarté :
+  zéro-dépendance externe (pas de rusqlite possible)
 - [x] 🟢 **M2** — pool de threads réutilisable (`pool.rs`, global
   `OnceLock`, workers dormants sur canal) remplace `thread::scope` ;
   saturation → fallback inline (anti-deadlock jobs imbriqués) ;

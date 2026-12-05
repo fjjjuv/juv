@@ -95,12 +95,20 @@ pub fn run(args: &[String]) -> i32 {
         let tp = Path::new(&f.file).with_extension("juvtraces");
         let mut loaded = false;
         if gp.exists() {
-            match std::fs::File::open(&gp)
-                .map(std::io::BufReader::new)
+            // Le magic en tête distingue JUVG2 (binaire) et JUVG1 (texte
+            // hérité/debug — `juv trace --text` l'écrit encore).
+            let r = std::fs::read(&gp)
                 .map_err(|e| e.to_string())
-                .and_then(|mut r| {
-                    juv_gsp::persist::load(&mut r).map_err(|e| e.to_string())
-                }) {
+                .and_then(|buf| {
+                    if buf.starts_with(b"JUVG2") {
+                        juv_gsp::persist::load_bin(&mut &buf[..])
+                            .map_err(|e| e.to_string())
+                    } else {
+                        juv_gsp::persist::load(&mut std::io::BufReader::new(&buf[..]))
+                            .map_err(|e| e.to_string())
+                    }
+                });
+            match r {
                 Ok(g) => {
                     juv_eval::set_crystal(g.traces);
                     loaded = true;
@@ -155,9 +163,9 @@ pub fn graph(path: Option<&String>) -> i32 {
     }
 }
 
-/// `juv trace file.juv` — exécute en enregistrant les signatures
-/// observées, puis affiche les candidates à la cristallisation.
-pub fn trace(path: Option<&String>) -> i32 {
+/// `juv trace [--text] file.juv` — exécute en enregistrant les
+/// signatures, `.gspdb` JUVG2 binaire (`--text` = JUVG1 debug).
+pub fn trace(path: Option<&String>, text: bool) -> i32 {
     let Some(path) = path else {
         eprintln!("fichier .juv manquant");
         return 2;
@@ -182,7 +190,12 @@ pub fn trace(path: Option<&String>) -> i32 {
                 .map(std::io::BufWriter::new)
                 .map_err(|e| e.to_string())
                 .and_then(|mut w| {
-                    juv_gsp::persist::save(&g, &mut w).map_err(|e| e.to_string())
+                    if text {
+                        juv_gsp::persist::save(&g, &mut w).map_err(|e| e.to_string())
+                    } else {
+                        juv_gsp::persist::save_bin(&g, &mut w)
+                            .map_err(|e| e.to_string())
+                    }
                 }) {
                 Ok(()) => eprintln!("[graphe+traces → {}]", gp.display()),
                 Err(e) => eprintln!("gspdb non sauvé: {e}"),
