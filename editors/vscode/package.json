@@ -1,0 +1,27 @@
+{
+  "name": "juv-language",
+  "displayName": "Juv Language",
+  "description": "Coloration syntaxique pour le langage Juv (.juv)",
+  "version": "0.1.0",
+  "publisher": "fjjjuv",
+  "license": "Apache-2.0",
+  "engines": { "vscode": "^1.60.0" },
+  "categories": ["Programming Languages"],
+  "contributes": {
+    "languages": [
+      {
+        "id": "juv",
+        "aliases": ["Juv", "juv"],
+        "extensions": [".juv"],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "juv",
+        "scopeName": "source.juv",
+        "path": "./syntaxes/juv.tmLanguage.json"
+      }
+    ]
+  }
+}

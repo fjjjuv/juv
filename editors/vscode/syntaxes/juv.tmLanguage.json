@@ -1,0 +1,141 @@
+{
+  "scopeName": "source.juv",
+  "name": "Juv",
+  "fileTypes": ["juv"],
+  "patterns": [
+    { "include": "#comments" },
+    { "include": "#strings" },
+    { "include": "#decorators" },
+    { "include": "#definitions" },
+    { "include": "#keywords" },
+    { "include": "#literals" },
+    { "include": "#builtins" },
+    { "include": "#numbers" },
+    { "include": "#operators" }
+  ],
+  "repository": {
+    "comments": {
+      "name": "comment.line.number-sign.juv",
+      "match": "#.*$"
+    },
+    "strings": {
+      "patterns": [
+        {
+          "name": "string.interpolated.juv",
+          "begin": "f\"",
+          "end": "\"",
+          "patterns": [
+            { "name": "constant.character.escape.juv", "match": "\\\\." },
+            { "name": "constant.character.escape.juv", "match": "\\{\\{|\\}\\}" },
+            {
+              "name": "meta.interpolation.juv",
+              "begin": "\\{",
+              "end": "\\}",
+              "patterns": [{ "include": "$self" }]
+            }
+          ]
+        },
+        {
+          "name": "string.interpolated.juv",
+          "begin": "f'",
+          "end": "'",
+          "patterns": [
+            { "name": "constant.character.escape.juv", "match": "\\\\." },
+            { "name": "constant.character.escape.juv", "match": "\\{\\{|\\}\\}" },
+            {
+              "name": "meta.interpolation.juv",
+              "begin": "\\{",
+              "end": "\\}",
+              "patterns": [{ "include": "$self" }]
+            }
+          ]
+        },
+        {
+          "name": "string.quoted.double.juv",
+          "begin": "\"",
+          "end": "\"",
+          "patterns": [
+            { "name": "constant.character.escape.juv", "match": "\\\\." }
+          ]
+        },
+        {
+          "name": "string.quoted.single.juv",
+          "begin": "'",
+          "end": "'",
+          "patterns": [
+            { "name": "constant.character.escape.juv", "match": "\\\\." }
+          ]
+        }
+      ]
+    },
+    "decorators": {
+      "name": "meta.decorator.juv",
+      "match": "@[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*)*"
+    },
+    "definitions": {
+      "patterns": [
+        {
+          "match": "\\b(def)\\s+([A-Za-z_][A-Za-z0-9_]*)",
+          "captures": {
+            "1": { "name": "keyword.declaration.function.juv" },
+            "2": { "name": "entity.name.function.juv" }
+          }
+        },
+        {
+          "match": "\\b(class)\\s+([A-Za-z_][A-Za-z0-9_]*)",
+          "captures": {
+            "1": { "name": "keyword.declaration.class.juv" },
+            "2": { "name": "entity.name.class.juv" }
+          }
+        },
+        {
+          "match": "\\b(for)\\s+([A-Za-z_][A-Za-z0-9_]*)",
+          "captures": {
+            "1": { "name": "keyword.control.loop.juv" },
+            "2": { "name": "variable.other.juv" }
+          }
+        }
+      ]
+    },
+    "keywords": {
+      "patterns": [
+        {
+          "name": "keyword.control.juv",
+          "match": "\\b(if|elif|else|while|for|in|match|case|break|continue|try|except|finally|with|assert)\\b"
+        },
+        {
+          "name": "keyword.declaration.juv",
+          "match": "\\b(def|class|lambda|foreign|global|mut|seq)\\b"
+        },
+        {
+          "name": "keyword.control.flow.juv",
+          "match": "\\b(return|yield|pass|raise|del)\\b"
+        },
+        {
+          "name": "keyword.control.import.juv",
+          "match": "\\b(import|from|as)\\b"
+        },
+        {
+          "name": "keyword.operator.logical.juv",
+          "match": "\\b(and|or|not|is)\\b"
+        }
+      ]
+    },
+    "literals": {
+      "name": "constant.language.juv",
+      "match": "\\b(true|false|none)\\b"
+    },
+    "builtins": {
+      "name": "support.function.builtin.juv",
+      "match": "\\b(print|eprint|input|len|range|enumerate|zip|map|filter|reduce|sorted|sort|reverse|sum|min|max|all|any|abs|round|floor|ceil|sqrt|sign|divmod|ord|chr|hex|bin|oct|int|float|str|bool|list|dict|set|type|isinstance|getattr|setattr|hasattr|split|join|strip|lstrip|rstrip|replace|startswith|endswith|upper|lower|capitalize|title|swapcase|zfill|center|ljust|rjust|find|count|index|push|pop|insert|remove|discard|extend|update|setdefault|get|has|keys|values|items|union|inter|diff|add|at|del|swap|read_file|write_file|append_file|read_lines|exists|env_var|sys_args|now|clock|sleep|buf_write|buf_read|buf_info)\\b"
+    },
+    "numbers": {
+      "name": "constant.numeric.juv",
+      "match": "\\b\\d[\\d_]*(\\.[\\d_]+)?\\b"
+    },
+    "operators": {
+      "name": "keyword.operator.juv",
+      "match": "(==|!=|<=|>=|//=|\\*\\*=|//|\\*\\*|[-+*/%<>=]|\\+=|-=|\\*=|/=|%=|->|\\?|@)"
+    }
+  }
+}

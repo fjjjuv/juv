@@ -49,7 +49,9 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
 - [ ] **M6** — zone `state{}` délimitée, `requires/ensures`, erreurs
   comme arêtes causales du graphe.
 - [ ] **E2 suite** — VM bytecode pour traces de cristallisation.
-- [ ] **F6** — coloration syntaxique éditeur.
+- [x] **F6** — grammaire TextMate `editors/vscode/` (VS Code,
+  Sublime, TextMate…) — mots-clés, f-strings+interpolation,
+  builtins, décorateurs, indentation auto.
 - [ ] **H6** — site + gouvernance (post-V1).
 - [ ] **M8** — bignum, tenseurs.
 - [ ] **Docs/README** — permanent : tenir README + TRACKING à jour à
