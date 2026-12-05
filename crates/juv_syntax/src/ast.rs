@@ -19,11 +19,13 @@ pub struct Stmt {
 pub enum StmtKind {
     /// `def f(a, b=10, *rest):` + bloc — params avec défauts
     /// optionnels ; `star` collecte les args positionnels restants.
+    /// `decorators` : `@d` avant le def — f = d(f), plus proche d'abord.
     FnDef {
         name: String,
         params: Vec<String>,
         defaults: Vec<Option<Expr>>,
         star: Option<String>,
+        decorators: Vec<Expr>,
         body: Vec<Stmt>,
     },
     /// `return expr`
@@ -71,7 +73,7 @@ pub enum StmtKind {
     /// directement dans le scope courant.
     FromImport { path: String, names: Vec<String> },
     /// `class C [(Base)]:` bloc — méthodes + attributs de classe
-    Class { name: String, base: Option<Expr>, body: Vec<Stmt> },
+    Class { name: String, base: Option<Expr>, decorators: Vec<Expr>, body: Vec<Stmt> },
     /// `obj.x = expr` — assignation d'un champ d'objet
     AttrAssign { obj: Expr, name: String, value: Expr },
     /// Statement expression (ex: appel `print(x)`)

@@ -69,11 +69,12 @@ pub fn map_children(kind: &NodeKind, f: &mut impl FnMut(NodeId) -> NodeId) -> No
         MethodCall { obj, name, args } => {
             MethodCall { obj: f(*obj), name: name.clone(), args: mv!(args) }
         }
-        FnDef { name, params, defaults, star, body } => FnDef {
+        FnDef { name, params, defaults, star, decorators, body } => FnDef {
             name: name.clone(),
             params: params.clone(),
             defaults: defaults.iter().map(|d| ov!(d)).collect(),
             star: star.clone(),
+            decorators: mv!(decorators),
             body: mv!(body),
         },
         Return(e) => Return(f(*e)),
@@ -105,9 +106,12 @@ pub fn map_children(kind: &NodeKind, f: &mut impl FnMut(NodeId) -> NodeId) -> No
             finally_: mv!(finally_),
         },
         Raise(e) => Raise(f(*e)),
-        Class { name, base, body } => {
-            Class { name: name.clone(), base: ov!(base), body: mv!(body) }
-        }
+        Class { name, base, decorators, body } => Class {
+            name: name.clone(),
+            base: ov!(base),
+            decorators: mv!(decorators),
+            body: mv!(body),
+        },
         AttrAssign { obj, name, value } => {
             AttrAssign { obj: f(*obj), name: name.clone(), value: f(*value) }
         }

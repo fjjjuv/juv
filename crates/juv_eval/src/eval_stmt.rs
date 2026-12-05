@@ -144,7 +144,7 @@ fn collect_fns(g: &Graph) -> Vec<FnDef> {
 pub(crate) fn collect_fns_pub(g: &Graph) -> Vec<FnDef> {
     let mut fns = Vec::new();
     for i in 0..g.len() {
-        if let NodeKind::FnDef { name, params, defaults, star, body } =
+        if let NodeKind::FnDef { name, params, defaults, star, body, .. } =
             g.kind(i as NodeId)
         {
             fns.push(FnDef {
@@ -200,14 +200,23 @@ pub(crate) fn fn_index_of(ctx: &Ctx, node: NodeId) -> Option<u32> {
 
 /// Lie fonctions top-level et builtins dans le scope global.
 pub(crate) fn register_fn_values(env: &Env, g: &Graph, fns: &[FnDef]) {
-    // Builtins d'abord : un `def` utilisateur masque le builtin
+    // Builtins d'abord : un `def` utilisateur masque le builtin.
+    // Ne pas écraser : un shadow utilisateur (`def find`) doit
+    // survivre aux re-évaluations de la session.
     for b in BUILTINS {
-        env.set(b, Value::Builtin(b));
+        if env.get(b).is_none() {
+            env.set(b, Value::Builtin(b));
+        }
     }
     let top = top_level_fns(g);
     for (i, f) in fns.iter().enumerate() {
         if top.contains(&f.node) {
-            env.set(&f.name, Value::Func(i as u32));
+            // Ne pas écraser un nom déjà lié : en session, le `def`
+            // a pu être exécuté puis décoré/remplacé — la pré-liaison
+            // ne sert qu'au hissage (forward refs).
+            if env.get(&f.name).is_none() {
+                env.set(&f.name, Value::Func(i as u32));
+            }
         }
     }
 }
@@ -228,16 +237,45 @@ pub(crate) fn run_block(
     Ok(Flow::Normal(last))
 }
 
+/// Applique `@d1 @d2` à une valeur — le décorateur le plus proche
+/// de la déclaration est appliqué en premier (`f = d1(d2(f))`).
+fn apply_decorators(
+    ctx: &Ctx,
+    env: &Env,
+    mut v: Value,
+    decs: &[NodeId],
+    line: u32,
+) -> Result<Value, EvalError> {
+    for d in decs.iter().rev() {
+        let f = eval_expr(ctx, env, *d)?;
+        v = call_fn(ctx, env, f, vec![v], line)?;
+    }
+    Ok(v)
+}
+
 fn run_stmt(ctx: &Ctx, env: &Env, id: NodeId) -> Result<Flow, EvalError> {
     let node = ctx.g.get(id);
     match &node.kind {
         // Portée : le `def` lie sa fonction dans l'env COURANT — les
         // defs imbriquées/classe-deviennent locales (les top-level
         // sont aussi pré-liées globalement pour le hissage).
-        NodeKind::FnDef { name, .. } => {
+        NodeKind::FnDef { name, decorators, .. } => {
+            // Chaque exécution du `def` produit une fermeture liée :
+            // l'env de définition devient le home lexical (defs
+            // imbriqués voient les params du parent — `def w` dans
+            // `trace` capture `f`).
             let v = fn_index_of(ctx, id)
-                .map(|i| Value::Func(i))
+                .map(|i| {
+                    Value::Closure(ctx.rt.closure_register(
+                        crate::closures::ClosureDef {
+                            params: Vec::new(),
+                            body: crate::closures::ClosureBody::BoundFn(i),
+                            env: env.clone(),
+                        },
+                    ))
+                })
                 .unwrap_or(Value::None);
+            let v = apply_decorators(ctx, env, v, decorators, node.line)?;
             env.set(name, v);
             Ok(Flow::Normal(Value::None))
         }
@@ -279,8 +317,13 @@ fn run_stmt(ctx: &Ctx, env: &Env, id: NodeId) -> Result<Flow, EvalError> {
             crate::imports::eval_from_import(ctx, env, path, names, node.line)?;
             Ok(Flow::Normal(Value::None))
         }
-        NodeKind::Class { name, base, body } => {
+        NodeKind::Class { name, base, decorators, body } => {
             crate::eval_class::eval_class(ctx, env, name, base, body, node.line)?;
+            if !decorators.is_empty() {
+                let v = env.get(name).unwrap_or(Value::None);
+                let d = apply_decorators(ctx, env, v, decorators, node.line)?;
+                env.set(name, d);
+            }
             Ok(Flow::Normal(Value::None))
         }
         NodeKind::AttrAssign { obj, name, value } => {
@@ -659,7 +702,14 @@ pub(crate) fn call_fn_named(
     named: Vec<(String, Value)>,
     line: u32,
 ) -> Result<Value, EvalError> {
-    if !named.is_empty() && !matches!(f, Value::Func(_) | Value::Class(_)) {
+    // Kwargs : Func, BoundFn (Closure) et Class les acceptent ; les
+    // bras internes gèrent (lambda → erreur explicite).
+    if !named.is_empty()
+        && !matches!(
+            f,
+            Value::Func(_) | Value::Class(_) | Value::Closure(_)
+        )
+    {
         return Err(EvalError::new(
             format!("kwargs sur {}", f.type_name()),
             line,
@@ -730,47 +780,88 @@ pub(crate) fn call_fn_named(
         }
         Value::Closure(i) => {
             let _guard = DepthGuard::enter(line)?;
-            let Some((params, body, cap)) = crate::closures::get(i) else {
+            let Some((params, body, cap)) = ctx.rt.closure_get(i) else {
                 return Err(EvalError::new("closure expirée (graphe rechargé)", line));
             };
-            if args.len() != params.len() {
-                return Err(EvalError::new(
-                    format!("lambda attend {} args, reçu {}", params.len(), args.len()),
-                    line,
-                ));
-            }
-            // Portée lexicale : le corps s'évalue dans l'env CAPTURÉ.
-            let scope = cap.child();
-            for (p, a) in params.iter().zip(args) {
-                scope.set(p, a);
-            }
-            match eval_expr(ctx, &scope, body) {
-                // `expr?` atteint la frontière de la lambda → none
-                Err(e) if e.propagate => Ok(Value::None),
-                r => r,
+            match body {
+                // `def` exécuté — même chemin qu'une Func, mais avec
+                // l'env capturé comme home (portée lexicale réelle).
+                crate::closures::ClosureBody::BoundFn(j) => {
+                    call_func(ctx, env, j, args, named, line, Some(cap))
+                }
+                crate::closures::ClosureBody::Lambda(body) => {
+                    if !named.is_empty() {
+                        return Err(EvalError::new("kwargs sur lambda", line));
+                    }
+                    if args.len() != params.len() {
+                        return Err(EvalError::new(
+                            format!(
+                                "lambda attend {} args, reçu {}",
+                                params.len(),
+                                args.len()
+                            ),
+                            line,
+                        ));
+                    }
+                    // Portée lexicale : le corps s'évalue dans l'env
+                    // CAPTURÉ.
+                    let scope = cap.child();
+                    for (p, a) in params.iter().zip(args) {
+                        scope.set(p, a);
+                    }
+                    match eval_expr(ctx, &scope, body) {
+                        // `expr?` atteint la frontière de la lambda → none
+                        Err(e) if e.propagate => Ok(Value::None),
+                        r => r,
+                    }
+                }
             }
         }
-        Value::Func(i) => {
-            // Garde anti stack-overflow : profondeur d'appels bornée.
-            // Compteur thread-local → correct aussi en éval parallèle.
-            let _guard = DepthGuard::enter(line)?;
-            let fd = &ctx.fns[i as usize];
-            // Trace I-6 : signature observée (cristallisation future)
-            let sig: String = args
-                .iter()
-                .map(|a| a.type_name())
-                .collect::<Vec<_>>()
-                .join(",");
-            crate::traces::record_call(&fd.name, sig.clone());
-            // Mode cristal (C9) : fn monomorphe + signature inconnue
-            // → erreur de graduation, pas de fallback silencieux.
-            crate::traces::check_crystal(&fd.name, &sig, line)
-                .map_err(|m| EvalError::new(m, line))?;
-            // Portée lexicale : fn de module → env du module ; sinon
-            // env appelant (règle historique pour le module principal).
-            let scope = ctx.rt.home_of(i)
-                .map(|h| h.child())
-                .unwrap_or_else(|| env.child());
+        Value::Func(i) => call_func(ctx, env, i, args, named, line, None),
+        Value::Class(i) => {
+            // `C(args)` — instanciation (+ init si défini)
+            crate::eval_class::instantiate(ctx, env, i, args, named, line)
+        }
+        other => Err(EvalError::new(
+            format!("{} non appelable", other.type_name()),
+            line,
+        )),
+    }
+}
+
+/// Cœur d'appel d'une fonction utilisateur : traces, arité, liaison
+/// positionnels/nommés/défauts/*rest, exécution du corps.
+/// `home` : env capturé forcé (BoundFn — `def` imbriqué) ; sinon
+/// `home_of` (fn de module) puis env appelant.
+fn call_func(
+    ctx: &Ctx,
+    env: &Env,
+    i: u32,
+    args: Vec<Value>,
+    named: Vec<(String, Value)>,
+    line: u32,
+    home: Option<Env>,
+) -> Result<Value, EvalError> {
+    // Garde anti stack-overflow : profondeur d'appels bornée.
+    // Compteur thread-local → correct aussi en éval parallèle.
+    let _guard = DepthGuard::enter(line)?;
+    let fd = &ctx.fns[i as usize];
+    // Trace I-6 : signature observée (cristallisation future)
+    let sig: String = args
+        .iter()
+        .map(|a| a.type_name())
+        .collect::<Vec<_>>()
+        .join(",");
+    crate::traces::record_call(&fd.name, sig.clone());
+    // Mode cristal (C9) : fn monomorphe + signature inconnue
+    // → erreur de graduation, pas de fallback silencieux.
+    crate::traces::check_crystal(&fd.name, &sig, line)
+        .map_err(|m| EvalError::new(m, line))?;
+    let scope = home
+        .or_else(|| ctx.rt.home_of(i))
+        .map(|h| h.child())
+        .unwrap_or_else(|| env.child());
+    {
             let mut bound = vec![false; fd.params.len()];
             // Arité : [n_req, n_params] — format de message historique.
             let n_req = fd
@@ -865,15 +956,6 @@ pub(crate) fn call_fn_named(
                     }
                 }
             }
-        }
-        Value::Class(i) => {
-            // `C(args)` — instanciation (+ init si défini)
-            crate::eval_class::instantiate(ctx, env, i, args, named, line)
-        }
-        other => Err(EvalError::new(
-            format!("{} non appelable", other.type_name()),
-            line,
-        )),
     }
 }
 

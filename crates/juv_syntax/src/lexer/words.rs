@@ -111,6 +111,7 @@ pub fn operator(cur: &mut Cursor, line: u32, col0: u32) -> Result<TokenKind, Syn
         '}' => TokenKind::RBrace,
         '?' => TokenKind::Question,
         '.' => TokenKind::Dot,
+        '@' => TokenKind::At,
         other => {
             return Err(err(&format!("caractère inattendu '{other}'"), line, col0 + cur.col))
         }

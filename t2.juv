@@ -1,0 +1,22 @@
+def mk(tag):
+  def deco(f):
+    def w(*a): return tag + str(f(*a))
+    return w
+  return deco
+@mk("A")
+@mk("B")
+def f(x): return x * 2
+print(f(5))
+def memo(f):
+  def w(n):
+    if n < 2: return n
+    return f(n - 1) + f(n - 2)
+  return w
+@memo
+def fib(n):
+  if n < 2: return n
+  return fib(n-1) + fib(n-2)
+print(fib(10))
+class C:
+  def m(self): return 42
+print(C().m())

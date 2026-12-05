@@ -58,7 +58,14 @@ pub(crate) fn parse_def(p: &mut Parser) -> Result<StmtKind, SyntaxError> {
     if p.eat(&TokenKind::Arrow) {
         parse_expr(p)?; // annotation de retour : lue, ignorée pour l'instant
     }
-    Ok(StmtKind::FnDef { name, params, defaults, star, body: parse_body(p)? })
+    Ok(StmtKind::FnDef {
+        name,
+        params,
+        defaults,
+        star,
+        decorators: Vec::new(),
+        body: parse_body(p)?,
+    })
 }
 
 pub(crate) fn parse_assign(p: &mut Parser, mutable: bool) -> Result<StmtKind, SyntaxError> {

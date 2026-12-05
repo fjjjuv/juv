@@ -88,16 +88,17 @@ fn encode(k: &NodeKind) -> String {
             let rs: Vec<String> = ops.iter().map(|(_, r)| r.to_string()).collect();
             format!("CHN|{first}|{}|{}", os.join(","), rs.join(","))
         }
-        FnDef { name, params, defaults, star, body } => {
+        FnDef { name, params, defaults, star, decorators, body } => {
             let ps: Vec<String> = params.iter().map(|p| esc(p)).collect();
             let ds: Vec<String> = defaults.iter().map(|d| oid(*d)).collect();
             format!(
-                "FN|{}|{}|{}|{}|{}",
+                "FN|{}|{}|{}|{}|{}|{}",
                 esc(name),
                 ps.join(","),
                 ids(body),
                 ds.join(","),
-                star.as_deref().map(esc).unwrap_or_else(|| "-".into())
+                star.as_deref().map(esc).unwrap_or_else(|| "-".into()),
+                ids(decorators)
             )
         }
         Spread(e) => format!("SPR|{e}"),
@@ -146,9 +147,9 @@ fn encode(k: &NodeKind) -> String {
             let ns: Vec<String> = names.iter().map(|n| esc(n)).collect();
             format!("FIMP|{}|{}", esc(path), ns.join(","))
         }
-        Class { name, base, body } => {
+        Class { name, base, decorators, body } => {
             let b = base.map(|n| n.to_string()).unwrap_or_else(|| "~".into());
-            format!("CLS|{}|{b}|{}", esc(name), ids(body))
+            format!("CLS|{}|{b}|{}|{}", esc(name), ids(body), ids(decorators))
         }
         AttrAssign { obj, name, value } => {
             format!("AAS|{obj}|{}|{value}", esc(name))

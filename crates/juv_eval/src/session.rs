@@ -111,9 +111,8 @@ impl Session {
         let f = std::fs::File::open(path).map_err(|e| e.to_string())?;
         let mut r = std::io::BufReader::new(f);
         self.g = juv_gsp::persist::load(&mut r).map_err(|e| e.to_string())?;
-        // Les closures enregistrées et les envs de modules pointaient
-        // vers l'ANCIEN graphe : NodeIds obsolètes → on réinitialise.
-        crate::closures::clear();
+        // Closures, homes et envs de modules pointaient vers l'ANCIEN
+        // graphe : NodeIds obsolètes → Rt neuf réinitialise tout.
         self.rt = crate::rt::Rt::new();
         Ok(())
     }

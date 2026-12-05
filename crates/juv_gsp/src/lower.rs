@@ -17,16 +17,18 @@ pub fn lower_module(g: &mut Graph, m: &Module) -> NodeId {
 fn lower_stmt(g: &mut Graph, s: &Stmt) -> NodeId {
     let line = s.span.line;
     let kind = match &s.kind {
-        StmtKind::FnDef { name, params, defaults, star, body } => NodeKind::FnDef {
-            name: name.clone(),
-            params: params.clone(),
-            defaults: defaults
-                .iter()
-                .map(|d| d.as_ref().map(|e| lower_expr(g, e)))
-                .collect(),
-            star: star.clone(),
-            body: body.iter().map(|st| lower_stmt(g, st)).collect(),
-        },
+        StmtKind::FnDef { name, params, defaults, star, decorators, body } =>
+            NodeKind::FnDef {
+                name: name.clone(),
+                params: params.clone(),
+                defaults: defaults
+                    .iter()
+                    .map(|d| d.as_ref().map(|e| lower_expr(g, e)))
+                    .collect(),
+                star: star.clone(),
+                decorators: decorators.iter().map(|d| lower_expr(g, d)).collect(),
+                body: body.iter().map(|st| lower_stmt(g, st)).collect(),
+            },
         StmtKind::Return(e) => NodeKind::Return(lower_expr(g, e)),
         StmtKind::Assign { name, mutable, value } => NodeKind::Assign {
             name: name.clone(),
@@ -87,9 +89,10 @@ fn lower_stmt(g: &mut Graph, s: &Stmt) -> NodeId {
         },
         StmtKind::Raise(e) => NodeKind::Raise(lower_expr(g, e)),
         StmtKind::Yield(e) => NodeKind::Yield(lower_expr(g, e)),
-        StmtKind::Class { name, base, body } => NodeKind::Class {
+        StmtKind::Class { name, base, decorators, body } => NodeKind::Class {
             name: name.clone(),
             base: base.as_ref().map(|b| lower_expr(g, b)),
+            decorators: decorators.iter().map(|d| lower_expr(g, d)).collect(),
             body: body.iter().map(|s| lower_stmt(g, s)).collect(),
         },
         StmtKind::AttrAssign { obj, name, value } => NodeKind::AttrAssign {

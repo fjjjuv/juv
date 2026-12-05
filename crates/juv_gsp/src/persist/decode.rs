@@ -120,6 +120,7 @@ fn decode_kind(s: &str) -> NodeKind {
                 "-" | "" => None,
                 s => Some(unesc(s)),
             },
+            decorators: unids(fld(6)),
         },
         "SPR" => Spread(num(1)),
         "KW" => Kwarg { name: unesc(fld(1)), value: num(2) },
@@ -177,6 +178,7 @@ fn decode_kind(s: &str) -> NodeKind {
             name: unesc(fld(1)),
             base: if fld(2) == "~" { None } else { Some(num(2)) },
             body: unids(fld(3)),
+            decorators: unids(fld(4)),
         },
         "AAS" => AttrAssign {
             obj: num(1),

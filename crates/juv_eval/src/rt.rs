@@ -8,6 +8,7 @@
 //! - `classes` : `Value::Class(i)` → définition (nom + env des méthodes)
 //! - `objects` : `Value::Object(i)` → instance (classe + champs)
 
+use crate::closures::ClosureDef;
 use crate::env::Env;
 use juv_gsp::NodeId;
 use std::collections::HashMap;
@@ -43,6 +44,10 @@ pub struct Rt {
     /// valeurs `yield` accumulées — drainées à la frontière d'une
     /// fonction génératrice (générateurs EAGER : liste de retour)
     yields: Mutex<Vec<crate::value::Value>>,
+    /// `Value::Closure(i)` — lambdas et `def` exécutés (BoundFn) avec
+    /// leur env capturé. Par-run : pas de registre global → pas de
+    /// pollution entre sessions/tests parallèles.
+    closures: Mutex<Vec<ClosureDef>>,
 }
 
 impl Rt {
@@ -55,7 +60,27 @@ impl Rt {
             classes: Mutex::new(Vec::new()),
             objects: Mutex::new(Vec::new()),
             yields: Mutex::new(Vec::new()),
+            closures: Mutex::new(Vec::new()),
         }
+    }
+
+    /// Enregistre une closure (lambda ou `def` exécuté) → index.
+    pub fn closure_register(&self, def: ClosureDef) -> u32 {
+        let mut cs = self.closures.lock().unwrap();
+        cs.push(def);
+        (cs.len() - 1) as u32
+    }
+
+    /// `Value::Closure(i)` → (params, corps, env capturé).
+    pub fn closure_get(
+        &self,
+        i: u32,
+    ) -> Option<(Vec<String>, crate::closures::ClosureBody, Env)> {
+        self.closures
+            .lock()
+            .unwrap()
+            .get(i as usize)
+            .map(|d| (d.params.clone(), d.body, d.env.clone()))
     }
 
     /// `yield v` — empile une valeur produite.

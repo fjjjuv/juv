@@ -1,16 +1,11 @@
-def f(a, b=10, *rest):
-  return a + b + sum(rest)
-print(f(1))
-print(f(1, 2))
-print(f(1, 2, 3, 4))
-print(f(a=5, b=6))
-print(f(b=20, a=7))
-l = [4, 5, 6]
-print(f(1, *l))
-print(f(*l))
-class P:
-  def init(self, x=0, y=0):
-    self.x = x
-    self.y = y
-p = P(y=9, x=1)
-print(p.x * 100 + p.y)
+def trace(f):
+  def w(*a):
+    print("call!")
+    return f(*a)
+  return w
+@trace
+def add(a, b): return a + b
+print(add(1, 2))
+@trace
+def t(): return 9
+print(t())

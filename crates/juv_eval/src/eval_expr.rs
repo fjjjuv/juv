@@ -34,9 +34,8 @@ pub fn eval_expr(ctx: &Ctx, env: &Env, id: NodeId) -> Result<Value, EvalError> {
         NodeKind::Bool(b) => Ok(Value::Bool(*b)),
         NodeKind::NoneLit => Ok(Value::None),
         NodeKind::Ident(name) => env
-            .get_local(name) // frame locale (lock non contentié)
-            .or_else(|| ctx.resolve.get(name).cloned()) // fns/builtins (lock-free)
-            .or_else(|| env.get(name)) // globales mutables (chaîne complète)
+            .get(name) // locals + chaîne de parents (params d'abord!)
+            .or_else(|| ctx.resolve.get(name).cloned()) // builtins/fns pré-liées
             .ok_or_else(|| EvalError::new(format!("nom inconnu '{name}'"), node.line)),
         NodeKind::List(items) => {
             let mut out = Vec::with_capacity(items.len());
@@ -150,9 +149,9 @@ pub fn eval_expr(ctx: &Ctx, env: &Env, id: NodeId) -> Result<Value, EvalError> {
         // `lambda p: e` → closure : capture l'env COURANT (portée
         // lexicale), indexée dans le registre.
         NodeKind::Lambda { params, body } => {
-            let i = crate::closures::register(crate::closures::ClosureDef {
+            let i = ctx.rt.closure_register(crate::closures::ClosureDef {
                 params: params.clone(),
-                body: *body,
+                body: crate::closures::ClosureBody::Lambda(*body),
                 env: env.clone(),
             });
             Ok(Value::Closure(i))

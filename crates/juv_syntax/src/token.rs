@@ -62,6 +62,7 @@ pub enum TokenKind {
     Arrow,     // ->
     Question,  // ?
     Dot,       // .
+    At,        // @ (décorateurs)
 
     // Opérateurs
     Assign,    // =

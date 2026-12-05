@@ -65,7 +65,7 @@ pub enum NodeKind {
 
     // ---- Statements ----
     /// `def f(p, q=def):` — defaults : 1:1 avec params (None = requis)
-    FnDef { name: String, params: Vec<String>, defaults: Vec<Option<NodeId>>, star: Option<String>, body: Vec<NodeId> },
+    FnDef { name: String, params: Vec<String>, defaults: Vec<Option<NodeId>>, star: Option<String>, decorators: Vec<NodeId>, body: Vec<NodeId> },
     Return(NodeId),
     Assign { name: String, mutable: bool, value: NodeId },
     /// `l[i] = v` — mutation d'élément indexé
@@ -108,7 +108,7 @@ pub enum NodeKind {
     FromImport { path: String, names: Vec<String> },
     /// `class C [(Base)]:` bloc — corps exécuté dans un env dédié =
     /// méthodes + attributs de classe. Produit une `Value::Class`.
-    Class { name: String, base: Option<NodeId>, body: Vec<NodeId> },
+    Class { name: String, base: Option<NodeId>, decorators: Vec<NodeId>, body: Vec<NodeId> },
     /// `obj.x = v` — écrit un champ d'objet
     AttrAssign { obj: NodeId, name: String, value: NodeId },
 

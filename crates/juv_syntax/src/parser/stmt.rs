@@ -109,21 +109,29 @@ fn parse_stmt(p: &mut Parser) -> Result<Stmt, SyntaxError> {
             }
             StmtKind::FromImport { path, names }
         }
-        TokenKind::Class => {
-            p.bump();
-            let name = match p.bump() {
-                TokenKind::Ident(n) => n,
-                other => return Err(p.err(&format!("nom de classe attendu, trouvé {other:?}"))),
+        TokenKind::Class => parse_class(p)?,
+        // `@d` + `def`/`class` — désucré en `f = d(f)` (proche d'abord)
+        TokenKind::At => {
+            let mut decs = Vec::new();
+            while matches!(p.peek(), TokenKind::At) {
+                p.bump();
+                decs.push(parse_expr(p)?);
+                if !matches!(p.peek(), TokenKind::Newline) {
+                    return Err(p.err("décorateur seul sur sa ligne"));
+                }
+                p.skip_newlines();
+            }
+            let mut kind = match p.peek() {
+                TokenKind::Def => parse_def(p)?,
+                TokenKind::Class => parse_class(p)?,
+                _ => return Err(p.err("décorateur sans def/class")),
             };
-            // `class B(A):` — héritage simple (expr : valeur classe)
-            let base = if p.eat(&TokenKind::LParen) {
-                let b = parse_expr(p)?;
-                p.expect(&TokenKind::RParen)?;
-                Some(b)
-            } else {
-                None
-            };
-            StmtKind::Class { name, base, body: parse_body(p)? }
+            match &mut kind {
+                StmtKind::FnDef { decorators, .. }
+                | StmtKind::Class { decorators, .. } => *decorators = decs,
+                _ => unreachable!(),
+            }
+            kind
         }
         TokenKind::If => return parse_if(p),
         TokenKind::While => return parse_while(p),
@@ -234,6 +242,28 @@ fn parse_stmt(p: &mut Parser) -> Result<Stmt, SyntaxError> {
         }
     };
     Ok(Stmt::new(kind, sp))
+}
+
+/// `class Nom(Base):` — héritage simple (expr : valeur classe).
+fn parse_class(p: &mut Parser) -> Result<StmtKind, SyntaxError> {
+    p.bump(); // class
+    let name = match p.bump() {
+        TokenKind::Ident(n) => n,
+        other => return Err(p.err(&format!("nom de classe attendu, trouvé {other:?}"))),
+    };
+    let base = if p.eat(&TokenKind::LParen) {
+        let b = parse_expr(p)?;
+        p.expect(&TokenKind::RParen)?;
+        Some(b)
+    } else {
+        None
+    };
+    Ok(StmtKind::Class {
+        name,
+        base,
+        decorators: Vec::new(),
+        body: parse_body(p)?,
+    })
 }
 
 /// Consomme un token d'assignation composée et rend l'op de base.

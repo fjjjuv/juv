@@ -77,7 +77,7 @@ fn session_save_load() {
 fn deep_recursion_caught_not_crashed() {
     // Sans la garde, ça serait un stack overflow → crash.
     let e = run("def f(n):\n    return f(n + 1)\nf(0)\n").unwrap_err();
-    assert!(e.contains("récursion"));
+    assert!(e.contains("récursion"), "erreur: {e}");
 }
 
 #[test]

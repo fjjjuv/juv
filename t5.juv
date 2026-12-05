@@ -1,0 +1,10 @@
+def d1(f):
+  def w(*a): return "1" + str(f(*a))
+  return w
+def d2(f):
+  def w(*a): return "2" + str(f(*a))
+  return w
+@d1
+@d2
+def f(x): return x
+print(f("X"))
