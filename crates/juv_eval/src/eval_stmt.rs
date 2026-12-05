@@ -1233,11 +1233,14 @@ fn call_func(
             let mut grow = vec![0usize; args.len()];
             let mut attempt = 0usize;
             // Hors de la boucle : le buffer retourné (`r` = ptr) doit
-            // rester vivant jusqu'au décodage du retour.
+            // rester vivant jusqu'au décodage du retour. `cstrs`
+            // garde les `char*` des params str vivants pendant l'appel.
             let mut spills: Vec<Vec<i64>> = Vec::new();
+            let mut cstrs: Vec<std::ffi::CString> = Vec::new();
             let r = 'native: loop {
                 attempt += 1;
                 spills.clear();
+                cstrs.clear();
                 let mut lists: Vec<(usize, usize)> = Vec::new();
                 let mut bits = Vec::with_capacity(args.len());
                 let ok = args
@@ -1257,6 +1260,18 @@ fn call_func(
                             }
                             (Value::Float(f), T::Float) => {
                                 bits.push(f.to_bits() as i64);
+                                true
+                            }
+                            (Value::Str(s), T::CStr) => {
+                                let Ok(c) =
+                                    std::ffi::CString::new(s.as_str())
+                                else {
+                                    return false; // NUL interne → déopt
+                                };
+                                cstrs.push(c);
+                                bits.push(
+                                    cstrs.last().unwrap().as_ptr() as i64,
+                                );
                                 true
                             }
                             (Value::List(l), T::ListI | T::ListF | T::ListB) => {
@@ -1386,6 +1401,14 @@ fn call_func(
                                 .collect(),
                         )
                     }
+                    // `-> str` : `r` = `char*` → copie en String Juv.
+                    Ty::CStr => unsafe {
+                        Value::Str(
+                            std::ffi::CStr::from_ptr(r as *const _)
+                                .to_string_lossy()
+                                .into_owned(),
+                        )
+                    },
                     _ => Value::None,
                 });
             }

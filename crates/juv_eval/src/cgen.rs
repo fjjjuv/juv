@@ -86,7 +86,9 @@ pub fn crystal_codegen(g: &Graph, lib_path: &Path) -> usize {
          static int64_t juv_d2i(double d){int64_t b;memcpy(&b,&d,8);return b;}\n\
          static int64_t juv_fdiv(int64_t a,int64_t b){\
          int64_t q=a/b,r=a%b;return (r!=0&&((r<0)!=(b<0)))?q-1:q;}\n\
-         static int64_t juv_rb[4100];\n",
+         static int64_t juv_rb[4100];\n\
+         static int64_t juv_ulen(const char*s){int64_t n=0;\
+         while(*s){if((*s&0xC0)!=0x80)n++;s++;}return n;}\n",
     );
     // Prototypes int64_t universels (récursion mutuelle possible).
     for n in &alive {

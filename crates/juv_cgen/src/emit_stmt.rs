@@ -82,7 +82,10 @@ pub(crate) fn stmts(
                 return ret_list(ctx, items, w, ind);
             }
             let (s, t) = expr(ctx, *e)?;
-            if !crate::ty::is_num(t) && crate::ty::elem(t).is_none() {
+            if !crate::ty::is_num(t)
+                && crate::ty::elem(t).is_none()
+                && t != Ty::CStr
+            {
                 return None;
             }
             match ctx.ret {
@@ -93,6 +96,8 @@ pub(crate) fn stmts(
             pad(w, ind);
             if t == Ty::Float {
                 *w += &format!("return juv_d2i({s});\n");
+            } else if t == Ty::CStr {
+                *w += &format!("return (int64_t){s};\n"); // `char*`
             } else {
                 *w += &format!("return {s};\n"); // liste : `s` = ptr
             }

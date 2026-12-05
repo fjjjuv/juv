@@ -246,3 +246,18 @@ fn calls_convert_arg_kinds() {
     assert!(c.contains("juv_d2i((double)(n))"));
     assert!(c.contains("juv_i2d(juv_g("));
 }
+
+/// `str` natif : param `char*`, `==` strcmp, `len` → `juv_ulen`,
+/// retour littéral/var.
+#[test]
+fn emits_str_native() {
+    let (c, ret) =
+        emit("def f(s):\n    if s == \"yo\":\n        return \"YO\"\n    return s\n", &[Ty::CStr])
+            .unwrap();
+    assert!(ret == Ty::CStr, "{c}");
+    assert!(c.contains("strcmp("), "{c}");
+    assert!(c.contains("return (int64_t)\"YO\""), "{c}");
+    assert!(c.contains("return (int64_t)s"), "{c}");
+    let (c, ret) = emit("def f(s):\n    return len(s)\n", &[Ty::CStr]).unwrap();
+    assert!(ret == Ty::Int && c.contains("juv_ulen"), "{c}");
+}

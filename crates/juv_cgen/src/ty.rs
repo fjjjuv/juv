@@ -50,6 +50,7 @@ pub fn parse_sig(sig: &str) -> Option<Vec<Ty>> {
             "list<int>" => Some(Ty::ListI),
             "list<float>" => Some(Ty::ListF),
             "list<bool>" => Some(Ty::ListB),
+            "str" => Some(Ty::CStr),
             _ => None,
         })
         .collect()

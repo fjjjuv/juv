@@ -16,15 +16,25 @@ pub(crate) fn call(
     let Ident(n) = ctx.g.kind(func) else {
         return None;
     };
-    // `len(xs)` → en-tête `[err|len|cap|data]` (len = slot 1).
+    // `len(xs)` → en-tête `[err|len|cap|data]` (len = slot 1) ;
+    // `len(s)` sur `char*` → strlen.
     if n == "len" {
         if let [a] = args {
             let (o, ot) = expr(ctx, *a)?;
-            if matches!(ot, Ty::ListI | Ty::ListF | Ty::ListB) {
-                return Some((
-                    format!("(((int64_t*)({o}))[1])"),
-                    Ty::Int,
-                ));
+            match ot {
+                Ty::ListI | Ty::ListF | Ty::ListB => {
+                    return Some((
+                        format!("(((int64_t*)({o}))[1])"),
+                        Ty::Int,
+                    ));
+                }
+                Ty::CStr => {
+                    return Some((
+                        format!("(juv_ulen((char*)({o})))"),
+                        Ty::Int,
+                    ));
+                }
+                _ => {}
             }
         }
         return None;
@@ -46,7 +56,7 @@ pub(crate) fn call(
             }
             (Ty::Float, Ty::Float) => format!("juv_d2i({s})"),
             (Ty::ListI, Ty::ListI) | (Ty::ListF, Ty::ListF)
-            | (Ty::ListB, Ty::ListB) => s,
+            | (Ty::ListB, Ty::ListB) | (Ty::CStr, Ty::CStr) => s,
             _ => return None,
         });
     }
