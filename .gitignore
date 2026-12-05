@@ -3,3 +3,9 @@
 *.gspdb
 *.cg.c
 *.dll
+
+# fichiers de scratch de tests manuels
+*.tmp.txt
+crates/*/f.txt
+crates/*/x.txt
+crates/*/io_tmp.txt
