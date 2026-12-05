@@ -79,12 +79,16 @@ C, npm…) sans tout réécrire. Où on en est vraiment :
   Échange par fichier aujourd'hui ; mémoire partagée zéro-copie après.
 - **Fait (B8)** : `foreign "lib.dll": f(a, b) -> int` — FFI C
   déclaratif (n'importe quelle .dll/.so : C, C++, Rust, Zig, Go…).
-- **Fait (M7 v0)** : `foreign "python:math": sqrt(x) -> float` —
-  pont Python par subprocess (args JSON → `python -c` → JSON), et
-  `foreign "node:crypto": f() -> ty` idem via `node -e`+`require`.
-  Tout module installé (`math`, `json`, `builtins`, pip, npm…) est
-  appelable ; lent par appel (spawn ~30-40 ms), workers persistants
-  = suite. Noms validés anti-injection.
+- **Fait (M7 v1)** : `foreign "python:math": sqrt(x) -> float` et
+  `foreign "node:crypto": f() -> ty` — **workers persistants** (un
+  process `python -u`/`node` vivant par session, protocole
+  lignes-JSON — plus de spawn par appel) avec **objets distants** :
+  un résultat non-sérialisable devient un handle Juv dont les
+  méthodes (`h.update(x)`), l'indexation (`h[k]`, `h[k]=v`) et les
+  attributs (`h.attr`) s'exécutent dans le runtime étranger —
+  `createHash("sha256").update("juv").digest("hex")` marche tel
+  quel. Tout module installé (pip, npm, natifs `node:`) est
+  appelable ; noms validés anti-injection.
 - **Honnêteté** : "importer un module npm et l'exécuter en zéro-copie"
   n'existe nulle part — un module Python exige d'embarquer CPython.
   Juv visera l'interop **sans réécrire**, pas la magie impossible.

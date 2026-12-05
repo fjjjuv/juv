@@ -20,14 +20,14 @@ mod emit_mut;
 mod emit_stmt;
 mod emit_vars;
 mod native;
+mod native_call;
+mod sysdl;
 mod ty;
 
 pub use build::{build_lib, lib_path_for};
 pub use emit::{emit_fn, Sigs};
-pub use native::{
-    call as native_call, foreign_sig, load_and_register, native_sig,
-    register_foreign,
-};
+pub use native::{foreign_sig, load_and_register, native_sig, register_foreign};
+pub use native_call::call as native_call;
 pub use ty::{parse_foreign_ret, parse_sig, Ty};
 
 /// Nom C sûr pour une fn Juv : `juv_` + alnum/underscore préservés.

@@ -45,6 +45,12 @@ for line in sys.stdin:
     try:
         r=json.loads(line)
         o=OBJS[r["h"]] if "h" in r else __import__(r["m"],fromlist=[r["f"].split(".")[0]])
+        if "g" in r:
+            v=o
+            for p in r["g"].split("."):
+                v=getattr(v,p)
+            print(json.dumps(enc(v)),flush=True)
+            continue
         for p in r["f"].split("."):
             o=getattr(o,p)
         print(json.dumps(enc(o(*r["a"]))),flush=True)
@@ -74,6 +80,12 @@ pub fn call(m: &str, f: &str, a: &[Value], line: u32) -> Result<Json, EvalError>
         args_json(a, f, line)?
     );
     roundtrip(&W, spawn, &r, f, "py", "python", line)
+}
+
+/// `OBJS[id].name` → `Json` brut (propriété, chemins pointés OK).
+pub fn get_prop(id: i64, name: &str, line: u32) -> Result<Json, EvalError> {
+    let r = format!("{{\"h\":{id},\"g\":{}}}", json_str(name));
+    roundtrip(&W, spawn, &r, name, "py", "python", line)
 }
 
 /// `OBJS[id].name(args)` → `Json` brut (méthode d'objet distant).

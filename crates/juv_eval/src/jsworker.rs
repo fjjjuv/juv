@@ -36,6 +36,8 @@ if(t==='bigint'||t==='symbol'||t==='undefined'||t==='function'||!plain){O.push(v
 try{JSON.stringify(v);return{ok:true,r:v}}catch(e){O.push(v);return{ok:true,h:O.length-1}}}
 rl.on('line',l=>{try{const r=JSON.parse(l);const h=('h' in r);
 let o=h?O[r.h]:require(r.m);
+if('g' in r){let v=o;for(const p of r.g.split('.'))v=v[p];
+console.log(JSON.stringify(enc(v)));return}
 if(h&&r.f==='__getitem__'){console.log(JSON.stringify(enc(o[r.a[0]])));return}
 if(h&&r.f==='__setitem__'){o[r.a[0]]=r.a[1];console.log('{"ok":true,"r":null}');return}
 for(const p of r.f.split('.'))o=o[p];
@@ -62,6 +64,12 @@ pub fn call(m: &str, f: &str, a: &[Value], line: u32) -> Result<Json, EvalError>
         args_json(a, f, line)?
     );
     roundtrip(&W, spawn, &r, f, "js", "node", line)
+}
+
+/// `O[id].name` → `Json` brut (propriété, chemins pointés OK).
+pub fn get_prop(id: i64, name: &str, line: u32) -> Result<Json, EvalError> {
+    let r = format!("{{\"h\":{id},\"g\":{}}}", json_str(name));
+    roundtrip(&W, spawn, &r, name, "js", "node", line)
 }
 
 /// `O[id].name(args)` → `Json` brut (méthode d'objet distant).

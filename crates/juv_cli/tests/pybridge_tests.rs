@@ -126,3 +126,18 @@ fn py_remote_stateful() {
     assert!(e.is_empty(), "stderr: {e}");
     assert_eq!(o.trim(), "abcd");
 }
+
+/// `h.attr` — lecture de propriété distante (`{"h","g"}`).
+#[test]
+fn py_remote_attr() {
+    if !have_py() {
+        return;
+    }
+    let (o, e) = run_src(
+        "ra",
+        "foreign \"python:io\": StringIO() -> any\n\
+         s = StringIO()\nprint(s.closed)\ns.close()\nprint(s.closed)\n",
+    );
+    assert!(e.is_empty(), "stderr: {e}");
+    assert_eq!(o.trim().lines().collect::<Vec<_>>(), ["false", "true"]);
+}

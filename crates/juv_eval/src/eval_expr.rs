@@ -137,10 +137,16 @@ pub fn eval_expr(ctx: &Ctx, env: &Env, id: NodeId) -> Result<Value, EvalError> {
                     .ok_or_else(|| {
                         err(&format!("classe sans membre '{name}'"), node.line)
                     }),
-                other => Err(err(
-                    &format!("attribut sur non-module ({})", other.type_name()),
-                    node.line,
-                )),
+                other => crate::fobj::attr_get(&other, name, node.line)
+                    .unwrap_or_else(|| {
+                        Err(err(
+                            &format!(
+                                "attribut sur non-module ({})",
+                                other.type_name()
+                            ),
+                            node.line,
+                        ))
+                    }),
             }
         }
         NodeKind::MethodCall { obj, name, args } => {

@@ -84,3 +84,18 @@ pub fn set_index(
         line,
     ))
 }
+
+/// `h.attr` → lecture de propriété distante (`{"h":id,"g":name}`).
+pub fn attr_get(
+    o: &Value,
+    name: &str,
+    line: u32,
+) -> Option<Result<Value, EvalError>> {
+    let (kind, id) = parts(o)?;
+    let res = match kind.as_str() {
+        "py" => crate::pyworker::get_prop(id, name, line),
+        "js" => crate::jsworker::get_prop(id, name, line),
+        _ => return None,
+    };
+    Some(res.and_then(|j| crate::pyconv::to_value(j, "any", name, line)))
+}
