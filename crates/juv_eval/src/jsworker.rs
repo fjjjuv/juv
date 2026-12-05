@@ -7,7 +7,7 @@ use crate::error::EvalError;
 use crate::json::json_str;
 use crate::json_parse::Json;
 use crate::value::Value;
-use crate::worker::{args_json, roundtrip, Worker};
+use crate::worker::{args_json, kw_json, roundtrip, Worker};
 use std::process::Command;
 use std::sync::{Mutex, OnceLock};
 
@@ -41,6 +41,7 @@ console.log(JSON.stringify(enc(v)));return}
 if(h&&r.f==='__getitem__'){console.log(JSON.stringify(enc(o[r.a[0]])));return}
 if(h&&r.f==='__setitem__'){o[r.a[0]]=r.a[1];console.log('{"ok":true,"r":null}');return}
 for(const p of r.f.split('.'))o=o[p];
+if(r.k)r.a.push(r.k);
 const res=h?o.apply(O[r.h],r.a):o(...r.a);
 console.log(JSON.stringify(enc(res)))}
 catch(e){console.log(JSON.stringify({ok:false,e:e.name+': '+e.message}))}});"#;
@@ -72,12 +73,19 @@ pub fn get_prop(id: i64, name: &str, line: u32) -> Result<Json, EvalError> {
     roundtrip(&W, spawn, &r, name, "js", "node", line)
 }
 
-/// `O[id].name(args)` → `Json` brut (méthode d'objet distant).
-pub fn call_method(id: i64, name: &str, a: &[Value], line: u32) -> Result<Json, EvalError> {
+/// `O[id].name(args)` → `Json` brut ; kwargs → dernier arg objet.
+pub fn call_method(
+    id: i64,
+    name: &str,
+    a: &[Value],
+    named: &[(String, Value)],
+    line: u32,
+) -> Result<Json, EvalError> {
     let r = format!(
-        "{{\"h\":{id},\"f\":{},\"a\":{}}}",
+        "{{\"h\":{id},\"f\":{},\"a\":{}{}}}",
         json_str(name),
-        args_json(a, name, line)?
+        args_json(a, name, line)?,
+        kw_json(named, name, line)?
     );
     roundtrip(&W, spawn, &r, name, "js", "node", line)
 }

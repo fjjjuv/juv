@@ -54,8 +54,11 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   appel, état conservé entre appels) + **objets distants** :
   résultat non sérialisable → handle `__fobj/__foid`, `h.m(a)`,
   `h[k]`, `h[k]=v` routés au worker (`createHash().update().digest()`,
-  `Counter.most_common()`, `StringIO`). Reste : kwargs distants,
-  propriétés (`h.attr`), zéro-copie mémoire (X2). **Jamais**
+  `Counter.most_common()`, `StringIO`). Fait aussi :
+  `h.attr`, `h(args)` callable (`__call__`), kwargs distants
+  (`**kwargs` Python, dernier arg objet côté Node —
+  `od.update(x=3)`, `itemgetter(1)` e2e).
+  Reste : zéro-copie mémoire (X2). **Jamais**
   zéro-copie sur du code Python existant (exige CPython embarqué
   = dépendance).
 - [ ] **M6 suite** — erreurs comme arêtes causales du graphe ;

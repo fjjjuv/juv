@@ -15,6 +15,8 @@ pub enum Ty {
     ListI,
     /// `list<float>` — buffer f64 `[len | data]` (idem).
     ListF,
+    /// `list<bool>` — buffer i64 0/1 (idem).
+    ListB,
     /// `-> none` (foreign) : le i64 retourné est ignoré.
     Void,
     /// `-> str` (foreign) : retour = `char*` C copié en String Juv.
@@ -47,6 +49,7 @@ pub fn parse_sig(sig: &str) -> Option<Vec<Ty>> {
             "bool" => Some(Ty::Bool),
             "list<int>" => Some(Ty::ListI),
             "list<float>" => Some(Ty::ListF),
+            "list<bool>" => Some(Ty::ListB),
             _ => None,
         })
         .collect()
@@ -62,6 +65,7 @@ pub fn elem(t: Ty) -> Option<Ty> {
     match t {
         Ty::ListI => Some(Ty::Int),
         Ty::ListF => Some(Ty::Float),
+        Ty::ListB => Some(Ty::Bool),
         _ => None,
     }
 }

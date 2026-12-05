@@ -20,7 +20,7 @@ pub(crate) fn call(
     if n == "len" {
         if let [a] = args {
             let (o, ot) = expr(ctx, *a)?;
-            if matches!(ot, Ty::ListI | Ty::ListF) {
+            if matches!(ot, Ty::ListI | Ty::ListF | Ty::ListB) {
                 return Some((
                     format!("(((int64_t*)({o}))[1])"),
                     Ty::Int,
@@ -45,7 +45,8 @@ pub(crate) fn call(
                 format!("juv_d2i((double)({s}))")
             }
             (Ty::Float, Ty::Float) => format!("juv_d2i({s})"),
-            (Ty::ListI, Ty::ListI) | (Ty::ListF, Ty::ListF) => s,
+            (Ty::ListI, Ty::ListI) | (Ty::ListF, Ty::ListF)
+            | (Ty::ListB, Ty::ListB) => s,
             _ => return None,
         });
     }

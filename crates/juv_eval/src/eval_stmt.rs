@@ -1112,6 +1112,13 @@ pub(crate) fn call_fn_named(
             // `C(args)` — instanciation (+ init si défini)
             crate::eval_class::instantiate(ctx, env, i, args, named, line)
         }
+        // handle d'objet distant → `__call__` sur le worker (M7)
+        Value::Dict(d) => match crate::fobj::call_method(
+            &Value::Dict(d), "__call__", &args, &named, line,
+        ) {
+            Some(r) => r,
+            None => Err(EvalError::new("dict non appelable", line)),
+        },
         other => Err(EvalError::new(
             format!("{} non appelable", other.type_name()),
             line,
@@ -1249,13 +1256,19 @@ fn call_func(
                                 bits.push(f.to_bits() as i64);
                                 true
                             }
-                            (Value::List(l), T::ListI | T::ListF) => {
+                            (Value::List(l), T::ListI | T::ListF | T::ListB) => {
                                 let want_f = matches!(k, T::ListF);
+                                let want_b = matches!(k, T::ListB);
                                 let it = l.lock().unwrap();
                                 let conv = |x: &Value| match x {
-                                    Value::Int(i) if !want_f => Some(*i),
+                                    Value::Int(i) if !want_f && !want_b => {
+                                        Some(*i)
+                                    }
                                     Value::Float(f) if want_f => {
                                         Some(f.to_bits() as i64)
+                                    }
+                                    Value::Bool(b) if want_b => {
+                                        Some(*b as i64)
                                     }
                                     _ => None,
                                 };
@@ -1319,15 +1332,14 @@ fn call_func(
                     };
                     let b = &spills[si];
                     let nl = b[1].max(0) as usize;
-                    let f = matches!(kinds[ai], juv_cgen::Ty::ListF);
                     let mut it = l.lock().unwrap();
                     it.clear();
-                    it.extend((0..nl).map(|j| {
-                        if f {
+                    it.extend((0..nl).map(|j| match kinds[ai] {
+                        juv_cgen::Ty::ListF => {
                             Value::Float(f64::from_bits(b[3 + j] as u64))
-                        } else {
-                            Value::Int(b[3 + j])
                         }
+                        juv_cgen::Ty::ListB => Value::Bool(b[3 + j] != 0),
+                        _ => Value::Int(b[3 + j]),
                     }));
                 }
                 break 'native Some(r);

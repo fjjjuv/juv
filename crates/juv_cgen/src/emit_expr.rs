@@ -114,6 +114,7 @@ pub(crate) fn expr(
                     ok(&format!("((double*)(({o})+3))[{j}]")),
                     Ty::Float,
                 )),
+                Ty::ListB => Some((ok(&format!("((int64_t*)({o}))[3+({j})]")), Ty::Bool)),
                 _ => None, // str/dict/slice → interprété
             }
         }

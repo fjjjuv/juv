@@ -141,3 +141,20 @@ fn py_remote_attr() {
     assert!(e.is_empty(), "stderr: {e}");
     assert_eq!(o.trim().lines().collect::<Vec<_>>(), ["false", "true"]);
 }
+
+/// `h(args)` callable + kwargs distants (`__call__` / `**kwargs`).
+#[test]
+fn py_callable_and_kwargs() {
+    if !have_py() {
+        return;
+    }
+    let (o, e) = run_src(
+        "ck",
+        "foreign \"python:operator\": itemgetter(x) -> any\n\
+         foreign \"python:collections\": OrderedDict() -> any\n\
+         g = itemgetter(1)\nprint(g([10, 20, 30]))\n\
+         od = OrderedDict()\nod.update(x=3, y=5)\nprint(od[\"x\"], od[\"y\"])\n",
+    );
+    assert!(e.is_empty(), "stderr: {e}");
+    assert_eq!(o.trim().lines().collect::<Vec<_>>(), ["20", "3 5"]);
+}

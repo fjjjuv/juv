@@ -41,11 +41,12 @@ fn remote(
     id: i64,
     name: &str,
     args: &[Value],
+    named: &[(String, Value)],
     line: u32,
 ) -> Result<Value, EvalError> {
     let res = match kind {
-        "py" => crate::pyworker::call_method(id, name, args, line),
-        "js" => crate::jsworker::call_method(id, name, args, line),
+        "py" => crate::pyworker::call_method(id, name, args, named, line),
+        "js" => crate::jsworker::call_method(id, name, args, named, line),
         _ => return Err(EvalError::new(format!("handle '{kind}' inconnu"), line)),
     };
     res.and_then(|j| crate::pyconv::to_value(j, "any", name, line))
@@ -56,16 +57,17 @@ pub fn call_method(
     o: &Value,
     name: &str,
     args: &[Value],
+    named: &[(String, Value)],
     line: u32,
 ) -> Option<Result<Value, EvalError>> {
     let (kind, id) = parts(o)?;
-    Some(remote(&kind, id, name, args, line))
+    Some(remote(&kind, id, name, args, named, line))
 }
 
 /// `h[k]` → `__getitem__` distant.
 pub fn index(o: &Value, k: &Value, line: u32) -> Option<Result<Value, EvalError>> {
     let (kind, id) = parts(o)?;
-    Some(remote(&kind, id, "__getitem__", &[k.clone()], line))
+    Some(remote(&kind, id, "__getitem__", &[k.clone()], &[], line))
 }
 
 /// `h[k] = v` → `__setitem__` distant (rend `none`).
@@ -81,6 +83,7 @@ pub fn set_index(
         id,
         "__setitem__",
         &[k.clone(), v.clone()],
+        &[],
         line,
     ))
 }

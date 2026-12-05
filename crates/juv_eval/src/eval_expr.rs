@@ -411,12 +411,8 @@ fn eval_method_call(
         })?;
         return crate::eval_stmt::call_fn_named(ctx, env, f, vals, named, line);
     }
-    if let Some(r) = crate::fobj::call_method(&o, name, &vals, line) {
-        return if named.is_empty() {
-            r
-        } else {
-            Err(err("kwargs non supportés sur un objet distant", line))
-        };
+    if let Some(r) = crate::fobj::call_method(&o, name, &vals, &named, line) {
+        return r; // handle distant → appel worker (kwargs inclus)
     }
     if !named.is_empty() {
         return Err(err(&format!("kwargs sur la méthode-desucrée '{name}'"), line));

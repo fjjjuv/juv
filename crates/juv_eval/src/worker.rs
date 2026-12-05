@@ -98,6 +98,29 @@ pub fn args_json(
         .map_err(|m| EvalError::new(format!("{name} : {m}"), line))
 }
 
+/// `,"k":{...}` ou `""` — kwargs distants (Python `**kwargs` ;
+/// côté Node le dernier arg reçoit l'objet).
+pub fn kw_json(
+    named: &[(String, crate::value::Value)],
+    name: &str,
+    line: u32,
+) -> Result<String, EvalError> {
+    if named.is_empty() {
+        return Ok(String::new());
+    }
+    let d = crate::value::Value::dict(
+        named
+            .iter()
+            .map(|(k, v)| (juv_rt::RtKey::Str(k.clone()), v.clone()))
+            .collect(),
+    );
+    Ok(format!(
+        ",\"k\":{}",
+        crate::json::to_json(&d)
+            .map_err(|m| EvalError::new(format!("{name} : {m}"), line))?
+    ))
+}
+
 /// `"r"` → Json ; `"h":id` → dict-handle `__fobj/__foid`.
 fn parse_resp(
     txt: &str,

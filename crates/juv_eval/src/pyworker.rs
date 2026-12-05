@@ -7,7 +7,7 @@ use crate::error::EvalError;
 use crate::json::json_str;
 use crate::json_parse::Json;
 use crate::value::Value;
-use crate::worker::{args_json, roundtrip, Worker};
+use crate::worker::{args_json, kw_json, roundtrip, Worker};
 use std::process::Command;
 use std::sync::{Mutex, OnceLock};
 
@@ -53,7 +53,7 @@ for line in sys.stdin:
             continue
         for p in r["f"].split("."):
             o=getattr(o,p)
-        print(json.dumps(enc(o(*r["a"]))),flush=True)
+        print(json.dumps(enc(o(*r["a"],**r.get("k",{})))),flush=True)
     except Exception as e:
         print(json.dumps({"ok":False,"e":type(e).__name__+": "+str(e)}),flush=True)"#;
 
@@ -88,12 +88,19 @@ pub fn get_prop(id: i64, name: &str, line: u32) -> Result<Json, EvalError> {
     roundtrip(&W, spawn, &r, name, "py", "python", line)
 }
 
-/// `OBJS[id].name(args)` → `Json` brut (méthode d'objet distant).
-pub fn call_method(id: i64, name: &str, a: &[Value], line: u32) -> Result<Json, EvalError> {
+/// `OBJS[id].name(args, **kwargs)` → `Json` brut.
+pub fn call_method(
+    id: i64,
+    name: &str,
+    a: &[Value],
+    named: &[(String, Value)],
+    line: u32,
+) -> Result<Json, EvalError> {
     let r = format!(
-        "{{\"h\":{id},\"f\":{},\"a\":{}}}",
+        "{{\"h\":{id},\"f\":{},\"a\":{}{}}}",
         json_str(name),
-        args_json(a, name, line)?
+        args_json(a, name, line)?,
+        kw_json(named, name, line)?
     );
     roundtrip(&W, spawn, &r, name, "py", "python", line)
 }
