@@ -96,13 +96,19 @@ pub enum NodeKind {
     Continue,
     /// `pass` — statement vide
     Pass,
-    /// `try: body except e: handler finally: always` — handler vide =
-    /// pas d'except (try/finally pur)
+    /// `try: body except...: handler finally: always` — excepts =
+    /// nœuds `Xcp`, vide = try/finally pur.
     Try {
         body: Vec<NodeId>,
-        err_var: Option<String>,
-        handler: Vec<NodeId>,
+        excepts: Vec<NodeId>,
         finally_: Vec<NodeId>,
+    },
+    /// `except [ty] [as name]: body` — ty absent = catch-all ; un
+    /// ident non-classe = binding catch-all (compat M1).
+    Xcp {
+        ty: Option<NodeId>,
+        name: Option<String>,
+        body: Vec<NodeId>,
     },
     /// `raise expr` — lève une erreur (valeur → message)
     Raise(NodeId),

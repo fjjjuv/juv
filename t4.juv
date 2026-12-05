@@ -1,8 +1,0 @@
-def mk(tag):
-  def deco(f):
-    def w(*a): return tag + str(f(*a))
-    return w
-  return deco
-@mk("B")
-def f(x): return x * 2
-print(f(5))

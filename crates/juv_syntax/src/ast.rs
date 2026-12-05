@@ -54,11 +54,10 @@ pub enum StmtKind {
     Assert { cond: Expr, msg: Option<Expr> },
     /// `pass` — statement vide (corps de bloc placeholder)
     Pass,
-    /// `try: body except e: handler finally: always`
+    /// `try: body except...: handler finally: always`
     Try {
         body: Vec<Stmt>,
-        err_var: Option<String>,
-        handler: Vec<Stmt>,
+        excepts: Vec<ExceptClause>,
         finally_: Option<Vec<Stmt>>,
     },
     /// `raise expr` — lève une erreur (message = valeur affichée)
@@ -85,6 +84,16 @@ pub enum StmtKind {
     },
     /// Statement expression (ex: appel `print(x)`)
     Expr(Expr),
+}
+
+/// `except [TypeExpr] [as name]: body` — ty absent = catch-all.
+/// Un ident seul non-classe (`except e:`) = binding catch-all
+/// (compat M1 : e reçoit le message/payload).
+#[derive(Debug, Clone, PartialEq)]
+pub struct ExceptClause {
+    pub ty: Option<Expr>,
+    pub name: Option<String>,
+    pub body: Vec<Stmt>,
 }
 
 /// Expression avec position.

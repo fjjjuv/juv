@@ -1,0 +1,31 @@
+class ErrBase:
+  def init(self, m): self.m = m
+
+class ErrFatale(ErrBase): pass
+
+def check(n):
+  if n < 0: raise ErrBase("neg")
+  if n > 10: raise ErrFatale("boom")
+  return n
+
+try:
+  check(50)
+except ErrBase as e:
+  print("base:", e.m)
+
+try:
+  check(-3)
+except ErrFatale:
+  print("jamais")
+except ErrBase as e:
+  print("attrape:", e.m)
+
+try:
+  raise "vieux"
+except e:
+  print("bind:", e)
+
+try:
+  check(1)
+finally:
+  print("toujours")

@@ -136,9 +136,12 @@ fn encode(k: &NodeKind) -> String {
         Break => "BRK".into(),
         Continue => "CONT".into(),
         Pass => "PASS".into(),
-        Try { body, err_var, handler, finally_ } => {
-            let ev = err_var.as_deref().map(esc).unwrap_or_else(|| "~".into());
-            format!("TRY|{}|{ev}|{}|{}", ids(body), ids(handler), ids(finally_))
+        Try { body, excepts, finally_ } => {
+            format!("TRY|{}|{}|{}", ids(body), ids(excepts), ids(finally_))
+        }
+        Xcp { ty, name, body } => {
+            let n = name.as_deref().map(esc).unwrap_or_else(|| "~".into());
+            format!("XCP|{}|{n}|{}", oid(*ty), ids(body))
         }
         Raise(e) => format!("RSE|{e}"),
         Propagate(e) => format!("PRP|{e}"),

@@ -53,25 +53,44 @@ pub(crate) fn parse_from(p: &mut Parser) -> Result<StmtKind, SyntaxError> {
     Ok(StmtKind::FromImport { path, names })
 }
 
-/// `try: body except e: handler finally: always` — except sans var
-/// possible ; except optionnel si finally présent.
+/// `try: body except [T] [as e]: ... finally: always` — clauses
+/// multiples ; type optionnel ; `except:` nu = catch-all.
 pub(crate) fn parse_try(p: &mut Parser) -> Result<Stmt, SyntaxError> {
+    use crate::ast::ExceptClause;
+    use super::expr::parse_or_expr;
     let sp = p.span();
     p.bump(); // try
     let body = parse_body(p)?;
-    let mut err_var = None;
-    let mut handler = Vec::new();
+    let mut excepts = Vec::new();
     let mut finally_ = None;
     loop {
         p.skip_newlines();
         match p.peek() {
             TokenKind::Except => {
                 p.bump();
-                if let TokenKind::Ident(n) = p.peek() {
-                    err_var = Some(n.clone());
-                    p.bump();
-                }
-                handler = parse_body(p)?;
+                // `except T as e:` / `except T:` / `except e:` (binding
+                // catch-all) / `except:` nu
+                let ty = if matches!(
+                    p.peek(),
+                    TokenKind::Colon | TokenKind::Newline
+                ) {
+                    None
+                } else {
+                    Some(parse_or_expr(p)?)
+                };
+                let name = if p.eat(&TokenKind::As) {
+                    match p.bump() {
+                        TokenKind::Ident(n) => Some(n),
+                        other => {
+                            return Err(p.err(&format!(
+                                "nom attendu après as, trouvé {other:?}"
+                            )))
+                        }
+                    }
+                } else {
+                    None
+                };
+                excepts.push(ExceptClause { ty, name, body: parse_body(p)? });
             }
             TokenKind::Finally => {
                 p.bump();
@@ -81,10 +100,10 @@ pub(crate) fn parse_try(p: &mut Parser) -> Result<Stmt, SyntaxError> {
             _ => break,
         }
     }
-    if handler.is_empty() && finally_.is_none() {
+    if excepts.is_empty() && finally_.is_none() {
         return Err(p.err("try sans except ni finally"));
     }
-    Ok(Stmt::new(StmtKind::Try { body, err_var, handler, finally_ }, sp))
+    Ok(Stmt::new(StmtKind::Try { body, excepts, finally_ }, sp))
 }
 
 /// `return` nu → none ; sinon valeur (tuple possible).

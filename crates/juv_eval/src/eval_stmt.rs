@@ -301,7 +301,13 @@ fn run_stmt(ctx: &Ctx, env: &Env, id: NodeId) -> Result<Flow, EvalError> {
         NodeKind::Pass => Ok(Flow::Normal(Value::None)),
         NodeKind::Raise(e) => {
             let v = eval_expr(ctx, env, *e)?;
-            Err(EvalError::new(format!("{v}"), node.line))
+            let mut err = EvalError::raised(v.clone(), node.line);
+            // message plus lisible pour les objets (`<A>` vs `<object>`)
+            if matches!(v, Value::Object(_)) {
+                err.msg = display_value(ctx, env, &v, node.line)
+                    .unwrap_or_else(|_| format!("{v}"));
+            }
+            Err(err)
         }
         // `yield e` — produit une valeur vers le générateur englobant
         NodeKind::Yield(e) => {
@@ -309,8 +315,8 @@ fn run_stmt(ctx: &Ctx, env: &Env, id: NodeId) -> Result<Flow, EvalError> {
             ctx.rt.push_yield(v);
             Ok(Flow::Normal(Value::None))
         }
-        NodeKind::Try { body, err_var, handler, finally_ } => {
-            run_try(ctx, env, body, err_var, handler, finally_)
+        NodeKind::Try { body, excepts, finally_ } => {
+            run_try(ctx, env, body, excepts, finally_, node.line)
         }
         NodeKind::Import { path, alias } => {
             crate::imports::eval_import(ctx, env, path, alias, node.line)?;
@@ -669,34 +675,45 @@ impl Drop for DepthGuard {
     }
 }
 
-/// `try:` — capture une EvalError, lie le message à err_var, exécute
-/// le handler. `finally:` tourne TOUJOURS (et son flow l'emporte,
-/// comme en Python : un return dans finally écrase).
+/// `try:` — capture une EvalError, essaie les clauses `except` dans
+/// l'ordre, exécute le premier handler qui matche. `finally:` tourne
+/// TOUJOURS (et son flow l'emporte, comme en Python).
 fn run_try(
     ctx: &Ctx,
     env: &Env,
     body: &[NodeId],
-    err_var: &Option<String>,
-    handler: &[NodeId],
+    excepts: &[NodeId],
     finally_: &[NodeId],
+    line: u32,
 ) -> Result<Flow, EvalError> {
     // `expr?` n'est pas une exception — la sentinelle traverse except
     // mais `finally` s'exécute quand même avant de repartir.
     let mut sent: Option<EvalError> = None;
+    // Toute erreur (propagation, non-matchée, ou levée par un handler)
+    // est gardée dans `sent` : `finally` s'exécute AVANT la remontée.
     let mut flow = match run_block(ctx, &env.child(), body) {
+        Ok(f) => f,
         Err(e) if e.propagate => {
             sent = Some(e);
             Flow::Normal(Value::None)
         }
-        Err(e) if !handler.is_empty() => {
-            // `except e:` — e liée dans le scope COURANT (persiste
-            // après le bloc, comme les vars de `for`).
-            if let Some(n) = err_var {
-                env.set(n, Value::Str(e.msg.clone()));
+        Err(e) if !excepts.is_empty() => {
+            match try_except(ctx, env, &e, excepts, line) {
+                Ok(Some(f)) => f,
+                Ok(None) => {
+                    sent = Some(e); // aucune clause ne matche
+                    Flow::Normal(Value::None)
+                }
+                Err(he) => {
+                    sent = Some(he); // le handler lui-même a levé
+                    Flow::Normal(Value::None)
+                }
             }
-            run_block(ctx, &env.child(), handler)?
         }
-        other => other?,
+        Err(e) => {
+            sent = Some(e); // try/finally sans except
+            Flow::Normal(Value::None)
+        }
     };
     if !finally_.is_empty() {
         let f = run_block(ctx, &env.child(), finally_)?;
@@ -709,6 +726,74 @@ fn run_try(
         Some(e) => Err(e),
         None => Ok(flow),
     }
+}
+
+/// Essaie les clauses `except` dans l'ordre ; retourne le Flow du
+/// premier handler qui matche (`None` = l'erreur remonte).
+/// `except T [as e]:` matche si la valeur levée est un objet
+/// `isinstance` de T. `except e:` (ident non-classe) = binding
+/// catch-all — compat M1, e reçoit la valeur levée ou le message.
+fn try_except(
+    ctx: &Ctx,
+    env: &Env,
+    e: &EvalError,
+    excepts: &[NodeId],
+    line: u32,
+) -> Result<Option<Flow>, EvalError> {
+    for &x in excepts {
+        let NodeKind::Xcp { ty, name, body } = ctx.g.kind(x) else {
+            continue;
+        };
+        // (matche ?, binding implicite éventuel)
+        let (hit, bind) = match ty {
+            None => (true, None),
+            Some(t) => {
+                if let NodeKind::Ident(n) = ctx.g.kind(*t) {
+                    // Ident seul : classe → filtre ; autre/irresoluble
+                    // → binding catch-all (compat `except e:`).
+                    let resolved = env
+                        .get(n)
+                        .or_else(|| ctx.resolve.get(n).cloned());
+                    match resolved {
+                        Some(Value::Class(c)) => (
+                            matches!(
+                                e.payload.as_ref(),
+                                Some(Value::Object(o))
+                                    if ctx.rt.is_instance(*o, c)
+                            ),
+                            name.clone(),
+                        ),
+                        _ => (true, Some(n.clone())),
+                    }
+                } else {
+                    match eval_expr(ctx, env, *t)? {
+                        Value::Class(c) => (
+                            matches!(
+                                e.payload.as_ref(),
+                                Some(Value::Object(o))
+                                    if ctx.rt.is_instance(*o, c)
+                            ),
+                            name.clone(),
+                        ),
+                        _ => {
+                            return Err(EvalError::new(
+                                "except attend une classe (ou un nom de variable)",
+                                line,
+                            ))
+                        }
+                    }
+                }
+            }
+        };
+        if !hit {
+            continue;
+        }
+        if let Some(n) = bind {
+            env.set(&n, e.payload.clone().unwrap_or(Value::Str(e.msg.clone())));
+        }
+        return Ok(Some(run_block(ctx, &env.child(), body)?));
+    }
+    Ok(None)
 }
 
 /// `l[i] = v` — mutation d'un élément indexé (négatifs OK).

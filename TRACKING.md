@@ -152,6 +152,9 @@ naissant : seq 2.35s / par 0.82s sur fib27).
   méthodes liées + non liées (`A.m(self, x)` = super-idiome),
   `isinstance`, `type`, dunder `str`
 - 🟢 **try/except/finally + raise**, `for/while...else`, `return` nu
+- 🟢 **Exceptions typées** : `raise MonErr("x")`, clauses multiples
+  `except Classe [as e]:` (isinstance + héritage), `except:` nu,
+  `except e:` = binding catch-all (compat), finally toujours exécuté
 - 🟢 **Params par défaut** `def f(a, b=10)`, **kwargs** `f(x=1)`,
   `f(*l)` éclaté, `def f(*rest)`
 - 🟢 **Décorateurs** `@d` sur def/class (fabrique `@mk(a)` incluse)

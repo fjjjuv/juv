@@ -105,11 +105,15 @@ pub fn map_children(kind: &NodeKind, f: &mut impl FnMut(NodeId) -> NodeId) -> No
         Seq { body } => Seq { body: mv!(body) },
         ExprStmt(e) => ExprStmt(f(*e)),
         Assert { cond, msg } => Assert { cond: f(*cond), msg: ov!(msg) },
-        Try { body, err_var, handler, finally_ } => Try {
+        Try { body, excepts, finally_ } => Try {
             body: mv!(body),
-            err_var: err_var.clone(),
-            handler: mv!(handler),
+            excepts: mv!(excepts),
             finally_: mv!(finally_),
+        },
+        Xcp { ty, name, body } => Xcp {
+            ty: ov!(ty),
+            name: name.clone(),
+            body: mv!(body),
         },
         Raise(e) => Raise(f(*e)),
         Class { name, base, decorators, body } => Class {

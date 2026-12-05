@@ -97,12 +97,22 @@ fn lower_stmt(g: &mut Graph, s: &Stmt) -> NodeId {
         StmtKind::Break => NodeKind::Break,
         StmtKind::Continue => NodeKind::Continue,
         StmtKind::Pass => NodeKind::Pass,
-        StmtKind::Try { body, err_var, handler, finally_ } => NodeKind::Try {
-            body: block(g, body),
-            err_var: err_var.clone(),
-            handler: block(g, handler),
-            finally_: finally_.as_ref().map(|b| block(g, b)).unwrap_or_default(),
-        },
+        StmtKind::Try { body, excepts, finally_ } => {
+            let mut xps = Vec::new();
+            for c in excepts {
+                let ty = c.ty.as_ref().map(|e| lower_expr(g, e));
+                let b = block(g, &c.body);
+                xps.push(g.intern(
+                    NodeKind::Xcp { ty, name: c.name.clone(), body: b },
+                    s.span.line,
+                ));
+            }
+            NodeKind::Try {
+                body: block(g, body),
+                excepts: xps,
+                finally_: finally_.as_ref().map(|b| block(g, b)).unwrap_or_default(),
+            }
+        }
         StmtKind::Raise(e) => NodeKind::Raise(lower_expr(g, e)),
         StmtKind::Yield(e) => NodeKind::Yield(lower_expr(g, e)),
         StmtKind::Class { name, base, decorators, body } => NodeKind::Class {

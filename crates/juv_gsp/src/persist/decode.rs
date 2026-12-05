@@ -165,9 +165,13 @@ fn decode_kind(s: &str) -> NodeKind {
         "PASS" => Pass,
         "TRY" => Try {
             body: unids(fld(1)),
-            err_var: if fld(2) == "~" { None } else { Some(unesc(fld(2))) },
-            handler: unids(fld(3)),
-            finally_: unids(fld(4)),
+            excepts: unids(fld(2)),
+            finally_: unids(fld(3)),
+        },
+        "XCP" => Xcp {
+            ty: onum(fld(1)),
+            name: if fld(2) == "~" { None } else { Some(unesc(fld(2))) },
+            body: unids(fld(3)),
         },
         "RSE" => Raise(num(1)),
         "PRP" => Propagate(num(1)),

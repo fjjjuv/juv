@@ -8,16 +8,40 @@ pub struct EvalError {
     /// Sentinelle interne : propagation `expr?` (retour `none`
     /// anticipé) — n'est PAS une erreur attrapable par `except`.
     pub propagate: bool,
+    /// Valeur levée par `raise v` (objet de classe = exception
+    /// typée, string = message). `None` pour les erreurs internes.
+    pub payload: Option<crate::value::Value>,
 }
 
 impl EvalError {
     pub fn new(msg: impl Into<String>, line: u32) -> Self {
-        Self { msg: msg.into(), line, propagate: false }
+        Self {
+            msg: msg.into(),
+            line,
+            propagate: false,
+            payload: None,
+        }
+    }
+
+    /// `raise v` — la valeur devient le payload (filtrable par
+    /// `except MaClasse:`).
+    pub fn raised(v: crate::value::Value, line: u32) -> Self {
+        Self {
+            msg: format!("{v}"),
+            line,
+            propagate: false,
+            payload: Some(v),
+        }
     }
 
     /// Sentinelle de propagation `none` (`x?` avec x = none).
     pub fn propagate_none(line: u32) -> Self {
-        Self { msg: "propagation none".into(), line, propagate: true }
+        Self {
+            msg: "propagation none".into(),
+            line,
+            propagate: true,
+            payload: None,
+        }
     }
 }
 
