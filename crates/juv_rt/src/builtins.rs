@@ -16,6 +16,11 @@ pub const BUILTINS: &[&str] = &[
     "list", "isinstance",
     "read_file", "write_file", "append_file", "read_lines",
     "exists", "env_var", "sys_args", "eprint",
+    "ord", "chr", "hex", "bin", "oct", "round", "floor", "ceil",
+    "divmod", "sqrt", "sign",
+    "index", "title", "zfill", "ljust", "rjust", "center",
+    "isdigit", "isalpha", "isspace", "isalnum", "swapcase", "capitalize",
+    "insert", "remove", "extend", "sort", "setdefault", "update",
 ];
 
 /// Exécute un builtin. Erreur = message (le caller ajoute la ligne).
@@ -34,6 +39,15 @@ pub fn call_builtin(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
     }
     if crate::iofns::IO_FNS.contains(&name) {
         return crate::iofns::call_io(name, args);
+    }
+    if crate::numfns::NUM_FNS.contains(&name) {
+        return crate::numfns::call_num(name, args);
+    }
+    if crate::strfns2::STR2_FNS.contains(&name) {
+        return crate::strfns2::call_str2(name, args);
+    }
+    if crate::collfns::COLL_FNS.contains(&name) {
+        return crate::collfns::call_coll(name, args);
     }
     match name {
         "print" => {

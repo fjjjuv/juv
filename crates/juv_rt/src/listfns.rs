@@ -52,7 +52,7 @@ fn sorted(args: &[RtValue]) -> Result<RtValue, String> {
 }
 
 /// Comparaison inter-types : numériques entre eux, str entre elles.
-fn cmp_vals(a: &RtValue, b: &RtValue) -> Option<Ordering> {
+pub(crate) fn cmp_vals(a: &RtValue, b: &RtValue) -> Option<Ordering> {
     use RtValue as V;
     match (a, b) {
         (V::Int(x), V::Int(y)) => Some(x.cmp(y)),

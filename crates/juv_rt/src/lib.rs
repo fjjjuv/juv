@@ -7,12 +7,15 @@
 
 mod agg;
 mod builtins;
+mod collfns;
 mod dictfns;
 mod iofns;
 mod listfns;
+mod numfns;
 mod rt_fmt;
 mod rt_value;
 mod strfns;
+mod strfns2;
 
 pub use builtins::{call_builtin, BUILTINS};
 pub use iofns::set_script_args;
