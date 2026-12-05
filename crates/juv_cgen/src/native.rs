@@ -2,9 +2,12 @@
 //!
 //! FFI direct vers l'OS (zéro crate) : `LoadLibrary`/`GetProcAddress`
 //! (Windows) ou `dlopen`/`dlsym` (Unix, libdl≈libc récente). Les fns
-//! sont `extern "C" int64_t f(int64_t…)` — arité 0..=8 dispatchée par
-//! transmutation sur le bon type de pointeur de fonction.
+//! sont `extern "C" int64_t f(int64_t…)` — **ABI universelle** : tout
+//! paramètre et tout retour est un slot i64 (floats = bit-patterns).
+//! L'arité 0..=4 est dispatchée par transmutation sur le bon type de
+//! pointeur de fonction.
 
+use crate::ty::Ty;
 use std::collections::HashMap;
 use std::ffi::{c_void, CString};
 use std::path::Path;
@@ -55,27 +58,35 @@ fn sym(lib: *mut c_void, name: &str) -> *mut c_void {
     }
 }
 
-/// nom Juv → (pointeur de fonction en usize, arité) + handle de lib
-/// gardée chargée (leak assumé — les fns vivent avec le processus).
-/// `usize` au lieu de `*mut c_void` pour rester Send/Sync.
-static NATIVES: Mutex<Option<(HashMap<String, (usize, usize)>, usize)>> =
+/// Fn compilée : pointeur (en usize → Send/Sync), kinds des params,
+/// kind du retour. Le handle de lib est gardé chargé (leak assumé).
+struct Nat {
+    ptr: usize,
+    params: Vec<Ty>,
+    ret: Ty,
+}
+
+static NATIVES: Mutex<Option<(HashMap<String, Nat>, usize)>> =
     Mutex::new(None);
 
-/// Charge la bibliothèque et enregistre `(nom_juv, nom_c, arité)` pour
-/// chaque symbole résolu. Retourne le nombre de fns enregistrées.
+/// Charge la bibliothèque et enregistre chaque `(nom_juv, nom_c,
+/// params, ret)`. Retourne le nombre de fns enregistrées.
 pub fn load_and_register(
     lib_path: &Path,
-    fns: &[(String, String, usize)],
+    fns: &[(String, String, Vec<Ty>, Ty)],
 ) -> usize {
     let lib = open(lib_path);
     if lib.is_null() {
         return 0;
     }
     let mut map = HashMap::new();
-    for (jname, cname, arity) in fns {
+    for (jname, cname, params, ret) in fns {
         let p = sym(lib, cname);
         if !p.is_null() {
-            map.insert(jname.clone(), (p as usize, *arity));
+            map.insert(
+                jname.clone(),
+                Nat { ptr: p as usize, params: params.clone(), ret: *ret },
+            );
         }
     }
     let n = map.len();
@@ -83,16 +94,27 @@ pub fn load_and_register(
     n
 }
 
-/// Appel natif : `Some(i64)` si `name` est compilé avec la bonne arité
-/// (0..=4 en v0 — au-delà, `None` → l'interpréteur reprend la main).
+/// Signature native d'une fn : `(kinds des params, kind du retour)`.
+/// `None` = non compilée. L'appelant convertit ses args en i64 selon
+/// les kinds (Int → valeur, Bool → 0/1, Float → `to_bits`).
+pub fn native_sig(name: &str) -> Option<(Vec<Ty>, Ty)> {
+    let g = NATIVES.lock().unwrap();
+    let (map, _) = g.as_ref()?;
+    let n = map.get(name)?;
+    Some((n.params.clone(), n.ret))
+}
+
+/// Appel natif sur args déjà convertis en i64 (bits) : `Some(i64)`
+/// = résultat brut (à réinterpréter selon `native_sig().1`). `None`
+/// si arité hors 0..=4 → l'interpréteur reprend la main.
 pub fn call(name: &str, args: &[i64]) -> Option<i64> {
     let g = NATIVES.lock().unwrap();
     let (map, _) = g.as_ref()?;
-    let (p, arity) = map.get(name)?;
-    if *arity != args.len() || args.len() > 4 {
-        return None; // arité >4 : v0 non dispatchée → interprété
+    let n = map.get(name)?;
+    if n.params.len() != args.len() || args.len() > 4 {
+        return None;
     }
-    Some(dispatch(*p, args))
+    Some(dispatch(n.ptr, args))
 }
 
 fn dispatch(p: usize, a: &[i64]) -> i64 {

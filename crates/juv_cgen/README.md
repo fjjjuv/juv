@@ -9,19 +9,26 @@ avec le compilateur système, charge la lib et expose un FFI
 
 | Fichier | Rôle |
 |---|---|
-| `emit.rs` | `emit_fn` : FnDef + prédicat `known` → `Option<String>` (None = refus → interpréteur) |
-| `emit_stmt.rs` | statements : return, assign mut, if/while, for-range, appels |
-| `emit_expr.rs` | expressions int : arithmétique, comparaisons, calls, `juv_fdiv` |
+| `emit.rs` | `emit_fn` : FnDef + `Sigs` → `Option<(src, Ty)>` (None = refus → interpréteur) |
+| `emit_stmt.rs` | statements : return, assign, if/while, seq + `Ctx` |
+| `emit_expr.rs` | expressions typées `(code, Ty)` : arith, `//` `%` `**`, comparaisons, calls convertis |
+| `emit_vars.rs` | pré-passe : type de chaque variable (déclarations hissées) |
+| `emit_for.rs` | `for v in range(..)` → for C (bornes int) |
+| `ty.rs` | `Ty` (Int/Float/Bool), parsing de sigs, jointures |
 | `build.rs` | probe `cc`/`gcc`/`clang` ; `<f>.cg.c` → `.dll` |
-| `native.rs` | registre `Mutex` (LoadLibrary/GetProcAddress), `native_call`, `register_natives` |
+| `native.rs` | registre `Mutex` (LoadLibrary/GetProcAddress), `native_sig` + `call` |
 | `lib.rs` | API publique |
 
-## Sous-ensemble compilable (v0)
+## Sous-ensemble compilable (v1 — numérique)
 
-`int` partout : `+ - *` `%` `//` comparaisons `if`/`while`/`for range`
-`mut` retours `f(...)` directs vers fns connues.
-**Exclus** : `/` (int/int→Float en Juv), floats, str, listes, effets —
-tout refus tombe sur l'interpréteur (fallback C9).
+Params et retours `int`/`float`/`bool`, signatures mixtes. `+ - * /`
+(`/` → float, sémantique Juv), `//` `fmod` `pow` flottants,
+comparaisons → bool, `if`/`while`/`for range`/`mut`, appels croisés
+avec conversion de kinds. **ABI universelle `int64_t`** : Float passe
+en bit-pattern (`juv_i2d`/`juv_d2i`). Retour inféré par point fixe
+(récursion mutuelle OK). Refus → interpréteur : str, listes, `**`
+int, arité >4, fallthrough sans `return`, réassignation de type
+changeant.
 
 ## Mesure
 

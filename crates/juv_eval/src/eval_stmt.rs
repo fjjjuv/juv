@@ -1120,18 +1120,41 @@ fn call_func(
         crate::traces::note_deopt(&fd.name, &sig);
         eprintln!("[déopt] {m}");
     }
-    // E2 : fn cristallisée compilée en C — appel natif si tous les
-    // args sont int (sinon : interprété, prépare la déopt C9).
-    let iargs: Option<Vec<i64>> = args
-        .iter()
-        .map(|v| match v {
-            Value::Int(i) => Some(*i),
-            _ => None,
-        })
-        .collect();
-    if let Some(iv) = iargs {
-        if let Some(r) = juv_cgen::native_call(&fd.name, &iv) {
-            return Ok(Value::Int(r));
+    // E2 : fn cristallisée compilée en C — appel natif si les args
+    // matchent la signature (Int valeur, Bool 0/1, Float bit-pattern
+    // — ABI int64_t universelle) ; sinon interprété (déopt C9).
+    if let Some((kinds, ret)) = juv_cgen::native_sig(&fd.name) {
+        if kinds.len() == args.len() {
+            let mut bits = Vec::with_capacity(args.len());
+            let ok = args.iter().zip(kinds.iter()).all(|(v, k)| {
+                use juv_cgen::Ty as T;
+                match (v, k) {
+                    (Value::Int(i), T::Int) => {
+                        bits.push(*i);
+                        true
+                    }
+                    (Value::Bool(b), T::Bool) => {
+                        bits.push(*b as i64);
+                        true
+                    }
+                    (Value::Float(f), T::Float) => {
+                        bits.push(f.to_bits() as i64);
+                        true
+                    }
+                    _ => false,
+                }
+            });
+            if ok {
+                if let Some(r) = juv_cgen::native_call(&fd.name, &bits) {
+                    return Ok(match ret {
+                        juv_cgen::Ty::Int => Value::Int(r),
+                        juv_cgen::Ty::Bool => Value::Bool(r != 0),
+                        juv_cgen::Ty::Float => {
+                            Value::Float(f64::from_bits(r as u64))
+                        }
+                    });
+                }
+            }
         }
     }
     let scope = home

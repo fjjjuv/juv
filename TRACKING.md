@@ -14,7 +14,8 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
 - [x] **M2** — modules, méthodes, pool de threads, persistance JUVG2
 - [x] **M3-v0** — réécriture de graphe (pliage constant, code mort) + e-classes
 - [x] **M4-v0** — traces d'exécution + cristallisation (`--crystal`)
-- [x] **E2/H4** — codegen C : fns `int` compilées, exécution native (×150)
+- [x] **E2/H4** — codegen C : fns numériques (int/float/bool) compilées,
+  exécution native (×150) ; cristal auto dès que `.gspdb` existe (C8)
 - [x] **C9** — déopt douce : signature inconnue → interpréteur + re-trace
 - [x] **M5 TMAD v0** — format + builtins `buf_*` + lecteurs C/Python
   (zéro-copie via codegen = suite, voir "codegen au-delà de int")
@@ -23,11 +24,12 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
 
 ## À FAIRE (ouvert, par priorité)
 
-- [ ] **Codegen C : au-delà de `int`** — float, listes, strings,
-  retours multiples. Prérequis pour que TMAD transporte de la donnée
-  produite par du code compilé (puis zéro-copie mémoire, pas fichier).
-- [ ] **C8 déclencheur** — cristallisation automatique (seuil de traces
-  ou `@static`) ; aujourd'hui déclenchée à la main via `--crystal`.
+- [ ] **Codegen C : listes/strings** — fait : float, bool, signatures
+  mixtes, retour inféré, `/` (int→float), `pow`/`fmod`/`floor`, arité
+  0..=4. Reste : listes (buffers TMAD natifs), strings, >4 params.
+- [x] **C8 déclencheur v0** — `.gspdb` présent → `juv run` cristallise
+  sans flag ; `--no-crystal` désactive. Reste : seuil de traces fin
+  ou `@static` explicite.
 - [ ] **B8 `foreign c:`** — bloc FFI déclaratif dans la syntaxe.
 - [ ] **M7 ponts externes** — réutiliser les modules Python/Node/C
   existants. Réaliste : `foreign c:` (libs .so/.dll) puis pont
@@ -41,6 +43,21 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
 - [ ] **F6** — coloration syntaxique éditeur.
 - [ ] **H6** — site + gouvernance (post-V1).
 - [ ] **M8** — bignum, tenseurs.
+- [ ] **Docs/README** — permanent : tenir README + TRACKING à jour à
+  chaque salve (fait cette salve — règle à respecter en continu).
+
+## Vision X — l'« impossible » (recherche, pas promesse)
+
+- [ ] **X1. Exécuter des modules étrangers sans embarquer leur
+  runtime** — le vrai chemin n'est PAS "faire tourner CPython sans
+  CPython" : c'est **abaisser le code étranger dans le GSP** (front-end
+  Python-subset → nœuds GSP → même cristallisation → même codegen C).
+  Un moteur, plusieurs front-ends (approche Truffle/Graal) : une fn
+  Python-ingérée deviendrait native Juv. Périmètre honnête : sous-
+  ensemble du langage source (pas eval/exec/monkey-patching).
+- [ ] **X2. Tissu mémoire zéro-copie inter-processus** — TMAD v0 fait
+  fichier ; suite : mmap / mémoire partagée nommée pour qu'un module
+  compilé Juv et un processus Python lisent le même buffer sans copie.
 
 ## FAIT — jalons livrés
 
@@ -75,6 +92,16 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   Prouvé e2e : Juv écrit → C lit (somme) → Python lit. Corruption →
   erreurs propres. Par fichier aujourd'hui ; mémoire zéro-copie =
   suite via codegen
+- [x] **E2 v1 — codegen numérique** : params/retours int+float+bool,
+  sigs mixtes ; **ABI int64_t universelle** (floats = bit-patterns,
+  `juv_i2d`/`juv_d2i`) ; retour inféré par point fixe ≤8 passes
+  (récursion mutuelle) ; `/` émis (int→float), `//`→`juv_fdiv`/`floor`,
+  `%`→`fmod`, `**`→`pow` (int refusé, précision) ; vars typées à la
+  pré-passe (réassign. d'un autre type refusée) ; **fix fallthrough**
+  (sans `return` final = refus — Juv rendrait `None`, C `0`) ;
+  arité 0..=4. e2e : `sq(2.5)`, `half(7)`→3.5, `scale(3,1.5)`
+- [x] **C8 v0 — cristal auto** : `.gspdb` présent → `juv run` compile
+  sans flag ; `--no-crystal` désactive
 
 ## FAIT — surface du langage (post-M1)
 

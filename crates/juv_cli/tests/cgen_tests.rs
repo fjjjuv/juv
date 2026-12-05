@@ -94,3 +94,43 @@ fn crystal_deopts_to_interpreter() {
     assert!(err.contains("déopt") && err.contains("cristal brisé"));
     std::fs::remove_dir_all(&d).ok();
 }
+
+/// Float natif : sig "float" → double en C ; int → ret Float (`/`)
+/// et sig mixte int+float → résultats strictement égaux à l'interprété.
+#[test]
+fn float_and_mixed_sigs_compile() {
+    if !have_cc() {
+        return;
+    }
+    let d = dir("f");
+    std::fs::write(
+        d.join("f.juv"),
+        "def sq(x):\n    return x * x\ndef half(n):\n    return n / 2\ndef scale(a, b):\n    return a * b + b\nprint(sq(2.5), half(7), scale(3, 1.5))\n",
+    )
+    .unwrap();
+    let (i_out, _, i_ok) = run(&d, &["run", "f.juv"]);
+    assert!(i_ok);
+    run(&d, &["trace", "f.juv"]);
+    let (c_out, c_err, c_ok) = run(&d, &["run", "--crystal", "f.juv"]);
+    assert_eq!(c_out, i_out, "sortie native ≠ interprétée");
+    assert!(c_ok && c_err.contains("3 fn compilées"));
+    std::fs::remove_dir_all(&d).ok();
+}
+
+/// C8 : `.gspdb` présent → `juv run` cristallise sans `--crystal` ;
+/// `--no-crystal` le désactive.
+#[test]
+fn auto_crystal_on_gspdb() {
+    if !have_cc() {
+        return;
+    }
+    let d = dir("g");
+    std::fs::write(d.join("f.juv"), FIB).unwrap();
+    run(&d, &["trace", "f.juv"]);
+    let (out, err, ok) = run(&d, &["run", "f.juv"]);
+    assert!(ok && err.contains("fn compilées"), "auto-cristal: {err}");
+    assert_eq!(out.trim(), "6765");
+    let (_, err, _) = run(&d, &["run", "--no-crystal", "f.juv"]);
+    assert!(!err.contains("fn compilées"), "--no-crystal: {err}");
+    std::fs::remove_dir_all(&d).ok();
+}

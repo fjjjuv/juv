@@ -1,21 +1,31 @@
 //! `juv_cgen` — sortie de l'interpréteur, palier E2/H4.
 //!
-//! Les traces M4 marquent les fns **monomorphes int** ; celles dont le
-//! corps tient dans le sous-ensemble supporté (`emit::emit_fn` rend
-//! `None` sinon → l'appel reste interprété, préparant la déopt C9) sont
-//! générées en C, compilées en bibliothèque partagée par le compilateur
-//! C du système (`cc`/`gcc`/`clang`) et chargées via FFI
-//! (`native::call`). Zéro dépendance externe.
+//! Les traces M4 marquent les fns **monomorphes** à signature
+//! numérique (`int`/`float`/`bool`) ; celles dont le corps tient dans
+//! le sous-ensemble supporté (`emit::emit_fn` rend `None` sinon →
+//! l'appel reste interprété = déopt C9) sont générées en C, compilées
+//! en bibliothèque partagée par le compilateur C du système
+//! (`cc`/`gcc`/`clang`) et chargées via FFI (`native::call`).
+//! Zéro dépendance externe.
+//!
+//! ABI universelle : tout est `int64_t` — Int/Bool directement,
+//! Float en bit-pattern (`juv_i2d`/`juv_d2i`), pointeurs à venir.
 
 mod build;
 mod emit;
 mod emit_expr;
+mod emit_for;
 mod emit_stmt;
+mod emit_vars;
 mod native;
+mod ty;
 
 pub use build::{build_lib, lib_path_for};
-pub use emit::emit_fn;
-pub use native::{call as native_call, load_and_register};
+pub use emit::{emit_fn, Sigs};
+pub use native::{
+    call as native_call, load_and_register, native_sig,
+};
+pub use ty::{parse_sig, Ty};
 
 /// Nom C sûr pour une fn Juv : `juv_` + alnum/underscore préservés.
 pub fn c_name(juv_name: &str) -> String {

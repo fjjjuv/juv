@@ -1,18 +1,24 @@
-//! Émission C — sous-ensemble v0 (sans compilateur requis).
+//! Émission C — sous-ensemble numérique v1 (sans compilateur requis).
+//! ABI universelle int64_t : Float voyage en bit-patterns.
 
-use juv_cgen::emit_fn;
+use juv_cgen::{emit_fn, Sigs, Ty};
 use juv_gsp::{lower_module, Graph, NodeKind};
 use juv_syntax::parse_source;
+use std::collections::BTreeMap;
 
-/// Émet le code du premier FnDef du programme Juv (`None` = refusé).
+/// Émet le premier FnDef du programme avec des params `ptys`.
 /// La fn est connue d'elle-même (récursion directe autorisée).
-fn emit(src: &str) -> Option<String> {
+fn emit(src: &str, ptys: &[Ty]) -> Option<(String, Ty)> {
     let m = parse_source(src).unwrap();
     let mut g = Graph::new();
     lower_module(&mut g, &m);
     for i in 0..g.len() {
         if let NodeKind::FnDef { name, params, body, .. } = g.kind(i as u32) {
-            return emit_fn(&g, name, params, body, &|n| n == name.as_str());
+            let sigs: Sigs = BTreeMap::from([(
+                name.clone(),
+                (ptys.to_vec(), Ty::Int),
+            )]);
+            return emit_fn(&g, name, params, ptys, body, &sigs);
         }
     }
     panic!("pas de FnDef dans le graphe");
@@ -20,8 +26,12 @@ fn emit(src: &str) -> Option<String> {
 
 #[test]
 fn emits_fib_recursion() {
-    let c = emit("def fib(n):\n    if n < 2:\n        return n\n    return fib(n-1) + fib(n-2)\n");
-    let c = c.unwrap_or_else(|| panic!("fib devrait émettre"));
+    let (c, ret) = emit(
+        "def fib(n):\n    if n < 2:\n        return n\n    return fib(n-1) + fib(n-2)\n",
+        &[Ty::Int],
+    )
+    .unwrap_or_else(|| panic!("fib devrait émettre"));
+    assert_eq!(ret, Ty::Int);
     assert!(c.contains("int64_t juv_fib(int64_t n)"));
     assert!(c.contains("if ((n < 2LL))"));
     assert!(c.contains("juv_fib((n - 1LL)) + juv_fib((n - 2LL))"));
@@ -29,35 +39,91 @@ fn emits_fib_recursion() {
 
 #[test]
 fn emits_while_and_for_range() {
-    let c = emit(
+    let (c, _) = emit(
         "def f(n):\n    mut t = 0\n    for i in range(1, n):\n        t += i\n    while t > 10:\n        t = t // 2\n    return t\n",
-    );
-    let c = c.unwrap();
-    assert!(c.contains("int64_t t = 0") || c.contains("t = 0"));
+        &[Ty::Int],
+    )
+    .unwrap();
+    assert!(c.contains("int64_t t;"));
     assert!(c.contains("for (int64_t __p_i"));
     assert!(c.contains("while ((t > 10LL))"));
     assert!(c.contains("juv_fdiv"));
 }
 
+/// `n / 2` : ret Float inféré (int/int → float en Juv) — prologue
+/// bit-patterns et retour `juv_d2i`.
 #[test]
-fn refuses_unsupported_constructs() {
-    // `print` (builtin non compilé), `/` (float), `try`, str
-    for src in [
-        "def f(n):\n    print(n)\n",
-        "def f(n):\n    return n / 2\n",
-        "def f(n):\n    try:\n        return n\n    except:\n        return 0\n",
-        "def f(n):\n    return \"x\"\n",
-        "def f(n):\n    return [n, n]\n",
-    ] {
-        assert!(emit(src).is_none(), "{src} devrait être refusé");
-    }
+fn division_infers_float_return() {
+    let (c, ret) = emit("def f(n):\n    return n / 2\n", &[Ty::Int]).unwrap();
+    assert_eq!(ret, Ty::Float);
+    assert!(c.contains("((double)n / 2LL)"));
+    assert!(c.contains("return juv_d2i"));
+}
+
+/// Param float → `int64_t _x` + `double x = juv_i2d(_x)` ; retour Float.
+#[test]
+fn float_param_and_return() {
+    let (c, ret) =
+        emit("def sq(x):\n    return x * x + 0.5\n", &[Ty::Float]).unwrap();
+    assert_eq!(ret, Ty::Float);
+    assert!(c.contains("int64_t _x"));
+    assert!(c.contains("double x = juv_i2d(_x)"));
+}
+
+/// Signature mixte int+float : Int promu dans l'arithmétique.
+#[test]
+fn mixed_int_float_sig() {
+    let (c, ret) =
+        emit("def add(a, b):\n    return a + b\n", &[Ty::Int, Ty::Float])
+            .unwrap();
+    assert_eq!(ret, Ty::Float);
+    assert!(c.contains("int64_t a, int64_t _b"));
+    assert!(c.contains("double b = juv_i2d(_b)"));
+}
+
+/// Comparaisons → Bool (0/1).
+#[test]
+fn bool_return() {
+    let (_, ret) = emit("def pos(x):\n    return x > 0\n", &[Ty::Int]).unwrap();
+    assert_eq!(ret, Ty::Bool);
+}
+
+/// Pas de `return` final → chemin de sortie = `None` Juv ≠ 0 natif.
+#[test]
+fn refuses_fallthrough() {
+    assert!(
+        emit("def f(x):\n    if x > 0:\n        return x\n", &[Ty::Int]).is_none()
+    );
+}
+
+/// Réassignation d'un autre type → refus (int puis float).
+#[test]
+fn refuses_type_changing_var() {
+    assert!(emit(
+        "def f(x):\n    mut y = x\n    y = 1.5\n    return y\n",
+        &[Ty::Int]
+    )
+    .is_none());
 }
 
 #[test]
-fn calls_only_known_fns() {
-    // appel vers une fn inconnue → refus ; connue → accepté
+fn refuses_unsupported_constructs() {
+    for src in [
+        "def f(n):\n    print(n)\n",
+        "def f(n):\n    try:\n        return n\n    except:\n        return 0\n",
+        "def f(n):\n    return \"x\"\n",
+        "def f(n):\n    return [n, n]\n",
+        "def f(n):\n    return n ** 2\n", // pow int → refusé (précision)
+    ] {
+        assert!(emit(src, &[Ty::Int]).is_none(), "{src} devrait être refusé");
+    }
+}
+
+/// Appels croisés : les kinds du callee consomment les args.
+#[test]
+fn calls_convert_arg_kinds() {
     let m = parse_source(
-        "def g(n):\n    return n * 2\ndef f(n):\n    return g(n) + 1\n",
+        "def g(x):\n    return x * 2\ndef f(n):\n    return g(n) + 1\n",
     )
     .unwrap();
     let mut g = Graph::new();
@@ -71,7 +137,24 @@ fn calls_only_known_fns() {
         }
     }
     let (params, body) = fdef.unwrap();
-    assert!(emit_fn(&g, "f", &params, &body, &|_| false).is_none());
-    let c = emit_fn(&g, "f", &params, &body, &|n| n == "g").unwrap();
+    let empty = Sigs::new();
+    assert!(emit_fn(&g, "f", &params, &[Ty::Int], &body, &empty).is_none());
+    // g : int→int → appel direct
+    let sigs: Sigs = BTreeMap::from([(
+        "g".to_string(),
+        (vec![Ty::Int], Ty::Int),
+    )]);
+    let (c, _) =
+        emit_fn(&g, "f", &params, &[Ty::Int], &body, &sigs).unwrap();
     assert!(c.contains("juv_g(n)"));
+    // g : float→float → arg int converti en bits
+    let sigs: Sigs = BTreeMap::from([(
+        "g".to_string(),
+        (vec![Ty::Float], Ty::Float),
+    )]);
+    let (c, ret) =
+        emit_fn(&g, "f", &params, &[Ty::Int], &body, &sigs).unwrap();
+    assert_eq!(ret, Ty::Float); // float + int → float
+    assert!(c.contains("juv_d2i((double)(n))"));
+    assert!(c.contains("juv_i2d(juv_g("));
 }

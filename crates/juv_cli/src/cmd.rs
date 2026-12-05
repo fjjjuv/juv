@@ -25,13 +25,15 @@ pub(crate) fn load(path: &str) -> Result<(Graph, NodeId), i32> {
     Ok((g, root))
 }
 
-/// Flags de `juv run` : `--seq`, `--par[=N]`, `--time`, `--opt`, `--crystal`.
+/// Flags de `juv run` : `--seq`, `--par[=N]`, `--time`, `--opt`,
+/// `--crystal`, `--no-crystal`.
 struct RunFlags {
     file: String,
     par: Option<usize>,
     show_time: bool,
     opt: bool,
     crystal: bool,
+    no_crystal: bool,
     script_args: Vec<String>,
 }
 
@@ -42,6 +44,7 @@ fn file_and_par(args: &[String]) -> Result<RunFlags, i32> {
         show_time: false,
         opt: false,
         crystal: false,
+        no_crystal: false,
         script_args: Vec::new(),
     };
     let mut have_file = false;
@@ -58,6 +61,7 @@ fn file_and_par(args: &[String]) -> Result<RunFlags, i32> {
             "--time" => f.show_time = true,
             "--opt" => f.opt = true,
             "--crystal" => f.crystal = true,
+            "--no-crystal" => f.no_crystal = true,
             s if s.starts_with("--par=") => {
                 let n = s[6..].parse::<usize>().unwrap_or(0);
                 f.par = Some(if n == usize::MAX { usize::MAX - 1 } else { n });
@@ -87,12 +91,15 @@ pub fn run(args: &[String]) -> i32 {
         }
     }
     juv_eval::set_script_args(f.script_args);
-    if f.crystal {
+    // C8 : cristallisation automatique — un `.gspdb` présent déclenche
+    // le mode cristal sans flag (`--no-crystal` pour le désactiver).
+    let gp = Path::new(&f.file).with_extension("gspdb");
+    let tp = Path::new(&f.file).with_extension("juvtraces");
+    let crystal = f.crystal || (!f.no_crystal && gp.exists());
+    if crystal {
         // Garanties graduées : traces du GSP persisté (`.gspdb`) en
         // priorité — c'est le graphe qui transporte la mémoire (M4) ;
         // repli sur `.juvtraces` (format texte historique).
-        let gp = Path::new(&f.file).with_extension("gspdb");
-        let tp = Path::new(&f.file).with_extension("juvtraces");
         let mut loaded = false;
         if gp.exists() {
             // Le magic en tête distingue JUVG2 (binaire) et JUVG1 (texte
@@ -124,8 +131,8 @@ pub fn run(args: &[String]) -> i32 {
     }
     let t = std::time::Instant::now();
     let code = match load(&f.file).and_then(|(mut g, mut root)| {
-        if f.crystal {
-            // E2 : fns monomorphes-int du cristal → C natif chargé ;
+        if crystal {
+            // E2 : fns monomorphes du cristal → C natif chargé ;
             // les autres restent interprétées (déopt C9).
             let libp = juv_cgen::lib_path_for(Path::new(&f.file));
             let n = juv_eval::crystal_codegen(&g, &libp);

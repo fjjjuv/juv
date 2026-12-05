@@ -1,14 +1,18 @@
 //! Codegen cristal (E2) : les fns dont la signature tracée est
-//! monomorphe-int sont émises en C, compilées en bibliothèque partagée
-//! et enregistrées — `call_func` les dispatche en natif.
+//! monomorphe et numérique (int/float/bool) sont émises en C,
+//! compilées en bibliothèque partagée et enregistrées — `call_func`
+//! les dispatche en natif.
 //!
-//! Point fixe sur l'ensemble `known` : une fn appelant une fn non
-//! émettable n'est pas compilée non plus (sinon le C ne linkerait pas) —
-//! on retire jusqu'à stabilité.
+//! Double point fixe borné à 8 passes :
+//! - `known` rétrécit tant qu'une fn appelle une absente (sinon le C
+//!   ne linkerait pas) ;
+//! - `ret` monte Int→Float→… tant qu'une fn retourne autre chose que
+//!   la supposition (les appels croisés consomment cette estimation).
 
 use crate::eval_stmt::collect_fns_pub;
+use juv_cgen::{emit_fn, parse_sig, Sigs, Ty};
 use juv_gsp::Graph;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 /// Compile les fns cristallisables de `g` → `lib_path`. Retourne le
@@ -16,78 +20,87 @@ use std::path::Path;
 pub fn crystal_codegen(g: &Graph, lib_path: &Path) -> usize {
     let fns = collect_fns_pub(g);
     let crystal = crate::traces::crystal_map();
-    // Candidates : une seule signature observée, tous args "int".
-    let mono_int = |name: &str| -> bool {
-        match crystal.get(name) {
-            Some(s) if s.len() == 1 => {
-                s.iter().next().unwrap().split(',').all(|t| t == "int")
+    // Candidates : structure simple + une seule signature observée,
+    // entièrement numérique (int/float/bool — le reste est refusé).
+    let mut ptys: BTreeMap<String, Vec<Ty>> = BTreeMap::new();
+    for f in &fns {
+        let ok = !f.gen
+            && f.star.is_none()
+            && f.kw.is_none()
+            && f.defaults.iter().all(|d| d.is_none())
+            && f.params.len() <= 4; // arité FFI bornée (native::call)
+        let sig_num = crystal
+            .get(&f.name)
+            .filter(|s| s.len() == 1)
+            .and_then(|s| parse_sig(s.iter().next().unwrap()));
+        if ok {
+            if let Some(t) = sig_num.filter(|t| t.len() == f.params.len()) {
+                ptys.insert(f.name.clone(), t);
             }
-            _ => false,
         }
-    };
-    let candidates: Vec<_> = fns
-        .iter()
-        .filter(|f| {
-            !f.gen
-                && f.star.is_none()
-                && f.kw.is_none()
-                && f.defaults.iter().all(|d| d.is_none())
-                && mono_int(&f.name)
-        })
-        .collect();
-    if candidates.is_empty() {
+    }
+    if ptys.is_empty() {
         return 0;
     }
-    // Point fixe : `known` rétrécit tant qu'une fn appelle une absente.
-    let mut known: BTreeSet<String> =
-        candidates.iter().map(|f| f.name.clone()).collect();
-    let mut emitted: Vec<(String, String)> = Vec::new(); // (juv_name, src)
-    loop {
+    let mut alive: BTreeSet<String> = ptys.keys().cloned().collect();
+    let mut ret: BTreeMap<String, Ty> =
+        alive.iter().map(|n| (n.clone(), Ty::Int)).collect();
+    let mut emitted: Vec<(String, String, Ty)> = Vec::new();
+    for _ in 0..8 {
+        let sigs: Sigs = alive
+            .iter()
+            .map(|n| (n.clone(), (ptys[n].clone(), ret[n])))
+            .collect();
         emitted.clear();
-        for f in &candidates {
-            if !known.contains(&f.name) {
+        let mut stable_ret = true;
+        for f in &fns {
+            if !alive.contains(&f.name) {
                 continue;
             }
-            let k = |n: &str| known.contains(n);
-            match juv_cgen::emit_fn(g, &f.name, &f.params, &f.body, &k) {
-                Some(src) => emitted.push((f.name.clone(), src)),
-                None => {
-                    known.remove(&f.name); // hors périmètre → deopt
+            match emit_fn(g, &f.name, &f.params, &ptys[&f.name], &f.body, &sigs) {
+                Some((src, r)) => {
+                    if ret[&f.name] != r {
+                        ret.insert(f.name.clone(), r);
+                        stable_ret = false;
+                    }
+                    emitted.push((f.name.clone(), src, r));
                 }
+                None => {} // hors périmètre → mort
             }
         }
         let now: BTreeSet<String> =
-            emitted.iter().map(|(n, _)| n.clone()).collect();
-        if now == known {
+            emitted.iter().map(|(n, _, _)| n.clone()).collect();
+        let done = now == alive && stable_ret;
+        alive = now;
+        if done {
             break;
         }
-        known = now;
     }
     if emitted.is_empty() {
         return 0;
     }
+    // Préambule : helpers bit-patterns + floor-div int + maths.
     let mut c = String::from(
-        "#include <stdint.h>\n\
-         static int64_t juv_fdiv(int64_t a, int64_t b){\
+        "#include <stdint.h>\n#include <string.h>\n#include <math.h>\n\
+         static double juv_i2d(int64_t b){double d;memcpy(&d,&b,8);return d;}\n\
+         static int64_t juv_d2i(double d){int64_t b;memcpy(&b,&d,8);return b;}\n\
+         static int64_t juv_fdiv(int64_t a,int64_t b){\
          int64_t q=a/b,r=a%b;return (r!=0&&((r<0)!=(b<0)))?q-1:q;}\n",
     );
-    // Prototypes (récursion mutuelle possible).
-    for f in &candidates {
-        if known.contains(&f.name) {
-            let ps: Vec<_> = f.params.iter().map(|_| "int64_t").collect();
-            c += &format!("int64_t {}({});\n", juv_cgen::c_name(&f.name), ps.join(","));
-        }
+    // Prototypes int64_t universels (récursion mutuelle possible).
+    for n in &alive {
+        let ps: Vec<_> = ptys[n].iter().map(|_| "int64_t").collect();
+        c += &format!("int64_t {}({});\n", juv_cgen::c_name(n), ps.join(","));
     }
-    for (_, src) in &emitted {
+    for (_, src, _) in &emitted {
         c += src;
     }
     if juv_cgen::build_lib(&c, lib_path).is_err() {
         return 0;
     }
-    let syms: Vec<(String, String, usize)> = candidates
+    let syms: Vec<(String, String, Vec<Ty>, Ty)> = alive
         .iter()
-        .filter(|f| known.contains(&f.name))
-        .map(|f| (f.name.clone(), juv_cgen::c_name(&f.name), f.params.len()))
+        .map(|n| (n.clone(), juv_cgen::c_name(n), ptys[n].clone(), ret[n]))
         .collect();
     juv_cgen::load_and_register(lib_path, &syms)
 }
