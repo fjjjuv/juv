@@ -144,7 +144,7 @@ fn collect_fns(g: &Graph) -> Vec<FnDef> {
 pub(crate) fn collect_fns_pub(g: &Graph) -> Vec<FnDef> {
     let mut fns = Vec::new();
     for i in 0..g.len() {
-        if let NodeKind::FnDef { name, params, defaults, star, body, .. } =
+        if let NodeKind::FnDef { name, params, defaults, star, kw, body, .. } =
             g.kind(i as NodeId)
         {
             fns.push(FnDef {
@@ -153,6 +153,7 @@ pub(crate) fn collect_fns_pub(g: &Graph) -> Vec<FnDef> {
                 params: params.clone(),
                 defaults: Arc::from(defaults.as_slice()),
                 star: star.clone(),
+                kw: kw.clone(),
                 body: Arc::from(body.as_slice()),
                 gen: contains_yield(g, body),
             });
@@ -317,6 +318,15 @@ fn run_stmt(ctx: &Ctx, env: &Env, id: NodeId) -> Result<Flow, EvalError> {
         }
         NodeKind::Try { body, excepts, finally_ } => {
             run_try(ctx, env, body, excepts, finally_, node.line)
+        }
+        NodeKind::Global(names) => {
+            for n in names {
+                env.declare_global(n);
+            }
+            Ok(Flow::Normal(Value::None))
+        }
+        NodeKind::With { expr, name, body } => {
+            run_with(ctx, env, *expr, name, body, node.line)
         }
         NodeKind::Import { path, alias } => {
             crate::imports::eval_import(ctx, env, path, alias, node.line)?;
@@ -796,6 +806,59 @@ fn try_except(
     Ok(None)
 }
 
+/// `with expr [as n]:` — protocole enter()/exit(err) sur les objets :
+/// `enter` (optionnel) fournit la valeur liée ; `exit(err)` est
+/// TOUJOURS appelé après le corps — truthy = étouffe l'erreur.
+fn run_with(
+    ctx: &Ctx,
+    env: &Env,
+    expr: NodeId,
+    name: &Option<String>,
+    body: &[NodeId],
+    line: u32,
+) -> Result<Flow, EvalError> {
+    let v = eval_expr(ctx, env, expr)?;
+    let class_of = |i: u32| ctx.rt.object(i).map(|(c, _)| c);
+    let call_dunder = |i: u32, m: &str, extra: Vec<Value>| {
+        let class = class_of(i)?;
+        let f = crate::eval_class::class_member(ctx, class, m)?;
+        let mut args = vec![Value::Object(i)];
+        args.extend(extra);
+        Some(call_fn_named(ctx, env, f, args, Vec::new(), line))
+    };
+    // enter() → sa valeur de retour est liée à `name` (objet sinon)
+    let bound = match v {
+        Value::Object(i) => match call_dunder(i, "enter", Vec::new()) {
+            Some(r) => r?,
+            None => v.clone(),
+        },
+        _ => v.clone(),
+    };
+    if let Some(n) = name {
+        env.set(n, bound);
+    }
+    let res = run_block(ctx, &env.child(), body);
+    // exit(err) — err = valeur levée ou son message, none si OK.
+    // `expr?` (propagate) traverse : exit est appelé mais ne peut
+    // pas étouffer la sentinelle.
+    if let Value::Object(i) = v {
+        let real_err = matches!(&res, Err(e) if !e.propagate);
+        let err_val = match &res {
+            Err(e) if !e.propagate => e
+                .payload
+                .clone()
+                .unwrap_or_else(|| Value::Str(e.msg.clone())),
+            _ => Value::None,
+        };
+        if let Some(r) = call_dunder(i, "exit", vec![err_val]) {
+            if r?.truthy() && real_err {
+                return Ok(Flow::Normal(Value::None));
+            }
+        }
+    }
+    res
+}
+
 /// `l[i] = v` — mutation d'un élément indexé (négatifs OK).
 fn run_index_assign(
     ctx: &Ctx,
@@ -884,6 +947,43 @@ pub(crate) fn call_fn_named(
             }
             // Builtins dépendant de l'état runtime (classes/objets)
             match name {
+                "getattr" | "setattr" | "hasattr" => {
+                    let (Some(Value::Object(o)), Some(Value::Str(n))) =
+                        (args.first(), args.get(1))
+                    else {
+                        return Err(EvalError::new(
+                            format!("{name}(objet, \"nom\", ..) attendu"),
+                            line,
+                        ));
+                    };
+                    let (class, fields) = ctx
+                        .rt
+                        .object(*o)
+                        .ok_or_else(|| EvalError::new("objet inconnu", line))?;
+                    match name {
+                        "hasattr" => {
+                            return Ok(Value::Bool(
+                                fields.get_local(n).is_some()
+                                    || crate::eval_class::class_member(
+                                        ctx, class, n,
+                                    )
+                                    .is_some(),
+                            ))
+                        }
+                        "setattr" => {
+                            let v = args.get(2).cloned().ok_or_else(|| {
+                                EvalError::new("setattr attend 3 args", line)
+                            })?;
+                            fields.set(n, v);
+                            return Ok(Value::None);
+                        }
+                        _ => {
+                            return crate::eval_class::obj_member(
+                                ctx, *o, n, line,
+                            );
+                        }
+                    }
+                }
                 "isinstance" => {
                     let (v, c) = two_args(name, &args, line)?;
                     return match (v, c) {
@@ -1053,7 +1153,9 @@ fn call_func(
                     return Err(arity_err(args.len()));
                 }
             }
-            // 2) Nommés → param du même nom non encore lié.
+            // 2) Nommés → param du même nom non encore lié ; les
+            // inconnus → `**kw` (dict) si la fn le déclare.
+            let mut kw_extra: Vec<(String, Value)> = Vec::new();
             for (n, v) in &named {
                 match fd.params.iter().position(|p| p == n) {
                     Some(idx) if bound[idx] => {
@@ -1065,6 +1167,9 @@ fn call_func(
                     Some(idx) => {
                         scope.set(&fd.params[idx], v.clone());
                         bound[idx] = true;
+                    }
+                    None if fd.kw.is_some() => {
+                        kw_extra.push((n.clone(), v.clone()));
                     }
                     None => {
                         return Err(EvalError::new(
@@ -1092,6 +1197,14 @@ fn call_func(
             // 4) `*rest` — toujours lié (liste vide si rien en trop).
             if let Some(s) = &fd.star {
                 scope.set(s, Value::list(rest));
+            }
+            // 5) `**kw` — dict des kwargs en trop (vide par défaut).
+            if let Some(k) = &fd.kw {
+                let mut m = std::collections::BTreeMap::new();
+                for (n, v) in kw_extra {
+                    m.insert(juv_rt::RtKey::Str(n), v);
+                }
+                scope.set(k, Value::dict(m));
             }
             // Générateur eager : baseline de yields AVANT le corps —
             // les yields internes sont drainés en liste de retour.

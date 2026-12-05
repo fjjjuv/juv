@@ -17,7 +17,7 @@ pub fn lower_module(g: &mut Graph, m: &Module) -> NodeId {
 fn lower_stmt(g: &mut Graph, s: &Stmt) -> NodeId {
     let line = s.span.line;
     let kind = match &s.kind {
-        StmtKind::FnDef { name, params, defaults, star, decorators, body } =>
+        StmtKind::FnDef { name, params, defaults, star, kw, decorators, body } =>
             NodeKind::FnDef {
                 name: name.clone(),
                 params: params.clone(),
@@ -26,9 +26,16 @@ fn lower_stmt(g: &mut Graph, s: &Stmt) -> NodeId {
                     .map(|d| d.as_ref().map(|e| lower_expr(g, e)))
                     .collect(),
                 star: star.clone(),
+                kw: kw.clone(),
                 decorators: decorators.iter().map(|d| lower_expr(g, d)).collect(),
                 body: body.iter().map(|st| lower_stmt(g, st)).collect(),
             },
+        StmtKind::Global(names) => NodeKind::Global(names.clone()),
+        StmtKind::With { expr, name, body } => NodeKind::With {
+            expr: lower_expr(g, expr),
+            name: name.clone(),
+            body: block(g, body),
+        },
         StmtKind::Return(e) => NodeKind::Return(lower_expr(g, e)),
         StmtKind::Assign { name, mutable, value } => NodeKind::Assign {
             name: name.clone(),
@@ -251,6 +258,7 @@ fn lower_expr(g: &mut Graph, e: &Expr) -> NodeId {
             name: name.clone(),
             value: lower_expr(g, value),
         },
+        ExprKind::KwSpread(e) => NodeKind::KwSpread(lower_expr(g, e)),
         ExprKind::Try(_) => unreachable!(),
     };
     g.intern(kind, line)

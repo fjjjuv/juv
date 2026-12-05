@@ -17,14 +17,16 @@ pub struct Stmt {
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum StmtKind {
-    /// `def f(a, b=10, *rest):` + bloc — params avec défauts
-    /// optionnels ; `star` collecte les args positionnels restants.
+    /// `def f(a, b=10, *rest, **kw):` + bloc — params avec défauts
+    /// optionnels ; `star` collecte les positionnels restants, `kw`
+    /// les kwargs en trop dans un dict.
     /// `decorators` : `@d` avant le def — f = d(f), plus proche d'abord.
     FnDef {
         name: String,
         params: Vec<String>,
         defaults: Vec<Option<Expr>>,
         star: Option<String>,
+        kw: Option<String>,
         decorators: Vec<Expr>,
         body: Vec<Stmt>,
     },
@@ -75,6 +77,16 @@ pub enum StmtKind {
     Class { name: String, base: Option<Expr>, decorators: Vec<Expr>, body: Vec<Stmt> },
     /// `obj.x = expr` — assignation d'un champ d'objet
     AttrAssign { obj: Expr, name: String, value: Expr },
+    /// `global a, b` — les assignations suivantes vont au scope module
+    Global(Vec<String>),
+    /// `with expr [as name]:` — appelle `enter()`/`exit(err)` sur la
+    /// valeur (protocole dunder) ; exit reçoit l'erreur éventuelle et
+    /// peut l'étouffer en retournant truthy (comme __exit__ Python).
+    With {
+        expr: Expr,
+        name: Option<String>,
+        body: Vec<Stmt>,
+    },
     /// `match e: case pat [if c]: body` — le pattern est une Expr :
     /// `_` = joker, `x` = capture, `[p, ..]` = déstructuration,
     /// autre = égalité littérale.
@@ -117,6 +129,8 @@ pub enum ExprKind {
     Spread(Box<Expr>),
     /// `x = e` dans une liste d'arguments — argument nommé
     Kwarg { name: String, value: Box<Expr> },
+    /// `**d` dans une liste d'arguments — éclate un dict en kwargs
+    KwSpread(Box<Expr>),
     /// `a + b` etc. (binaire)
     Binary { op: BinOp, lhs: Box<Expr>, rhs: Box<Expr> },
     /// `not x`, `-x`

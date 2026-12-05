@@ -45,6 +45,8 @@ pub enum TokenKind {
     As,
     Class,
     Match,
+    Global,
+    With,
     Case,
 
     // Structure de ligne / blocs

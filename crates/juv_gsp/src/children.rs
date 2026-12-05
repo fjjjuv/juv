@@ -30,6 +30,7 @@ pub fn map_children(kind: &NodeKind, f: &mut impl FnMut(NodeId) -> NodeId) -> No
         Yield(e) => Yield(f(*e)),
         Spread(e) => Spread(f(*e)),
         Kwarg { name, value } => Kwarg { name: name.clone(), value: f(*value) },
+        KwSpread(e) => KwSpread(f(*e)),
         List(xs) => List(mv!(xs)),
         Index { obj, index } => Index { obj: f(*obj), index: f(*index) },
         Slice { obj, lo, hi, step } => {
@@ -69,12 +70,19 @@ pub fn map_children(kind: &NodeKind, f: &mut impl FnMut(NodeId) -> NodeId) -> No
         MethodCall { obj, name, args } => {
             MethodCall { obj: f(*obj), name: name.clone(), args: mv!(args) }
         }
-        FnDef { name, params, defaults, star, decorators, body } => FnDef {
+        FnDef { name, params, defaults, star, kw, decorators, body } => FnDef {
             name: name.clone(),
             params: params.clone(),
             defaults: defaults.iter().map(|d| ov!(d)).collect(),
             star: star.clone(),
+            kw: kw.clone(),
             decorators: mv!(decorators),
+            body: mv!(body),
+        },
+        Global(names) => Global(names.clone()),
+        With { expr, name, body } => With {
+            expr: f(*expr),
+            name: name.clone(),
             body: mv!(body),
         },
         Return(e) => Return(f(*e)),

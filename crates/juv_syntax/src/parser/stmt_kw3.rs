@@ -77,6 +77,26 @@ pub(crate) fn parse_match(p: &mut Parser) -> Result<Stmt, SyntaxError> {
     Ok(Stmt::new(StmtKind::Match { subject, arms }, sp))
 }
 
+/// `with expr [as name]:` — protocole enter()/exit(err) sur l'objet.
+pub(crate) fn parse_with(p: &mut Parser) -> Result<Stmt, SyntaxError> {
+    let sp = p.span();
+    p.bump(); // with
+    let expr = parse_expr(p)?;
+    let name = if p.eat(&TokenKind::As) {
+        match p.bump() {
+            TokenKind::Ident(n) => Some(n),
+            other => {
+                return Err(p.err(&format!(
+                    "nom attendu après as, trouvé {other:?}"
+                )))
+            }
+        }
+    } else {
+        None
+    };
+    Ok(Stmt::new(StmtKind::With { expr, name, body: parse_body(p)? }, sp))
+}
+
 /// `@d1 @d2` + `def`/`class` — décorateurs, proche d'abord.
 pub(crate) fn parse_decorated(p: &mut Parser) -> Result<StmtKind, SyntaxError> {
     let mut decs = Vec::new();

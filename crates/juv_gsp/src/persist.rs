@@ -88,21 +88,31 @@ fn encode(k: &NodeKind) -> String {
             let rs: Vec<String> = ops.iter().map(|(_, r)| r.to_string()).collect();
             format!("CHN|{first}|{}|{}", os.join(","), rs.join(","))
         }
-        FnDef { name, params, defaults, star, decorators, body } => {
+        FnDef { name, params, defaults, star, kw, decorators, body } => {
             let ps: Vec<String> = params.iter().map(|p| esc(p)).collect();
             let ds: Vec<String> = defaults.iter().map(|d| oid(*d)).collect();
             format!(
-                "FN|{}|{}|{}|{}|{}|{}",
+                "FN|{}|{}|{}|{}|{}|{}|{}",
                 esc(name),
                 ps.join(","),
                 ids(body),
                 ds.join(","),
                 star.as_deref().map(esc).unwrap_or_else(|| "-".into()),
-                ids(decorators)
+                ids(decorators),
+                kw.as_deref().map(esc).unwrap_or_else(|| "-".into())
             )
+        }
+        Global(names) => {
+            let ns: Vec<String> = names.iter().map(|n| esc(n)).collect();
+            format!("GLB|{}", ns.join(","))
+        }
+        With { expr, name, body } => {
+            let n = name.as_deref().map(esc).unwrap_or_else(|| "~".into());
+            format!("WTH|{expr}|{n}|{}", ids(body))
         }
         Spread(e) => format!("SPR|{e}"),
         Kwarg { name, value } => format!("KW|{}|{value}", esc(name)),
+        KwSpread(e) => format!("KWS|{e}"),
         Return(e) => format!("RET|{e}"),
         Assign { name, mutable, value } => {
             format!("ASN|{}|{mutable}|{value}", esc(name))

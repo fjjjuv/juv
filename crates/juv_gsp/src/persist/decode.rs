@@ -121,9 +121,22 @@ fn decode_kind(s: &str) -> NodeKind {
                 s => Some(unesc(s)),
             },
             decorators: unids(fld(6)),
+            kw: match fld(7) {
+                "-" | "" => None,
+                s => Some(unesc(s)),
+            },
+        },
+        "GLB" => Global(
+            fld(1).split(',').filter(|x| !x.is_empty()).map(unesc).collect(),
+        ),
+        "WTH" => With {
+            expr: num(1),
+            name: if fld(2) == "~" { None } else { Some(unesc(fld(2))) },
+            body: unids(fld(3)),
         },
         "SPR" => Spread(num(1)),
         "KW" => Kwarg { name: unesc(fld(1)), value: num(2) },
+        "KWS" => KwSpread(num(1)),
         "RET" => Return(num(1)),
         "ASN" => Assign {
             name: unesc(fld(1)),

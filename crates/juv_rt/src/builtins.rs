@@ -13,7 +13,7 @@ pub const BUILTINS: &[&str] = &[
     "keys", "values", "has", "get", "del", "items",
     "at", "input",
     "map", "filter", "reduce", "any", "all",
-    "list", "isinstance",
+    "list", "isinstance", "getattr", "setattr", "hasattr",
     "read_file", "write_file", "append_file", "read_lines",
     "exists", "env_var", "sys_args", "eprint",
     "ord", "chr", "hex", "bin", "oct", "round", "floor", "ceil",

@@ -63,6 +63,21 @@ fn parse_stmt(p: &mut Parser) -> Result<Stmt, SyntaxError> {
         TokenKind::Class => parse_class(p)?,
         TokenKind::At => parse_decorated(p)?,
         TokenKind::Match => return parse_match(p),
+        TokenKind::With => return parse_with(p),
+        TokenKind::Global => {
+            p.bump();
+            let mut names = Vec::new();
+            loop {
+                match p.bump() {
+                    TokenKind::Ident(n) => names.push(n),
+                    _ => return Err(p.err("identifiant attendu après global")),
+                }
+                if !p.eat(&TokenKind::Comma) {
+                    break;
+                }
+            }
+            StmtKind::Global(names)
+        }
         TokenKind::If => return parse_if(p),
         TokenKind::While => return parse_while(p),
         TokenKind::For => return parse_for(p),

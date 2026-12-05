@@ -6,12 +6,15 @@
 //! le mutex du scope global à chaque lookup.
 
 use crate::value::Value;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, RwLock};
 
 /// Frame de scope : variables locales + lien vers le parent.
+/// `globals` = noms déclarés `global x` dans ce scope (écriture →
+/// racine, comme Python).
 struct Frame {
     vars: RwLock<HashMap<String, Value>>,
+    globals: RwLock<HashSet<String>>,
     parent: Option<Env>,
 }
 
@@ -24,7 +27,13 @@ pub struct Env {
 impl Env {
     /// Scope racine (globales).
     pub fn root() -> Self {
-        Self { frame: Arc::new(Frame { vars: RwLock::new(HashMap::new()), parent: None }) }
+        Self {
+            frame: Arc::new(Frame {
+                vars: RwLock::new(HashMap::new()),
+                globals: RwLock::new(HashSet::new()),
+                parent: None,
+            }),
+        }
     }
 
     /// Scope enfant (corps de fonction, bloc).
@@ -32,8 +41,23 @@ impl Env {
         Self {
             frame: Arc::new(Frame {
                 vars: RwLock::new(HashMap::new()),
+                globals: RwLock::new(HashSet::new()),
                 parent: Some(self.clone()),
             }),
+        }
+    }
+
+    /// `global x` — les assignations de `x` dans CE scope vont à la
+    /// racine (les lectures suivent déjà la chaîne de parents).
+    pub fn declare_global(&self, name: &str) {
+        self.frame.globals.write().unwrap().insert(name.to_string());
+    }
+
+    /// La frame racine (module) en bout de chaîne.
+    pub fn root_env(&self) -> Env {
+        match &self.frame.parent {
+            Some(p) => p.root_env(),
+            None => self.clone(),
         }
     }
 
@@ -58,7 +82,12 @@ impl Env {
     }
 
     /// Écrit dans la frame qui possède le nom, sinon dans la courante.
+    /// Un nom déclaré `global` écrit à la racine, point.
     pub fn assign(&self, name: &str, v: Value) {
+        if self.frame.globals.read().unwrap().contains(name) {
+            self.root_env().set(name, v);
+            return;
+        }
         if self.frame.vars.read().unwrap().contains_key(name) {
             self.frame.vars.write().unwrap().insert(name.to_string(), v);
         } else if let Some(p) = &self.frame.parent {

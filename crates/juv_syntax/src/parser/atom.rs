@@ -116,13 +116,21 @@ fn parse_args(p: &mut Parser) -> Result<Vec<Expr>, SyntaxError> {
     Ok(args)
 }
 
-/// Un argument : `*l` (éclaté), `x = e` (nommé) ou positionnel.
+/// Un argument : `*l` (éclaté), `**d` (dict→kwargs), `x = e` (nommé)
+/// ou positionnel.
 fn parse_arg(p: &mut Parser) -> Result<Expr, SyntaxError> {
     let sp = p.span();
     if matches!(p.peek(), TokenKind::Star) {
         p.bump();
         return Ok(Expr::new(
             ExprKind::Spread(Box::new(parse_expr(p)?)),
+            sp,
+        ));
+    }
+    if matches!(p.peek(), TokenKind::Pow) {
+        p.bump();
+        return Ok(Expr::new(
+            ExprKind::KwSpread(Box::new(parse_expr(p)?)),
             sp,
         ));
     }

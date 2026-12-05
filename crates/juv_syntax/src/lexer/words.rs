@@ -46,6 +46,8 @@ pub fn word(cur: &mut Cursor) -> TokenKind {
         "class" => TokenKind::Class,
         "match" => TokenKind::Match,
         "case" => TokenKind::Case,
+        "global" => TokenKind::Global,
+        "with" => TokenKind::With,
         "true" => TokenKind::Bool(true),
         "false" => TokenKind::Bool(false),
         "none" => TokenKind::NoneLit,

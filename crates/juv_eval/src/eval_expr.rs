@@ -328,6 +328,25 @@ fn eval_args(
             NodeKind::Kwarg { name, value } => {
                 named.push((name.clone(), eval_expr(ctx, env, *value)?));
             }
+            // `**d` — éclate un dict en arguments nommés
+            NodeKind::KwSpread(e) => {
+                let v = eval_expr(ctx, env, *e)?;
+                let Value::Dict(d) = v else {
+                    return Err(EvalError::new(
+                        format!("** attend un dict, reçu {}", v.type_name()),
+                        ctx.g.get(*e).line,
+                    ));
+                };
+                for (k, item) in d.lock().unwrap().iter() {
+                    let juv_rt::RtKey::Str(s) = k else {
+                        return Err(EvalError::new(
+                            "** : clés du dict non-string",
+                            ctx.g.get(*e).line,
+                        ));
+                    };
+                    named.push((s.clone(), item.clone()));
+                }
+            }
             _ => pos.push(eval_expr(ctx, env, *a)?),
         }
     }

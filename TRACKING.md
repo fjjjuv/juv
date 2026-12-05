@@ -163,6 +163,11 @@ naissant : seq 2.35s / par 0.82s sur fib27).
   alternatives `case 1, 2:`, erreur "non exhaustif"
 - 🟢 **Fermetures réelles** : `def` imbriqué capture l'env de
   définition (BoundFn — chaque exécution = fermeture distincte)
+- 🟢 **`global`/`nonlocal`-style** : `global x` écrit au scope module
+- 🟢 **`with expr [as n]:`** — protocole `enter()`/`exit(err)` ;
+  exit truthy = étouffe l'erreur
+- 🟢 **`def f(**kw)`** + `f(**d)` — kwargs restants en dict
+- 🟢 **`getattr`/`setattr`/`hasattr`** — introspection d'objets
 - 🟢 **Générateurs eager** `yield` → liste de retour
 - 🟢 **`expr?`** — propagation de `none` (retour anticipé)
 - 🟢 **Sets** `{1, 2}` + compréhension + algèbre (union/inter/diff)

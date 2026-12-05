@@ -18,6 +18,7 @@ pub(crate) fn parse_def(p: &mut Parser) -> Result<StmtKind, SyntaxError> {
     let mut defaults = Vec::new();
     let mut seen_default = false;
     let mut star = None;
+    let mut kw = None;
     if !matches!(p.peek(), TokenKind::RParen) {
         loop {
             match p.bump() {
@@ -27,9 +28,24 @@ pub(crate) fn parse_def(p: &mut Parser) -> Result<StmtKind, SyntaxError> {
                         TokenKind::Ident(n) => star = Some(n),
                         _ => return Err(p.err("nom attendu après *")),
                     }
-                    // *rest doit être le dernier paramètre
+                    // seul `**kw` peut suivre `*rest`
                     if p.eat(&TokenKind::Comma) {
+                        if matches!(p.peek(), TokenKind::Pow) {
+                            continue; // la boucle voit `**kw`
+                        }
                         return Err(p.err("paramètre après *rest"));
+                    }
+                    break;
+                }
+                // `def f(**kw)` — collecte les kwargs en trop dans un dict
+                TokenKind::Pow => {
+                    match p.bump() {
+                        TokenKind::Ident(n) => kw = Some(n),
+                        _ => return Err(p.err("nom attendu après **")),
+                    }
+                    // **kw doit être le dernier paramètre
+                    if p.eat(&TokenKind::Comma) {
+                        return Err(p.err("paramètre après **kw"));
                     }
                     break;
                 }
@@ -63,6 +79,7 @@ pub(crate) fn parse_def(p: &mut Parser) -> Result<StmtKind, SyntaxError> {
         params,
         defaults,
         star,
+        kw,
         decorators: Vec::new(),
         body: parse_body(p)?,
     })

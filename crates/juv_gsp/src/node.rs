@@ -62,10 +62,16 @@ pub enum NodeKind {
     Spread(NodeId),
     /// `x = e` en position d'argument — argument nommé
     Kwarg { name: String, value: NodeId },
+    /// `**d` en position d'argument — éclate un dict en kwargs
+    KwSpread(NodeId),
 
     // ---- Statements ----
     /// `def f(p, q=def):` — defaults : 1:1 avec params (None = requis)
-    FnDef { name: String, params: Vec<String>, defaults: Vec<Option<NodeId>>, star: Option<String>, decorators: Vec<NodeId>, body: Vec<NodeId> },
+    FnDef { name: String, params: Vec<String>, defaults: Vec<Option<NodeId>>, star: Option<String>, kw: Option<String>, decorators: Vec<NodeId>, body: Vec<NodeId> },
+    /// `global a, b` — déclare des noms écrits au scope module
+    Global(Vec<String>),
+    /// `with expr [as name]:` — enter()/exit(err) sur la valeur
+    With { expr: NodeId, name: Option<String>, body: Vec<NodeId> },
     Return(NodeId),
     Assign { name: String, mutable: bool, value: NodeId },
     /// `l[i] = v` — mutation d'élément indexé

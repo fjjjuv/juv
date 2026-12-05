@@ -21,6 +21,8 @@ pub struct FnDef {
     pub defaults: Arc<[Option<NodeId>]>,
     /// `def f(*rest)` — collecte les args positionnels excédentaires.
     pub star: Option<String>,
+    /// `def f(**kw)` — collecte les kwargs inconnus dans un dict.
+    pub kw: Option<String>,
     pub body: Arc<[NodeId]>,
     /// Contient un `yield` → générateur eager (retourne la liste).
     pub gen: bool,
