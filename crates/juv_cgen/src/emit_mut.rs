@@ -21,6 +21,10 @@ fn dst(n: &str, ix: &str, lt: Ty, vt: Ty, v: &str) -> Option<(String, String)> {
             format!("((int64_t*)({n}))[3+({ix})]"),
             v.to_string(),
         )),
+        (Ty::ListS, Ty::CStr) => Some((
+            format!("((int64_t*)({n}))[3+({ix})]"),
+            format!("(int64_t)({v})"),
+        )),
         (Ty::ListF, Ty::Float) => Some((
             format!("((double*)(({n})+3))[{ix}]"),
             v.to_string(),

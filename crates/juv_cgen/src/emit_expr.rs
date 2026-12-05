@@ -161,6 +161,12 @@ pub(crate) fn expr(
                     Ty::Float,
                 )),
                 Ty::ListB => Some((ok(&format!("((int64_t*)({o}))[3+({j})]")), Ty::Bool)),
+                Ty::ListS => Some((
+                    ok(&format!(
+                        "((int64_t)((char**)((int64_t*)({o})+3))[{j}])"
+                    )),
+                    Ty::CStr,
+                )),
                 _ => None, // str/dict/slice → interprété
             }
         }

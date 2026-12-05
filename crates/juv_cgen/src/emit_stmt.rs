@@ -103,9 +103,13 @@ pub(crate) fn stmts(
             }
         }
         Assign { name, value, .. } => {
-            let (s, _) = expr(ctx, *value)?;
+            let (s, t) = expr(ctx, *value)?;
             pad(w, ind);
-            *w += &format!("{name} = {s};\n");
+            if t == Ty::CStr {
+                *w += &format!("{name} = (int64_t){s};\n"); // char*
+            } else {
+                *w += &format!("{name} = {s};\n");
+            }
         }
         ExprStmt(e) => {
             // `xs.push(v)` — écriture dans le buffer (MethodCall).

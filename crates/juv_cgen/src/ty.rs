@@ -21,6 +21,8 @@ pub enum Ty {
     Void,
     /// `-> str` (foreign) : retour = `char*` C copié en String Juv.
     CStr,
+    /// `list<str>` — buffer de `char*` (même en-tête).
+    ListS,
 }
 
 /// Annotation `-> ty` d'une déclaration `foreign` → `Ty`.
@@ -50,6 +52,7 @@ pub fn parse_sig(sig: &str) -> Option<Vec<Ty>> {
             "list<int>" => Some(Ty::ListI),
             "list<float>" => Some(Ty::ListF),
             "list<bool>" => Some(Ty::ListB),
+            "list<str>" => Some(Ty::ListS),
             "str" => Some(Ty::CStr),
             _ => None,
         })
@@ -67,6 +70,7 @@ pub fn elem(t: Ty) -> Option<Ty> {
         Ty::ListI => Some(Ty::Int),
         Ty::ListF => Some(Ty::Float),
         Ty::ListB => Some(Ty::Bool),
+        Ty::ListS => Some(Ty::CStr),
         _ => None,
     }
 }

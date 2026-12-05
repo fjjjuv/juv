@@ -1274,12 +1274,13 @@ fn call_func(
                                 );
                                 true
                             }
-                            (Value::List(l), T::ListI | T::ListF | T::ListB) => {
+                            (Value::List(l), T::ListI | T::ListF | T::ListB | T::ListS) => {
                                 let want_f = matches!(k, T::ListF);
                                 let want_b = matches!(k, T::ListB);
+                                let want_s = matches!(k, T::ListS);
                                 let it = l.lock().unwrap();
-                                let conv = |x: &Value| match x {
-                                    Value::Int(i) if !want_f && !want_b => {
+                                let mut conv = |x: &Value| match x {
+                                    Value::Int(i) if !want_f && !want_b && !want_s => {
                                         Some(*i)
                                     }
                                     Value::Float(f) if want_f => {
@@ -1287,6 +1288,16 @@ fn call_func(
                                     }
                                     Value::Bool(b) if want_b => {
                                         Some(*b as i64)
+                                    }
+                                    // `list<str>` : slot = `char*`.
+                                    Value::Str(s) if want_s => {
+                                        std::ffi::CString::new(s.as_str())
+                                            .ok()
+                                            .map(|c| {
+                                                cstrs.push(c);
+                                                cstrs.last().unwrap()
+                                                    .as_ptr() as i64
+                                            })
                                     }
                                     _ => None,
                                 };
@@ -1363,6 +1374,15 @@ fn call_func(
                             Value::Float(f64::from_bits(raw[3 + j] as u64))
                         }
                         juv_cgen::Ty::ListB => Value::Bool(raw[3 + j] != 0),
+                        juv_cgen::Ty::ListS => unsafe {
+                            Value::Str(
+                                std::ffi::CStr::from_ptr(
+                                    raw[3 + j] as *const _,
+                                )
+                                .to_string_lossy()
+                                .into_owned(),
+                            )
+                        },
                         _ => Value::Int(raw[3 + j]),
                     }));
                 }
@@ -1375,7 +1395,7 @@ fn call_func(
                     Ty::Bool => Value::Bool(r != 0),
                     Ty::Float => Value::Float(f64::from_bits(r as u64)),
                     // Retour de liste : `r` = ptr buffer `[err|len|cap|data]`.
-                    t @ (Ty::ListI | Ty::ListF | Ty::ListB) => {
+                    t @ (Ty::ListI | Ty::ListF | Ty::ListB | Ty::ListS) => {
                         let b = r as *const i64;
                         let (err, len, cap) =
                             unsafe { (*b, *b.add(1), *b.add(2)) };
@@ -1396,6 +1416,15 @@ fn call_func(
                                         Value::Float(f64::from_bits(v as u64))
                                     }
                                     Ty::ListB => Value::Bool(v != 0),
+                                    Ty::ListS => unsafe {
+                                        Value::Str(
+                                            std::ffi::CStr::from_ptr(
+                                                v as *const _,
+                                            )
+                                            .to_string_lossy()
+                                            .into_owned(),
+                                        )
+                                    },
                                     _ => Value::Int(v),
                                 })
                                 .collect(),

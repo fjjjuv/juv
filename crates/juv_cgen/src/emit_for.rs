@@ -46,6 +46,17 @@ fn for_list(
             format!("((int64_t*)({xs}))[1]"),
             format!("((double*)(({xs})+3))[__i_{v}]"),
         ),
+        Ty::Bool => (
+            format!("((int64_t*)({xs}))[1]"),
+            format!("((int64_t*)({xs}))[3+__i_{v}]"),
+        ),
+        // `list<str>` : slots i64 portant des `char*`.
+        Ty::CStr => (
+            format!("((int64_t*)({xs}))[1]"),
+            format!(
+                "((int64_t)((char**)((int64_t*)({xs})+3))[__i_{v}])"
+            ),
+        ),
         _ => return None,
     };
     *w += &format!(
