@@ -25,17 +25,19 @@ pub(crate) fn load(path: &str) -> Result<(Graph, NodeId), i32> {
     Ok((g, root))
 }
 
-/// Extrait le fichier et les flags : `--seq`, `--par[=N]`, `--time`.
-/// Retourne (fichier, budget_opt, show_time).
-fn file_and_par(args: &[String]) -> Result<(String, Option<usize>, bool), i32> {
+/// Extrait le fichier et les flags : `--seq`, `--par[=N]`, `--time`, `--opt`.
+/// Retourne (fichier, budget_opt, show_time, optimize).
+fn file_and_par(args: &[String]) -> Result<(String, Option<usize>, bool, bool), i32> {
     let mut par = None;
     let mut file = None;
     let mut show_time = false;
+    let mut opt = false;
     for a in args {
         match a.as_str() {
             "--seq" => par = Some(0),
             "--par" => par = Some(usize::MAX - 1), // auto → 2×cœurs
             "--time" => show_time = true,
+            "--opt" => opt = true,
             s if s.starts_with("--par=") => {
                 let n = s[6..].parse::<usize>().unwrap_or(0);
                 par = Some(if n == usize::MAX { usize::MAX - 1 } else { n });
@@ -47,12 +49,12 @@ fn file_and_par(args: &[String]) -> Result<(String, Option<usize>, bool), i32> {
         eprintln!("fichier .juv manquant");
         return Err(2);
     };
-    Ok((f, par, show_time))
+    Ok((f, par, show_time, opt))
 }
 
-/// `juv run [--seq|--par=N|--time] file.juv`
+/// `juv run [--seq|--par=N|--time|--opt] file.juv`
 pub fn run(args: &[String]) -> i32 {
-    let (file, par, show_time) = match file_and_par(args) {
+    let (file, par, show_time, opt) = match file_and_par(args) {
         Ok(v) => v,
         Err(c) => return c,
     };
@@ -62,7 +64,12 @@ pub fn run(args: &[String]) -> i32 {
         }
     }
     let t = std::time::Instant::now();
-    let code = match load(&file).and_then(|(mut g, root)| {
+    let code = match load(&file).and_then(|(mut g, mut root)| {
+        if opt {
+            // Réécriture du GSP : pliage constant + code mort (M3-v0)
+            g = juv_gsp::optimize(&g);
+            root = g.root.unwrap_or(root);
+        }
         // Base = répertoire du fichier → `import "lib.juv"` relatif.
         let base = Path::new(&file)
             .parent()
@@ -91,6 +98,23 @@ pub fn graph(path: Option<&String>) -> i32 {
     match load(path) {
         Ok((g, _)) => {
             println!("{} nœuds\n{}", g.len(), g.dump());
+            0
+        }
+        Err(code) => code,
+    }
+}
+
+/// `juv opt file.juv` — dump du graphe optimisé (pliage constant,
+/// code mort) — visualise la réécriture M3.
+pub fn opt(path: Option<&String>) -> i32 {
+    let Some(path) = path else {
+        eprintln!("fichier .juv manquant");
+        return 2;
+    };
+    match load(path) {
+        Ok((g, _)) => {
+            let o = juv_gsp::optimize(&g);
+            println!("{} → {} nœuds\n{}", g.len(), o.len(), o.dump());
             0
         }
         Err(code) => code,

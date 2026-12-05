@@ -9,11 +9,14 @@
 //! - cache de compilation/incrémentalité parfaite à terme,
 //! - le graphe mémorise traces et preuves entre sessions (jalon M1+).
 
+pub mod children;
 pub mod graph;
 pub mod lower;
 pub mod node;
 pub mod persist;
+pub mod rewrite;
 
 pub use graph::Graph;
 pub use lower::lower_module;
 pub use node::{NodeId, NodeKind};
+pub use rewrite::optimize;

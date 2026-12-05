@@ -76,8 +76,11 @@ Légende : `🟢 tranché + codé` / `🟣 tranché, codé plus tard` / `🔴 ou
 - [x] 🟣 **D2. Persistance** — choix : SQLite (M2).
 - [x] 🟢 **D3. Granularité** — tout : exprs, stmts, fns, module. Traces M4.
 - [x] 🟢 **D4. Content-addressed** — oui, NodeKind hash → NodeId. **Fait.**
-- [x] 🟣 **D5. Règles de réécriture** — Rust natif d'abord (M3), langage
-  déclaratif ensuite.
+- [x] 🟢 **D5. Règles de réécriture** — M3-v0 codé : `optimize(g)` =
+  pliage constant (arithmétique, concat, comparaisons, négation) +
+  code mort (`if false`, `while false`, `for []`, `elif true` → else).
+  Règles sûres uniquement (opérandes littéraux — Juv est dynamique).
+  `juv opt`/`--opt`. Langage de règles déclaratif = M3+.
 - [x] 🟣 **D6. Budget saturation** — limite de nœuds par e-classe + prof. max.
 
 ## E. Exécution
@@ -131,5 +134,7 @@ naissant : seq 2.35s / par 0.82s sur fib27).
   l'exécution (module → membre ; sinon desucre `name(obj, args)`).
 - [ ] 🔴 **M2** — persistance GSP (SQLite) : JUVG1 texte existe, SQLite reste
 - [ ] 🔴 **M2** — pool de threads réutilisable (remplacer scoped threads)
+- [x] 🟢 **M3-v0** — réécriture GSP : pliage constant + code mort
+  (`optimize`, `juv opt`, `run --opt`) — 13 tests
 - [ ] 🔴 **M3** — e-classes + saturation d'égalité (rewrite rules)
 - [ ] 🔴 **M4** — traces d'exécution dans le GSP → cristallisation v0

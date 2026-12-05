@@ -1,0 +1,104 @@
+//! Remappage structurel des enfants d'un nœud — brique de la
+//! réécriture (`rewrite.rs`) : `map_children` applique `f` à chaque
+//! NodeId enfant et reconstruit le NodeKind.
+
+use crate::node::{NodeId, NodeKind};
+
+/// Remplace chaque NodeId enfant par `f(enfant)`.
+pub fn map_children(kind: &NodeKind, f: &mut impl FnMut(NodeId) -> NodeId) -> NodeKind {
+    use NodeKind::*;
+    // Macros locales : chaque closure n'existe que le temps d'un map —
+    // les emprunts de `f` sont séquentiels (pas simultanés).
+    macro_rules! mv {
+        ($xs:expr) => {
+            $xs.iter().map(|&x| f(x)).collect()
+        };
+    }
+    macro_rules! ov {
+        ($x:expr) => {
+            $x.map(|x| f(x))
+        };
+    }
+    match kind {
+        // feuilles
+        Int(_) | Float(_) | Str(_) | Bool(_) | NoneLit | Ident(_)
+        | Break | Continue | Pass | Import { .. } | FromImport { .. } => kind.clone(),
+        Call { func, args } => Call { func: f(*func), args: mv!(args) },
+        Binary { op, lhs, rhs } => Binary { op: *op, lhs: f(*lhs), rhs: f(*rhs) },
+        Unary { op, operand } => Unary { op: *op, operand: f(*operand) },
+        List(xs) => List(mv!(xs)),
+        Index { obj, index } => Index { obj: f(*obj), index: f(*index) },
+        Slice { obj, lo, hi, step } => {
+            Slice { obj: f(*obj), lo: ov!(lo), hi: ov!(hi), step: ov!(step) }
+        }
+        FStr(xs) => FStr(mv!(xs)),
+        Dict(ps) => Dict(ps.iter().map(|(k, x)| (f(*k), f(*x))).collect()),
+        LComp { expr, vars, iter, cond } => LComp {
+            expr: f(*expr),
+            vars: vars.clone(),
+            iter: f(*iter),
+            cond: ov!(cond),
+        },
+        DComp { k, v: val, vars, iter, cond } => DComp {
+            k: f(*k),
+            v: f(*val),
+            vars: vars.clone(),
+            iter: f(*iter),
+            cond: ov!(cond),
+        },
+        Ternary { cond, then, else_ } => {
+            Ternary { cond: f(*cond), then: f(*then), else_: f(*else_) }
+        }
+        CmpChain { first, ops } => CmpChain {
+            first: f(*first),
+            ops: ops.iter().map(|(op, x)| (*op, f(*x))).collect(),
+        },
+        Lambda { params, body } => Lambda { params: params.clone(), body: f(*body) },
+        Attr { obj, name } => Attr { obj: f(*obj), name: name.clone() },
+        MethodCall { obj, name, args } => {
+            MethodCall { obj: f(*obj), name: name.clone(), args: mv!(args) }
+        }
+        FnDef { name, params, defaults, body } => FnDef {
+            name: name.clone(),
+            params: params.clone(),
+            defaults: defaults.iter().map(|d| ov!(d)).collect(),
+            body: mv!(body),
+        },
+        Return(e) => Return(f(*e)),
+        Assign { name, mutable, value } => {
+            Assign { name: name.clone(), mutable: *mutable, value: f(*value) }
+        }
+        IndexAssign { target, index, value } => {
+            IndexAssign { target: f(*target), index: f(*index), value: f(*value) }
+        }
+        If { arms, else_ } => If { arms: mv!(arms), else_: mv!(else_) },
+        Arm { cond, body } => Arm { cond: f(*cond), body: mv!(body) },
+        While { cond, body, else_ } => {
+            While { cond: f(*cond), body: mv!(body), else_: mv!(else_) }
+        }
+        For { vars, iter, body, else_ } => {
+            For { vars: vars.clone(), iter: f(*iter), body: mv!(body), else_: mv!(else_) }
+        }
+        Unpack { names, value } => Unpack { names: names.clone(), value: f(*value) },
+        MultiAssign { names, mutable, value } => {
+            MultiAssign { names: names.clone(), mutable: *mutable, value: f(*value) }
+        }
+        Seq { body } => Seq { body: mv!(body) },
+        ExprStmt(e) => ExprStmt(f(*e)),
+        Assert { cond, msg } => Assert { cond: f(*cond), msg: ov!(msg) },
+        Try { body, err_var, handler, finally_ } => Try {
+            body: mv!(body),
+            err_var: err_var.clone(),
+            handler: mv!(handler),
+            finally_: mv!(finally_),
+        },
+        Raise(e) => Raise(f(*e)),
+        Class { name, base, body } => {
+            Class { name: name.clone(), base: ov!(base), body: mv!(body) }
+        }
+        AttrAssign { obj, name, value } => {
+            AttrAssign { obj: f(*obj), name: name.clone(), value: f(*value) }
+        }
+        Module(xs) => Module(mv!(xs)),
+    }
+}

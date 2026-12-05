@@ -15,6 +15,7 @@ fn main() {
     let code = match args.first().map(String::as_str) {
         Some("run") => cmd::run(&args[1..]),
         Some("graph") => cmd::graph(args.get(1)),
+        Some("opt") => cmd::opt(args.get(1)),
         Some("lex") => cmd::lex(args.get(1)),
         Some("test") => testcmd::test(args.get(1)),
         Some("repl") => repl::repl(),
