@@ -24,9 +24,10 @@ mod ty;
 pub use build::{build_lib, lib_path_for};
 pub use emit::{emit_fn, Sigs};
 pub use native::{
-    call as native_call, load_and_register, native_sig,
+    call as native_call, foreign_sig, load_and_register, native_sig,
+    register_foreign,
 };
-pub use ty::{parse_sig, Ty};
+pub use ty::{parse_foreign_ret, parse_sig, Ty};
 
 /// Nom C sûr pour une fn Juv : `juv_` + alnum/underscore préservés.
 pub fn c_name(juv_name: &str) -> String {

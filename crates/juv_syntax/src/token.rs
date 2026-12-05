@@ -48,6 +48,8 @@ pub enum TokenKind {
     Global,
     With,
     Case,
+    /// `foreign "lib": f(a) -> ty` — déclaration FFI (B8)
+    Foreign,
 
     // Structure de ligne / blocs
     Newline,

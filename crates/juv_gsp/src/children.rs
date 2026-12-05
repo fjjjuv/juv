@@ -22,7 +22,8 @@ pub fn map_children(kind: &NodeKind, f: &mut impl FnMut(NodeId) -> NodeId) -> No
     match kind {
         // feuilles
         Int(_) | Float(_) | Str(_) | Bool(_) | NoneLit | Ident(_)
-        | Break | Continue | Pass | Import { .. } | FromImport { .. } => kind.clone(),
+        | Break | Continue | Pass | Import { .. } | FromImport { .. }
+        | Foreign { .. } => kind.clone(),
         Call { func, args } => Call { func: f(*func), args: mv!(args) },
         Binary { op, lhs, rhs } => Binary { op: *op, lhs: f(*lhs), rhs: f(*rhs) },
         Unary { op, operand } => Unary { op: *op, operand: f(*operand) },

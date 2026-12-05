@@ -58,12 +58,16 @@ fn sym(lib: *mut c_void, name: &str) -> *mut c_void {
     }
 }
 
-/// Fn compilée : pointeur (en usize → Send/Sync), kinds des params,
-/// kind du retour. Le handle de lib est gardé chargé (leak assumé).
+/// Fn native : pointeur (en usize → Send/Sync), kinds des params
+/// (codegen ; vide = foreign à marshalling dynamique), kind du
+/// retour. Le handle de lib est gardé chargé (leak assumé).
 struct Nat {
     ptr: usize,
     params: Vec<Ty>,
+    arity: usize,
     ret: Ty,
+    /// `foreign` : params libres (kinds décidés à l'appel runtime).
+    foreign: bool,
 }
 
 static NATIVES: Mutex<Option<(HashMap<String, Nat>, usize)>> =
@@ -79,19 +83,67 @@ pub fn load_and_register(
     if lib.is_null() {
         return 0;
     }
-    let mut map = HashMap::new();
+    let mut g = NATIVES.lock().unwrap();
+    let (map, _) = g.get_or_insert_with(|| (HashMap::new(), 0));
     for (jname, cname, params, ret) in fns {
         let p = sym(lib, cname);
         if !p.is_null() {
             map.insert(
                 jname.clone(),
-                Nat { ptr: p as usize, params: params.clone(), ret: *ret },
+                Nat {
+                    ptr: p as usize,
+                    arity: params.len(),
+                    params: params.clone(),
+                    ret: *ret,
+                    foreign: false,
+                },
             );
         }
     }
-    let n = map.len();
-    *NATIVES.lock().unwrap() = Some((map, lib as usize));
-    n
+    map.len()
+}
+
+/// `foreign "lib": f(a, b) -> ty` — ouvre `lib`, résout chaque
+/// symbole `name`, les enregistre en FFI dynamique (arité déclarée,
+/// kinds des args choisis au runtime). `Ok(manquants)` = lib chargée
+/// mais ces symboles sont introuvables ; `Err` = lib illisible.
+pub fn register_foreign(
+    lib_path: &Path,
+    decls: &[(String, usize, Ty)],
+) -> Result<Vec<String>, ()> {
+    let lib = open(lib_path);
+    if lib.is_null() {
+        return Err(());
+    }
+    let mut g = NATIVES.lock().unwrap();
+    let (map, _) = g.get_or_insert_with(|| (HashMap::new(), 0));
+    let mut missing = Vec::new();
+    for (name, arity, ret) in decls {
+        let p = sym(lib, name);
+        if p.is_null() {
+            missing.push(name.clone());
+        } else {
+            map.insert(
+                name.clone(),
+                Nat {
+                    ptr: p as usize,
+                    arity: *arity,
+                    params: Vec::new(),
+                    ret: *ret,
+                    foreign: true,
+                },
+            );
+        }
+    }
+    Ok(missing)
+}
+
+/// Signature d'une fn `foreign` : `(arité, ret)` ; `None` = pas FFI.
+pub fn foreign_sig(name: &str) -> Option<(usize, Ty)> {
+    let g = NATIVES.lock().unwrap();
+    let (map, _) = g.as_ref()?;
+    let n = map.get(name)?;
+    n.foreign.then_some((n.arity, n.ret))
 }
 
 /// Signature native d'une fn : `(kinds des params, kind du retour)`.
@@ -101,6 +153,9 @@ pub fn native_sig(name: &str) -> Option<(Vec<Ty>, Ty)> {
     let g = NATIVES.lock().unwrap();
     let (map, _) = g.as_ref()?;
     let n = map.get(name)?;
+    if n.foreign {
+        return None; // chemin FFI dynamique : `foreign_sig`
+    }
     Some((n.params.clone(), n.ret))
 }
 
@@ -111,7 +166,7 @@ pub fn call(name: &str, args: &[i64]) -> Option<i64> {
     let g = NATIVES.lock().unwrap();
     let (map, _) = g.as_ref()?;
     let n = map.get(name)?;
-    if n.params.len() != args.len() || args.len() > 8 {
+    if n.arity != args.len() || args.len() > 8 {
         return None;
     }
     Some(dispatch(n.ptr, args))

@@ -60,6 +60,7 @@ fn parse_stmt(p: &mut Parser) -> Result<Stmt, SyntaxError> {
         }
         TokenKind::Import => parse_import(p)?,
         TokenKind::From => parse_from(p)?,
+        TokenKind::Foreign => parse_foreign(p)?,
         TokenKind::Class => parse_class(p)?,
         TokenKind::At => parse_decorated(p)?,
         TokenKind::Match => return parse_match(p),

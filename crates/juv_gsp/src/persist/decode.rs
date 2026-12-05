@@ -217,6 +217,13 @@ fn decode_kind(s: &str) -> NodeKind {
             value: num(3),
         },
         "MOD" => Module(unids(fld(1))),
+        "FRN" => Foreign {
+            lib: unesc(fld(1)),
+            name: unesc(fld(2)),
+            params: fld(3).split(',')
+                .filter(|x| !x.is_empty()).map(unesc).collect(),
+            ret: if fld(4) == "~" { None } else { Some(unesc(fld(4))) },
+        },
         other => panic!("tag inconnu '{other}'"),
     }
 }

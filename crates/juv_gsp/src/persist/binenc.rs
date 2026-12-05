@@ -143,5 +143,9 @@ fn encode(w: &mut W, k: &NodeKind) {
             w.u8(54); w.id(*obj); w.str(name); w.id(*value);
         }
         Module(v) => { w.u8(55); w.ids(v); }
+        Foreign { lib, name, params, ret } => {
+            w.u8(56); w.str(lib); w.str(name); w.strs(params);
+            w.ostr(ret.as_deref());
+        }
     }
 }

@@ -33,11 +33,17 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
 - [x] **C8 déclencheur v0** — `.gspdb` présent → `juv run` cristallise
   sans flag ; `--no-crystal` désactive. Reste : seuil de traces fin
   ou `@static` explicite.
-- [ ] **B8 `foreign c:`** — bloc FFI déclaratif dans la syntaxe.
+- [x] **B8 `foreign` v0** — `foreign "lib.dll": f(a, b) -> int`
+  (une décl par ligne) : charge la lib, résout le symbole, lie le
+  nom ; args marshalisés au runtime (int/bool valeur, float bits,
+  str→`char*`, list<int>/<float>→buffer `[len|data]`) ; rets
+  `int/float/bool/str/none`. Reste : bloc multi-déclarations,
+  callbacks Juv→C, structs.
 - [ ] **M7 ponts externes** — réutiliser les modules Python/Node/C
-  existants. Réaliste : `foreign c:` (libs .so/.dll) puis pont
-  CPython (subprocess ou embed) — **jamais** zéro-copie sur du code
-  Python existant (exige CPython embarqué = dépendance). C'est
+  existants. Fait : `foreign` C (libs .so/.dll — couvre C/C++/Rust/
+  Zig/Go-cshared/.NET natif). Reste : pont CPython (subprocess ou
+  embed) → `import` de modules Python. **jamais** zéro-copie sur du
+  code Python existant (exige CPython embarqué = dépendance). C'est
   l'interop "import ce qui existe" sans réécrire.
 - [ ] **M6** — zone `state{}` délimitée, `requires/ensures`, erreurs
   comme arêtes causales du graphe.
@@ -105,6 +111,16 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   arité 0..=4. e2e : `sq(2.5)`, `half(7)`→3.5, `scale(3,1.5)`
 - [x] **C8 v0 — cristal auto** : `.gspdb` présent → `juv run` compile
   sans flag ; `--no-crystal` désactive
+- [x] **B8 v0 — `foreign`** : `foreign "lib": f(a,b) -> ty` —
+  `juv_cgen::register_foreign` (même registre NATIVES que le codegen,
+  libs multiples fusionnées) ; symbole lié en `Value::Builtin`,
+  intercepté avant la table des builtins ; marshalling par kind
+  runtime (Int/Bool/Float-bits/Str→CString/List→buffer) — `str` avec
+  NUL interne refusé, types non passables = erreur propre FR ;
+  `-> str` copie le `char*` retourné (mémoire côté C). Tag NodeKind
+  56 en fin d'enum (compat .gspdb préservée). e2e : lib C compilée
+  à la volée → `add2`, `halfb` float, `greet` str, `count`/`first3`
+  buffer liste ; 4 erreurs propres (lib/symbole/arité/type)
 - [x] **E2 v2 — listes natives v0** : `list<int>`/`list<float>`
   lecture seule — buffer `[len:i64 | données]` alloué par l'appelant
   (`spills` vivants pendant l'appel), `xs[i]`, `len(xs)`→en-tête,

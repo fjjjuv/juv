@@ -15,6 +15,23 @@ pub enum Ty {
     ListI,
     /// `list<float>` — buffer f64 `[len | data]` (idem).
     ListF,
+    /// `-> none` (foreign) : le i64 retourné est ignoré.
+    Void,
+    /// `-> str` (foreign) : retour = `char*` C copié en String Juv.
+    CStr,
+}
+
+/// Annotation `-> ty` d'une déclaration `foreign` → `Ty`.
+/// `none`/absent → `Void`. Inconnu → `None` (erreur à la décl).
+pub fn parse_foreign_ret(s: Option<&str>) -> Option<Ty> {
+    Some(match s.unwrap_or("none") {
+        "int" => Ty::Int,
+        "float" => Ty::Float,
+        "bool" => Ty::Bool,
+        "str" => Ty::CStr,
+        "none" => Ty::Void,
+        _ => return None,
+    })
 }
 
 /// Parse une signature de trace (`"int,list<int>"`…) → `Some(tys)` ;

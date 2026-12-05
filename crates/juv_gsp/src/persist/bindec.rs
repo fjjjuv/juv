@@ -115,6 +115,10 @@ fn decode_kind(s: &mut R) -> NodeKind {
         },
         54 => AttrAssign { obj: s.id(), name: s.str(), value: s.id() },
         55 => Module(s.ids()),
+        56 => Foreign {
+            lib: s.str(), name: s.str(), params: s.strs(),
+            ret: s.ostr(),
+        },
         _ => {
             s.bad = true;
             NoneLit

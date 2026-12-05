@@ -18,6 +18,7 @@ mod eval_comp;
 mod eval_expr;
 mod eval_slice;
 mod eval_stmt;
+mod foreign;
 mod hofs;
 pub mod imports;
 mod imports_resolve;

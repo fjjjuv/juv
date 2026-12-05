@@ -30,7 +30,8 @@ fn bin_roundtrip_full_lang() {
          try:\n    l[10]\nexcept P as e:\n    pass\nfinally:\n    pass\n\
          with P(1) as p:\n    pass\n\
          g = lambda x: x * 2\nq = [x * 2 for x in l if x > 1]\n\
-         s = f\"{l[0]} et {d[\\\"k\\\"]}\"\nx = a if true else b\n",
+         s = f\"{l[0]} et {d[\\\"k\\\"]}\"\nx = a if true else b\n\
+         foreign \"t.dll\": nat(a, b) -> int\nforeign \"t.dll\": g() -> str\n",
     );
 }
 

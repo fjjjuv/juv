@@ -94,6 +94,15 @@ pub enum StmtKind {
         subject: Expr,
         arms: Vec<(Expr, Option<Expr>, Vec<Stmt>)>,
     },
+    /// `foreign "lib": name(params) [-> ty]` — lie un symbole C d'une
+    /// bibliothèque partagée (FFI B8). `ret` : annotation `int` /
+    /// `float` / `bool` / `str` / `none` ; absent = `none`.
+    Foreign {
+        lib: String,
+        name: String,
+        params: Vec<String>,
+        ret: Option<String>,
+    },
     /// Statement expression (ex: appel `print(x)`)
     Expr(Expr),
 }

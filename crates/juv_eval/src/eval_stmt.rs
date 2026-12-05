@@ -336,6 +336,10 @@ fn run_stmt(ctx: &Ctx, env: &Env, id: NodeId) -> Result<Flow, EvalError> {
             crate::imports::eval_from_import(ctx, env, path, names, node.line)?;
             Ok(Flow::Normal(Value::None))
         }
+        NodeKind::Foreign { lib, name, params, ret } => {
+            crate::foreign::run_foreign(env, lib, name, params, ret, node.line)?;
+            Ok(Flow::Normal(Value::None))
+        }
         NodeKind::Class { name, base, decorators, body } => {
             crate::eval_class::eval_class(ctx, env, name, base, body, node.line)?;
             if !decorators.is_empty() {
@@ -940,6 +944,10 @@ pub(crate) fn call_fn_named(
     }
     match f {
         Value::Builtin(name) => {
+            // FFI `foreign` : marshalling dynamique → appel natif.
+            if let Some(r) = crate::foreign::call_foreign(name, &args, line) {
+                return r;
+            }
             // HOF (map/filter/reduce/sorted+key) : ils rappellent du
             // code Juv → besoin du ctx, interceptés ici.
             if let Some(v) = crate::hofs::call_hof(name, &args, ctx, env, line)? {

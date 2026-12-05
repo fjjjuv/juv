@@ -53,6 +53,55 @@ pub(crate) fn parse_from(p: &mut Parser) -> Result<StmtKind, SyntaxError> {
     Ok(StmtKind::FromImport { path, names })
 }
 
+/// `foreign "lib": f(a, b) -> int` — déclare un symbole natif (FFI
+/// B8). Une déclaration par ligne : pas de corps, `-> ty` optionnel
+/// (défaut `none`). L'arité seule compte — les types d'args sont
+/// marshalisés à l'appel selon le kind runtime de la valeur.
+pub(crate) fn parse_foreign(p: &mut Parser) -> Result<StmtKind, SyntaxError> {
+    p.bump(); // foreign
+    let lib = match p.bump() {
+        TokenKind::Str(s) => s,
+        other => {
+            return Err(p.err(&format!("bibliothèque \"..dll\" attendue, trouvé {other:?}")))
+        }
+    };
+    p.expect(&TokenKind::Colon)?;
+    let name = match p.bump() {
+        TokenKind::Ident(n) => n,
+        other => {
+            return Err(p.err(&format!("symbole attendu, trouvé {other:?}")))
+        }
+    };
+    p.expect(&TokenKind::LParen)?;
+    let mut params = Vec::new();
+    if !matches!(p.peek(), TokenKind::RParen) {
+        loop {
+            match p.bump() {
+                TokenKind::Ident(n) => params.push(n),
+                other => {
+                    return Err(p.err(&format!("paramètre attendu, trouvé {other:?}")))
+                }
+            }
+            if !p.eat(&TokenKind::Comma) {
+                break;
+            }
+        }
+    }
+    p.expect(&TokenKind::RParen)?;
+    let ret = if p.eat(&TokenKind::Arrow) {
+        match p.bump() {
+            TokenKind::Ident(n) => Some(n),
+            TokenKind::NoneLit => Some("none".into()),
+            other => {
+                return Err(p.err(&format!("type de retour attendu, trouvé {other:?}")))
+            }
+        }
+    } else {
+        None
+    };
+    Ok(StmtKind::Foreign { lib, name, params, ret })
+}
+
 /// `try: body except [T] [as e]: ... finally: always` — clauses
 /// multiples ; type optionnel ; `except:` nu = catch-all.
 pub(crate) fn parse_try(p: &mut Parser) -> Result<Stmt, SyntaxError> {

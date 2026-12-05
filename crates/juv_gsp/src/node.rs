@@ -131,6 +131,18 @@ pub enum NodeKind {
 
     /// Racine d'un module.
     Module(Vec<NodeId>),
+
+    /// `foreign "lib": name(params) [-> ty]` — symbole FFI (B8) :
+    /// lie `name` à une fonction native de `lib` ; `ret` = annotation
+    /// de retour (`int`/`float`/`bool`/`str`/`none`).
+    /// NB : variante en DERNIÈRE position — les tags binaires suivent
+    /// l'ordre de l'enum, jamais renuméroter (compat .gspdb).
+    Foreign {
+        lib: String,
+        name: String,
+        params: Vec<String>,
+        ret: Option<String>,
+    },
 }
 
 /// Un nœud avec métadonnées (span source, futur : traces, preuves).

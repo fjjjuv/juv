@@ -65,3 +65,25 @@ fn syntax_error_has_line() {
     let e = parse_source("def :\n").unwrap_err();
     assert_eq!(e.span.line, 1);
 }
+
+/// `foreign "lib": f(a, b) -> ty` — une ligne par déclaration (B8).
+#[test]
+fn foreign_decl() {
+    let m = parse_source(
+        "foreign \"m.dll\": f(a, b) -> int\nforeign \"m.dll\": g()\n",
+    )
+    .unwrap();
+    let StmtKind::Foreign { lib, name, params, ret } = &m.stmts[0].kind
+    else {
+        panic!("Foreign attendu : {:?}", m.stmts[0]);
+    };
+    assert_eq!((lib.as_str(), name.as_str(), params.len()), ("m.dll", "f", 2));
+    assert_eq!(ret.as_deref(), Some("int"));
+    let StmtKind::Foreign { ret, .. } = &m.stmts[1].kind else {
+        panic!("Foreign attendu");
+    };
+    assert!(ret.is_none());
+    // Erreurs propres
+    assert!(parse_source("foreign 5: f(a)\n").is_err());
+    assert!(parse_source("foreign \"m\": f(a) -> bogus!\n").is_err());
+}
