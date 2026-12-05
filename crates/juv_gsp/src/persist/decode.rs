@@ -20,6 +20,14 @@ pub fn load(r: &mut impl BufRead) -> std::io::Result<Graph> {
         if line.trim().is_empty() {
             continue;
         }
+        // Records de traces (M4) : `TRC|fn|sig` — métadonnées du graphe
+        if let Some(rest) = line.strip_prefix("TRC|") {
+            let mut it = rest.splitn(2, '|');
+            let name = unesc(it.next().unwrap_or(""));
+            let sig = unesc(it.next().unwrap_or(""));
+            g.traces.entry(name).or_default().insert(sig);
+            continue;
+        }
         let mut parts = line.splitn(3, '|');
         parts.next(); // id implicite = ordre
         let node_line: u32 = parts.next().unwrap_or("0").parse().unwrap_or(0);

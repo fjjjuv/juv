@@ -88,10 +88,27 @@ pub fn run(args: &[String]) -> i32 {
     }
     juv_eval::set_script_args(f.script_args);
     if f.crystal {
-        // Garanties graduées : charge les traces si présentes —
-        // les fns monomorphes rejettent les signatures inconnues.
+        // Garanties graduées : traces du GSP persisté (`.gspdb`) en
+        // priorité — c'est le graphe qui transporte la mémoire (M4) ;
+        // repli sur `.juvtraces` (format texte historique).
+        let gp = Path::new(&f.file).with_extension("gspdb");
         let tp = Path::new(&f.file).with_extension("juvtraces");
-        if tp.exists() {
+        let mut loaded = false;
+        if gp.exists() {
+            match std::fs::File::open(&gp)
+                .map(std::io::BufReader::new)
+                .map_err(|e| e.to_string())
+                .and_then(|mut r| {
+                    juv_gsp::persist::load(&mut r).map_err(|e| e.to_string())
+                }) {
+                Ok(g) => {
+                    juv_eval::set_crystal(g.traces);
+                    loaded = true;
+                }
+                Err(e) => eprintln!("gspdb: {e}"),
+            }
+        }
+        if !loaded && tp.exists() {
             if let Err(e) = juv_eval::load_crystal(&tp) {
                 eprintln!("cristal: {e}");
             }
@@ -146,24 +163,34 @@ pub fn trace(path: Option<&String>) -> i32 {
         return 2;
     };
     juv_eval::set_tracing(true);
-    match load(path).and_then(|(mut g, root)| {
-        let base = Path::new(path.as_str())
-            .parent()
-            .unwrap_or(Path::new("."))
-            .to_path_buf();
-        run_module_at(&mut g, root, &base).map_err(|e| {
-            eprintln!("erreur: {e}");
-            1
-        })
-    }) {
-        Ok(()) => {
+    match load(path) {
+        Ok((mut g, root)) => {
+            let base = Path::new(path.as_str())
+                .parent()
+                .unwrap_or(Path::new("."))
+                .to_path_buf();
+            if let Err(e) = run_module_at(&mut g, root, &base) {
+                eprintln!("erreur: {e}");
+                return 1;
+            }
             eprintln!("\n--- traces ---\n{}", juv_eval::dump_traces());
-            // Persiste : `f.juvtraces` alimente `juv run --crystal`
+            // M4 : les traces voyagent DANS le graphe persisté
+            // (`f.gspdb`) — le GSP est la mémoire des observations.
+            let gp = Path::new(path.as_str()).with_extension("gspdb");
+            g.traces = juv_eval::snapshot_traces();
+            match std::fs::File::create(&gp)
+                .map(std::io::BufWriter::new)
+                .map_err(|e| e.to_string())
+                .and_then(|mut w| {
+                    juv_gsp::persist::save(&g, &mut w).map_err(|e| e.to_string())
+                }) {
+                Ok(()) => eprintln!("[graphe+traces → {}]", gp.display()),
+                Err(e) => eprintln!("gspdb non sauvé: {e}"),
+            }
+            // `.juvtraces` conservé (format texte, lisible/éditable)
             let tp = Path::new(path.as_str()).with_extension("juvtraces");
             if let Err(e) = juv_eval::save_traces(&tp) {
                 eprintln!("traces non sauvées: {e}");
-            } else {
-                eprintln!("[traces → {}]", tp.display());
             }
             0
         }

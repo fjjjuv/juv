@@ -70,6 +70,16 @@ pub fn dump() -> String {
 static CRYSTAL: Mutex<Option<BTreeMap<String, BTreeSet<String>>>> =
     Mutex::new(None);
 
+/// Copie des traces observées (pour les merger dans le GSP — M4).
+pub fn snapshot() -> BTreeMap<String, BTreeSet<String>> {
+    TRACES.lock().unwrap().clone().unwrap_or_default()
+}
+
+/// Alimente le mode cristal depuis une map (traces du GSP ou fichier).
+pub fn set_crystal(m: BTreeMap<String, BTreeSet<String>>) {
+    *CRYSTAL.lock().unwrap() = Some(m);
+}
+
 /// Sérialise les traces → `path` (format texte : `nom|sig1|sig2`).
 pub fn save(path: &std::path::Path) -> Result<(), String> {
     let g = TRACES.lock().unwrap();

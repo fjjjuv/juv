@@ -146,8 +146,9 @@ naissant : seq 2.35s / par 0.82s sur fib27).
 - [x] 🟢 **C9** — garanties graduées : `juv trace` écrit `.juvtraces`,
   `juv run --crystal` le charge et erre si une fn monomorphe reçoit
   une signature inconnue (cristal brisé)
-- [ ] 🔴 **M4** — traces persistées dans le GSP + cristallisation v0
-  (déopt si signature inconnue)
+- [x] 🟢 **M4-v0** — traces persistées DANS le GSP (records `TRC|fn|sig`,
+  `juv trace` écrit `f.gspdb` graphe+traces) + cristallisation v0 :
+  `--crystal` lit `.gspdb` d'abord, déopt = erreur si signature inconnue
 
 ## Livré post-M1 (salves récentes)
 

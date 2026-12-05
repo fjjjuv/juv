@@ -16,11 +16,17 @@ use codec::{esc, ids};
 use std::io::Write;
 
 /// Sauvegarde le graphe dans un writer (par ordre de NodeId).
+/// Les traces d'exécution (M4) suivent en records `TRC|fn|sig`.
 pub fn save(g: &Graph, w: &mut impl Write) -> std::io::Result<()> {
     writeln!(w, "JUVG1")?;
     for i in 0..g.len() {
         let n = g.get(i as NodeId);
         writeln!(w, "{i}|{}|{}", n.line, encode(&n.kind))?;
+    }
+    for (name, sigs) in &g.traces {
+        for s in sigs {
+            writeln!(w, "TRC|{}|{}", esc(name), esc(s))?;
+        }
     }
     Ok(())
 }

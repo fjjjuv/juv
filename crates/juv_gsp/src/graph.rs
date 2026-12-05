@@ -15,6 +15,12 @@ pub struct Graph {
     index: HashMap<NodeKind, NodeId>,
     /// racine du module courant
     pub root: Option<NodeId>,
+    /// Traces d'exécution persistées avec le graphe (M4) :
+    /// fn → signatures observées. Alimente la cristallisation.
+    pub traces: std::collections::BTreeMap<
+        String,
+        std::collections::BTreeSet<String>,
+    >,
 }
 
 impl Graph {
