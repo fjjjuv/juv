@@ -55,6 +55,13 @@ fn write_json(v: &Value, out: &mut String) -> Result<(), String> {
     Ok(())
 }
 
+/// `&str` → littéral JSON `"…"` échappé (noms de champs de requête).
+pub fn json_str(s: &str) -> String {
+    let mut out = String::new();
+    write_str(s, &mut out);
+    out
+}
+
 pub(super) fn write_str(s: &str, out: &mut String) {
     out.push('"');
     for c in s.chars() {

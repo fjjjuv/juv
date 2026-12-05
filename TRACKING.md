@@ -22,9 +22,8 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
 - [x] **C6** — TCO : récursion terminale sans pile (trampoline)
 - [x] **M6-v0** — contrats `requires:`/`ensures:` + état `state:`
   persistant par fn (erreurs causales = suite)
-- [x] **M7-v0** — `foreign "python:mod"` + `foreign "node:mod"` :
-  ponts Python/Node subprocess (JSON stdin/stdout) ; reste : workers
-  persistants (perf)
+- [x] **M7-v1** — `foreign "python:mod"` + `foreign "node:mod"` :
+  workers persistants + objets distants (`h.m(a)`, `h[k]`)
 
 ## À FAIRE (ouvert, par priorité)
 
@@ -49,9 +48,15 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   `math`, `json`, `builtins`, modules pip installés ; noms validés
   anti-injection ; erreurs Python remontées en FR) **+ `foreign
   "node:mod"`** (`node -e` + `require`, `node:` natifs inclus).
-  Reste : workers persistants (perf : spawn ~30-40 ms/appel),
-  zéro-copie mémoire (X2). **Jamais** zéro-copie sur du code
-  Python existant (exige CPython embarqué = dépendance).
+  Fait aussi : **workers persistants** (un process `python -u` /
+  `node` vivant, protocole lignes-JSON — fin du spawn ~30-40 ms/
+  appel, état conservé entre appels) + **objets distants** :
+  résultat non sérialisable → handle `__fobj/__foid`, `h.m(a)`,
+  `h[k]`, `h[k]=v` routés au worker (`createHash().update().digest()`,
+  `Counter.most_common()`, `StringIO`). Reste : kwargs distants,
+  propriétés (`h.attr`), zéro-copie mémoire (X2). **Jamais**
+  zéro-copie sur du code Python existant (exige CPython embarqué
+  = dépendance).
 - [ ] **M6 suite** — erreurs comme arêtes causales du graphe ;
   contrats dans le codegen C ; `state` par instance de closure
   (actuel : partagé par définition).
@@ -149,6 +154,16 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   **+ Node** (`jsbridge.rs`) : `foreign "node:mod"` — même protocole
   via `node -e` + `require("mod")` (natifs `node:crypto` inclus) ;
   e2e : randomInt/stripVTControlCharacters + erreurs propres
+- [x] **M7 v1 — workers + objets distants** : `worker.rs` = moteur
+  générique (process vivant, lignes-JSON, Mutex, respawn+retry) ;
+  `pyworker`/`jsworker` = script + exe. Fin du spawn par appel —
+  30 appels Python en ~0.2 s. **Objets distants** : `enc` n'envoie
+  par valeur que les types JSON exacts ; le reste → `{"h":id}` →
+  `Dict{__fobj,__foid}` intercepté avant desucre/index — `h.m(a)`,
+  `h[k]` (`__getitem__`), `h[k]=v` (`__setitem__`), `o.apply`
+  préserve `this` côté Node ; `print` affiche `<objet distant
+  py#0>`. e2e : `Counter` (index/méthodes/mutation), `StringIO`
+  stateful, `crypto.createHash→update→digest`
 - [x] **M6 v0 — contrats + state** : `requires:`/`ensures:`/`state:`
   = blocs contextuels (ident+`:`, pas de nouveau mot-clé — `x: ty`
   intact) en tête de `def` uniquement. `requires` re-vérifié à

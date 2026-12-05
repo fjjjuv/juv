@@ -1,0 +1,87 @@
+//! Pont Python persistant (M7) — worker `python -u` (moteur dans
+//! `worker.rs`) ; `f` pointé traversé après `__import__` ; `enc`
+//! garde tout résultat non sérialisable dans `OBJS` (objets
+//! distants). Bonus : l'état Python survit entre appels Juv.
+
+use crate::error::EvalError;
+use crate::json::json_str;
+use crate::json_parse::Json;
+use crate::value::Value;
+use crate::worker::{args_json, roundtrip, Worker};
+use std::process::Command;
+use std::sync::{Mutex, OnceLock};
+
+static W: OnceLock<Mutex<Option<Worker>>> = OnceLock::new();
+static PY_EXE: OnceLock<String> = OnceLock::new();
+
+/// `python` puis `python3` — `""` = absent.
+fn py_exe() -> Option<String> {
+    match PY_EXE.get_or_init(|| {
+        ["python", "python3"]
+            .iter()
+            .find(|e| Command::new(e).arg("--version").output().is_ok())
+            .map(|e| e.to_string())
+            .unwrap_or_default()
+    }) {
+        s if s.is_empty() => None,
+        s => Some(s.clone()),
+    }
+}
+
+const PYSCRIPT: &str = r#"import sys,json
+OBJS=[]
+JSONT=(int,float,str,bool,list,tuple,dict,type(None))
+def enc(v):
+    if type(v) not in JSONT:
+        OBJS.append(v)
+        return {"ok":True,"h":len(OBJS)-1}
+    try:
+        json.dumps(v)
+        return {"ok":True,"r":v}
+    except Exception:
+        OBJS.append(v)
+        return {"ok":True,"h":len(OBJS)-1}
+for line in sys.stdin:
+    try:
+        r=json.loads(line)
+        o=OBJS[r["h"]] if "h" in r else __import__(r["m"],fromlist=[r["f"].split(".")[0]])
+        for p in r["f"].split("."):
+            o=getattr(o,p)
+        print(json.dumps(enc(o(*r["a"]))),flush=True)
+    except Exception as e:
+        print(json.dumps({"ok":False,"e":type(e).__name__+": "+str(e)}),flush=True)"#;
+
+fn spawn() -> Result<Worker, EvalError> {
+    let exe = py_exe().ok_or_else(|| {
+        EvalError::new(
+            "foreign python : interpréteur `python`/`python3` introuvable",
+            0,
+        )
+    })?;
+    Worker::spawn({
+        let mut c = Command::new(exe);
+        c.args(["-u", "-c", PYSCRIPT]);
+        c
+    })
+}
+
+/// `mod.fn(args)` → `Json` brut (forme décidée par `-> ty`).
+pub fn call(m: &str, f: &str, a: &[Value], line: u32) -> Result<Json, EvalError> {
+    let r = format!(
+        "{{\"m\":{},\"f\":{},\"a\":{}}}",
+        json_str(m),
+        json_str(f),
+        args_json(a, f, line)?
+    );
+    roundtrip(&W, spawn, &r, f, "py", "python", line)
+}
+
+/// `OBJS[id].name(args)` → `Json` brut (méthode d'objet distant).
+pub fn call_method(id: i64, name: &str, a: &[Value], line: u32) -> Result<Json, EvalError> {
+    let r = format!(
+        "{{\"h\":{id},\"f\":{},\"a\":{}}}",
+        json_str(name),
+        args_json(a, name, line)?
+    );
+    roundtrip(&W, spawn, &r, name, "py", "python", line)
+}

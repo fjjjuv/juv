@@ -78,12 +78,15 @@ impl fmt::Display for RtValue {
                 write!(f, "{{{}}}", inner.join(", "))
             }
             RtValue::Dict(m) => {
-                let inner: Vec<String> = m
-                    .lock()
-                    .unwrap()
-                    .iter()
-                    .map(|(k, v)| format!("{k}: {v}"))
-                    .collect();
+                let g = m.lock().unwrap();
+                if let (Some(RtValue::Str(k)), Some(RtValue::Int(i))) = (
+                    g.get(&crate::RtKey::Str("__fobj".to_string())),
+                    g.get(&crate::RtKey::Str("__foid".to_string())),
+                ) {
+                    return write!(f, "<objet distant {k}#{i}>");
+                }
+                let inner: Vec<String> =
+                    g.iter().map(|(k, v)| format!("{k}: {v}")).collect();
                 write!(f, "{{{}}}", inner.join(", "))
             }
         }

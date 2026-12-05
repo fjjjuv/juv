@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 
 /// Valeur JSON intermédiaire (un nombre peut viser `-> int` ou
 /// `-> float` — le kind ne peut pas être décidé à la lecture).
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub enum Json {
     Null,
     Bool(bool),

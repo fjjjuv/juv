@@ -1,0 +1,75 @@
+//! Pont Node.js persistant (M7) — worker `node` (moteur dans
+//! `worker.rs`) ; `f` pointé traversé après `require(m)` ; `enc`
+//! garde `undefined`/fn/bigint/circulaire dans `O` (objets distants) ;
+//! `o.apply` préserve `this` pour les méthodes (`"h"` présent).
+
+use crate::error::EvalError;
+use crate::json::json_str;
+use crate::json_parse::Json;
+use crate::value::Value;
+use crate::worker::{args_json, roundtrip, Worker};
+use std::process::Command;
+use std::sync::{Mutex, OnceLock};
+
+static W: OnceLock<Mutex<Option<Worker>>> = OnceLock::new();
+static JS_EXE: OnceLock<String> = OnceLock::new();
+
+fn js_exe() -> Option<String> {
+    match JS_EXE.get_or_init(|| {
+        if Command::new("node").arg("--version").output().is_ok() {
+            "node".to_string()
+        } else {
+            String::new()
+        }
+    }) {
+        s if s.is_empty() => None,
+        s => Some(s.clone()),
+    }
+}
+
+const JSSCRIPT: &str = r#"const rl=require('readline').createInterface({input:process.stdin});
+const O=[];
+function enc(v){
+const t=typeof v;
+const plain=v===null||t!=='object'&&t!=='function'||Array.isArray(v)||(v.constructor===Object);
+if(t==='bigint'||t==='symbol'||t==='undefined'||t==='function'||!plain){O.push(v);return{ok:true,h:O.length-1}}
+try{JSON.stringify(v);return{ok:true,r:v}}catch(e){O.push(v);return{ok:true,h:O.length-1}}}
+rl.on('line',l=>{try{const r=JSON.parse(l);const h=('h' in r);
+let o=h?O[r.h]:require(r.m);
+if(h&&r.f==='__getitem__'){console.log(JSON.stringify(enc(o[r.a[0]])));return}
+if(h&&r.f==='__setitem__'){o[r.a[0]]=r.a[1];console.log('{"ok":true,"r":null}');return}
+for(const p of r.f.split('.'))o=o[p];
+const res=h?o.apply(O[r.h],r.a):o(...r.a);
+console.log(JSON.stringify(enc(res)))}
+catch(e){console.log(JSON.stringify({ok:false,e:e.name+': '+e.message}))}});"#;
+
+fn spawn() -> Result<Worker, EvalError> {
+    let exe = js_exe()
+        .ok_or_else(|| EvalError::new("foreign node : runtime `node` introuvable", 0))?;
+    Worker::spawn({
+        let mut c = Command::new(exe);
+        c.args(["-e", JSSCRIPT]);
+        c
+    })
+}
+
+/// `require(m).f(args)` → `Json` brut (forme décidée par `-> ty`).
+pub fn call(m: &str, f: &str, a: &[Value], line: u32) -> Result<Json, EvalError> {
+    let r = format!(
+        "{{\"m\":{},\"f\":{},\"a\":{}}}",
+        json_str(m),
+        json_str(f),
+        args_json(a, f, line)?
+    );
+    roundtrip(&W, spawn, &r, f, "js", "node", line)
+}
+
+/// `O[id].name(args)` → `Json` brut (méthode d'objet distant).
+pub fn call_method(id: i64, name: &str, a: &[Value], line: u32) -> Result<Json, EvalError> {
+    let r = format!(
+        "{{\"h\":{id},\"f\":{},\"a\":{}}}",
+        json_str(name),
+        args_json(a, name, line)?
+    );
+    roundtrip(&W, spawn, &r, name, "js", "node", line)
+}

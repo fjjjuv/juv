@@ -272,6 +272,9 @@ fn eval_index(
     let idx = eval_expr(ctx, env, index)?;
     // `d[k]` — accès dict par clé hachable (avant l'index int)
     if let Value::Dict(d) = &target {
+        if let Some(r) = crate::fobj::index(&target, &idx, line) {
+            return r; // objet distant → __getitem__ sur le worker
+        }
         let k = juv_rt::RtKey::of(&idx).map_err(|e| err(&e, line))?;
         return d
             .lock()
@@ -401,6 +404,13 @@ fn eval_method_call(
             err(&format!("classe sans méthode '{name}'"), line)
         })?;
         return crate::eval_stmt::call_fn_named(ctx, env, f, vals, named, line);
+    }
+    if let Some(r) = crate::fobj::call_method(&o, name, &vals, line) {
+        return if named.is_empty() {
+            r
+        } else {
+            Err(err("kwargs non supportés sur un objet distant", line))
+        };
     }
     if !named.is_empty() {
         return Err(err(&format!("kwargs sur la méthode-desucrée '{name}'"), line));

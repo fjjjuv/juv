@@ -85,3 +85,44 @@ fn py_clean_errors() {
     let (_, e) = run_src("c4", "foreign \"python:os;system\": f(a) -> int\n");
     assert!(e.contains("nom invalide"), "stderr: {e}");
 }
+
+/// Objets distants : résultat non sérialisable → handle ; `h.m(a)`,
+/// `h[k]`, `h[k]=v` routés au worker Python.
+#[test]
+fn py_remote_objects() {
+    if !have_py() {
+        return;
+    }
+    let (o, e) = run_src(
+        "ro",
+        "foreign \"python:collections\": Counter(l) -> any\n\
+         c = Counter([1, 1, 2, 3, 3, 3])\n\
+         print(c[1], c[3])\n\
+         print(c.most_common(1))\n\
+         c[4] = 9\n\
+         print(c[4], c.total())\n",
+    );
+    assert!(e.is_empty(), "stderr: {e}");
+    let ls: Vec<&str> = o.lines().collect();
+    assert_eq!(ls[0], "2 3");
+    assert_eq!(ls[1], "[[3, 3]]");
+    assert_eq!(ls[2], "9 15");
+}
+
+/// `StringIO` stateful : méthodes + état partagé entre appels.
+#[test]
+fn py_remote_stateful() {
+    if !have_py() {
+        return;
+    }
+    let (o, e) = run_src(
+        "rs",
+        "foreign \"python:io\": StringIO() -> any\n\
+         s = StringIO()\n\
+         s.write(\"ab\")\n\
+         s.write(\"cd\")\n\
+         print(s.getvalue())\n",
+    );
+    assert!(e.is_empty(), "stderr: {e}");
+    assert_eq!(o.trim(), "abcd");
+}

@@ -1,0 +1,86 @@
+//! Objets distants (M7) — un résultat non sérialisable du worker
+//! devient un *handle* côté Juv : `{"__fobj":"py"|"js","__foid":id}`.
+//! `h.m(a)`, `h[k]` et `h[k]=v` sont interceptés avant le desucre/
+//! l'index dict : l'appel repart au worker, ce qui rend utilisables
+//! les objets stateful (streams, sessions, curseurs…) plutôt que
+//! des fonctions pures seulement.
+
+use crate::error::EvalError;
+use crate::json_parse::Json;
+use crate::value::Value;
+
+/// Construit le `Json` du handle (devient un `Dict` Juv via la
+/// conversion `-> any` de `pyconv`).
+pub fn marker(kind: &str, id: i64) -> Json {
+    Json::Obj(
+        [
+            ("__fobj".to_string(), Json::Str(kind.to_string())),
+            ("__foid".to_string(), Json::Num(id as f64)),
+        ]
+        .into_iter()
+        .collect(),
+    )
+}
+
+/// `(kind, id)` si `o` est un dict-handle foreign.
+fn parts(o: &Value) -> Option<(String, i64)> {
+    let Value::Dict(d) = o else { return None };
+    let g = d.lock().unwrap();
+    match (
+        g.get(&juv_rt::RtKey::Str("__fobj".to_string())),
+        g.get(&juv_rt::RtKey::Str("__foid".to_string())),
+    ) {
+        (Some(Value::Str(k)), Some(Value::Int(i))) => Some((k.clone(), *i)),
+        _ => None,
+    }
+}
+
+/// Appel distant générique → `Value` (forme `-> any`).
+fn remote(
+    kind: &str,
+    id: i64,
+    name: &str,
+    args: &[Value],
+    line: u32,
+) -> Result<Value, EvalError> {
+    let res = match kind {
+        "py" => crate::pyworker::call_method(id, name, args, line),
+        "js" => crate::jsworker::call_method(id, name, args, line),
+        _ => return Err(EvalError::new(format!("handle '{kind}' inconnu"), line)),
+    };
+    res.and_then(|j| crate::pyconv::to_value(j, "any", name, line))
+}
+
+/// `Some(..)` si `o` est un handle — `h.m(args)` distant.
+pub fn call_method(
+    o: &Value,
+    name: &str,
+    args: &[Value],
+    line: u32,
+) -> Option<Result<Value, EvalError>> {
+    let (kind, id) = parts(o)?;
+    Some(remote(&kind, id, name, args, line))
+}
+
+/// `h[k]` → `__getitem__` distant.
+pub fn index(o: &Value, k: &Value, line: u32) -> Option<Result<Value, EvalError>> {
+    let (kind, id) = parts(o)?;
+    Some(remote(&kind, id, "__getitem__", &[k.clone()], line))
+}
+
+/// `h[k] = v` → `__setitem__` distant (rend `none`).
+pub fn set_index(
+    o: &Value,
+    k: &Value,
+    v: &Value,
+    line: u32,
+) -> Option<Result<Value, EvalError>> {
+    let (kind, id) = parts(o)?;
+    Some(remote(
+        &kind,
+        id,
+        "__setitem__",
+        &[k.clone(), v.clone()],
+        line,
+    ))
+}

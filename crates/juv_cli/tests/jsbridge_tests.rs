@@ -66,3 +66,24 @@ fn js_clean_errors() {
     );
     assert!(e.contains("nom invalide"), "stderr: {e}");
 }
+
+/// Objet distant Node : `createHash` non sérialisable → handle ;
+/// `update`/`digest` chaînés côté worker.
+#[test]
+fn js_remote_object() {
+    if !have_node() {
+        return;
+    }
+    let (o, e) = run_src(
+        "ro",
+        "foreign \"node:crypto\": createHash(a) -> any\n\
+         h = createHash(\"sha256\")\n\
+         h.update(\"juv\")\n\
+         print(h.digest(\"hex\"))\n",
+    );
+    assert!(e.is_empty(), "stderr: {e}");
+    assert_eq!(
+        o.trim(),
+        "d47c0cbe4df750fa49cc58ace7be184552b9b7ba490351b1dccedd7c2b48b97e"
+    );
+}

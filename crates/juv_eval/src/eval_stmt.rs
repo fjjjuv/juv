@@ -895,6 +895,11 @@ fn run_index_assign(
     match t {
         // `d[k] = v` — insertion/mise à jour de clé (avant l'index int)
         Value::Dict(d) => {
+            if let Some(r) =
+                crate::fobj::set_index(&Value::Dict(d.clone()), &idx, &v, line)
+            {
+                return r.map(Flow::Normal); // handle → __setitem__ distant
+            }
             let k = juv_rt::RtKey::of(&idx).map_err(|e| EvalError::new(e, line))?;
             d.lock().unwrap().insert(k, v);
             Ok(Flow::Normal(Value::None))
