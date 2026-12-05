@@ -22,7 +22,7 @@ pub fn run_module(g: &Graph, root: NodeId) -> Result<(), EvalError> {
     std::thread::scope(|s| {
         std::thread::Builder::new()
             .stack_size(128 * 1024 * 1024)
-            .spawn_scoped(s, || run_module_inner(g, root))
+            .spawn_scoped(s, || run_module_inner(g, root, &crate::imports::Imports::new()))
             .expect("spawn évaluateur")
             .join()
             .unwrap_or_else(|_| {
@@ -31,11 +31,47 @@ pub fn run_module(g: &Graph, root: NodeId) -> Result<(), EvalError> {
     })
 }
 
-fn run_module_inner(g: &Graph, root: NodeId) -> Result<(), EvalError> {
+/// `juv run f.juv` — pré-passe d'imports (charge les fichiers dans le
+/// graphe AVANT l'éval : fns des libs collectées), puis exécution.
+/// `base` = répertoire du fichier principal.
+pub fn run_module_at(
+    g: &mut Graph,
+    root: NodeId,
+    base: &std::path::Path,
+) -> Result<(), EvalError> {
+    let mut imports = crate::imports::Imports::new();
+    // Résoudre les imports top-level déjà abaissés dans le graphe
+    if let NodeKind::Module(stmts) = g.kind(root).clone() {
+        for &s in &stmts {
+            if let NodeKind::Import { path, .. } = g.kind(s) {
+                let p = path.clone();
+                crate::imports::resolve_path(g, base, &p, &mut imports.roots, 0)?;
+            }
+        }
+    }
+    let imports = &imports;
+    let g = &*g;
+    std::thread::scope(|s| {
+        std::thread::Builder::new()
+            .stack_size(128 * 1024 * 1024)
+            .spawn_scoped(s, || run_module_inner(g, root, imports))
+            .expect("spawn évaluateur")
+            .join()
+            .unwrap_or_else(|_| {
+                Err(EvalError::new("panique interne de l'évaluateur", 0))
+            })
+    })
+}
+
+fn run_module_inner(
+    g: &Graph,
+    root: NodeId,
+    imports: &crate::imports::Imports,
+) -> Result<(), EvalError> {
     crate::init_parallelism();
     let fns = collect_fns(g);
     let resolve = build_resolve(&fns);
-    let ctx = Ctx { g, fns: &fns, resolve: &resolve };
+    let ctx = Ctx { g, fns: &fns, resolve: &resolve, imports };
     let env = Env::root();
     register_fn_values(&env, &fns);
     if let NodeKind::Module(stmts) = g.kind(root) {
@@ -143,6 +179,10 @@ fn run_stmt(ctx: &Ctx, env: &Env, id: NodeId) -> Result<Flow, EvalError> {
         }
         NodeKind::Try { body, err_var, handler, finally_ } => {
             run_try(ctx, env, body, err_var, handler, finally_)
+        }
+        NodeKind::Import { path, alias } => {
+            crate::imports::eval_import(ctx, env, path, alias, node.line)?;
+            Ok(Flow::Normal(Value::None))
         }
         NodeKind::While { cond, body, else_ } => {
             run_while(ctx, env, *cond, body, else_)
@@ -504,7 +544,11 @@ pub(crate) fn call_fn(
                     line,
                 ));
             }
-            let scope = env.child();
+            // Portée lexicale : fn de module → env du module ; sinon
+            // env appelant (règle historique pour le module principal).
+            let scope = ctx.imports.home_of(i)
+                .map(|h| h.child())
+                .unwrap_or_else(|| env.child());
             for (p, a) in fd.params.iter().zip(&args) {
                 scope.set(p, a.clone());
             }

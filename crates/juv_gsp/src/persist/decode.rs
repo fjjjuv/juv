@@ -91,6 +91,8 @@ fn decode_kind(s: &str) -> NodeKind {
                 .filter(|x| !x.is_empty()).map(unesc).collect(),
             body: num(2),
         },
+        "ATTR" => Attr { obj: num(1), name: unesc(fld(2)) },
+        "MCALL" => MethodCall { obj: num(1), name: unesc(fld(2)), args: unids(fld(3)) },
         "CHN" => CmpChain {
             first: num(1),
             ops: fld(2).split(',')
@@ -147,6 +149,10 @@ fn decode_kind(s: &str) -> NodeKind {
             finally_: unids(fld(4)),
         },
         "RSE" => Raise(num(1)),
+        "IMP" => Import {
+            path: unesc(fld(1)),
+            alias: if fld(2) == "~" { None } else { Some(unesc(fld(2))) },
+        },
         "MOD" => Module(unids(fld(1))),
         other => panic!("tag inconnu '{other}'"),
     }

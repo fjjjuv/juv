@@ -45,6 +45,10 @@ pub enum NodeKind {
     CmpChain { first: NodeId, ops: Vec<(u8, NodeId)> },
     /// `lambda params: expr` — closure (corps = une expression)
     Lambda { params: Vec<String>, body: NodeId },
+    /// `e.name` — accès membre (module)
+    Attr { obj: NodeId, name: String },
+    /// `e.name(args)` — membre appelé (module) ou sucre méthode
+    MethodCall { obj: NodeId, name: String, args: Vec<NodeId> },
 
     // ---- Statements ----
     /// `def f(p, q=def):` — defaults : 1:1 avec params (None = requis)
@@ -84,6 +88,9 @@ pub enum NodeKind {
     },
     /// `raise expr` — lève une erreur (valeur → message)
     Raise(NodeId),
+    /// `import "lib.juv" [as nom]` — le fichier a été abaissé dans ce
+    /// graphe par la pré-passe ; l'évaluation lie un module.
+    Import { path: String, alias: Option<String> },
 
     /// Racine d'un module.
     Module(Vec<NodeId>),

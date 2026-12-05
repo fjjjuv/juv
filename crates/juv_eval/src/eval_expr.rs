@@ -20,6 +20,8 @@ pub struct Ctx<'a> {
     pub fns: &'a [FnDef],
     /// nom → valeur pour fns/builtins : résolution sans verrou.
     pub resolve: &'a std::collections::HashMap<String, Value>,
+    /// Racines des modules importés + cache de leurs envs.
+    pub imports: &'a crate::imports::Imports,
 }
 
 /// Évalue une expression (NodeId) dans un scope.
@@ -90,6 +92,25 @@ pub fn eval_expr(ctx: &Ctx, env: &Env, id: NodeId) -> Result<Value, EvalError> {
         NodeKind::DComp { k, v, vars, iter, cond } => crate::eval_comp::eval_dcomp(
             ctx, env, *k, *v, vars, *iter, *cond, node.line,
         ),
+        NodeKind::Attr { obj, name } => {
+            let o = eval_expr(ctx, env, *obj)?;
+            match o {
+                Value::Module(i) => ctx
+                    .imports
+                    .env_of(i)
+                    .and_then(|m| m.get(name))
+                    .ok_or_else(|| {
+                        err(&format!("module sans membre '{name}'"), node.line)
+                    }),
+                other => Err(err(
+                    &format!("attribut sur non-module ({})", other.type_name()),
+                    node.line,
+                )),
+            }
+        }
+        NodeKind::MethodCall { obj, name, args } => {
+            eval_method_call(ctx, env, *obj, name, args, node.line)
+        }
         // `lambda p: e` → closure : capture l'env COURANT (portée
         // lexicale), indexée dans le registre.
         NodeKind::Lambda { params, body } => {
@@ -246,11 +267,53 @@ fn eval_call(
     line: u32,
 ) -> Result<Value, EvalError> {
     let f = eval_expr(ctx, env, func)?;
+    let vals = eval_args(ctx, env, args)?;
+    call_fn(ctx, env, f, vals, line)
+}
+
+fn eval_args(
+    ctx: &Ctx,
+    env: &Env,
+    args: &[NodeId],
+) -> Result<Vec<Value>, EvalError> {
     let mut vals = Vec::with_capacity(args.len());
     for a in args {
         vals.push(eval_expr(ctx, env, *a)?);
     }
-    call_fn(ctx, env, f, vals, line)
+    Ok(vals)
+}
+
+/// `e.name(args)` — module → membre appelé ; sinon sucre `name(e, ...)`.
+fn eval_method_call(
+    ctx: &Ctx,
+    env: &Env,
+    obj: NodeId,
+    name: &str,
+    args: &[NodeId],
+    line: u32,
+) -> Result<Value, EvalError> {
+    let o = eval_expr(ctx, env, obj)?;
+    let vals = eval_args(ctx, env, args)?;
+    if let Value::Module(i) = o {
+        // `lib.f(args)` — appel direct du membre du module
+        let f = ctx
+            .imports
+            .env_of(i)
+            .and_then(|m| m.get(name))
+            .ok_or_else(|| err(&format!("module sans membre '{name}'"), line))?;
+        return call_fn(ctx, env, f, vals, line);
+    }
+    // Sucre méthode : `xs.push(1)` → `push(xs, 1)`
+    let mut all = Vec::with_capacity(vals.len() + 1);
+    all.push(o);
+    all.extend(vals);
+    let f = ctx
+        .resolve
+        .get(name)
+        .cloned()
+        .or_else(|| env.get(name))
+        .ok_or_else(|| err(&format!("méthode/fonction '{name}' inconnue"), line))?;
+    call_fn(ctx, env, f, all, line)
 }
 
 fn neg(v: Value, line: u32) -> Result<Value, EvalError> {

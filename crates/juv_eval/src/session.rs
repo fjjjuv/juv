@@ -18,6 +18,8 @@ use juv_gsp::{lower_module, Graph, NodeId, NodeKind};
 pub struct Session {
     pub g: Graph,
     env: Env,
+    imports: crate::imports::Imports,
+    base: std::path::PathBuf,
 }
 
 impl Default for Session {
@@ -28,8 +30,18 @@ impl Default for Session {
 
 impl Session {
     pub fn new() -> Self {
+        Self::at(std::path::PathBuf::from("."))
+    }
+
+    /// Session avec répertoire de base pour les `import`.
+    pub fn at(base: std::path::PathBuf) -> Self {
         crate::init_parallelism();
-        Self { g: Graph::new(), env: Env::root() }
+        Self {
+            g: Graph::new(),
+            env: Env::root(),
+            imports: crate::imports::Imports::new(),
+            base,
+        }
     }
 
     /// Évalue un fragment de source : parse, lower dans le graphe
@@ -38,11 +50,19 @@ impl Session {
     /// Retourne la valeur de la dernière expression (écho REPL).
     pub fn eval_source(&mut self, src: &str) -> Result<Option<String>, String> {
         let module = juv_syntax::parse_source(src).map_err(|e| e.to_string())?;
+        // Pré-passe : importer les fichiers AVANT de collecter les fns
+        crate::imports::resolve_imports(
+            &mut self.g,
+            &module,
+            &self.base,
+            &mut self.imports.roots,
+        )
+        .map_err(|e| e.to_string())?;
         let root = lower_module(&mut self.g, &module);
         let fns = collect_fns(&self.g);
         register_fn_values(&self.env, &fns);
         let resolve = build_resolve(&fns);
-        let ctx = Ctx { g: &self.g, fns: &fns, resolve: &resolve };
+        let ctx = Ctx { g: &self.g, fns: &fns, resolve: &resolve, imports: &self.imports };
         if let NodeKind::Module(stmts) = self.g.kind(root) {
             let flow =
                 run_block(&ctx, &self.env, stmts).map_err(|e| e.to_string())?;
@@ -83,9 +103,10 @@ impl Session {
         let f = std::fs::File::open(path).map_err(|e| e.to_string())?;
         let mut r = std::io::BufReader::new(f);
         self.g = juv_gsp::persist::load(&mut r).map_err(|e| e.to_string())?;
-        // Les closures enregistrées pointaient vers l'ANCIEN graphe :
-        // leurs NodeIds seraient obsolètes → on vide le registre.
+        // Les closures enregistrées et les envs de modules pointaient
+        // vers l'ANCIEN graphe : NodeIds obsolètes → on réinitialise.
         crate::closures::clear();
+        self.imports = crate::imports::Imports::new();
         Ok(())
     }
 }

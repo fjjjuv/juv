@@ -85,6 +85,10 @@ fn lower_stmt(g: &mut Graph, s: &Stmt) -> NodeId {
             finally_: finally_.as_ref().map(|b| block(g, b)).unwrap_or_default(),
         },
         StmtKind::Raise(e) => NodeKind::Raise(lower_expr(g, e)),
+        StmtKind::Import { path, alias } => NodeKind::Import {
+            path: path.clone(),
+            alias: alias.clone(),
+        },
     };
     g.intern(kind, line)
 }
@@ -176,6 +180,15 @@ fn lower_expr(g: &mut Graph, e: &Expr) -> NodeId {
         ExprKind::Lambda { params, body } => NodeKind::Lambda {
             params: params.clone(),
             body: lower_expr(g, body),
+        },
+        ExprKind::Attr { obj, name } => NodeKind::Attr {
+            obj: lower_expr(g, obj),
+            name: name.clone(),
+        },
+        ExprKind::MethodCall { obj, name, args } => NodeKind::MethodCall {
+            obj: lower_expr(g, obj),
+            name: name.clone(),
+            args: args.iter().map(|a| lower_expr(g, a)).collect(),
         },
         ExprKind::Try(_) => unreachable!(),
     };

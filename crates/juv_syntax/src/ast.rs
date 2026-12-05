@@ -59,6 +59,9 @@ pub enum StmtKind {
     },
     /// `raise expr` — lève une erreur (message = valeur affichée)
     Raise(Expr),
+    /// `import "lib.juv"` / `import "lib.juv" as nom` — charge et lie
+    /// un module (valeur module accessible par son alias ou stem).
+    Import { path: String, alias: Option<String> },
     /// Statement expression (ex: appel `print(x)`)
     Expr(Expr),
 }
@@ -113,6 +116,11 @@ pub enum ExprKind {
     CmpChain { first: Box<Expr>, ops: Vec<(BinOp, Expr)> },
     /// `lambda params: expr` — closure capturant son environnement
     Lambda { params: Vec<String>, body: Box<Expr> },
+    /// `e.name` — accès à un membre (module : `lib.f`)
+    Attr { obj: Box<Expr>, name: String },
+    /// `e.name(args)` — appel membre : méthode-desucrée `name(e, args)`
+    /// ou, si `e` est un module, appel de membre `name(args)`.
+    MethodCall { obj: Box<Expr>, name: String, args: Vec<Expr> },
     /// `l[i]` — indexation (négatifs autorisés)
     Index { obj: Box<Expr>, index: Box<Expr> },
     /// `l[a:b:pas]` — découpe (bornes optionnelles, négatives OK)

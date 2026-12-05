@@ -1,7 +1,7 @@
 //! Commandes du CLI : run / graph / lex.
 //! (test et repl sont dans `testcmd.rs` et `repl.rs`.)
 
-use juv_eval::{run_module, set_par_budget};
+use juv_eval::{run_module_at, set_par_budget};
 use juv_gsp::{lower_module, Graph, NodeId};
 use juv_syntax::{lex as lex_src, parse};
 use std::path::Path;
@@ -62,8 +62,13 @@ pub fn run(args: &[String]) -> i32 {
         }
     }
     let t = std::time::Instant::now();
-    let code = match load(&file).and_then(|(g, root)| {
-        run_module(&g, root).map_err(|e| {
+    let code = match load(&file).and_then(|(mut g, root)| {
+        // Base = répertoire du fichier → `import "lib.juv"` relatif.
+        let base = Path::new(&file)
+            .parent()
+            .unwrap_or(Path::new("."))
+            .to_path_buf();
+        run_module_at(&mut g, root, &base).map_err(|e| {
             eprintln!("erreur: {e}");
             1
         })

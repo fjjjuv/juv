@@ -39,6 +39,8 @@ pub enum TokenKind {
     Except,
     Finally,
     Raise,
+    Import,
+    As,
 
     // Structure de ligne / blocs
     Newline,

@@ -1,0 +1,5 @@
+PI = 3.14
+def aire(r):
+    return PI * r * r
+def double(x):
+    return x * 2

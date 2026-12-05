@@ -62,6 +62,24 @@ fn parse_stmt(p: &mut Parser) -> Result<Stmt, SyntaxError> {
             p.bump();
             StmtKind::Raise(parse_expr(p)?)
         }
+        TokenKind::Import => {
+            p.bump();
+            let path = match p.bump() {
+                TokenKind::Str(s) => s,
+                other => {
+                    return Err(p.err(&format!("chemin \"..juv\" attendu, trouvé {other:?}")))
+                }
+            };
+            let alias = if p.eat(&TokenKind::As) {
+                match p.bump() {
+                    TokenKind::Ident(n) => Some(n),
+                    other => return Err(p.err(&format!("alias attendu, trouvé {other:?}"))),
+                }
+            } else {
+                None
+            };
+            StmtKind::Import { path, alias }
+        }
         TokenKind::If => return parse_if(p),
         TokenKind::While => return parse_while(p),
         TokenKind::For => return parse_for(p),

@@ -74,6 +74,10 @@ fn encode(k: &NodeKind) -> String {
             let ps: Vec<String> = params.iter().map(|p| esc(p)).collect();
             format!("LAM|{}|{body}", ps.join(","))
         }
+        Attr { obj, name } => format!("ATTR|{obj}|{}", esc(name)),
+        MethodCall { obj, name, args } => {
+            format!("MCALL|{obj}|{}|{}", esc(name), ids(args))
+        }
         CmpChain { first, ops } => {
             let os: Vec<String> = ops.iter().map(|(o, _)| o.to_string()).collect();
             let rs: Vec<String> = ops.iter().map(|(_, r)| r.to_string()).collect();
@@ -118,6 +122,10 @@ fn encode(k: &NodeKind) -> String {
             format!("TRY|{}|{ev}|{}|{}", ids(body), ids(handler), ids(finally_))
         }
         Raise(e) => format!("RSE|{e}"),
+        Import { path, alias } => {
+            let al = alias.as_deref().map(esc).unwrap_or_else(|| "~".into());
+            format!("IMP|{}|{al}", esc(path))
+        }
         Module(v) => format!("MOD|{}", ids(v)),
     }
 }

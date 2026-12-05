@@ -45,8 +45,10 @@ Légende : `🟢 tranché + codé` / `🟣 tranché, codé plus tard` / `🔴 ou
 - [x] 🟢 **B6. Erreurs** — v1 : erreurs runtime typées (EvalError avec ligne).
   Cible M6 : erreurs comme arêtes causales du graphe.
 - [x] 🟣 **B7. Contrats** — `requires/ensures` prévu syntaxiquement (M6).
-- [x] 🟢 **B8. Imports** — 1 fichier = 1 module. Étranger plus tard :
-  `foreign c: ...` (M5+, PPS).
+- [x] 🟢 **B8. Imports** — 1 fichier = 1 module. **`import "f.juv" [as n]`
+  codé** : pré-passe (fichiers abaissés dans le MÊME graphe → dédup
+  cross-fichiers), `mod.f()`, `mod.CONST`, top-level run 1×, cycles OK,
+  portée lexicale des fns de module. Étranger : `foreign c: ...` (M5+).
 - [x] 🟢 **B9. Strings** — UTF-8, **`f"..."` interpolation codée**.
 - [x] 🟢 **B10. Types de base** — int(i64), float(f64), bool, str, list,
   none, fn. Tensor = M8.
@@ -122,8 +124,12 @@ naissant : seq 2.35s / par 0.82s sur fib27).
 
 ## Jalons suivants (priorité)
 
-- [ ] 🔴 **M2** — persistance GSP (SQLite) : le graphe survit entre sessions
+- [x] 🟢 **M2 — modules** — `import "f.juv" [as n]` + `mod.f()`/`mod.X` :
+  pré-passe partage le graphe, top-level exécuté une fois, imports
+  imbriqués + cycles (module partiel), portée lexicale des fns.
+- [x] 🟢 **M2 — méthodes** — `xs.push(4)`, `"s".upper()` : dispatch à
+  l'exécution (module → membre ; sinon desucre `name(obj, args)`).
+- [ ] 🔴 **M2** — persistance GSP (SQLite) : JUVG1 texte existe, SQLite reste
 - [ ] 🔴 **M2** — pool de threads réutilisable (remplacer scoped threads)
-- [ ] 🔴 **M2** — méthodes `xs.push(4)` (desucre → builtin) : token Dot prêt
 - [ ] 🔴 **M3** — e-classes + saturation d'égalité (rewrite rules)
 - [ ] 🔴 **M4** — traces d'exécution dans le GSP → cristallisation v0

@@ -1,0 +1,9 @@
+import "imports/mathlib.juv"
+print(mathlib.double(21))
+print(mathlib.PI)
+import "imports/mathlib.juv" as m
+print(m.aire(1.0))
+xs = []
+xs.push(1)
+xs.push(2)
+print(xs)

@@ -20,19 +20,28 @@ pub fn parse_postfix(p: &mut Parser) -> Result<Expr, SyntaxError> {
                 p.bump();
                 e = parse_index_or_slice(p, e, sp)?;
             }
-            // `obj.meth(args)` — desucré en `meth(obj, args)` : les
-            // builtins/fonctions s'appliquent en notation méthode.
+            // `e.name` → Attr (membre de module) ;
+            // `e.name(args)` → MethodCall (dispatch à l'exécution :
+            // module → membre appelé ; sinon sucre `name(e, args)`)
             TokenKind::Dot => {
                 p.bump();
                 let name = match p.bump() {
                     TokenKind::Ident(n) => n,
-                    other => return Err(p.err(&format!("méthode attendue, trouvé {other:?}"))),
+                    other => return Err(p.err(&format!("membre attendu, trouvé {other:?}"))),
                 };
-                if !matches!(p.peek(), TokenKind::LParen) {
-                    return Err(p.err("attendu '(' après le nom de méthode"));
+                if matches!(p.peek(), TokenKind::LParen) {
+                    p.bump();
+                    let args = parse_args(p)?;
+                    e = Expr::new(
+                        ExprKind::MethodCall { obj: Box::new(e), name, args },
+                        sp,
+                    );
+                } else {
+                    e = Expr::new(
+                        ExprKind::Attr { obj: Box::new(e), name },
+                        sp,
+                    );
                 }
-                let callee = Expr::new(ExprKind::Ident(name), sp);
-                e = parse_call_with_first(p, callee, e, sp)?;
             }
             TokenKind::Question => {
                 p.bump();
@@ -89,19 +98,6 @@ fn parse_index_or_slice(p: &mut Parser, obj: Expr, sp: Span) -> Result<Expr, Syn
 fn parse_call(p: &mut Parser, func: Expr, sp: Span) -> Result<Expr, SyntaxError> {
     p.bump(); // (
     let args = parse_args(p)?;
-    Ok(Expr::new(ExprKind::Call { func: Box::new(func), args }, sp))
-}
-
-/// `meth(obj, args...)` — appel où le 1er argument est déjà connu.
-fn parse_call_with_first(
-    p: &mut Parser,
-    func: Expr,
-    first: Expr,
-    sp: Span,
-) -> Result<Expr, SyntaxError> {
-    p.bump(); // (
-    let mut args = vec![first];
-    args.extend(parse_args(p)?);
     Ok(Expr::new(ExprKind::Call { func: Box::new(func), args }, sp))
 }
 

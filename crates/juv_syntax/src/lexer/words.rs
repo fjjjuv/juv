@@ -39,6 +39,8 @@ pub fn word(cur: &mut Cursor) -> TokenKind {
         "except" => TokenKind::Except,
         "finally" => TokenKind::Finally,
         "raise" => TokenKind::Raise,
+        "import" => TokenKind::Import,
+        "as" => TokenKind::As,
         "true" => TokenKind::Bool(true),
         "false" => TokenKind::Bool(false),
         "none" => TokenKind::NoneLit,
