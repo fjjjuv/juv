@@ -76,7 +76,10 @@ fn session_save_load() {
 #[test]
 fn deep_recursion_caught_not_crashed() {
     // Sans la garde, ça serait un stack overflow → crash.
-    let e = run("def f(n):\n    return f(n + 1)\nf(0)\n").unwrap_err();
+    // Récursion NON terminale : un appel terminal est désormais
+    // optimisé (C6 TCO) et bouclerait légitimement à l'infini,
+    // comme `while true:` — la garde ne s'y applique plus.
+    let e = run("def f(n):\n    return 1 + f(n + 1)\nf(0)\n").unwrap_err();
     assert!(e.contains("récursion"), "erreur: {e}");
 }
 

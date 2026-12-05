@@ -60,6 +60,9 @@ impl std::error::Error for EvalError {}
 pub(crate) enum Flow {
     Normal(crate::value::Value),
     Return(crate::value::Value),
+    /// `return f(args)` où f est la fn en cours (C6 TCO) : propagé
+    /// comme Return jusqu'à `call_func`, qui reboucle sans empiler.
+    TailCall(Vec<crate::value::Value>),
     Break,
     Continue,
 }

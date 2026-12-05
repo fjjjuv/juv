@@ -19,6 +19,7 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
 - [x] **C9** — déopt douce : signature inconnue → interpréteur + re-trace
 - [x] **M5 TMAD v0** — format + builtins `buf_*` + lecteurs C/Python
   (zéro-copie via codegen = suite, voir "codegen au-delà de int")
+- [x] **C6** — TCO : récursion terminale sans pile (trampoline)
 - [ ] **M6** — `state{}`, contrats `requires/ensures`, erreurs causales
 - [ ] **M7** — ponts vers langages externes (`foreign c:` puis subprocess)
 
@@ -48,7 +49,6 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
 - [ ] **M6** — zone `state{}` délimitée, `requires/ensures`, erreurs
   comme arêtes causales du graphe.
 - [ ] **E2 suite** — VM bytecode pour traces de cristallisation.
-- [ ] **C6 TCO** — récursion terminale sans pile.
 - [ ] **F6** — coloration syntaxique éditeur.
 - [ ] **H6** — site + gouvernance (post-V1).
 - [ ] **M8** — bignum, tenseurs.
@@ -129,6 +129,17 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   0..=8 ; **fix env::assign** — affectation depuis un bloc imbriqué
   ≥2 niveaux (`if` dans `for`…) avalée dans une ombre locale :
   remontée de chaîne complète (bug trouvé par le e2e, test régression)
+- [x] **C6 — TCO** : `return f(args)` où `f` = fn en cours →
+  `Flow::TailCall` propagé comme Return jusqu'à `call_func`, qui
+  reboucle (rebind args→params, `run_block` rejoué) sans empiler.
+  Détection stricte : Ident → `Func` ou `Closure` BoundFn dont
+  l'index == sommet de `rt.cur_fns` (push/pop via guard `CurFn`) ;
+  kwargs/spread → éval normale. Traverse `if/while/for/try/finally/
+  match`. Garde 5000 inchangée pour la récursion non terminale ;
+  mutuelle non trampolinée (v0). Note : une récursion terminale
+  infinie boucle désormais légitimement (=`while true:`), test
+  `deep_recursion` passé en non-terminal. 20000 iters ok, pile
+  constante
 
 ## FAIT — surface du langage (post-M1)
 

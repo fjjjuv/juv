@@ -77,7 +77,9 @@ impl Session {
             return match flow {
                 Flow::Normal(Value::None) => Ok(None),
                 Flow::Normal(v) => Ok(Some(format!("{v}"))),
-                Flow::Return(_) => Err("return hors fonction".into()),
+                Flow::Return(_) | Flow::TailCall(_) => {
+                    Err("return hors fonction".into())
+                }
                 Flow::Break | Flow::Continue => {
                     Err("break/continue hors boucle".into())
                 }

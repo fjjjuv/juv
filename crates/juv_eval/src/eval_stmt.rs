@@ -83,7 +83,7 @@ fn run_module_inner(
             if e.propagate { EvalError::new("? hors fonction", e.line) } else { e }
         })? {
             Flow::Normal(_) => {}
-            Flow::Return(_) => {
+            Flow::Return(_) | Flow::TailCall(_) => {
                 return Err(EvalError::new("return hors fonction", 0))
             }
             Flow::Break | Flow::Continue => {
@@ -280,7 +280,16 @@ fn run_stmt(ctx: &Ctx, env: &Env, id: NodeId) -> Result<Flow, EvalError> {
             env.set(name, v);
             Ok(Flow::Normal(Value::None))
         }
-        NodeKind::Return(e) => Ok(Flow::Return(eval_expr(ctx, env, *e)?)),
+        NodeKind::Return(e) => {
+            // TCO (C6) : `return f(args)` vers la fn en cours →
+            // TailCall → trampoline dans call_func, sans empiler.
+            if let NodeKind::Call { func, args } = ctx.g.kind(*e) {
+                if let Some(tc) = try_tailcall(ctx, env, *func, args)? {
+                    return Ok(tc);
+                }
+            }
+            Ok(Flow::Return(eval_expr(ctx, env, *e)?))
+        }
         NodeKind::Assign { name, value, .. } => {
             let v = eval_expr(ctx, env, *value)?;
             env.assign(name, v);
@@ -511,7 +520,7 @@ fn run_while(
                 broke = true;
                 break;
             }
-            Flow::Return(v) => return Ok(Flow::Return(v)),
+            f => return Ok(f), // Return | TailCall : remonte tel quel
         }
     }
     // `while...else` — exécuté si la boucle s'est terminée sans break
@@ -543,7 +552,7 @@ fn run_for(
                 broke = true;
                 break;
             }
-            Flow::Return(v) => return Ok(Flow::Return(v)),
+            f => return Ok(f), // Return | TailCall : remonte tel quel
         }
     }
     // `for...else` — exécuté si la boucle s'est terminée sans break
@@ -1097,6 +1106,43 @@ pub(crate) fn call_fn_named(
     }
 }
 
+/// `return f(args)` où `f` est la fn EN COURS (C6 TCO) → `TailCall` :
+/// `call_func` reboucle au lieu d'empiler un frame. Strict : `f` =
+/// Ident résolvant vers la fn courante — `Func(i)` ou `Closure`
+/// BoundFn (un `def` s'exécute en closure, jamais en Func nu) ;
+/// args positionnels uniquement (Spread/Kwarg → éval normale).
+fn try_tailcall(
+    ctx: &Ctx,
+    env: &Env,
+    func: NodeId,
+    args: &[NodeId],
+) -> Result<Option<Flow>, EvalError> {
+    let NodeKind::Ident(n) = ctx.g.kind(func) else {
+        return Ok(None);
+    };
+    let cand = match env.get(n) {
+        Some(Value::Func(i)) => i,
+        Some(Value::Closure(ci)) => match ctx.rt.closure_get(ci) {
+            Some((_, crate::closures::ClosureBody::BoundFn(j), _)) => j,
+            _ => return Ok(None),
+        },
+        _ => return Ok(None),
+    };
+    if ctx.rt.cur_fn() != Some(cand) {
+        return Ok(None);
+    }
+    let mut vals = Vec::with_capacity(args.len());
+    for a in args {
+        match ctx.g.kind(*a) {
+            NodeKind::Spread(_) | NodeKind::Kwarg { .. } | NodeKind::KwSpread(_) => {
+                return Ok(None)
+            }
+            _ => vals.push(eval_expr(ctx, env, *a)?),
+        }
+    }
+    Ok(Some(Flow::TailCall(vals)))
+}
+
 /// Nom de signature pour la trace : liste homogène → `list<int>` /
 /// `list<float>` / `list<bool>` / `list<str>`, sinon `"list"`.
 fn sig_name(v: &Value) -> &'static str {
@@ -1226,11 +1272,18 @@ fn call_func(
             }
         }
     }
-    let scope = home
-        .or_else(|| ctx.rt.home_of(i))
-        .map(|h| h.child())
-        .unwrap_or_else(|| env.child());
-    {
+    // Pile TCO : la fn courante est visible pour `return f(..)` →
+    // TailCall. `_f` poppe la marque à la sortie (toutes branches).
+    let _f = ctx.rt.enter_fn(i);
+    let mut cur_args = args;
+    let mut cur_named = named;
+    loop {
+        let scope = home
+            .clone()
+            .or_else(|| ctx.rt.home_of(i))
+            .map(|h| h.child())
+            .unwrap_or_else(|| env.child());
+        {
             let mut bound = vec![false; fd.params.len()];
             // Arité : [n_req, n_params] — format de message historique.
             let n_req = fd
@@ -1252,20 +1305,20 @@ fn call_func(
             };
             // 1) Positionnels → params[0..], l'excès → *rest.
             let mut rest: Vec<Value> = Vec::new();
-            for (ai, a) in args.iter().enumerate() {
+            for (ai, a) in cur_args.iter().enumerate() {
                 if ai < fd.params.len() {
                     scope.set(&fd.params[ai], a.clone());
                     bound[ai] = true;
                 } else if fd.star.is_some() {
                     rest.push(a.clone());
                 } else {
-                    return Err(arity_err(args.len()));
+                    return Err(arity_err(cur_args.len()));
                 }
             }
             // 2) Nommés → param du même nom non encore lié ; les
             // inconnus → `**kw` (dict) si la fn le déclare.
             let mut kw_extra: Vec<(String, Value)> = Vec::new();
-            for (n, v) in &named {
+            for (n, v) in &cur_named {
                 match fd.params.iter().position(|p| p == n) {
                     Some(idx) if bound[idx] => {
                         return Err(EvalError::new(
@@ -1320,24 +1373,32 @@ fn call_func(
             let base = ctx.rt.yields_len();
             match run_block(ctx, &scope, &fd.body) {
                 // `expr?` : none propage → la fonction retourne none
-                Err(e) if e.propagate => Ok(Value::None),
-                Err(e) => Err(e),
+                Err(e) if e.propagate => return Ok(Value::None),
+                Err(e) => return Err(e),
                 Ok(flow) => {
+                    // TCO : appel terminal vers soi-même → reboucle
+                    // avec les nouveaux args (frame constant).
+                    if let Flow::TailCall(ta) = flow {
+                        cur_args = ta;
+                        cur_named = Vec::new();
+                        continue;
+                    }
                     if fd.gen {
                         let vs = ctx.rt.drain_yields(base);
                         return Ok(Value::list(vs));
                     }
-                    match flow {
-                        Flow::Return(v) => Ok(v),
-                        // Retour implicite : dernière expression.
-                        Flow::Normal(v) => Ok(v),
-                        Flow::Break | Flow::Continue => Err(EvalError::new(
-                            "break/continue hors boucle",
-                            line,
-                        )),
-                    }
+                    return match flow {
+                        Flow::Return(v) | Flow::Normal(v) => Ok(v),
+                        Flow::Break | Flow::Continue | Flow::TailCall(_) => {
+                            Err(EvalError::new(
+                                "break/continue hors boucle",
+                                line,
+                            ))
+                        }
+                    };
                 }
             }
+        }
     }
 }
 

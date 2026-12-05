@@ -95,3 +95,23 @@ fn type_error_on_add_int_str() {
 fn builtins_work() {
     run("print(len([1,2,3]), abs(-2), str(9), int(4.7), type(1))\n").unwrap();
 }
+
+/// C6 — TCO : `return f(args)` vers la fn courante reboucle sans
+/// empiler (garde à 5000). 20000 > 5000 → seul le trampoline passe.
+#[test]
+fn tco_deep_self_recursion() {
+    run("def loop(n, acc):\n    if n == 0:\n        return acc\n    return loop(n - 1, acc + n)\nassert loop(20000, 0) == 200010000\n").unwrap();
+    // terminal dans while / for / try-finally aussi
+    run("def w(n):\n    while n > 0:\n        return w(n - 1)\n    return 7\nassert w(20000) == 7\n").unwrap();
+    run("def t(n):\n    try:\n        if n == 0:\n            return 3\n        return t(n - 1)\n    finally:\n        pass\nassert t(20000) == 3\n").unwrap();
+    // def imbriqué (closure BoundFn) : même trampoline
+    run("def outer():\n    def inner(n, acc):\n        if n == 0:\n            return acc\n        return inner(n - 1, acc + 1)\n    return inner(20000, 0)\nassert outer() == 20000\n").unwrap();
+}
+
+/// Non-terminal reste borné par la garde de pile (pas de TCO).
+#[test]
+fn non_tail_recursion_still_guarded() {
+    let e = run("def f(n):\n    if n == 0:\n        return 0\n    return 1 + f(n - 1)\nf(20000)\n")
+        .unwrap_err();
+    assert!(e.contains("profonde"));
+}
