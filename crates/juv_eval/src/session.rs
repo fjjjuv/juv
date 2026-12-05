@@ -18,7 +18,7 @@ use juv_gsp::{lower_module, Graph, NodeId, NodeKind};
 pub struct Session {
     pub g: Graph,
     env: Env,
-    imports: crate::imports::Imports,
+    rt: crate::rt::Rt,
     base: std::path::PathBuf,
 }
 
@@ -39,7 +39,7 @@ impl Session {
         Self {
             g: Graph::new(),
             env: Env::root(),
-            imports: crate::imports::Imports::new(),
+            rt: crate::rt::Rt::new(),
             base,
         }
     }
@@ -55,14 +55,14 @@ impl Session {
             &mut self.g,
             &module,
             &self.base,
-            &mut self.imports.roots,
+            &mut self.rt.roots,
         )
         .map_err(|e| e.to_string())?;
         let root = lower_module(&mut self.g, &module);
         let fns = collect_fns(&self.g);
         register_fn_values(&self.env, &fns);
         let resolve = build_resolve(&fns);
-        let ctx = Ctx { g: &self.g, fns: &fns, resolve: &resolve, imports: &self.imports };
+        let ctx = Ctx { g: &self.g, fns: &fns, resolve: &resolve, rt: &self.rt };
         if let NodeKind::Module(stmts) = self.g.kind(root) {
             let flow =
                 run_block(&ctx, &self.env, stmts).map_err(|e| e.to_string())?;
@@ -106,7 +106,7 @@ impl Session {
         // Les closures enregistrées et les envs de modules pointaient
         // vers l'ANCIEN graphe : NodeIds obsolètes → on réinitialise.
         crate::closures::clear();
-        self.imports = crate::imports::Imports::new();
+        self.rt = crate::rt::Rt::new();
         Ok(())
     }
 }

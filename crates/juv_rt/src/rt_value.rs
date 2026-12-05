@@ -77,6 +77,10 @@ pub enum RtValue {
     /// Module importé : index dans le registre de juv_eval (env du
     /// module : defs top-level + top-level exécuté une fois).
     Module(u32),
+    /// Classe : index dans l'état runtime (nom + env de méthodes).
+    Class(u32),
+    /// Instance : index dans l'état runtime (classe + champs).
+    Object(u32),
 }
 
 impl RtValue {
@@ -100,7 +104,8 @@ impl RtValue {
             RtValue::None => false,
             RtValue::List(l) => !l.lock().unwrap().is_empty(),
             RtValue::Dict(d) => !d.lock().unwrap().is_empty(),
-            RtValue::Func(_) | RtValue::Builtin(_) | RtValue::Closure(_) | RtValue::Module(_) => true,
+            RtValue::Func(_) | RtValue::Builtin(_) | RtValue::Closure(_) | RtValue::Module(_)
+            | RtValue::Class(_) | RtValue::Object(_) => true,
         }
     }
 
@@ -116,6 +121,8 @@ impl RtValue {
             RtValue::Dict(_) => "dict",
             RtValue::Func(_) | RtValue::Builtin(_) | RtValue::Closure(_) => "fn",
             RtValue::Module(_) => "module",
+            RtValue::Class(_) => "class",
+            RtValue::Object(_) => "object",
         }
     }
 }

@@ -41,6 +41,7 @@ pub fn word(cur: &mut Cursor) -> TokenKind {
         "raise" => TokenKind::Raise,
         "import" => TokenKind::Import,
         "as" => TokenKind::As,
+        "class" => TokenKind::Class,
         "true" => TokenKind::Bool(true),
         "false" => TokenKind::Bool(false),
         "none" => TokenKind::NoneLit,

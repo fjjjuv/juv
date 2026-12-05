@@ -153,6 +153,12 @@ fn decode_kind(s: &str) -> NodeKind {
             path: unesc(fld(1)),
             alias: if fld(2) == "~" { None } else { Some(unesc(fld(2))) },
         },
+        "CLS" => Class { name: unesc(fld(1)), body: unids(fld(2)) },
+        "AAS" => AttrAssign {
+            obj: num(1),
+            name: unesc(fld(2)),
+            value: num(3),
+        },
         "MOD" => Module(unids(fld(1))),
         other => panic!("tag inconnu '{other}'"),
     }

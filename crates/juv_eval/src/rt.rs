@@ -1,0 +1,116 @@
+//! `Rt` — état runtime PAR EXÉCUTION (modules, classes, objets).
+//!
+//! Aucun registre global : tout vit ici et est emprunté par `Ctx` —
+//! deux sessions/tests parallèles ne se contaminent jamais.
+//!
+//! - `roots`/`built`/`envs` : modules importés (`Value::Module(i)`)
+//! - `homes` : fn de module → env de définition (portée lexicale)
+//! - `classes` : `Value::Class(i)` → définition (nom + env des méthodes)
+//! - `objects` : `Value::Object(i)` → instance (classe + champs)
+
+use crate::env::Env;
+use juv_gsp::NodeId;
+use std::collections::HashMap;
+use std::sync::Mutex;
+
+/// Une classe évaluée : nom + namespace de méthodes/attributs de classe.
+pub struct ClassDef {
+    pub name: String,
+    pub env: Env,
+}
+
+/// Une instance : classe d'origine + env de champs.
+pub struct ObjectInst {
+    pub class: u32,
+    pub fields: Env,
+}
+
+pub struct Rt {
+    /// chemin (littéral ou canonique) → racine du module dans le graphe
+    pub roots: HashMap<String, NodeId>,
+    /// racine → index d'env (top-level déjà exécuté ?)
+    built: Mutex<HashMap<NodeId, u32>>,
+    /// envs des modules — `Value::Module(i)` indexe ici
+    envs: Mutex<Vec<Env>>,
+    /// fn → env de définition (portée lexicale des fns de module)
+    homes: Mutex<HashMap<u32, Env>>,
+    /// classes définies pendant l'exécution
+    classes: Mutex<Vec<ClassDef>>,
+    /// instances d'objets
+    objects: Mutex<Vec<ObjectInst>>,
+}
+
+impl Rt {
+    pub fn new() -> Self {
+        Self {
+            roots: HashMap::new(),
+            built: Mutex::new(HashMap::new()),
+            envs: Mutex::new(Vec::new()),
+            homes: Mutex::new(HashMap::new()),
+            classes: Mutex::new(Vec::new()),
+            objects: Mutex::new(Vec::new()),
+        }
+    }
+
+    /// `Value::Module(i)` → env du module.
+    pub fn env_of(&self, i: u32) -> Option<Env> {
+        self.envs.lock().unwrap().get(i as usize).cloned()
+    }
+
+    /// Enregistre l'env d'un module (avant exécution du top-level).
+    pub fn push_module(&self, env: Env) -> u32 {
+        let mut es = self.envs.lock().unwrap();
+        es.push(env);
+        (es.len() - 1) as u32
+    }
+
+    /// Racine de module déjà construite ?
+    pub fn built_of(&self, root: NodeId) -> Option<u32> {
+        self.built.lock().unwrap().get(&root).copied()
+    }
+
+    pub fn mark_built(&self, root: NodeId, idx: u32) {
+        self.built.lock().unwrap().insert(root, idx);
+    }
+
+    /// Lie une fn à son env de définition (portée lexicale module).
+    pub fn set_home(&self, fn_idx: u32, env: &Env) {
+        self.homes.lock().unwrap().insert(fn_idx, env.clone());
+    }
+
+    pub fn home_of(&self, idx: u32) -> Option<Env> {
+        self.homes.lock().unwrap().get(&idx).cloned()
+    }
+
+    /// Enregistre une classe → `Value::Class(i)`.
+    pub fn push_class(&self, def: ClassDef) -> u32 {
+        let mut cs = self.classes.lock().unwrap();
+        cs.push(def);
+        (cs.len() - 1) as u32
+    }
+
+    /// `Value::Class(i)` → env des méthodes.
+    pub fn class_env(&self, i: u32) -> Option<Env> {
+        self.classes.lock().unwrap().get(i as usize).map(|c| c.env.clone())
+    }
+
+    pub fn class_name(&self, i: u32) -> Option<String> {
+        self.classes.lock().unwrap().get(i as usize).map(|c| c.name.clone())
+    }
+
+    /// Crée une instance → `Value::Object(i)`.
+    pub fn push_object(&self, inst: ObjectInst) -> u32 {
+        let mut os = self.objects.lock().unwrap();
+        os.push(inst);
+        (os.len() - 1) as u32
+    }
+
+    /// `Value::Object(i)` → (classe, champs).
+    pub fn object(&self, i: u32) -> Option<(u32, Env)> {
+        self.objects
+            .lock()
+            .unwrap()
+            .get(i as usize)
+            .map(|o| (o.class, o.fields.clone()))
+    }
+}

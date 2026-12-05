@@ -21,7 +21,7 @@ pub struct Ctx<'a> {
     /// nom → valeur pour fns/builtins : résolution sans verrou.
     pub resolve: &'a std::collections::HashMap<String, Value>,
     /// Racines des modules importés + cache de leurs envs.
-    pub imports: &'a crate::imports::Imports,
+    pub rt: &'a crate::rt::Rt,
 }
 
 /// Évalue une expression (NodeId) dans un scope.
@@ -96,11 +96,21 @@ pub fn eval_expr(ctx: &Ctx, env: &Env, id: NodeId) -> Result<Value, EvalError> {
             let o = eval_expr(ctx, env, *obj)?;
             match o {
                 Value::Module(i) => ctx
-                    .imports
+                    .rt
                     .env_of(i)
                     .and_then(|m| m.get(name))
                     .ok_or_else(|| {
                         err(&format!("module sans membre '{name}'"), node.line)
+                    }),
+                Value::Object(i) => {
+                    crate::eval_class::obj_member(ctx, i, name, node.line)
+                }
+                Value::Class(i) => ctx
+                    .rt
+                    .class_env(i)
+                    .and_then(|c| c.get_local(name))
+                    .ok_or_else(|| {
+                        err(&format!("classe sans membre '{name}'"), node.line)
                     }),
                 other => Err(err(
                     &format!("attribut sur non-module ({})", other.type_name()),
@@ -297,11 +307,15 @@ fn eval_method_call(
     if let Value::Module(i) = o {
         // `lib.f(args)` — appel direct du membre du module
         let f = ctx
-            .imports
+            .rt
             .env_of(i)
             .and_then(|m| m.get(name))
             .ok_or_else(|| err(&format!("module sans membre '{name}'"), line))?;
         return call_fn(ctx, env, f, vals, line);
+    }
+    if let Value::Object(i) = o {
+        // `obj.m(args)` → `classe.m(obj, args)` — méthode liée
+        return crate::eval_class::call_method(ctx, env, i, name, vals, line);
     }
     // Sucre méthode : `xs.push(1)` → `push(xs, 1)`
     let mut all = Vec::with_capacity(vals.len() + 1);

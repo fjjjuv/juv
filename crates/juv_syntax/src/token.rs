@@ -41,6 +41,7 @@ pub enum TokenKind {
     Raise,
     Import,
     As,
+    Class,
 
     // Structure de ligne / blocs
     Newline,

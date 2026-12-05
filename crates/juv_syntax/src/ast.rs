@@ -62,6 +62,10 @@ pub enum StmtKind {
     /// `import "lib.juv"` / `import "lib.juv" as nom` — charge et lie
     /// un module (valeur module accessible par son alias ou stem).
     Import { path: String, alias: Option<String> },
+    /// `class C:` bloc — méthodes `def m(self, ...)` + attributs de classe
+    Class { name: String, body: Vec<Stmt> },
+    /// `obj.x = expr` — assignation d'un champ d'objet
+    AttrAssign { obj: Expr, name: String, value: Expr },
     /// Statement expression (ex: appel `print(x)`)
     Expr(Expr),
 }

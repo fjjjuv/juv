@@ -19,6 +19,7 @@ impl PartialEq for RtValue {
             (Builtin(a), Builtin(b)) => a == b,
             (Closure(a), Closure(b)) => a == b,
             (Module(a), Module(b)) => a == b,
+            (Class(a), Class(b)) | (Object(a), Object(b)) => a == b,
             (List(a), List(b)) => {
                 std::sync::Arc::ptr_eq(a, b)
                     || *a.lock().unwrap() == *b.lock().unwrap()
@@ -52,6 +53,8 @@ impl fmt::Display for RtValue {
             RtValue::Builtin(n) => write!(f, "<builtin {n}>"),
             RtValue::Closure(i) => write!(f, "<lambda #{i}>"),
             RtValue::Module(i) => write!(f, "<module #{i}>"),
+            RtValue::Class(_) => write!(f, "<class>"),
+            RtValue::Object(_) => write!(f, "<object>"),
             RtValue::List(items) => {
                 let inner: Vec<String> = items
                     .lock()

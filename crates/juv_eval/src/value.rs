@@ -12,6 +12,9 @@ pub type Value = juv_rt::RtValue;
 /// Définition de fonction extraite du GSP (passe de collecte).
 #[derive(Debug)]
 pub struct FnDef {
+    /// Nœud FnDef source — identité stable (le NOM n'est pas unique :
+    /// méthodes de classes ou fns de modules peuvent se répéter).
+    pub node: NodeId,
     pub name: String,
     pub params: Vec<String>,
     /// Valeurs par défaut : 1:1 avec params (None = param requis).

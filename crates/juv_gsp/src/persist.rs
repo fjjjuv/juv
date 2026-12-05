@@ -126,6 +126,10 @@ fn encode(k: &NodeKind) -> String {
             let al = alias.as_deref().map(esc).unwrap_or_else(|| "~".into());
             format!("IMP|{}|{al}", esc(path))
         }
+        Class { name, body } => format!("CLS|{}|{}", esc(name), ids(body)),
+        AttrAssign { obj, name, value } => {
+            format!("AAS|{obj}|{}|{value}", esc(name))
+        }
         Module(v) => format!("MOD|{}", ids(v)),
     }
 }

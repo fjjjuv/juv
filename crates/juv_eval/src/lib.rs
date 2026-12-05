@@ -12,6 +12,7 @@ mod binop;
 mod env;
 mod error;
 mod closures;
+mod eval_class;
 mod eval_comp;
 mod eval_expr;
 mod eval_slice;
@@ -19,6 +20,7 @@ mod eval_stmt;
 mod hofs;
 pub mod imports;
 mod imports_resolve;
+mod rt;
 mod session;
 mod value;
 

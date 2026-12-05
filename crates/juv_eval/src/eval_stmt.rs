@@ -22,7 +22,7 @@ pub fn run_module(g: &Graph, root: NodeId) -> Result<(), EvalError> {
     std::thread::scope(|s| {
         std::thread::Builder::new()
             .stack_size(128 * 1024 * 1024)
-            .spawn_scoped(s, || run_module_inner(g, root, &crate::imports::Imports::new()))
+            .spawn_scoped(s, || run_module_inner(g, root, &crate::rt::Rt::new()))
             .expect("spawn évaluateur")
             .join()
             .unwrap_or_else(|_| {
@@ -39,22 +39,22 @@ pub fn run_module_at(
     root: NodeId,
     base: &std::path::Path,
 ) -> Result<(), EvalError> {
-    let mut imports = crate::imports::Imports::new();
+    let mut rt = crate::rt::Rt::new();
     // Résoudre les imports top-level déjà abaissés dans le graphe
     if let NodeKind::Module(stmts) = g.kind(root).clone() {
         for &s in &stmts {
             if let NodeKind::Import { path, .. } = g.kind(s) {
                 let p = path.clone();
-                crate::imports::resolve_path(g, base, &p, &mut imports.roots, 0)?;
+                crate::imports::resolve_path(g, base, &p, &mut rt.roots, 0)?;
             }
         }
     }
-    let imports = &imports;
+    let rt = &rt;
     let g = &*g;
     std::thread::scope(|s| {
         std::thread::Builder::new()
             .stack_size(128 * 1024 * 1024)
-            .spawn_scoped(s, || run_module_inner(g, root, imports))
+            .spawn_scoped(s, || run_module_inner(g, root, rt))
             .expect("spawn évaluateur")
             .join()
             .unwrap_or_else(|_| {
@@ -66,12 +66,12 @@ pub fn run_module_at(
 fn run_module_inner(
     g: &Graph,
     root: NodeId,
-    imports: &crate::imports::Imports,
+    rt: &crate::rt::Rt,
 ) -> Result<(), EvalError> {
     crate::init_parallelism();
     let fns = collect_fns(g);
     let resolve = build_resolve(&fns);
-    let ctx = Ctx { g, fns: &fns, resolve: &resolve, imports };
+    let ctx = Ctx { g, fns: &fns, resolve: &resolve, rt };
     let env = Env::root();
     register_fn_values(&env, &fns);
     if let NodeKind::Module(stmts) = g.kind(root) {
@@ -115,6 +115,7 @@ pub(crate) fn collect_fns_pub(g: &Graph) -> Vec<FnDef> {
     for i in 0..g.len() {
         if let NodeKind::FnDef { name, params, defaults, body } = g.kind(i as NodeId) {
             fns.push(FnDef {
+                node: i as NodeId,
                 name: name.clone(),
                 params: params.clone(),
                 defaults: Arc::from(defaults.as_slice()),
@@ -123,6 +124,13 @@ pub(crate) fn collect_fns_pub(g: &Graph) -> Vec<FnDef> {
         }
     }
     fns
+}
+
+/// Index d'une fn dans ctx.fns PAR NŒUD FnDef — la résolution par nom
+/// (resolve map) ne suffit pas : méthodes de classes et fns de modules
+/// différents partagent des noms (`init`, `f`).
+pub(crate) fn fn_index_of(ctx: &Ctx, node: NodeId) -> Option<u32> {
+    ctx.fns.iter().position(|f| f.node == node).map(|i| i as u32)
 }
 
 /// Lie fonctions utilisateur et builtins dans le scope global.
@@ -183,6 +191,32 @@ fn run_stmt(ctx: &Ctx, env: &Env, id: NodeId) -> Result<Flow, EvalError> {
         NodeKind::Import { path, alias } => {
             crate::imports::eval_import(ctx, env, path, alias, node.line)?;
             Ok(Flow::Normal(Value::None))
+        }
+        NodeKind::Class { name, body } => {
+            crate::eval_class::eval_class(ctx, env, name, body, node.line)?;
+            Ok(Flow::Normal(Value::None))
+        }
+        NodeKind::AttrAssign { obj, name, value } => {
+            let o = eval_expr(ctx, env, *obj)?;
+            let v = eval_expr(ctx, env, *value)?;
+            match o {
+                Value::Object(i) => {
+                    crate::eval_class::set_field(ctx, i, name, v, node.line)?;
+                    Ok(Flow::Normal(Value::None))
+                }
+                // `C.attr = v` — attribut de classe partagé
+                Value::Class(i) => {
+                    let c = ctx.rt.class_env(i).ok_or_else(|| {
+                        EvalError::new("classe inconnue", node.line)
+                    })?;
+                    c.set(name, v);
+                    Ok(Flow::Normal(Value::None))
+                }
+                other => Err(EvalError::new(
+                    format!("{}.x = ... : non-objet", other.type_name()),
+                    node.line,
+                )),
+            }
         }
         NodeKind::While { cond, body, else_ } => {
             run_while(ctx, env, *cond, body, else_)
@@ -546,7 +580,7 @@ pub(crate) fn call_fn(
             }
             // Portée lexicale : fn de module → env du module ; sinon
             // env appelant (règle historique pour le module principal).
-            let scope = ctx.imports.home_of(i)
+            let scope = ctx.rt.home_of(i)
                 .map(|h| h.child())
                 .unwrap_or_else(|| env.child());
             for (p, a) in fd.params.iter().zip(&args) {
@@ -568,6 +602,10 @@ pub(crate) fn call_fn(
                     line,
                 )),
             }
+        }
+        Value::Class(i) => {
+            // `C(args)` — instanciation (+ init si défini)
+            crate::eval_class::instantiate(ctx, env, i, args, line)
         }
         other => Err(EvalError::new(
             format!("{} non appelable", other.type_name()),

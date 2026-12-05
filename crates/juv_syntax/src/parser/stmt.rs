@@ -80,6 +80,14 @@ fn parse_stmt(p: &mut Parser) -> Result<Stmt, SyntaxError> {
             };
             StmtKind::Import { path, alias }
         }
+        TokenKind::Class => {
+            p.bump();
+            let name = match p.bump() {
+                TokenKind::Ident(n) => n,
+                other => return Err(p.err(&format!("nom de classe attendu, trouvé {other:?}"))),
+            };
+            StmtKind::Class { name, body: parse_body(p)? }
+        }
         TokenKind::If => return parse_if(p),
         TokenKind::While => return parse_while(p),
         TokenKind::For => return parse_for(p),
@@ -159,6 +167,11 @@ fn parse_stmt(p: &mut Parser) -> Result<Stmt, SyntaxError> {
                         index: *index,
                         value: aug,
                     },
+                    ExprKind::Attr { obj, name } => StmtKind::AttrAssign {
+                        obj: *obj,
+                        name,
+                        value: aug,
+                    },
                     _ => return Err(p.err("cible d'assignation composée invalide")),
                 }
             } else if p.eat(&TokenKind::Assign) {
@@ -171,6 +184,10 @@ fn parse_stmt(p: &mut Parser) -> Result<Stmt, SyntaxError> {
                             index: *index,
                             value,
                         }
+                    }
+                    ExprKind::Attr { obj, name } => {
+                        let value = parse_expr(p)?;
+                        StmtKind::AttrAssign { obj: *obj, name, value }
                     }
                     _ => return Err(p.err("cible d'assignation invalide")),
                 }
