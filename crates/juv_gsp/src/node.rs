@@ -91,9 +91,9 @@ pub enum NodeKind {
     /// `import "lib.juv" [as nom]` — le fichier a été abaissé dans ce
     /// graphe par la pré-passe ; l'évaluation lie un module.
     Import { path: String, alias: Option<String> },
-    /// `class C:` bloc — corps exécuté dans un env dédié = méthodes +
-    /// attributs de classe. Produit une `Value::Class`.
-    Class { name: String, body: Vec<NodeId> },
+    /// `class C [(Base)]:` bloc — corps exécuté dans un env dédié =
+    /// méthodes + attributs de classe. Produit une `Value::Class`.
+    Class { name: String, base: Option<NodeId>, body: Vec<NodeId> },
     /// `obj.x = v` — écrit un champ d'objet
     AttrAssign { obj: NodeId, name: String, value: NodeId },
 

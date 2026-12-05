@@ -8,21 +8,35 @@
 
 use crate::env::Env;
 use crate::error::EvalError;
-use crate::eval_expr::Ctx;
+use crate::eval_expr::{eval_expr, Ctx};
 use crate::eval_stmt::{call_fn, fn_index_of, register_fn_values, run_block};
 use crate::rt::{ClassDef, ObjectInst};
 use crate::value::Value;
 use juv_gsp::NodeId;
 
-/// `class C: <body>` — exécute le corps dans un env dédié (méthodes +
-/// attributs de classe), enregistre la classe, lie son nom.
+/// `class C [(Base)]: <body>` — exécute le corps dans un env dédié
+/// (méthodes + attributs de classe), enregistre la classe, lie son nom.
 pub fn eval_class(
     ctx: &Ctx,
     env: &Env,
     name: &str,
+    base: &Option<NodeId>,
     body: &[NodeId],
     line: u32,
 ) -> Result<(), EvalError> {
+    // `class B(A)` — la base doit s'évaluer en une classe
+    let base_idx = match base {
+        Some(b) => match eval_expr(ctx, env, *b)? {
+            Value::Class(i) => Some(i),
+            other => {
+                return Err(EvalError::new(
+                    format!("base non-classe : {}", other.type_name()),
+                    line,
+                ))
+            }
+        },
+        None => None,
+    };
     // Env de classe = enfant de l'env englobant : les méthodes voient
     // le module/scope de définition (`Counter.total` dans `inc`).
     let cenv = env.child();
@@ -43,6 +57,7 @@ pub fn eval_class(
     let idx = ctx.rt.push_class(ClassDef {
         name: name.to_string(),
         env: cenv,
+        base: base_idx,
     });
     env.set(name, Value::Class(idx));
     let _ = line;
@@ -57,16 +72,15 @@ pub fn instantiate(
     args: Vec<Value>,
     line: u32,
 ) -> Result<Value, EvalError> {
-    let cenv = ctx
-        .rt
-        .class_env(class_idx)
-        .ok_or_else(|| EvalError::new("classe inconnue", line))?;
+    if ctx.rt.class_env(class_idx).is_none() {
+        return Err(EvalError::new("classe inconnue", line));
+    }
     let obj_idx = ctx.rt.push_object(ObjectInst {
         class: class_idx,
         fields: Env::root(),
     });
     let obj = Value::Object(obj_idx);
-    if let Some(init) = cenv.get("init") {
+    if let Some(init) = class_member(ctx, class_idx, "init") {
         let mut all = Vec::with_capacity(args.len() + 1);
         all.push(obj.clone());
         all.extend(args);
@@ -79,6 +93,19 @@ pub fn instantiate(
         ));
     }
     Ok(obj)
+}
+
+/// Membre d'une classe ou de ses bases (lookup MRO linéaire, local).
+pub fn class_member(ctx: &Ctx, mut class: u32, name: &str) -> Option<Value> {
+    loop {
+        if let Some(v) = ctx.rt.class_env(class).and_then(|c| c.get_local(name)) {
+            return Some(v);
+        }
+        match ctx.rt.class_base(class) {
+            Some(b) => class = b,
+            None => return None,
+        }
+    }
 }
 
 /// Résout `obj.name` → champ d'abord, membre de classe ensuite.
@@ -95,14 +122,8 @@ pub fn obj_member(
     if let Some(v) = fields.get_local(name) {
         return Ok(v);
     }
-    // Membre de classe = LOCAL à l'env de classe (les globales
-    // englobantes ne sont PAS des membres de l'objet)
-    ctx.rt
-        .class_env(class)
-        .and_then(|c| c.get_local(name))
-        .ok_or_else(|| {
-            EvalError::new(format!("objet sans membre '{name}'"), line)
-        })
+    class_member(ctx, class, name)
+        .ok_or_else(|| EvalError::new(format!("objet sans membre '{name}'"), line))
 }
 
 /// `obj.m(args)` → `classe.m(obj, args)`.
@@ -118,13 +139,9 @@ pub fn call_method(
         .rt
         .object(obj_idx)
         .ok_or_else(|| EvalError::new("objet inconnu", line))?;
-    let f = ctx
-        .rt
-        .class_env(class)
-        .and_then(|c| c.get_local(name))
-        .ok_or_else(|| {
-            EvalError::new(format!("méthode '{name}' inconnue"), line)
-        })?;
+    let f = class_member(ctx, class, name).ok_or_else(|| {
+        EvalError::new(format!("méthode '{name}' inconnue"), line)
+    })?;
     let mut all = Vec::with_capacity(args.len() + 1);
     all.push(Value::Object(obj_idx));
     all.extend(args);

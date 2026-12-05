@@ -102,6 +102,55 @@ fn objects_are_distinct() {
 }
 
 #[test]
+fn inheritance_override_and_chain() {
+    assert_eq!(
+        eval_str(
+            "class A:\n    def who(self):\n        return \"A\"\n    def base_v(self):\n        return 1\nclass B(A):\n    def who(self):\n        return \"B\"\nB().who()"
+        ),
+        "B"
+    );
+    assert_eq!(eval_str("class A:\n    def v(self):\n        return 4\nclass B(A):\n    pass\nclass C(B):\n    pass\nC().v()"), "4");
+}
+
+#[test]
+fn inherited_init() {
+    assert_eq!(
+        eval_str(
+            "class A:\n    def init(self, x):\n        self.x = x\nclass B(A):\n    pass\nB(9).x"
+        ),
+        "9"
+    );
+}
+
+#[test]
+fn isinstance_walks_chain() {
+    assert_eq!(
+        eval_str(
+            "class A:\n    pass\nclass B(A):\n    pass\nisinstance(B(), A)"
+        ),
+        "true"
+    );
+    assert_eq!(
+        eval_str("class A:\n    pass\nclass B:\n    pass\nisinstance(B(), A)"),
+        "false"
+    );
+}
+
+#[test]
+fn type_returns_class() {
+    assert_eq!(
+        eval_str("class A:\n    pass\na = A()\ntype(a) == A"),
+        "true"
+    );
+    assert_eq!(eval_str("type(5)"), "int");
+}
+
+#[test]
+fn base_must_be_class() {
+    assert!(evals("class B(5):\n    pass").is_err());
+}
+
+#[test]
 fn class_in_function_scope() {
     assert_eq!(
         eval_str(

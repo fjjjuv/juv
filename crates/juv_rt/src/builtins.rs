@@ -13,7 +13,7 @@ pub const BUILTINS: &[&str] = &[
     "keys", "values", "has", "get", "del", "items",
     "at", "input",
     "map", "filter", "reduce", "any", "all",
-    "list",
+    "list", "isinstance",
 ];
 
 /// Exécute un builtin. Erreur = message (le caller ajoute la ligne).

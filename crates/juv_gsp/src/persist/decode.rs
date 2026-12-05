@@ -153,7 +153,11 @@ fn decode_kind(s: &str) -> NodeKind {
             path: unesc(fld(1)),
             alias: if fld(2) == "~" { None } else { Some(unesc(fld(2))) },
         },
-        "CLS" => Class { name: unesc(fld(1)), body: unids(fld(2)) },
+        "CLS" => Class {
+            name: unesc(fld(1)),
+            base: if fld(2) == "~" { None } else { Some(num(2)) },
+            body: unids(fld(3)),
+        },
         "AAS" => AttrAssign {
             obj: num(1),
             name: unesc(fld(2)),

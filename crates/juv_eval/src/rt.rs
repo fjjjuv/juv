@@ -13,10 +13,12 @@ use juv_gsp::NodeId;
 use std::collections::HashMap;
 use std::sync::Mutex;
 
-/// Une classe évaluée : nom + namespace de méthodes/attributs de classe.
+/// Une classe évaluée : nom + namespace de méthodes/attributs de classe
+/// + base optionnelle (héritage simple, lookup remonte la chaîne).
 pub struct ClassDef {
     pub name: String,
     pub env: Env,
+    pub base: Option<u32>,
 }
 
 /// Une instance : classe d'origine + env de champs.
@@ -96,6 +98,27 @@ impl Rt {
 
     pub fn class_name(&self, i: u32) -> Option<String> {
         self.classes.lock().unwrap().get(i as usize).map(|c| c.name.clone())
+    }
+
+    /// Base d'une classe (index classe parente).
+    pub fn class_base(&self, i: u32) -> Option<u32> {
+        self.classes.lock().unwrap().get(i as usize).and_then(|c| c.base)
+    }
+
+    /// `obj est-il instance de la classe i (ou d'une sous-classe) ?`
+    pub fn is_instance(&self, obj_idx: u32, class_idx: u32) -> bool {
+        let Some((mut c, _)) = self.object(obj_idx) else {
+            return false;
+        };
+        loop {
+            if c == class_idx {
+                return true;
+            }
+            match self.class_base(c) {
+                Some(b) => c = b,
+                None => return false,
+            }
+        }
     }
 
     /// Crée une instance → `Value::Object(i)`.

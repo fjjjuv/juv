@@ -86,7 +86,15 @@ fn parse_stmt(p: &mut Parser) -> Result<Stmt, SyntaxError> {
                 TokenKind::Ident(n) => n,
                 other => return Err(p.err(&format!("nom de classe attendu, trouvé {other:?}"))),
             };
-            StmtKind::Class { name, body: parse_body(p)? }
+            // `class B(A):` — héritage simple (expr : valeur classe)
+            let base = if p.eat(&TokenKind::LParen) {
+                let b = parse_expr(p)?;
+                p.expect(&TokenKind::RParen)?;
+                Some(b)
+            } else {
+                None
+            };
+            StmtKind::Class { name, base, body: parse_body(p)? }
         }
         TokenKind::If => return parse_if(p),
         TokenKind::While => return parse_while(p),

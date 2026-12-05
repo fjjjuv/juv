@@ -192,8 +192,8 @@ fn run_stmt(ctx: &Ctx, env: &Env, id: NodeId) -> Result<Flow, EvalError> {
             crate::imports::eval_import(ctx, env, path, alias, node.line)?;
             Ok(Flow::Normal(Value::None))
         }
-        NodeKind::Class { name, body } => {
-            crate::eval_class::eval_class(ctx, env, name, body, node.line)?;
+        NodeKind::Class { name, base, body } => {
+            crate::eval_class::eval_class(ctx, env, name, base, body, node.line)?;
             Ok(Flow::Normal(Value::None))
         }
         NodeKind::AttrAssign { obj, name, value } => {
@@ -535,6 +535,34 @@ pub(crate) fn call_fn(
             if let Some(v) = crate::hofs::call_hof(name, &args, ctx, env, line)? {
                 return Ok(v);
             }
+            // Builtins dépendant de l'état runtime (classes/objets)
+            match name {
+                "isinstance" => {
+                    let (v, c) = two_args(name, &args, line)?;
+                    return match (v, c) {
+                        (Value::Object(o), Value::Class(c)) => {
+                            Ok(Value::Bool(ctx.rt.is_instance(o, c)))
+                        }
+                        (_, Value::Class(_)) => Ok(Value::Bool(false)),
+                        _ => Err(EvalError::new(
+                            "isinstance(obj, Classe) attendu",
+                            line,
+                        )),
+                    };
+                }
+                "type" => {
+                    let v = one_arg(name, &args, line)?;
+                    return Ok(match v {
+                        Value::Object(o) => ctx
+                            .rt
+                            .object(o)
+                            .map(|(c, _)| Value::Class(c))
+                            .unwrap_or(Value::None),
+                        other => Value::Str(other.type_name().into()),
+                    });
+                }
+                _ => {}
+            }
             call_builtin(name, &args).map_err(|m| EvalError::new(m, line))
         }
         Value::Closure(i) => {
@@ -609,6 +637,30 @@ pub(crate) fn call_fn(
         }
         other => Err(EvalError::new(
             format!("{} non appelable", other.type_name()),
+            line,
+        )),
+    }
+}
+
+fn one_arg(name: &str, args: &[Value], line: u32) -> Result<Value, EvalError> {
+    match args {
+        [v] => Ok(v.clone()),
+        _ => Err(EvalError::new(
+            format!("{name} attend 1 arg, reçu {}", args.len()),
+            line,
+        )),
+    }
+}
+
+fn two_args(
+    name: &str,
+    args: &[Value],
+    line: u32,
+) -> Result<(Value, Value), EvalError> {
+    match args {
+        [a, b] => Ok((a.clone(), b.clone())),
+        _ => Err(EvalError::new(
+            format!("{name} attend 2 args, reçu {}", args.len()),
             line,
         )),
     }
