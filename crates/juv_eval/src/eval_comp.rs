@@ -28,7 +28,7 @@ pub fn eval_lcomp(
     let scope = env.child();
     let mut out = Vec::new();
     for item in items {
-        bind_vars(&scope, vars, item, line)?;
+        bind_vars(&scope, vars, item, line, false)?;
         if let Some(c) = cond {
             if !eval_expr(ctx, &scope, c)?.truthy() {
                 continue;
@@ -56,7 +56,7 @@ pub fn eval_dcomp(
     let scope = env.child();
     let mut m: BTreeMap<RtKey, Value> = BTreeMap::new();
     for item in items {
-        bind_vars(&scope, vars, item, line)?;
+        bind_vars(&scope, vars, item, line, false)?;
         if let Some(c) = cond {
             if !eval_expr(ctx, &scope, c)?.truthy() {
                 continue;

@@ -395,7 +395,7 @@ fn run_for(
     for item in items {
         // Les variables de boucle sont liées dans le scope COURANT :
         // elles persistent après la boucle (sémantique famille Python).
-        bind_vars(env, vars, item, line)?;
+        bind_vars(env, vars, item, line, false)?;
         match run_block(ctx, &env.child(), body)? {
             Flow::Normal(_) | Flow::Continue => {}
             Flow::Break => {
@@ -441,14 +441,25 @@ pub(crate) fn iter_items(
 }
 
 /// Lie 1 var → valeur, ou n vars → dépaquetage de liste.
+/// `set` : lie dans la frame courante (var de `for` — persiste après
+/// la boucle). `assign` : remonte au scope propriétaire (`a, b = v`,
+/// comme `x = v` — met à jour une var définie plus haut).
 pub(crate) fn bind_vars(
     env: &Env,
     vars: &[String],
     item: Value,
     line: u32,
+    assign: bool,
 ) -> Result<(), EvalError> {
+    let bind = |env: &Env, n: &str, v: Value| {
+        if assign {
+            env.assign(n, v);
+        } else {
+            env.set(n, v);
+        }
+    };
     if vars.len() == 1 {
-        env.set(&vars[0], item);
+        bind(env, &vars[0], item);
         return Ok(());
     }
     match item {
@@ -465,7 +476,7 @@ pub(crate) fn bind_vars(
                 ));
             }
             for (n, v) in vars.iter().zip(items.iter()) {
-                env.set(n, v.clone());
+                bind(env, n, v.clone());
             }
             Ok(())
         }
@@ -485,7 +496,7 @@ fn run_unpack(
     line: u32,
 ) -> Result<Flow, EvalError> {
     let v = eval_expr(ctx, env, value)?;
-    bind_vars(env, names, v, line)?;
+    bind_vars(env, names, v, line, true)?;
     Ok(Flow::Normal(Value::None))
 }
 
