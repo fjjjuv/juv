@@ -1,0 +1,15 @@
+[package]
+name = "juv_cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Binaire `juv` : run, graph, test"
+
+[[bin]]
+name = "juv"
+path = "src/main.rs"
+
+[dependencies]
+juv_syntax = { path = "../juv_syntax" }
+juv_gsp = { path = "../juv_gsp" }
+juv_eval = { path = "../juv_eval" }

@@ -1,0 +1,72 @@
+//! juv_eval — Évaluateur causal (invention I-5).
+//!
+//! L'ordre d'exécution est dérivé du graphe de dépendances des données :
+//! dans `a + b`, `a` et `b` n'ont pas de lien causal → ils peuvent être
+//! évalués **en parallèle automatiquement**. Aucun `par`, `spawn`,
+//! `await` dans le langage : le parallélisme émerge du graphe.
+//!
+//! Budget de parallélisme borné (≈2× cœurs) : sur 1 cœur, l'exécution
+//! est simplement séquentielle — la scalabilité n'est pas une décision.
+
+mod binop;
+mod env;
+mod error;
+mod eval_expr;
+mod eval_stmt;
+mod session;
+mod value;
+
+pub use env::Env;
+pub use error::EvalError;
+pub use eval_stmt::run_module;
+pub use session::Session;
+pub use value::{FnDef, Value};
+
+use std::sync::atomic::{AtomicUsize, Ordering};
+
+/// Budget global de tâches parallèles en vol.
+/// `usize::MAX` = non initialisé (sera mis à 2×cœurs au premier run).
+pub(crate) static PAR_BUDGET: AtomicUsize = AtomicUsize::new(usize::MAX);
+
+/// Initialise le budget : ~2× le nombre de cœurs.
+/// N'écrase pas un réglage explicite (`set_par_budget` / `--seq`).
+pub fn init_parallelism() {
+    let n = std::thread::available_parallelism()
+        .map(|v| v.get())
+        .unwrap_or(1);
+    PAR_BUDGET
+        .compare_exchange(usize::MAX, n * 2, Ordering::Relaxed, Ordering::Relaxed)
+        .ok();
+}
+
+/// Force le budget parallèle (0 = totalement séquentiel). Benchmarks.
+pub fn set_par_budget(n: usize) {
+    PAR_BUDGET.store(n, Ordering::Relaxed);
+}
+
+/// Tente de réserver un slot parallèle. Le guard le rend à la fin.
+pub(crate) struct ParSlot;
+
+pub(crate) fn try_take_slot() -> Option<ParSlot> {
+    loop {
+        let b = PAR_BUDGET.load(Ordering::Relaxed);
+        if b == 0 || b == usize::MAX {
+            return None;
+        }
+        if b == 0 {
+            return None;
+        }
+        if PAR_BUDGET
+            .compare_exchange_weak(b, b - 1, Ordering::Relaxed, Ordering::Relaxed)
+            .is_ok()
+        {
+            return Some(ParSlot);
+        }
+    }
+}
+
+impl Drop for ParSlot {
+    fn drop(&mut self) {
+        PAR_BUDGET.fetch_add(1, Ordering::Relaxed);
+    }
+}

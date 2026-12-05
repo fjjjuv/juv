@@ -1,0 +1,31 @@
+# features.juv — tour des constructions M1
+
+def carre(x):
+    return x * x
+
+def somme_carres(n):
+    mut total = 0
+    for i in range(1, n + 1):
+        total = total + carre(i)
+    return total
+
+print(somme_carres(10))          # 385
+
+# conditions, listes, boucle while
+mut xs = [1, 2, 3]
+xs = push(xs, 4)
+print(len(xs))                   # 4
+
+mut i = 0
+while i < 3:
+    print("i =", i)
+    i = i + 1
+
+if len(xs) == 4:
+    print("ok")
+elif len(xs) > 10:
+    print("trop")
+else:
+    print("ko")
+
+print(abs(-7), int(3.9), float(2), str(42), type([1]))

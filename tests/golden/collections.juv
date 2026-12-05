@@ -1,0 +1,23 @@
+mut xs = [1, 2, 3]
+push(xs, 4)
+xs[0] = 99
+print(xs)
+print(xs[1], xs[-1])
+
+mut s = ""
+for c in "ab#c":
+    s = s + c
+print(s)
+
+n = 7
+print(f"n vaut {n} et n*2 = {n * 2}")
+
+def somme(a, b, c):
+    return a + b + c
+
+total = somme(
+    10,
+    20,
+    30,
+)
+print(total)

@@ -1,0 +1,85 @@
+//! Lexing des identifiants, mots-clés et opérateurs.
+
+use super::Cursor;
+use crate::token::TokenKind;
+use crate::{Span, SyntaxError};
+
+/// Identifiant ou mot-clé.
+pub fn word(cur: &mut Cursor) -> TokenKind {
+    let mut s = String::new();
+    while let Some(c) = cur.peek() {
+        if c.is_alphanumeric() || c == '_' {
+            s.push(c);
+            cur.next();
+        } else {
+            break;
+        }
+    }
+    match s.as_str() {
+        "def" => TokenKind::Def,
+        "if" => TokenKind::If,
+        "elif" => TokenKind::Elif,
+        "else" => TokenKind::Else,
+        "while" => TokenKind::While,
+        "for" => TokenKind::For,
+        "in" => TokenKind::In,
+        "return" => TokenKind::Return,
+        "mut" => TokenKind::Mut,
+        "seq" => TokenKind::Seq,
+        "and" => TokenKind::And,
+        "or" => TokenKind::Or,
+        "not" => TokenKind::Not,
+        "true" => TokenKind::Bool(true),
+        "false" => TokenKind::Bool(false),
+        "none" => TokenKind::NoneLit,
+        _ => TokenKind::Ident(s),
+    }
+}
+
+/// Opérateur ou ponctuation : consomme 1 ou 2 caractères.
+pub fn operator(cur: &mut Cursor, line: u32, col0: u32) -> Result<TokenKind, SyntaxError> {
+    let c = cur.next().unwrap();
+    // Cas à 2 caractères : on regarde d'abord le suivant.
+    let kind = match c {
+        '=' => maybe_two(cur, '=', TokenKind::Eq, TokenKind::Assign),
+        '!' => match cur.peek() {
+            Some('=') => {
+                cur.next();
+                TokenKind::Ne
+            }
+            _ => return Err(err("'!' seul non supporté", line, col0 + cur.col)),
+        },
+        '<' => maybe_two(cur, '=', TokenKind::Le, TokenKind::Lt),
+        '>' => maybe_two(cur, '=', TokenKind::Ge, TokenKind::Gt),
+        '-' => maybe_two(cur, '>', TokenKind::Arrow, TokenKind::Minus),
+        '+' => TokenKind::Plus,
+        '*' => TokenKind::Star,
+        '/' => TokenKind::Slash,
+        '%' => TokenKind::Percent,
+        ':' => TokenKind::Colon,
+        ',' => TokenKind::Comma,
+        '(' => TokenKind::LParen,
+        ')' => TokenKind::RParen,
+        '[' => TokenKind::LBracket,
+        ']' => TokenKind::RBracket,
+        '?' => TokenKind::Question,
+        '.' => TokenKind::Dot,
+        other => {
+            return Err(err(&format!("caractère inattendu '{other}'"), line, col0 + cur.col))
+        }
+    };
+    Ok(kind)
+}
+
+/// Si le prochain char est `want`, consomme et retourne `two`, sinon `one`.
+fn maybe_two(cur: &mut Cursor, want: char, two: TokenKind, one: TokenKind) -> TokenKind {
+    if cur.eat(want) {
+        two
+    } else {
+        one
+    }
+}
+
+fn err(msg: &str, line: u32, col: u32) -> SyntaxError {
+    SyntaxError { msg: msg.into(), span: Span::new(line, col) }
+}

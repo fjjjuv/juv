@@ -1,0 +1,121 @@
+//! Lowering : AST (juv_syntax) → GSP (juv_gsp).
+//!
+//! C'est ici que le texte devient graphe : chaque expression est
+//! internée, donc dédupliquée structurellement dès la construction.
+
+use crate::{Graph, NodeId, NodeKind};
+use juv_syntax::{BinOp, Expr, ExprKind, Module, Stmt, StmtKind, UnOp};
+
+/// Convertit un module AST en GSP. Retourne la racine.
+pub fn lower_module(g: &mut Graph, m: &Module) -> NodeId {
+    let stmts: Vec<NodeId> = m.stmts.iter().map(|s| lower_stmt(g, s)).collect();
+    let id = g.intern(NodeKind::Module(stmts), 0);
+    g.root = Some(id);
+    id
+}
+
+fn lower_stmt(g: &mut Graph, s: &Stmt) -> NodeId {
+    let line = s.span.line;
+    let kind = match &s.kind {
+        StmtKind::FnDef { name, params, body } => NodeKind::FnDef {
+            name: name.clone(),
+            params: params.clone(),
+            body: body.iter().map(|st| lower_stmt(g, st)).collect(),
+        },
+        StmtKind::Return(e) => NodeKind::Return(lower_expr(g, e)),
+        StmtKind::Assign { name, mutable, value } => NodeKind::Assign {
+            name: name.clone(),
+            mutable: *mutable,
+            value: lower_expr(g, value),
+        },
+        StmtKind::If { arms, else_ } => {
+            let mut arm_ids = Vec::new();
+            for (cond, body) in arms {
+                let c = lower_expr(g, cond);
+                let b = block(g, body);
+                arm_ids.push(g.intern(NodeKind::Arm { cond: c, body: b }, s.span.line));
+            }
+            NodeKind::If {
+                arms: arm_ids,
+                else_: else_.as_ref().map(|b| block(g, b)).unwrap_or_default(),
+            }
+        }
+        StmtKind::IndexAssign { target, index, value } => NodeKind::IndexAssign {
+            target: lower_expr(g, target),
+            index: lower_expr(g, index),
+            value: lower_expr(g, value),
+        },
+        StmtKind::While { cond, body } => NodeKind::While {
+            cond: lower_expr(g, cond),
+            body: block(g, body),
+        },
+        StmtKind::For { var, iter, body } => NodeKind::For {
+            var: var.clone(),
+            iter: lower_expr(g, iter),
+            body: block(g, body),
+        },
+        StmtKind::Seq { body } => NodeKind::Seq { body: block(g, body) },
+        StmtKind::Expr(e) => NodeKind::ExprStmt(lower_expr(g, e)),
+    };
+    g.intern(kind, line)
+}
+
+fn block(g: &mut Graph, stmts: &[Stmt]) -> Vec<NodeId> {
+    stmts.iter().map(|s| lower_stmt(g, s)).collect()
+}
+
+fn lower_expr(g: &mut Graph, e: &Expr) -> NodeId {
+    if let ExprKind::Try(inner) = &e.kind {
+        return lower_expr(g, inner); // `?` ignoré en M1
+    }
+    let line = e.span.line;
+    let kind = match &e.kind {
+        ExprKind::Int(v) => NodeKind::Int(*v),
+        ExprKind::Float(v) => NodeKind::Float(v.to_bits()),
+        ExprKind::Str(s) => NodeKind::Str(s.clone()),
+        ExprKind::Bool(b) => NodeKind::Bool(*b),
+        ExprKind::NoneLit => NodeKind::NoneLit,
+        ExprKind::Ident(n) => NodeKind::Ident(n.clone()),
+        ExprKind::Call { func, args } => NodeKind::Call {
+            func: lower_expr(g, func),
+            args: args.iter().map(|a| lower_expr(g, a)).collect(),
+        },
+        ExprKind::Binary { op, lhs, rhs } => NodeKind::Binary {
+            op: binop_code(*op),
+            lhs: lower_expr(g, lhs),
+            rhs: lower_expr(g, rhs),
+        },
+        ExprKind::Unary { op, operand } => NodeKind::Unary {
+            op: unop_code(*op),
+            operand: lower_expr(g, operand),
+        },
+        ExprKind::List(items) => {
+            NodeKind::List(items.iter().map(|i| lower_expr(g, i)).collect())
+        }
+        ExprKind::Index { obj, index } => NodeKind::Index {
+            obj: lower_expr(g, obj),
+            index: lower_expr(g, index),
+        },
+        ExprKind::FStr(parts) => NodeKind::FStr(
+            parts
+                .iter()
+                .map(|p| match p {
+                    juv_syntax::FPart::Lit(s) => {
+                        g.intern(NodeKind::Str(s.clone()), e.span.line)
+                    }
+                    juv_syntax::FPart::Expr(x) => lower_expr(g, x),
+                })
+                .collect(),
+        ),
+        ExprKind::Try(_) => unreachable!(),
+    };
+    g.intern(kind, line)
+}
+
+fn binop_code(op: BinOp) -> u8 {
+    op as u8
+}
+
+fn unop_code(op: UnOp) -> u8 {
+    op as u8
+}

@@ -1,0 +1,8 @@
+[package]
+name = "juv_syntax"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Lexer et parser du langage Juv (indentation significative)"
+
+[dependencies]

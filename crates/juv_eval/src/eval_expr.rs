@@ -1,0 +1,198 @@
+//! Évaluation des expressions — c'est ici que vit la causalité (I-5).
+//!
+//! `Binary { lhs, rhs }` : lhs et rhs sont **causalement indépendants**
+//! → si le budget le permet, rhs part sur un autre thread pendant que
+//! le courant évalue lhs. Zéro annotation, parallélisme dérivé.
+
+use crate::binop::apply_binop;
+use crate::env::Env;
+use crate::error::EvalError;
+use crate::eval_stmt::call_fn;
+use crate::value::{FnDef, Value};
+use crate::{try_take_slot, ParSlot};
+use juv_gsp::{Graph, NodeId, NodeKind};
+use juv_syntax::{BinOp, UnOp};
+
+/// Contexte d'évaluation : graphe + table de fonctions + map de
+/// résolution globale figée (lectures lock-free sous parallélisme).
+pub struct Ctx<'a> {
+    pub g: &'a Graph,
+    pub fns: &'a [FnDef],
+    /// nom → valeur pour fns/builtins : résolution sans verrou.
+    pub resolve: &'a std::collections::HashMap<String, Value>,
+}
+
+/// Évalue une expression (NodeId) dans un scope.
+pub fn eval_expr(ctx: &Ctx, env: &Env, id: NodeId) -> Result<Value, EvalError> {
+    let node = ctx.g.get(id);
+    match &node.kind {
+        NodeKind::Int(v) => Ok(Value::Int(*v)),
+        NodeKind::Float(b) => Ok(Value::Float(f64::from_bits(*b))),
+        NodeKind::Str(s) => Ok(Value::Str(s.clone())),
+        NodeKind::Bool(b) => Ok(Value::Bool(*b)),
+        NodeKind::NoneLit => Ok(Value::None),
+        NodeKind::Ident(name) => env
+            .get_local(name) // frame locale (lock non contentié)
+            .or_else(|| ctx.resolve.get(name).cloned()) // fns/builtins (lock-free)
+            .or_else(|| env.get(name)) // globales mutables (chaîne complète)
+            .ok_or_else(|| EvalError::new(format!("nom inconnu '{name}'"), node.line)),
+        NodeKind::List(items) => {
+            let mut out = Vec::with_capacity(items.len());
+            for i in items {
+                out.push(eval_expr(ctx, env, *i)?);
+            }
+            Ok(Value::list(out))
+        }
+        NodeKind::Index { obj, index } => eval_index(ctx, env, *obj, *index, node.line),
+        NodeKind::FStr(parts) => {
+            let mut s = String::new();
+            for p in parts {
+                match ctx.g.kind(*p) {
+                    NodeKind::Str(lit) => s.push_str(lit),
+                    _ => s.push_str(&eval_expr(ctx, env, *p)?.to_string()),
+                }
+            }
+            Ok(Value::Str(s))
+        }
+        NodeKind::Unary { op, operand } => {
+            let v = eval_expr(ctx, env, *operand)?;
+            match UnOp::try_from(*op).map_err(|_| err("op unaire ?", node.line))? {
+                UnOp::Neg => neg(v, node.line),
+                UnOp::Not => Ok(Value::Bool(!v.truthy())),
+            }
+        }
+        NodeKind::Binary { op, lhs, rhs } => eval_binary(ctx, env, *op, *lhs, *rhs, node.line),
+        NodeKind::Call { func, args } => eval_call(ctx, env, *func, args, node.line),
+        _ => Err(err("nœud non évaluable en expression", node.line)),
+    }
+}
+
+/// Cœur causal : court-circuits séquentiels, sinon tentative parallèle.
+fn eval_binary(
+    ctx: &Ctx,
+    env: &Env,
+    op: u8,
+    lhs: NodeId,
+    rhs: NodeId,
+    line: u32,
+) -> Result<Value, EvalError> {
+    let op = BinOp::try_from(op).map_err(|_| err("op binaire ?", line))?;
+    match op {
+        BinOp::And => {
+            let l = eval_expr(ctx, env, lhs)?;
+            if !l.truthy() {
+                return Ok(Value::Bool(false));
+            }
+            Ok(Value::Bool(eval_expr(ctx, env, rhs)?.truthy()))
+        }
+        BinOp::Or => {
+            let l = eval_expr(ctx, env, lhs)?;
+            if l.truthy() {
+                return Ok(Value::Bool(true));
+            }
+            Ok(Value::Bool(eval_expr(ctx, env, rhs)?.truthy()))
+        }
+        _ => {
+            // Indépendance causale → parallélisme opportuniste, mais
+            // seulement si le travail le justifie : les deux branches
+            // doivent contenir un appel (évite l'atomic CAS sur les
+            // opérations triviales — contiguës en mémoire, la ligne de
+            // cache du budget serait disputée par tous les threads).
+            let heavy = matches!(ctx.g.kind(lhs), NodeKind::Call { .. })
+                || matches!(ctx.g.kind(rhs), NodeKind::Call { .. });
+            if heavy {
+                if let Some(slot) = try_take_slot() {
+                    return eval_par(ctx, env, op, lhs, rhs, line, slot);
+                }
+            }
+            let l = eval_expr(ctx, env, lhs)?;
+            let r = eval_expr(ctx, env, rhs)?;
+            apply_binop(op, l, r, line)
+        }
+    }
+}
+
+/// Évalue lhs sur le thread courant, rhs sur un scoped thread.
+fn eval_par(
+    ctx: &Ctx,
+    env: &Env,
+    op: BinOp,
+    lhs: NodeId,
+    rhs: NodeId,
+    line: u32,
+    _slot: ParSlot,
+) -> Result<Value, EvalError> {
+    let (l, r) = std::thread::scope(|s| {
+        let h = s.spawn(|| eval_expr(ctx, env, rhs));
+        let l = eval_expr(ctx, env, lhs);
+        let r = h.join().expect("thread parallèle paniqué");
+        (l, r)
+    });
+    apply_binop(op, l?, r?, line)
+}
+
+/// `l[i]` — listes et chaînes ; indices négatifs façon Python.
+fn eval_index(
+    ctx: &Ctx,
+    env: &Env,
+    obj: NodeId,
+    index: NodeId,
+    line: u32,
+) -> Result<Value, EvalError> {
+    let target = eval_expr(ctx, env, obj)?;
+    let idx = eval_expr(ctx, env, index)?;
+    let i = match idx {
+        Value::Int(i) => i,
+        other => {
+            return Err(err(&format!("index doit être int, pas {}", other.type_name()), line))
+        }
+    };
+    match target {
+        Value::List(l) => {
+            let items = l.lock().unwrap();
+            let n = items.len() as i64;
+            let j = if i < 0 { i + n } else { i };
+            if j < 0 || j >= n {
+                return Err(err(&format!("index {i} hors limites (len {n})"), line));
+            }
+            Ok(items[j as usize].clone())
+        }
+        Value::Str(s) => {
+            let chars: Vec<char> = s.chars().collect();
+            let n = chars.len() as i64;
+            let j = if i < 0 { i + n } else { i };
+            if j < 0 || j >= n {
+                return Err(err(&format!("index {i} hors limites"), line));
+            }
+            Ok(Value::Str(chars[j as usize].to_string()))
+        }
+        other => Err(err(&format!("{} non indexable", other.type_name()), line)),
+    }
+}
+
+fn eval_call(
+    ctx: &Ctx,
+    env: &Env,
+    func: NodeId,
+    args: &[NodeId],
+    line: u32,
+) -> Result<Value, EvalError> {
+    let f = eval_expr(ctx, env, func)?;
+    let mut vals = Vec::with_capacity(args.len());
+    for a in args {
+        vals.push(eval_expr(ctx, env, *a)?);
+    }
+    call_fn(ctx, env, f, vals, line)
+}
+
+fn neg(v: Value, line: u32) -> Result<Value, EvalError> {
+    match v {
+        Value::Int(i) => Ok(Value::Int(-i)),
+        Value::Float(f) => Ok(Value::Float(-f)),
+        other => Err(err(&format!("-{t} impossible", t = other.type_name()), line)),
+    }
+}
+
+fn err(msg: &str, line: u32) -> EvalError {
+    EvalError::new(msg, line)
+}

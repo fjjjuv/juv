@@ -1,0 +1,4 @@
+# hello.juv — le plus petit programme Juv
+print("hello, juv")
+name = "monde"
+print("bonjour", name)

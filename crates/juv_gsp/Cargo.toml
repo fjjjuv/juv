@@ -1,0 +1,9 @@
+[package]
+name = "juv_gsp"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Graphe Sémantique Persistant (GSP) : DAG hash-consé, content-addressed"
+
+[dependencies]
+juv_syntax = { path = "../juv_syntax" }

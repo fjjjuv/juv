@@ -1,0 +1,13 @@
+def pair(n):
+    return n % 2 == 0
+
+for i in range(6):
+    if pair(i):
+        print(i, "pair")
+    else:
+        print(i, "impair")
+
+mut n = 0
+while n < 100:
+    n = n + 30
+print(n)

@@ -1,0 +1,100 @@
+//! Builtins : `print`, `len`, `range`, `str`, `int`, `float`,
+//! `type`, `push`, `abs`.
+
+use crate::RtValue;
+
+/// Noms des builtins, liés dans le scope global par juv_eval.
+pub const BUILTINS: &[&str] = &[
+    "print", "len", "range", "str", "int", "float", "type", "push", "pop", "abs",
+];
+
+/// Exécute un builtin. Erreur = message (le caller ajoute la ligne).
+pub fn call_builtin(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
+    match name {
+        "print" => {
+            let parts: Vec<String> = args.iter().map(|a| format!("{a}")).collect();
+            println!("{}", parts.join(" "));
+            Ok(RtValue::None)
+        }
+        "len" => match args {
+            [RtValue::Str(s)] => Ok(RtValue::Int(s.chars().count() as i64)),
+            [RtValue::List(l)] => Ok(RtValue::Int(l.lock().unwrap().len() as i64)),
+            [v] => Err(format!("len({}) invalide", v.type_name())),
+            _ => Err(format!("len attend 1 arg, reçu {}", args.len())),
+        },
+        "range" => range(args),
+        "str" => match args {
+            [v] => Ok(RtValue::Str(format!("{v}"))),
+            _ => Err("str attend 1 arg".into()),
+        },
+        "int" => match args {
+            [RtValue::Int(v)] => Ok(RtValue::Int(*v)),
+            [RtValue::Float(v)] => Ok(RtValue::Int(*v as i64)),
+            [RtValue::Str(s)] => s
+                .trim()
+                .parse()
+                .map(RtValue::Int)
+                .map_err(|_| format!("int('{s}') invalide")),
+            [RtValue::Bool(b)] => Ok(RtValue::Int(*b as i64)),
+            [v] => Err(format!("int({}) invalide", v.type_name())),
+            _ => Err("int attend 1 arg".into()),
+        },
+        "float" => match args {
+            [RtValue::Float(v)] => Ok(RtValue::Float(*v)),
+            [RtValue::Int(v)] => Ok(RtValue::Float(*v as f64)),
+            [RtValue::Str(s)] => s
+                .trim()
+                .parse()
+                .map(RtValue::Float)
+                .map_err(|_| format!("float('{s}') invalide")),
+            [v] => Err(format!("float({}) invalide", v.type_name())),
+            _ => Err("float attend 1 arg".into()),
+        },
+        "type" => match args {
+            [v] => Ok(RtValue::Str(v.type_name().to_string())),
+            _ => Err("type attend 1 arg".into()),
+        },
+        "push" => match args {
+            [RtValue::List(l), v] => {
+                l.lock().unwrap().push(v.clone());
+                Ok(RtValue::None)
+            }
+            _ => Err("push attend (list, valeur)".into()),
+        },
+        "pop" => match args {
+            [RtValue::List(l)] => Ok(l.lock().unwrap().pop().unwrap_or(RtValue::None)),
+            _ => Err("pop attend (list)".into()),
+        },
+        "abs" => match args {
+            [RtValue::Int(v)] => Ok(RtValue::Int(v.abs())),
+            [RtValue::Float(v)] => Ok(RtValue::Float(v.abs())),
+            [v] => Err(format!("abs({}) invalide", v.type_name())),
+            _ => Err("abs attend 1 arg".into()),
+        },
+        _ => Err(format!("builtin inconnu '{name}'")),
+    }
+}
+
+/// range(stop) | range(start, stop) | range(start, stop, step)
+fn range(args: &[RtValue]) -> Result<RtValue, String> {
+    let to_i = |v: &RtValue| match v {
+        RtValue::Int(i) => Ok(*i),
+        _ => Err("range attend des int".to_string()),
+    };
+    let (start, stop, step) = match args {
+        [a] => (0, to_i(a)?, 1),
+        [a, b] => (to_i(a)?, to_i(b)?, 1),
+        [a, b, c] => (to_i(a)?, to_i(b)?, to_i(c)?),
+        _ => return Err(format!("range attend 1-3 args, reçu {}", args.len())),
+    };
+    if step == 0 {
+        return Err("range: step nul".into());
+    }
+    let mut out = Vec::new();
+    let mut i = start;
+    while if step > 0 { i < stop } else { i > stop } {
+        out.push(RtValue::Int(i));
+        i += step;
+    }
+    Ok(RtValue::list(out))
+}

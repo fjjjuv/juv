@@ -1,0 +1,11 @@
+[package]
+name = "juv_eval"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Évaluateur causal du GSP : parallélisme dérivé des dépendances"
+
+[dependencies]
+juv_gsp = { path = "../juv_gsp" }
+juv_rt = { path = "../juv_rt" }
+juv_syntax = { path = "../juv_syntax" }

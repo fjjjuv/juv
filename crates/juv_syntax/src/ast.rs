@@ -1,0 +1,126 @@
+//! AST Juv — produit par le parser, consommé par le lowering vers le GSP.
+
+use crate::Span;
+
+/// Un fichier source = une suite de statements.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Module {
+    pub stmts: Vec<Stmt>,
+}
+
+/// Statement avec sa position.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Stmt {
+    pub kind: StmtKind,
+    pub span: Span,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum StmtKind {
+    /// `def f(a, b):` + bloc
+    FnDef { name: String, params: Vec<String>, body: Vec<Stmt> },
+    /// `return expr`
+    Return(Expr),
+    /// `x = expr` ou `mut x = expr`
+    Assign { name: String, mutable: bool, value: Expr },
+    /// `l[i] = expr`
+    IndexAssign { target: Expr, index: Expr, value: Expr },
+    /// `if cond:` blocs elif/else
+    If { arms: Vec<(Expr, Vec<Stmt>)>, else_: Option<Vec<Stmt>> },
+    /// `while cond:` bloc
+    While { cond: Expr, body: Vec<Stmt> },
+    /// `for x in expr:` bloc
+    For { var: String, iter: Expr, body: Vec<Stmt> },
+    /// `seq:` bloc — force l'exécution séquentielle des instructions
+    Seq { body: Vec<Stmt> },
+    /// Statement expression (ex: appel `print(x)`)
+    Expr(Expr),
+}
+
+/// Expression avec position.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Expr {
+    pub kind: ExprKind,
+    pub span: Span,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum ExprKind {
+    Int(i64),
+    Float(f64),
+    Str(String),
+    Bool(bool),
+    NoneLit,
+    Ident(String),
+    /// `f(a, b)`
+    Call { func: Box<Expr>, args: Vec<Expr> },
+    /// `a + b` etc. (binaire)
+    Binary { op: BinOp, lhs: Box<Expr>, rhs: Box<Expr> },
+    /// `not x`, `-x`
+    Unary { op: UnOp, operand: Box<Expr> },
+    /// `[a, b, c]`
+    List(Vec<Expr>),
+    /// `l[i]` — indexation (négatifs autorisés)
+    Index { obj: Box<Expr>, index: Box<Expr> },
+    /// `f"..."` — parties : Str literal ou expression à interpoler
+    FStr(Vec<FPart>),
+    /// `expr?` — optionnel : propage none
+    Try(Box<Expr>),
+}
+
+/// Un morceau de f-string : texte brut ou expression.
+#[derive(Debug, Clone, PartialEq)]
+pub enum FPart {
+    Lit(String),
+    Expr(Expr),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BinOp {
+    Add, Sub, Mul, Div, Mod,
+    Eq, Ne, Lt, Gt, Le, Ge,
+    And, Or,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum UnOp {
+    Neg,
+    Not,
+}
+
+/// Le GSP stocke les opérateurs comme u8 ; TryFrom permet le décodage.
+impl TryFrom<u8> for BinOp {
+    type Error = ();
+    fn try_from(v: u8) -> Result<Self, ()> {
+        use BinOp::*;
+        Ok(match v {
+            0 => Add, 1 => Sub, 2 => Mul, 3 => Div, 4 => Mod,
+            5 => Eq, 6 => Ne, 7 => Lt, 8 => Gt, 9 => Le, 10 => Ge,
+            11 => And, 12 => Or,
+            _ => return Err(()),
+        })
+    }
+}
+
+impl TryFrom<u8> for UnOp {
+    type Error = ();
+    fn try_from(v: u8) -> Result<Self, ()> {
+        Ok(match v {
+            0 => UnOp::Neg,
+            1 => UnOp::Not,
+            _ => return Err(()),
+        })
+    }
+}
+
+impl Stmt {
+    pub fn new(kind: StmtKind, span: Span) -> Self {
+        Self { kind, span }
+    }
+}
+
+impl Expr {
+    pub fn new(kind: ExprKind, span: Span) -> Self {
+        Self { kind, span }
+    }
+}

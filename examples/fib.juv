@@ -1,0 +1,10 @@
+# fib.juv — la démo de l'exécution causale (I-5)
+# fib(n-1) et fib(n-2) sont causalement indépendants :
+# le moteur les évalue en parallèle, zéro annotation.
+
+def fib(n):
+    if n < 2:
+        return n
+    return fib(n - 1) + fib(n - 2)
+
+print(fib(20))

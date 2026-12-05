@@ -1,0 +1,60 @@
+//! Nœuds du GSP. Un NodeId = index dans le store ; deux nœuds
+//! structurellement identiques partagent le même NodeId (hash-consing).
+
+/// Identifiant de nœud = position dans le store du graphe.
+pub type NodeId = u32;
+
+/// Un nœud sémantique du programme.
+///
+/// Tous les enfants sont des NodeId : le graphe est un DAG plat dans un
+/// Vec, ce qui le rend compact, cache-friendly et sérialisable.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub enum NodeKind {
+    // ---- Expressions ----
+    Int(i64),
+    Float(u64),     // f64 en bits (Eq+Hash exigés)
+    Str(String),
+    Bool(bool),
+    NoneLit,
+    Ident(String),
+    Call { func: NodeId, args: Vec<NodeId> },
+    Binary { op: u8, lhs: NodeId, rhs: NodeId },
+    Unary { op: u8, operand: NodeId },
+    List(Vec<NodeId>),
+    /// `l[i]` — indexation
+    Index { obj: NodeId, index: NodeId },
+    /// `f"..."` — parties : nœuds Str (lit) ou expressions
+    FStr(Vec<NodeId>),
+
+    // ---- Statements ----
+    FnDef { name: String, params: Vec<String>, body: Vec<NodeId> },
+    Return(NodeId),
+    Assign { name: String, mutable: bool, value: NodeId },
+    /// `l[i] = v` — mutation d'élément indexé
+    IndexAssign { target: NodeId, index: NodeId, value: NodeId },
+    /// arms = liste de nœuds `Arm` ; else_ = corps optionnel
+    If { arms: Vec<NodeId>, else_: Vec<NodeId> },
+    /// Un bras `if cond: body` (ou elif).
+    Arm { cond: NodeId, body: Vec<NodeId> },
+    While { cond: NodeId, body: Vec<NodeId> },
+    For { var: String, iter: NodeId, body: Vec<NodeId> },
+    /// Bloc `seq:` — exécution strictement séquentielle
+    Seq { body: Vec<NodeId> },
+    ExprStmt(NodeId),
+
+    /// Racine d'un module.
+    Module(Vec<NodeId>),
+}
+
+/// Un nœud avec métadonnées (span source, futur : traces, preuves).
+#[derive(Debug, Clone)]
+pub struct Node {
+    pub kind: NodeKind,
+    pub line: u32,
+}
+
+impl Node {
+    pub fn new(kind: NodeKind, line: u32) -> Self {
+        Self { kind, line }
+    }
+}

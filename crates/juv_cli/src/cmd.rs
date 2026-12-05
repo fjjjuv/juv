@@ -1,0 +1,114 @@
+//! Commandes du CLI : run / graph / lex.
+//! (test et repl sont dans `testcmd.rs` et `repl.rs`.)
+
+use juv_eval::{run_module, set_par_budget};
+use juv_gsp::{lower_module, Graph, NodeId};
+use juv_syntax::{lex as lex_src, parse};
+use std::path::Path;
+
+/// Charge un fichier, le parse et le descend dans le GSP.
+/// Retourne (graphe, racine) ou code d'erreur.
+pub(crate) fn load(path: &str) -> Result<(Graph, NodeId), i32> {
+    let src = std::fs::read_to_string(Path::new(path)).map_err(|e| {
+        eprintln!("impossible de lire '{path}': {e}");
+        2
+    })?;
+    let module = match juv_syntax::parse_source(&src) {
+        Ok(m) => m,
+        Err(e) => {
+            eprintln!("{path}:{e}");
+            return Err(1);
+        }
+    };
+    let mut g = Graph::new();
+    let root = lower_module(&mut g, &module);
+    Ok((g, root))
+}
+
+/// Extrait le fichier et applique les flags de parallélisme.
+/// Accepte : `--seq`, `--par`, `--par=N`, puis le chemin.
+fn file_and_par(args: &[String]) -> Result<(String, Option<usize>), i32> {
+    let mut par = None;
+    let mut file = None;
+    for a in args {
+        match a.as_str() {
+            "--seq" => par = Some(0),
+            "--par" => par = Some(usize::MAX - 1), // reset auto → init fera 2×cœurs
+            s if s.starts_with("--par=") => {
+                par = s[6..].parse::<usize>().ok().or(Some(0));
+                if let Some(usize::MAX) = par {
+                    par = Some(usize::MAX - 1);
+                }
+            }
+            _ => file = Some(a.clone()),
+        }
+    }
+    let Some(f) = file else {
+        eprintln!("fichier .juv manquant");
+        return Err(2);
+    };
+    Ok((f, par))
+}
+
+/// `juv run [--seq|--par=N] file.juv`
+pub fn run(args: &[String]) -> i32 {
+    let (file, par) = match file_and_par(args) {
+        Ok(v) => v,
+        Err(c) => return c,
+    };
+    if let Some(b) = par {
+        if b == usize::MAX - 1 {
+            // --par seul : laisser l'auto-init
+        } else {
+            set_par_budget(b);
+        }
+    }
+    match load(&file).and_then(|(g, root)| {
+        run_module(&g, root).map_err(|e| {
+            eprintln!("erreur: {e}");
+            1
+        })
+    }) {
+        Ok(()) => 0,
+        Err(code) => code,
+    }
+}
+
+/// `juv graph file.juv` — dump du GSP.
+pub fn graph(path: Option<&String>) -> i32 {
+    let Some(path) = path else {
+        eprintln!("fichier .juv manquant");
+        return 2;
+    };
+    match load(path) {
+        Ok((g, _)) => {
+            println!("{} nœuds\n{}", g.len(), g.dump());
+            0
+        }
+        Err(code) => code,
+    }
+}
+
+/// `juv lex file.juv` — debug lexer.
+pub fn lex(path: Option<&String>) -> i32 {
+    let Some(path) = path else {
+        eprintln!("fichier .juv manquant");
+        return 2;
+    };
+    let Ok(src) = std::fs::read_to_string(path) else {
+        eprintln!("impossible de lire '{path}'");
+        return 2;
+    };
+    match lex_src(&src).and_then(|t| parse(&t).map(|_| t)) {
+        Ok(toks) => {
+            for t in &toks {
+                println!("{}:{} {:?}", t.span.line, t.span.col, t.kind);
+            }
+            0
+        }
+        Err(e) => {
+            eprintln!("{path}:{e}");
+            1
+        }
+    }
+}
