@@ -13,6 +13,7 @@ pub const BUILTINS: &[&str] = &[
     "keys", "values", "has", "get", "del", "items",
     "at", "input",
     "map", "filter", "reduce", "any", "all",
+    "list",
 ];
 
 /// Exécute un builtin. Erreur = message (le caller ajoute la ligne).
@@ -135,6 +136,18 @@ pub fn call_builtin(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
                 Err(e) => Err(format!("input: {e}")),
             }
         }
+        // `list(x)` — conversion : str→chars, dict→clés, list→copie
+        "list" => match args {
+            [RtValue::List(l)] => Ok(RtValue::list(l.lock().unwrap().clone())),
+            [RtValue::Str(s)] => Ok(RtValue::list(
+                s.chars().map(|c| RtValue::Str(c.to_string())).collect(),
+            )),
+            [RtValue::Dict(d)] => Ok(RtValue::list(
+                d.lock().unwrap().keys().map(|k| k.to_value()).collect(),
+            )),
+            [v] => Err(format!("list({}) invalide", v.type_name())),
+            _ => Err("list attend 1 arg".into()),
+        },
         _ => Err(format!("builtin inconnu '{name}'")),
     }
 }

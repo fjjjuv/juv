@@ -1,0 +1,29 @@
+# M1.9 : try/except/finally, else de boucle, défauts, tuples
+def risky(x):
+    if x < 0:
+        raise f"negatif: {x}"
+    x * 2
+try:
+    print(risky(5))
+    print(risky(-1))
+except e:
+    print(f"capture: {e}")
+finally:
+    print("always")
+
+for i in range(3):
+    pass
+else:
+    print("loop-done")
+
+def f(a, b=10, c=100):
+    a + b + c
+print(f(1))
+print(f(1, 2))
+
+x = 1, 2, 3
+print(x)
+a = 5
+b = 6
+a, b = b, a
+print(f"{a},{b}")

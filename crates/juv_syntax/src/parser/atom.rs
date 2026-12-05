@@ -151,6 +151,17 @@ fn parse_atom(p: &mut Parser) -> Result<Expr, SyntaxError> {
         }
         TokenKind::LParen => {
             let e = parse_expr(p)?;
+            // `(a, b)` / `(a,)` — tuple entre parenthèses → liste
+            if matches!(p.peek(), TokenKind::Comma) {
+                let mut items = vec![e];
+                while p.eat(&TokenKind::Comma)
+                    && !matches!(p.peek(), TokenKind::RParen)
+                {
+                    items.push(parse_expr(p)?);
+                }
+                p.expect(&TokenKind::RParen)?;
+                return Ok(Expr::new(ExprKind::List(items), sp));
+            }
             p.expect(&TokenKind::RParen)?;
             return Ok(e);
         }

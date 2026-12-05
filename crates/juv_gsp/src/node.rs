@@ -47,7 +47,8 @@ pub enum NodeKind {
     Lambda { params: Vec<String>, body: NodeId },
 
     // ---- Statements ----
-    FnDef { name: String, params: Vec<String>, body: Vec<NodeId> },
+    /// `def f(p, q=def):` — defaults : 1:1 avec params (None = requis)
+    FnDef { name: String, params: Vec<String>, defaults: Vec<Option<NodeId>>, body: Vec<NodeId> },
     Return(NodeId),
     Assign { name: String, mutable: bool, value: NodeId },
     /// `l[i] = v` — mutation d'élément indexé
@@ -56,8 +57,10 @@ pub enum NodeKind {
     If { arms: Vec<NodeId>, else_: Vec<NodeId> },
     /// Un bras `if cond: body` (ou elif).
     Arm { cond: NodeId, body: Vec<NodeId> },
-    While { cond: NodeId, body: Vec<NodeId> },
-    For { vars: Vec<String>, iter: NodeId, body: Vec<NodeId> },
+    /// `while c:` (`else_` exécuté si pas de break)
+    While { cond: NodeId, body: Vec<NodeId>, else_: Vec<NodeId> },
+    /// `for vars in it:` (else_ idem — sémantique Python)
+    For { vars: Vec<String>, iter: NodeId, body: Vec<NodeId>, else_: Vec<NodeId> },
     /// `a, b = v` — dépaquetage d'une liste
     Unpack { names: Vec<String>, value: NodeId },
     /// `a = b = v` — assignation chaînée
@@ -71,6 +74,16 @@ pub enum NodeKind {
     Continue,
     /// `pass` — statement vide
     Pass,
+    /// `try: body except e: handler finally: always` — handler vide =
+    /// pas d'except (try/finally pur)
+    Try {
+        body: Vec<NodeId>,
+        err_var: Option<String>,
+        handler: Vec<NodeId>,
+        finally_: Vec<NodeId>,
+    },
+    /// `raise expr` — lève une erreur (valeur → message)
+    Raise(NodeId),
 
     /// Racine d'un module.
     Module(Vec<NodeId>),

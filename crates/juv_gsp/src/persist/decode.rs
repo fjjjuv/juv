@@ -104,6 +104,8 @@ fn decode_kind(s: &str) -> NodeKind {
             params: fld(2).split(',')
                 .filter(|x| !x.is_empty()).map(unesc).collect(),
             body: unids(fld(3)),
+            defaults: fld(4).split(',')
+                .filter(|x| !x.is_empty()).map(onum).collect(),
         },
         "RET" => Return(num(1)),
         "ASN" => Assign {
@@ -114,12 +116,13 @@ fn decode_kind(s: &str) -> NodeKind {
         "IASN" => IndexAssign { target: num(1), index: num(2), value: num(3) },
         "IF" => If { arms: unids(fld(1)), else_: unids(fld(2)) },
         "ARM" => Arm { cond: num(1), body: unids(fld(2)) },
-        "WH" => While { cond: num(1), body: unids(fld(2)) },
+        "WH" => While { cond: num(1), body: unids(fld(2)), else_: unids(fld(3)) },
         "FOR" => For {
             vars: fld(1).split(',')
                 .filter(|x| !x.is_empty()).map(unesc).collect(),
             iter: num(2),
             body: unids(fld(3)),
+            else_: unids(fld(4)),
         },
         "UNP" => Unpack {
             names: fld(1).split(',')
@@ -137,6 +140,13 @@ fn decode_kind(s: &str) -> NodeKind {
         "BRK" => Break,
         "CONT" => Continue,
         "PASS" => Pass,
+        "TRY" => Try {
+            body: unids(fld(1)),
+            err_var: if fld(2) == "~" { None } else { Some(unesc(fld(2))) },
+            handler: unids(fld(3)),
+            finally_: unids(fld(4)),
+        },
+        "RSE" => Raise(num(1)),
         "MOD" => Module(unids(fld(1))),
         other => panic!("tag inconnu '{other}'"),
     }

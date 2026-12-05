@@ -77,10 +77,11 @@ fn collect_fns(g: &Graph) -> Vec<FnDef> {
 pub(crate) fn collect_fns_pub(g: &Graph) -> Vec<FnDef> {
     let mut fns = Vec::new();
     for i in 0..g.len() {
-        if let NodeKind::FnDef { name, params, body } = g.kind(i as NodeId) {
+        if let NodeKind::FnDef { name, params, defaults, body } = g.kind(i as NodeId) {
             fns.push(FnDef {
                 name: name.clone(),
                 params: params.clone(),
+                defaults: Arc::from(defaults.as_slice()),
                 body: Arc::from(body.as_slice()),
             });
         }
@@ -136,8 +137,19 @@ fn run_stmt(ctx: &Ctx, env: &Env, id: NodeId) -> Result<Flow, EvalError> {
         NodeKind::Break => Ok(Flow::Break),
         NodeKind::Continue => Ok(Flow::Continue),
         NodeKind::Pass => Ok(Flow::Normal(Value::None)),
-        NodeKind::While { cond, body } => run_while(ctx, env, *cond, body),
-        NodeKind::For { vars, iter, body } => run_for(ctx, env, vars, *iter, body),
+        NodeKind::Raise(e) => {
+            let v = eval_expr(ctx, env, *e)?;
+            Err(EvalError::new(format!("{v}"), node.line))
+        }
+        NodeKind::Try { body, err_var, handler, finally_ } => {
+            run_try(ctx, env, body, err_var, handler, finally_)
+        }
+        NodeKind::While { cond, body, else_ } => {
+            run_while(ctx, env, *cond, body, else_)
+        }
+        NodeKind::For { vars, iter, body, else_ } => {
+            run_for(ctx, env, vars, *iter, body, else_)
+        }
         NodeKind::Unpack { names, value } => {
             run_unpack(ctx, env, names, *value, node.line)
         }
@@ -190,13 +202,22 @@ fn run_while(
     env: &Env,
     cond: NodeId,
     body: &[NodeId],
+    else_: &[NodeId],
 ) -> Result<Flow, EvalError> {
+    let mut broke = false;
     while eval_expr(ctx, env, cond)?.truthy() {
         match run_block(ctx, &env.child(), body)? {
             Flow::Normal(_) | Flow::Continue => {}
-            Flow::Break => break,
+            Flow::Break => {
+                broke = true;
+                break;
+            }
             Flow::Return(v) => return Ok(Flow::Return(v)),
         }
+    }
+    // `while...else` — exécuté si la boucle s'est terminée sans break
+    if !broke && !else_.is_empty() {
+        return run_block(ctx, &env.child(), else_);
     }
     Ok(Flow::Normal(Value::None))
 }
@@ -207,18 +228,28 @@ fn run_for(
     vars: &[String],
     iter: NodeId,
     body: &[NodeId],
+    else_: &[NodeId],
 ) -> Result<Flow, EvalError> {
     let v = eval_expr(ctx, env, iter)?;
-    let items = iter_items(&v, ctx.g.get(iter).line, vars.len() > 1)?;
+    let line = ctx.g.get(iter).line;
+    let items = iter_items(&v, line, vars.len() > 1)?;
+    let mut broke = false;
     for item in items {
         // Les variables de boucle sont liées dans le scope COURANT :
         // elles persistent après la boucle (sémantique famille Python).
-        bind_vars(env, vars, item, ctx.g.get(iter).line)?;
+        bind_vars(env, vars, item, line)?;
         match run_block(ctx, &env.child(), body)? {
             Flow::Normal(_) | Flow::Continue => {}
-            Flow::Break => break,
+            Flow::Break => {
+                broke = true;
+                break;
+            }
             Flow::Return(v) => return Ok(Flow::Return(v)),
         }
+    }
+    // `for...else` — exécuté si la boucle s'est terminée sans break
+    if !broke && !else_.is_empty() {
+        return run_block(ctx, &env.child(), else_);
     }
     Ok(Flow::Normal(Value::None))
 }
@@ -339,6 +370,37 @@ impl Drop for DepthGuard {
     }
 }
 
+/// `try:` — capture une EvalError, lie le message à err_var, exécute
+/// le handler. `finally:` tourne TOUJOURS (et son flow l'emporte,
+/// comme en Python : un return dans finally écrase).
+fn run_try(
+    ctx: &Ctx,
+    env: &Env,
+    body: &[NodeId],
+    err_var: &Option<String>,
+    handler: &[NodeId],
+    finally_: &[NodeId],
+) -> Result<Flow, EvalError> {
+    let mut flow = match run_block(ctx, &env.child(), body) {
+        Err(e) if !handler.is_empty() => {
+            // `except e:` — e liée dans le scope COURANT (persiste
+            // après le bloc, comme les vars de `for`).
+            if let Some(n) = err_var {
+                env.set(n, Value::Str(e.msg.clone()));
+            }
+            run_block(ctx, &env.child(), handler)?
+        }
+        other => other?,
+    };
+    if !finally_.is_empty() {
+        let f = run_block(ctx, &env.child(), finally_)?;
+        if !matches!(f, Flow::Normal(Value::None)) {
+            flow = f;
+        }
+    }
+    Ok(flow)
+}
+
 /// `l[i] = v` — mutation d'un élément indexé (négatifs OK).
 fn run_index_assign(
     ctx: &Ctx,
@@ -424,11 +486,18 @@ pub(crate) fn call_fn(
             // Compteur thread-local → correct aussi en éval parallèle.
             let _guard = DepthGuard::enter(line)?;
             let fd = &ctx.fns[i as usize];
-            if args.len() != fd.params.len() {
+            // Arité : [n_req, n_params] — les défauts comblent la fin.
+            let n_req = fd
+                .defaults
+                .iter()
+                .position(|d| d.is_some())
+                .unwrap_or(fd.params.len());
+            if args.len() < n_req || args.len() > fd.params.len() {
                 return Err(EvalError::new(
                     format!(
-                        "'{}' attend {} args, reçu {}",
+                        "'{}' attend {}..{} args, reçu {}",
                         fd.name,
+                        n_req,
                         fd.params.len(),
                         args.len()
                     ),
@@ -436,8 +505,15 @@ pub(crate) fn call_fn(
                 ));
             }
             let scope = env.child();
-            for (p, a) in fd.params.iter().zip(args) {
-                scope.set(p, a);
+            for (p, a) in fd.params.iter().zip(&args) {
+                scope.set(p, a.clone());
+            }
+            // Paramètres omis → évaluation du défaut dans le scope
+            // (peut référencer les params déjà liés : `def f(a, b=a)`).
+            for (i, def) in fd.defaults.iter().enumerate().skip(args.len()) {
+                if let Some(d) = def {
+                    scope.set(&fd.params[i], eval_expr(ctx, &scope, *d)?);
+                }
             }
             match run_block(ctx, &scope, &fd.body)? {
                 Flow::Return(v) => Ok(v),

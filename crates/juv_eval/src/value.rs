@@ -14,5 +14,7 @@ pub type Value = juv_rt::RtValue;
 pub struct FnDef {
     pub name: String,
     pub params: Vec<String>,
+    /// Valeurs par défaut : 1:1 avec params (None = param requis).
+    pub defaults: Arc<[Option<NodeId>]>,
     pub body: Arc<[NodeId]>,
 }

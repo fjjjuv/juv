@@ -19,7 +19,7 @@ fn precedence_mul_over_add() {
 #[test]
 fn fn_def_with_body() {
     let m = parse_source("def f(a, b):\n    return a + b\n").unwrap();
-    let StmtKind::FnDef { name, params, body } = &m.stmts[0].kind else {
+    let StmtKind::FnDef { name, params, body, .. } = &m.stmts[0].kind else {
         panic!("FnDef attendu")
     };
     assert_eq!(name, "f");

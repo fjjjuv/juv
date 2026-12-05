@@ -17,8 +17,13 @@ pub struct Stmt {
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum StmtKind {
-    /// `def f(a, b):` + bloc
-    FnDef { name: String, params: Vec<String>, body: Vec<Stmt> },
+    /// `def f(a, b=10):` + bloc — params avec défauts optionnels
+    FnDef {
+        name: String,
+        params: Vec<String>,
+        defaults: Vec<Option<Expr>>,
+        body: Vec<Stmt>,
+    },
     /// `return expr`
     Return(Expr),
     /// `x = expr` ou `mut x = expr`
@@ -27,10 +32,10 @@ pub enum StmtKind {
     IndexAssign { target: Expr, index: Expr, value: Expr },
     /// `if cond:` blocs elif/else
     If { arms: Vec<(Expr, Vec<Stmt>)>, else_: Option<Vec<Stmt>> },
-    /// `while cond:` bloc
-    While { cond: Expr, body: Vec<Stmt> },
-    /// `for x in expr:` / `for i, x in expr:` (dépaquetage)
-    For { vars: Vec<String>, iter: Expr, body: Vec<Stmt> },
+    /// `while cond:` bloc (`else:` si pas de break — Python)
+    While { cond: Expr, body: Vec<Stmt>, else_: Option<Vec<Stmt>> },
+    /// `for x in expr:` / `for i, x in expr:` (dépaquetage, else idem)
+    For { vars: Vec<String>, iter: Expr, body: Vec<Stmt>, else_: Option<Vec<Stmt>> },
     /// `a, b = expr` — dépaquetage d'une liste
     Unpack { names: Vec<String>, value: Expr },
     /// `a = b = v` — assignation chaînée (même valeur à tous)
@@ -45,6 +50,15 @@ pub enum StmtKind {
     Assert { cond: Expr, msg: Option<Expr> },
     /// `pass` — statement vide (corps de bloc placeholder)
     Pass,
+    /// `try: body except e: handler finally: always`
+    Try {
+        body: Vec<Stmt>,
+        err_var: Option<String>,
+        handler: Vec<Stmt>,
+        finally_: Option<Vec<Stmt>>,
+    },
+    /// `raise expr` — lève une erreur (message = valeur affichée)
+    Raise(Expr),
     /// Statement expression (ex: appel `print(x)`)
     Expr(Expr),
 }

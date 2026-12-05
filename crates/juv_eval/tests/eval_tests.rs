@@ -70,7 +70,8 @@ fn division_by_zero_errors() {
 #[test]
 fn wrong_arg_count_errors() {
     let e = run("def f(a): return a\nf(1, 2)\n").unwrap_err();
-    assert!(e.contains("attend 1 args"));
+    // Format M1.9 : intervalle requis..max (défauts possibles)
+    assert!(e.contains("attend 1..1 args"));
 }
 
 #[test]

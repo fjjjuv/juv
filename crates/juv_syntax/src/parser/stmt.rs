@@ -1,7 +1,7 @@
 //! Parsing des statements : def, if/elif/else, while, for, seq,
 //! return, assign, expression. Les blocs reposent sur INDENT/DEDENT.
 
-use super::expr::parse_expr;
+use super::expr::{parse_expr, parse_expr_or_tuple};
 use super::Parser;
 use crate::ast::{Expr, ExprKind, Stmt, StmtKind};
 use crate::token::TokenKind;
@@ -47,7 +47,20 @@ fn parse_stmt(p: &mut Parser) -> Result<Stmt, SyntaxError> {
         TokenKind::Def => parse_def(p)?,
         TokenKind::Return => {
             p.bump();
-            StmtKind::Return(parse_expr(p)?)
+            // `return` nu → none ; sinon valeur (tuple possible)
+            if matches!(
+                p.peek(),
+                TokenKind::Newline | TokenKind::Dedent | TokenKind::Eof
+            ) {
+                StmtKind::Return(Expr::new(ExprKind::NoneLit, sp))
+            } else {
+                StmtKind::Return(parse_expr_or_tuple(p)?)
+            }
+        }
+        TokenKind::Try => return parse_try(p),
+        TokenKind::Raise => {
+            p.bump();
+            StmtKind::Raise(parse_expr(p)?)
         }
         TokenKind::If => return parse_if(p),
         TokenKind::While => return parse_while(p),
@@ -101,7 +114,8 @@ fn parse_stmt(p: &mut Parser) -> Result<Stmt, SyntaxError> {
                 }
             }
             p.expect(&TokenKind::Assign)?;
-            StmtKind::Unpack { names, value: parse_expr(p)? }
+            // `a, b = b, a` — le RHS est un tuple (sucre liste)
+            StmtKind::Unpack { names, value: parse_expr_or_tuple(p)? }
         }
         _ => {
             let e = parse_expr(p)?;

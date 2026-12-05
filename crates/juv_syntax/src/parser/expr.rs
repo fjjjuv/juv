@@ -33,6 +33,35 @@ fn parse_ternary(p: &mut Parser) -> Result<Expr, SyntaxError> {
     Ok(lhs)
 }
 
+/// Tuple sucre en position de valeur : `a, b` → liste `[a, b]`.
+/// Utilisé pour `x = 1, 2`, `a, b = b, a`, `return a, b`.
+/// Le tuple Juv = liste (mutabilité non distinguée en M1).
+pub fn parse_expr_or_tuple(p: &mut Parser) -> Result<Expr, SyntaxError> {
+    let first = parse_expr(p)?;
+    if !matches!(p.peek(), TokenKind::Comma) {
+        return Ok(first);
+    }
+    let sp = first.span;
+    let mut items = vec![first];
+    while p.eat(&TokenKind::Comma) {
+        // fin de ligne / fermante → virgule traînante (`x = a,`)
+        if matches!(
+            p.peek(),
+            TokenKind::Newline
+                | TokenKind::Dedent
+                | TokenKind::Eof
+                | TokenKind::RParen
+                | TokenKind::RBracket
+                | TokenKind::RBrace
+                | TokenKind::Colon
+        ) {
+            break;
+        }
+        items.push(parse_expr(p)?);
+    }
+    Ok(Expr::new(ExprKind::List(items), sp))
+}
+
 /// `or`-level — utilisé par les compréhensions : `for x in it if c`
 /// parse `it`/`c` sans ternaire (comme Python, sinon le `if` du
 /// filtre serait avalé par `a if c else b`).

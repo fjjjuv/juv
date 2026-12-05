@@ -35,6 +35,10 @@ pub enum TokenKind {
     Is,
     Pass,
     Lambda,
+    Try,
+    Except,
+    Finally,
+    Raise,
 
     // Structure de ligne / blocs
     Newline,

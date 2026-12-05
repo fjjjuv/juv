@@ -17,9 +17,13 @@ pub fn lower_module(g: &mut Graph, m: &Module) -> NodeId {
 fn lower_stmt(g: &mut Graph, s: &Stmt) -> NodeId {
     let line = s.span.line;
     let kind = match &s.kind {
-        StmtKind::FnDef { name, params, body } => NodeKind::FnDef {
+        StmtKind::FnDef { name, params, defaults, body } => NodeKind::FnDef {
             name: name.clone(),
             params: params.clone(),
+            defaults: defaults
+                .iter()
+                .map(|d| d.as_ref().map(|e| lower_expr(g, e)))
+                .collect(),
             body: body.iter().map(|st| lower_stmt(g, st)).collect(),
         },
         StmtKind::Return(e) => NodeKind::Return(lower_expr(g, e)),
@@ -45,14 +49,16 @@ fn lower_stmt(g: &mut Graph, s: &Stmt) -> NodeId {
             index: lower_expr(g, index),
             value: lower_expr(g, value),
         },
-        StmtKind::While { cond, body } => NodeKind::While {
+        StmtKind::While { cond, body, else_ } => NodeKind::While {
             cond: lower_expr(g, cond),
             body: block(g, body),
+            else_: else_.as_ref().map(|b| block(g, b)).unwrap_or_default(),
         },
-        StmtKind::For { vars, iter, body } => NodeKind::For {
+        StmtKind::For { vars, iter, body, else_ } => NodeKind::For {
             vars: vars.clone(),
             iter: lower_expr(g, iter),
             body: block(g, body),
+            else_: else_.as_ref().map(|b| block(g, b)).unwrap_or_default(),
         },
         StmtKind::Unpack { names, value } => NodeKind::Unpack {
             names: names.clone(),
@@ -72,6 +78,13 @@ fn lower_stmt(g: &mut Graph, s: &Stmt) -> NodeId {
         StmtKind::Break => NodeKind::Break,
         StmtKind::Continue => NodeKind::Continue,
         StmtKind::Pass => NodeKind::Pass,
+        StmtKind::Try { body, err_var, handler, finally_ } => NodeKind::Try {
+            body: block(g, body),
+            err_var: err_var.clone(),
+            handler: block(g, handler),
+            finally_: finally_.as_ref().map(|b| block(g, b)).unwrap_or_default(),
+        },
+        StmtKind::Raise(e) => NodeKind::Raise(lower_expr(g, e)),
     };
     g.intern(kind, line)
 }
