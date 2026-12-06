@@ -53,14 +53,27 @@ impl C {
                 }
             }
             NodeKind::For { vars, iter, body, else_ } => {
-                if vars.len() != 1 {
-                    return None;
-                }
                 self.expr(g, iter, home)?;
                 self.emit(Instr::Iter);
-                let vs = self.slot(&vars[0], home)?;
+                // Multi-var (`for a, b in it`) : l'item va dans un
+                // slot temporaire, dépaqueté par `ToItems` + Stores
+                // (ordre inverse — la pile sort v_n en premier).
+                let tmp = if vars.len() == 1 {
+                    self.slot(&vars[0], home)?
+                } else {
+                    let s = self.slots.len() as u16;
+                    self.slots.insert(format!("\0i{}", self.pos()), s);
+                    s
+                };
                 let top = self.pos();
-                let next = self.emit(Instr::Next(vs, 0));
+                let next = self.emit(Instr::Next(tmp, 0));
+                if vars.len() > 1 {
+                    self.emit(Instr::ToItems(vars.len() as u8));
+                    for n in vars.iter().rev() {
+                        let s = self.slot(n, home)?;
+                        self.emit(Instr::Store(s));
+                    }
+                }
                 self.loops.push((Vec::new(), top));
                 for s in body {
                     self.stmt(g, s, home, false)?;

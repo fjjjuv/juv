@@ -85,9 +85,21 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   imbriquées…) → la fn reste interprétée (graceful, prouvé :
   `state:` + fib + for/else/break/continue dans le même run).
   e2e : fib(20)=6765, sumto filtré, while, compteur state.
-  Reste : subset élargi (listes/index/méthodes), registres
-  spécialisés int/float (perf — actuel ≈ interpréteur), VM pour
-  les traces de cristallisation (spec initiale).
+  **Subset étendu** (`vmr.rs`/`vmw.rs`) : listes/dicts/sets
+  littéraux, `xs[i]`/`xs[i]=v`, `o.attr`/`o.attr=v` (via
+  `index_set`/`attr_set` extraits — mêmes helpers que
+  l'interpréteur), `o.m(a)` (→ `method_val` : builtins + objets
+  distants fobj), `and`/`or` paresseux (sauts + `ToBool`),
+  ternaire, `a,b = xs`, `x = y = v`, `assert`, `raise`,
+  `yield`, `expr?`, f-strings, `for a,b in d` (paires).
+  e2e `--vm` ≡ interprété (ops paress./coll./chk/12/ok).
+  Reste : registres spécialisés int/float (perf — actuel ≈
+  interpréteur), VM pour les traces de cristallisation (spec
+  initiale). **Fix scope interpréteur** (exposé par le débug
+  VM) : corps `if`/`while`/`for`/`try`/`finally`/`with`
+  exécutés dans l'env englobant — `t = 9` frais dans une boucle
+  persiste désormais (famille Python) ; `except`/`match`
+  gardent leur scope fils (`e` supprimé, captures jetées).
 - [x] **F6** — grammaire TextMate `editors/vscode/` (VS Code,
   Sublime, TextMate…) — mots-clés, f-strings+interpolation,
   builtins, décorateurs, indentation auto.

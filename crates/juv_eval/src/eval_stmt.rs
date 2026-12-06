@@ -299,7 +299,10 @@ fn run_stmt(ctx: &Ctx, env: &Env, id: NodeId) -> Result<Flow, EvalError> {
             Ok(Flow::Normal(eval_expr(ctx, env, *e)?))
         }
         NodeKind::IndexAssign { target, index, value } => {
-            run_index_assign(ctx, env, *target, *index, *value, node.line)
+            let t = eval_expr(ctx, env, *target)?;
+            let v = eval_expr(ctx, env, *value)?;
+            let idx = eval_expr(ctx, env, *index)?;
+            index_set(t, idx, v, node.line).map(Flow::Normal)
         }
         NodeKind::Seq { body } => run_block(ctx, env, body),
         NodeKind::Match { subject, arms } => {
@@ -369,24 +372,7 @@ fn run_stmt(ctx: &Ctx, env: &Env, id: NodeId) -> Result<Flow, EvalError> {
         NodeKind::AttrAssign { obj, name, value } => {
             let o = eval_expr(ctx, env, *obj)?;
             let v = eval_expr(ctx, env, *value)?;
-            match o {
-                Value::Object(i) => {
-                    crate::eval_class::set_field(ctx, i, name, v, node.line)?;
-                    Ok(Flow::Normal(Value::None))
-                }
-                // `C.attr = v` — attribut de classe partagé
-                Value::Class(i) => {
-                    let c = ctx.rt.class_env(i).ok_or_else(|| {
-                        EvalError::new("classe inconnue", node.line)
-                    })?;
-                    c.set(name, v);
-                    Ok(Flow::Normal(Value::None))
-                }
-                other => Err(EvalError::new(
-                    format!("{}.x = ... : non-objet", other.type_name()),
-                    node.line,
-                )),
-            }
+            attr_set(ctx, o, name, v, node.line).map(Flow::Normal)
         }
         NodeKind::While { cond, body, else_ } => {
             run_while(ctx, env, *cond, body, else_)
@@ -431,12 +417,12 @@ fn run_if(
     for &arm in arms {
         if let NodeKind::Arm { cond, body } = ctx.g.kind(arm) {
             if eval_expr(ctx, env, *cond)?.truthy() {
-                return run_block(ctx, &env.child(), body);
+                return run_block(ctx, env, body);
             }
         }
     }
     if !else_.is_empty() {
-        return run_block(ctx, &env.child(), else_);
+        return run_block(ctx, env, else_);
     }
     Ok(Flow::Normal(Value::None))
 }
@@ -522,7 +508,7 @@ fn run_while(
 ) -> Result<Flow, EvalError> {
     let mut broke = false;
     while eval_expr(ctx, env, cond)?.truthy() {
-        match run_block(ctx, &env.child(), body)? {
+        match run_block(ctx, env, body)? {
             Flow::Normal(_) | Flow::Continue => {}
             Flow::Break => {
                 broke = true;
@@ -533,7 +519,7 @@ fn run_while(
     }
     // `while...else` — exécuté si la boucle s'est terminée sans break
     if !broke && !else_.is_empty() {
-        return run_block(ctx, &env.child(), else_);
+        return run_block(ctx, env, else_);
     }
     Ok(Flow::Normal(Value::None))
 }
@@ -554,7 +540,7 @@ fn run_for(
         // Les variables de boucle sont liées dans le scope COURANT :
         // elles persistent après la boucle (sémantique famille Python).
         bind_vars(env, vars, item, line, false)?;
-        match run_block(ctx, &env.child(), body)? {
+        match run_block(ctx, env, body)? {
             Flow::Normal(_) | Flow::Continue => {}
             Flow::Break => {
                 broke = true;
@@ -565,7 +551,7 @@ fn run_for(
     }
     // `for...else` — exécuté si la boucle s'est terminée sans break
     if !broke && !else_.is_empty() {
-        return run_block(ctx, &env.child(), else_);
+        return run_block(ctx, env, else_);
     }
     Ok(Flow::Normal(Value::None))
 }
@@ -722,7 +708,7 @@ fn run_try(
     let mut sent: Option<EvalError> = None;
     // Toute erreur (propagation, non-matchée, ou levée par un handler)
     // est gardée dans `sent` : `finally` s'exécute AVANT la remontée.
-    let mut flow = match run_block(ctx, &env.child(), body) {
+    let mut flow = match run_block(ctx, env, body) {
         Ok(f) => f,
         Err(e) if e.propagate => {
             sent = Some(e);
@@ -747,7 +733,7 @@ fn run_try(
         }
     };
     if !finally_.is_empty() {
-        let f = run_block(ctx, &env.child(), finally_)?;
+        let f = run_block(ctx, env, finally_)?;
         if !matches!(f, Flow::Normal(Value::None)) {
             flow = f;
             sent = None; // le finally produit un flux qui remplace
@@ -858,7 +844,7 @@ fn run_with(
     if let Some(n) = name {
         env.set(n, bound);
     }
-    let res = run_block(ctx, &env.child(), body);
+    let res = run_block(ctx, env, body);
     // exit(err) — err = valeur levée ou son message, none si OK.
     // `expr?` (propagate) traverse : exit est appelé mais ne peut
     // pas étouffer la sentinelle.
@@ -880,29 +866,53 @@ fn run_with(
     res
 }
 
-/// `l[i] = v` — mutation d'un élément indexé (négatifs OK).
-fn run_index_assign(
+/// `o.name = v` sur valeurs — partagé interpréteur/VM (E2).
+pub(crate) fn attr_set(
     ctx: &Ctx,
-    env: &Env,
-    target: NodeId,
-    index: NodeId,
-    value: NodeId,
+    o: Value,
+    name: &str,
+    v: Value,
     line: u32,
-) -> Result<Flow, EvalError> {
-    let t = eval_expr(ctx, env, target)?;
-    let v = eval_expr(ctx, env, value)?;
-    let idx = eval_expr(ctx, env, index)?;
+) -> Result<Value, EvalError> {
+    match o {
+        Value::Object(i) => {
+            crate::eval_class::set_field(ctx, i, name, v, line)?;
+            Ok(Value::None)
+        }
+        // `C.attr = v` — attribut de classe partagé
+        Value::Class(i) => {
+            let c = ctx
+                .rt
+                .class_env(i)
+                .ok_or_else(|| EvalError::new("classe inconnue", line))?;
+            c.set(name, v);
+            Ok(Value::None)
+        }
+        other => Err(EvalError::new(
+            format!("{}.x = ... : non-objet", other.type_name()),
+            line,
+        )),
+    }
+}
+
+/// `t[idx] = v` sur valeurs — partagé interpréteur/VM (E2).
+pub(crate) fn index_set(
+    t: Value,
+    idx: Value,
+    v: Value,
+    line: u32,
+) -> Result<Value, EvalError> {
     match t {
         // `d[k] = v` — insertion/mise à jour de clé (avant l'index int)
         Value::Dict(d) => {
             if let Some(r) =
                 crate::fobj::set_index(&Value::Dict(d.clone()), &idx, &v, line)
             {
-                return r.map(Flow::Normal); // handle → __setitem__ distant
+                return r; // handle → __setitem__ distant
             }
             let k = juv_rt::RtKey::of(&idx).map_err(|e| EvalError::new(e, line))?;
             d.lock().unwrap().insert(k, v);
-            Ok(Flow::Normal(Value::None))
+            Ok(Value::None)
         }
         Value::List(l) => {
             let i = match idx {
@@ -921,7 +931,7 @@ fn run_index_assign(
                 return Err(EvalError::new(format!("index {i} hors limites (len {n})"), line));
             }
             items[j as usize] = v;
-            Ok(Flow::Normal(Value::None))
+            Ok(Value::None)
         }
         other => Err(EvalError::new(
             format!("{} non assignable par index", other.type_name()),

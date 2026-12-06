@@ -37,9 +37,36 @@ impl C {
                 }
             },
             NodeKind::Binary { op, lhs, rhs } => {
-                self.expr(g, lhs, home)?;
-                self.expr(g, rhs, home)?;
-                self.emit(Instr::Bin(juv_syntax::BinOp::try_from(op).ok()?));
+                use juv_syntax::BinOp as B;
+                match B::try_from(op).ok()? {
+                    // `and`/`or` paresseux → sauts + ToBool (le
+                    // résultat Juv est toujours booléen).
+                    B::And => {
+                        self.expr(g, lhs, home)?;
+                        let jf = self.emit(Instr::JmpIfF(0));
+                        self.expr(g, rhs, home)?;
+                        self.emit(Instr::ToBool);
+                        let je = self.emit(Instr::Jmp(0));
+                        self.patch(jf, self.pos());
+                        self.emit(Instr::Push(Value::Bool(false)));
+                        self.patch(je, self.pos());
+                    }
+                    B::Or => {
+                        self.expr(g, lhs, home)?;
+                        let jf = self.emit(Instr::JmpIfF(0));
+                        self.emit(Instr::Push(Value::Bool(true)));
+                        let je = self.emit(Instr::Jmp(0));
+                        self.patch(jf, self.pos());
+                        self.expr(g, rhs, home)?;
+                        self.emit(Instr::ToBool);
+                        self.patch(je, self.pos());
+                    }
+                    o => {
+                        self.expr(g, lhs, home)?;
+                        self.expr(g, rhs, home)?;
+                        self.emit(Instr::Bin(o));
+                    }
+                }
             }
             NodeKind::Unary { op, operand } => {
                 self.expr(g, operand, home)?;
@@ -67,7 +94,9 @@ impl C {
                 }
                 self.emit(Instr::Call(args.len() as u8));
             }
-            _ => return None,
+            // Ternary/conteneurs/index/attr/mcall/propagate/fstr —
+            // `vmw.rs`.
+            _ => self.expr2(g, id, home)?,
         }
         Some(())
     }

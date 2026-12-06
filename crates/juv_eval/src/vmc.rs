@@ -124,7 +124,9 @@ impl C {
                     return None;
                 }
             }
-            _ => return None,
+            // Bras étendus (index/attributs/unpack/assert/raise/
+            // yield/seq/multi-assign) — `vmw.rs`.
+            _ => self.stmt2(g, id, home, last)?,
         }
         Some(())
     }

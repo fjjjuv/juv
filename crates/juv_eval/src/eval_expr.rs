@@ -122,35 +122,7 @@ pub fn eval_expr(ctx: &Ctx, env: &Env, id: NodeId) -> Result<Value, EvalError> {
         }
         NodeKind::Attr { obj, name } => {
             let o = eval_expr(ctx, env, *obj)?;
-            match o {
-                Value::Module(i) => ctx
-                    .rt
-                    .env_of(i)
-                    .and_then(|m| m.get(name))
-                    .ok_or_else(|| {
-                        err(&format!("module sans membre '{name}'"), node.line)
-                    }),
-                Value::Object(i) => {
-                    crate::eval_class::obj_member(ctx, i, name, node.line)
-                }
-                Value::Class(i) => ctx
-                    .rt
-                    .class_env(i)
-                    .and_then(|c| c.get_local(name))
-                    .ok_or_else(|| {
-                        err(&format!("classe sans membre '{name}'"), node.line)
-                    }),
-                other => crate::fobj::attr_get(&other, name, node.line)
-                    .unwrap_or_else(|| {
-                        Err(err(
-                            &format!(
-                                "attribut sur non-module ({})",
-                                other.type_name()
-                            ),
-                            node.line,
-                        ))
-                    }),
-            }
+            attr_val(ctx, o, name, node.line)
         }
         NodeKind::MethodCall { obj, name, args } => {
             eval_method_call(ctx, env, *obj, name, args, node.line)
@@ -166,6 +138,34 @@ pub fn eval_expr(ctx: &Ctx, env: &Env, id: NodeId) -> Result<Value, EvalError> {
             Ok(Value::Closure(i))
         }
         _ => Err(err("nœud non évaluable en expression", node.line)),
+    }
+}
+
+/// `o.name` sur valeur — partagé interpréteur/VM (E2).
+pub(crate) fn attr_val(
+    ctx: &Ctx,
+    o: Value,
+    name: &str,
+    line: u32,
+) -> Result<Value, EvalError> {
+    match o {
+        Value::Module(i) => ctx
+            .rt
+            .env_of(i)
+            .and_then(|m| m.get(name))
+            .ok_or_else(|| err(&format!("module sans membre '{name}'"), line)),
+        Value::Object(i) => crate::eval_class::obj_member(ctx, i, name, line),
+        Value::Class(i) => ctx
+            .rt
+            .class_env(i)
+            .and_then(|c| c.get_local(name))
+            .ok_or_else(|| err(&format!("classe sans membre '{name}'"), line)),
+        other => crate::fobj::attr_get(&other, name, line).unwrap_or_else(|| {
+            Err(err(
+                &format!("attribut sur non-module ({})", other.type_name()),
+                line,
+            ))
+        }),
     }
 }
 
@@ -279,6 +279,15 @@ fn eval_index(
 ) -> Result<Value, EvalError> {
     let target = eval_expr(ctx, env, obj)?;
     let idx = eval_expr(ctx, env, index)?;
+    index_val(target, idx, line)
+}
+
+/// `obj[idx]` sur valeurs — partagé interpréteur/VM (E2).
+pub(crate) fn index_val(
+    target: Value,
+    idx: Value,
+    line: u32,
+) -> Result<Value, EvalError> {
     // `d[k]` — accès dict par clé hachable (avant l'index int)
     if let Value::Dict(d) = &target {
         if let Some(r) = crate::fobj::index(&target, &idx, line) {
@@ -391,6 +400,19 @@ fn eval_method_call(
 ) -> Result<Value, EvalError> {
     let o = eval_expr(ctx, env, obj)?;
     let (vals, named) = eval_args(ctx, env, args)?;
+    method_val(ctx, env, o, name, vals, named, line)
+}
+
+/// `o.name(vals, named)` sur valeurs — partagé interpréteur/VM.
+pub(crate) fn method_val(
+    ctx: &Ctx,
+    env: &Env,
+    o: Value,
+    name: &str,
+    vals: Vec<Value>,
+    named: Vec<(String, Value)>,
+    line: u32,
+) -> Result<Value, EvalError> {
     if let Value::Module(i) = o {
         // `lib.f(args)` — appel direct du membre du module
         let f = ctx
