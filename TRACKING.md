@@ -118,18 +118,21 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   **arithmétique exacte** (`0.1*0.1`→`0.01`, `1/3`→20 décimales,
   précision `bigf_div` paramétrable ≤200). Reste : IR polyèdres
   (fondation GPU/T4).
-- [x] **I-2 suite — coût appris v0** — sous `juv trace`, chaque
-  nœud évalué incrémente `CST|nodeid|n` dans `.gspdb` (JUVG1+G2,
-  section rétrocompatible, cumulée entre runs). L'extraction des
-  e-classes (`egraph::rebuild`) choisit alors le membre de classe
-  **le plus évalué par les traces réelles** = fonction de coût
-  apprise, pas écrite à la main (e2e : `k` bouclé ×10 bat
-  `-(-k)` ×4 → `-(-k)` extrait en `k`). `juv opt` / `run --opt`
-  chargent `g.costs` du `.gspdb` compagnon. Reste : coût en
-  nanosecondes réelles (v0 = fréquence — signal honnête mais
-  indirect), exploration d'équivalences en tâche de fond
-  ("s'améliore en dormant"), saturation multi-règles au-delà de
-  `==/≠</≤/-(-x)`.
+- [x] **I-2 suite — coût appris v0.5** — sous `juv trace`, chaque
+  nœud évalué cumule `CST|nodeid|ns` dans `.gspdb` (JUVG1+G2,
+  section rétrocompatible, cumulée entre runs) : **nanosecondes
+  CPU exclusives mesurées** — `Instant` autour du dispatch +
+  pile thread-local qui soustrait les enfants (sous `--par` le
+  total = CPU-temps toutes lanes, pas wall — l'unité honnête
+  pour un coût ; e2e : fib(25) → 26.6 s CPU vs 3.2 s wall ≈
+  8 lanes). L'extraction des e-classes (`egraph::rebuild`)
+  choisit le membre **le plus brûlé par les traces réelles** =
+  fonction de coût apprise, pas écrite à la main (`k` bouclé
+  ×200 bat `-(-k)` ×1 → `-(-k)` extrait en `k`). `juv opt` /
+  `run --opt` chargent `g.costs` du `.gspdb` compagnon. Reste :
+  exploration d'équivalences en tâche de fond ("s'améliore en
+  dormant"), saturation multi-règles au-delà de `==/≠</≤/-(-x)`,
+  preuves I-6 croisées avec le coût.
 - [x] **I-4 PPS v0 — `capable(cap, arité, [specs])`** — lie la
   première impl disponible parmi `c:lib:sym[:ret]`, `python:mod.f`,
   `node:mod.f`, `wasm:f.wasm:f`, `ruby:Mod.f`, `php:f` — l'appelant

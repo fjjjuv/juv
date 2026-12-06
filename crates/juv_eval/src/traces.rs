@@ -63,22 +63,52 @@ type Pf = BTreeMap<String, BTreeMap<String, u64>>;
 type Ef = BTreeMap<String, BTreeMap<(String, String), u64>>;
 static PROOFS: Mutex<Option<Pf>> = Mutex::new(Some(BTreeMap::new()));
 static ERRS: Mutex<Option<Ef>> = Mutex::new(Some(BTreeMap::new()));
-/// Coût appris I-2 : NodeId → évaluations observées — « cette
-/// forme précise a tourné N fois » (base de l'extraction e-class).
+/// Coût appris I-2 : NodeId → **nanosecondes CPU EXCLUSIVES**
+/// cumulées sous cette forme (le temps propre du nœud — les
+/// enfants évalués sur CE thread sont soustraits via la pile
+/// ci-dessous ; sous `--par`, un enfant parti sur le pool se
+/// chronomètre lui-même → le total = CPU-temps toutes lanes,
+/// pas wall — c'est la bonne unité pour un coût). Base de
+/// l'extraction e-class.
 static KEV: Mutex<Option<BTreeMap<u32, u64>>> = Mutex::new(None);
 
-/// Le nœud `id` vient d'être évalué (hot path I-2).
+// Pile des temps fils inclusifs des évals en cours (thread-local).
+std::thread_local! {
+    static CHACC: std::cell::RefCell<Vec<u64>> =
+        const { std::cell::RefCell::new(Vec::new()) };
+}
+
+/// Début de mesure pour un nœud — `None` si trace inactive
+/// (hot path : un load atomique, rien d'autre).
 #[inline]
-pub fn record_kind(id: u32) {
+pub fn cost_start() -> Option<std::time::Instant> {
     if !ACTIVE.load(Ordering::Relaxed) {
-        return;
+        return None;
     }
+    CHACC.with(|a| a.borrow_mut().push(0));
+    Some(std::time::Instant::now())
+}
+
+/// Fin de mesure : `id` a brûlé `elapsed - fils` ns propres →
+/// cumul exclusif dans `KEV` ; `elapsed` remonte au parent.
+#[inline]
+pub fn cost_end(id: u32, t0: Option<std::time::Instant>) {
+    let Some(t0) = t0 else { return };
+    let incl = t0.elapsed().as_nanos() as u64;
+    let sons = CHACC.with(|a| {
+        let mut a = a.borrow_mut();
+        let s = a.pop().unwrap_or(0);
+        if let Some(p) = a.last_mut() {
+            *p = p.saturating_add(incl);
+        }
+        s
+    });
     if let Some(m) = KEV.lock().unwrap().as_mut() {
-        *m.entry(id).or_insert(0) += 1;
+        *m.entry(id).or_insert(0) += incl.saturating_sub(sons);
     }
 }
 
-/// NodeId → évaluations observées (`juv trace` → `g.costs`).
+/// NodeId → ns cumulés (`juv trace` → `g.costs`).
 pub fn snapshot_costs() -> BTreeMap<u32, u64> {
     KEV.lock().unwrap().clone().unwrap_or_default()
 }
@@ -184,7 +214,10 @@ pub fn dump() -> String {
         .map(|m| m.values().sum::<u64>())
         .unwrap_or(0);
     if nk > 0 {
-        out.push_str(&format!("{nk} évaluations comptées (coût appris I-2)\n"));
+        out.push_str(&format!(
+            "{:.3} s CPU d'évaluations (coût appris I-2)\n",
+            nk as f64 / 1e9
+        ));
     }
     out
 }
