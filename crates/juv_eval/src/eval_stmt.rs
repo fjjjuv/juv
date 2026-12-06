@@ -283,19 +283,25 @@ pub(crate) fn run_stmt(ctx: &Ctx, env: &Env, id: NodeId) -> Result<Flow, EvalErr
         // defs imbriquées/classe-deviennent locales (les top-level
         // sont aussi pré-liées globalement pour le hissage).
         NodeKind::FnDef { name, decorators, .. } => {
-            // Chaque exécution du `def` produit une fermeture liée :
-            // l'env de définition devient le home lexical (defs
-            // imbriqués voient les params du parent — `def w` dans
-            // `trace` capture `f`).
+            // Sous l'env racine, le `def` ne capture rien : `Func`
+            // direct (home figé — les appels sautent `closure_body`).
+            // Sous un env fils, fermeture liée : l'env de définition
+            // devient le home lexical (defs imbriquées voient les
+            // params du parent — `def w` dans `trace` capture `f`).
             let v = fn_index_of(ctx, id)
                 .map(|i| {
-                    Value::Closure(ctx.rt.closure_register(
-                        crate::closures::ClosureDef {
-                            params: Vec::new(),
-                            body: crate::closures::ClosureBody::BoundFn(i),
-                            env: env.clone(),
-                        },
-                    ))
+                    if env.is_root() {
+                        ctx.rt.set_home(i, env);
+                        Value::Func(i)
+                    } else {
+                        Value::Closure(ctx.rt.closure_register(
+                            crate::closures::ClosureDef {
+                                params: Vec::new(),
+                                body: crate::closures::ClosureBody::BoundFn(i),
+                                env: env.clone(),
+                            },
+                        ))
+                    }
                 })
                 .unwrap_or(Value::None);
             let v = apply_decorators(ctx, env, v, decorators, node.line)?;
@@ -1315,7 +1321,13 @@ pub(crate) fn call_fn_named(
                 }
             }
         }
-        Value::Func(i) => call_func(ctx, env, i, args, named, line, None, i as u64),
+        Value::Func(i) => {
+            // Même comptage de garde que le bras Closure : deux
+            // entrées par niveau (ici + `call_func_in`) — sinon la
+            // récursion non-terminale déborde la pile avant 5000.
+            let _guard = DepthGuard::enter(line)?;
+            call_func(ctx, env, i, args, named, line, None, i as u64)
+        }
         Value::Class(i) => {
             // `C(args)` — instanciation (+ init si défini)
             crate::eval_class::instantiate(ctx, env, i, args, named, line)

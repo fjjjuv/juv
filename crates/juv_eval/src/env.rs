@@ -88,6 +88,12 @@ impl Env {
         vgen_bump();
     }
 
+    /// Frame racine (module) ? Un `def` sous racine ne capture
+    /// rien — la VM peut le lier en `Func` direct.
+    pub fn is_root(&self) -> bool {
+        self.frame.parent.is_none()
+    }
+
     /// Même frame sous-jacente ? (pointeur — inline cache VM :
     /// le cache `LoadG` n'est valable que sous `Compiled.home`.)
     pub(crate) fn same_env(&self, other: &Env) -> bool {

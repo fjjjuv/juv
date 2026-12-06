@@ -167,7 +167,16 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   chaque enregistrement foreign/cap/bridge — `ffcall.rs`
   scindé de `foreign.rs` ≤150). Appel builtin en boucle
   ~430→~325ns. Rebind `def len` correct (Closure →
-  chemin normal), `sorted(l, key)` → HOF.
+  chemin normal), `sorted(l, key)` → HOF. **`def` racine
+  → `Func` direct** : sous l'env racine (`env.is_root()`)
+  le `def` lie `Value::Func(i)` + `set_home(i, env)` au
+  lieu d'une `Closure` — les appels sautent
+  `closure_body` (Mutex + clone Env) et `home_of` devient
+  déterministe (aligne sur le chemin import/classe) ;
+  defs imbriquées restent `Closure` (captures). Garde de
+  parité : le bras `Func` entre `DepthGuard` comme le bras
+  `Closure` (2 comptages/niveau — sinon la récursion
+  non-terminale déborde la pile avant 5000 en debug).
   Reste : registres spécialisés int/float, flatten call.
 - [x] **Lazy `for x in range(...)`** — un appel `range` inline
   dans un `for` itère PARESSEUX (start/stop/step évalués, i
