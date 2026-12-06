@@ -16,8 +16,8 @@ use std::sync::Arc;
 fn tgt(ctx: &Ctx, v: &[Value], fpos: usize) -> Option<(u32, Option<Env>)> {
     match v.get(fpos) {
         Some(&Value::Func(i)) => Some((i, None)),
-        Some(&Value::Closure(ci)) => match ctx.rt.closure_get(ci) {
-            Some((_, ClosureBody::BoundFn(j), cap)) => Some((j, Some(cap))),
+        Some(&Value::Closure(ci)) => match ctx.rt.closure_body(ci) {
+            Some((ClosureBody::BoundFn(j), cap)) => Some((j, Some(cap))),
             _ => None,
         },
         _ => None,
@@ -47,13 +47,13 @@ pub(super) fn call(
         // cache par index). `c2.home` = env de définition — utilisé
         // quand la cible ne capture rien (Func).
         if let Some(c2) = compiled(ctx, i, env).filter(|c2| n <= c2.nslots as usize) {
-            let fenv = cap.unwrap_or_else(|| c2.home.clone());
+            let fenv = cap.as_ref().unwrap_or(&c2.home);
             // Zéro-copie : les args sont déjà contigus — la frame
             // appelée démarre juste au-dessus de la cible (`fpos+1`)
             // qui sera dépilée au retour par `truncate(fpos)`.
             let b2 = fpos + 1;
             fr.v.resize(b2 + c2.nslots as usize, Value::None);
-            match run(ctx, &fenv, &c2, b2, fr.v, depth + 1, line) {
+            match run(ctx, fenv, &c2, b2, fr.v, depth + 1, line) {
                 Ok(x) => {
                     fr.v.truncate(fpos);
                     fr.push(x);

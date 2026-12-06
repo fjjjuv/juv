@@ -11,6 +11,8 @@ use std::sync::{Arc, OnceLock, RwLock};
 
 static CACHE: OnceLock<RwLock<Vec<OnceLock<Option<Arc<Compiled>>>>>> =
     OnceLock::new();
+/// Longueur du cache — relue par appel (atomique, pas de verrou).
+static CLEN: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
 
 std::thread_local! {
     /// Pile opérandes+locales partagée — réentrée gérée par
@@ -68,13 +70,16 @@ impl crate::vmc::C {
 /// Fn compilée (cache par index — read-lock + load atomique par
 /// appel à chaud).
 pub(crate) fn compiled(ctx: &Ctx, i: u32, env: &Env) -> Option<Arc<Compiled>> {
+    use std::sync::atomic::Ordering;
     let t = CACHE.get_or_init(|| {
-        RwLock::new(
-            (0..ctx.fns.len().max(64)).map(|_| OnceLock::new()).collect(),
-        )
+        let n = ctx.fns.len().max(64);
+        CLEN.store(n, Ordering::Relaxed);
+        RwLock::new((0..n).map(|_| OnceLock::new()).collect())
     });
-    if i as usize >= t.read().unwrap().len() {
-        t.write().unwrap().resize_with(i as usize + 64, OnceLock::new);
+    if i as usize >= CLEN.load(Ordering::Relaxed) {
+        let mut g = t.write().unwrap();
+        g.resize_with(i as usize + 64, OnceLock::new);
+        CLEN.store(g.len(), Ordering::Relaxed);
     }
     t.read().unwrap()[i as usize]
         .get_or_init(|| {

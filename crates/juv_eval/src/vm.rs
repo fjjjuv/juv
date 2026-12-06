@@ -69,8 +69,9 @@ pub(crate) fn run_at(
     let mut iters: Vec<IterSt> = Vec::new();
     let mut fr = Fr { v, base, top: base + c.nslots as usize, iters: &mut iters };
     // Frame courante mutable — `TCall` la remplace (code + env).
-    let mut cur: Arc<Compiled> = c.clone();
-    let mut cenv: Env = env.clone();
+    // Cow : zéro clone tant qu'aucun appel terminal ne permute.
+    let mut cur: std::borrow::Cow<Arc<Compiled>> = std::borrow::Cow::Borrowed(c);
+    let mut cenv: std::borrow::Cow<Env> = std::borrow::Cow::Borrowed(env);
     let mut pc = 0usize;
     loop {
         let mut jmp: Option<usize> = None;
@@ -137,8 +138,8 @@ pub(crate) fn run_at(
             }
         }
         if let Some((c2, fe)) = tail {
-            cur = c2;
-            cenv = fe;
+            cur = std::borrow::Cow::Owned(c2);
+            cenv = std::borrow::Cow::Owned(fe);
             pc = 0;
             continue;
         }

@@ -113,6 +113,16 @@ impl Rt {
             .map(|d| (d.params.clone(), d.body, d.env.clone()))
     }
 
+    /// `Value::Closure(i)` → (corps, env capturé) — léger : pas de
+    /// clone des params (chemin chaud de la VM).
+    pub fn closure_body(&self, i: u32) -> Option<(crate::closures::ClosureBody, Env)> {
+        self.closures
+            .lock()
+            .unwrap()
+            .get(i as usize)
+            .map(|d| (d.body, d.env.clone()))
+    }
+
     /// `yield v` — empile une valeur produite.
     pub fn push_yield(&self, v: crate::value::Value) {
         self.yields.lock().unwrap().push(v);
