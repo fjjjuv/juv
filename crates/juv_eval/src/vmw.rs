@@ -15,7 +15,7 @@ impl C {
         g: &Graph,
         id: NodeId,
         home: &Env,
-        _last: bool,
+        last: bool,
     ) -> Option<()> {
         match g.kind(id).clone() {
             NodeKind::IndexAssign { target, index, value } => {
@@ -23,12 +23,14 @@ impl C {
                 self.expr(g, index, home)?;
                 self.expr(g, value, home)?;
                 self.emit(Instr::IdxSet);
+                self.endv(last);
             }
             NodeKind::AttrAssign { obj, name, value } => {
                 self.expr(g, obj, home)?;
                 self.expr(g, value, home)?;
                 let n = self.glob(&name);
                 self.emit(Instr::AttrSet(n));
+                self.endv(last);
             }
             NodeKind::Unpack { names, value } => {
                 self.expr(g, value, home)?;
@@ -42,6 +44,7 @@ impl C {
                         self.emit(Instr::Store(s));
                     }
                 }
+                self.endv(last);
             }
             NodeKind::MultiAssign { names, value, .. } => {
                 self.expr(g, value, home)?;
@@ -52,19 +55,22 @@ impl C {
                     let s = self.slot(n, home)?;
                     self.emit(Instr::Store(s));
                 }
+                self.endv(last);
             }
             NodeKind::Assert { cond, msg } => {
                 self.expr(g, cond, home)?;
                 if let Some(m) = msg { self.expr(g, m, home)?; }
                 self.emit(Instr::AssertChk(msg.is_some()));
+                self.endv(last);
             }
             NodeKind::Raise(e) | NodeKind::Yield(e) => {
                 self.expr(g, e, home)?;
                 self.emit(if matches!(g.kind(id), NodeKind::Raise(_)) { Instr::RaiseOp } else { Instr::YieldOp });
             }
             NodeKind::Seq { body } => {
-                for s in body {
-                    self.stmt(g, s, home, false)?;
+                let n = body.len();
+                for (k, s) in body.iter().enumerate() {
+                    self.stmt(g, *s, home, last && k + 1 == n)?;
                 }
             }
             _ => return None,

@@ -21,7 +21,10 @@ pub(crate) struct C {
 /// Compile la fn `i` si tout son corps tient dans le sous-ensemble.
 pub fn compile(ctx: &Ctx, i: u32, home: &Env) -> Option<Compiled> {
     let fd = ctx.fns.get(i as usize)?;
-    if fd.star.is_some() || fd.kw.is_some() || fd.defaults.iter().any(|d| d.is_some()) {
+    // Générateurs → interpréteur (YieldOp existe mais l'enrobage
+    // `Value::list(yields)` vit dans `call_func`, hors de la VM).
+    if fd.star.is_some() || fd.kw.is_some() || fd.gen
+        || fd.defaults.iter().any(|d| d.is_some()) {
         return None;
     }
     let mut c = C {
@@ -59,43 +62,6 @@ pub fn compile(ctx: &Ctx, i: u32, home: &Env) -> Option<Compiled> {
 
 
 impl C {
-    pub fn emit(&mut self, i: Instr) -> u32 {
-        self.ops.push(i);
-        (self.ops.len() - 1) as u32
-    }
-    /// Écrit la cible d'un saut émis (Jmp/JmpIf*/Next).
-    pub fn patch(&mut self, at: u32, to: u32) {
-        match &mut self.ops[at as usize] {
-            Instr::Jmp(t) | Instr::JmpIfF(t) | Instr::Next(_, t) => {
-                *t = to
-            }
-            _ => unreachable!(),
-        }
-    }
-    pub fn pos(&self) -> u32 {
-        self.ops.len() as u32
-    }
-    /// Slot d'assignation : local nouveau si le nom n'existe pas
-    /// dans `home` (sinon = écriture globale → fn non compilable).
-    pub fn slot(&mut self, n: &str, home: &Env) -> Option<u16> {
-        if let Some(s) = self.slots.get(n) {
-            return Some(*s);
-        }
-        if home.get(n).is_some() {
-            return None;
-        }
-        let s = self.slots.len() as u16;
-        self.slots.insert(n.to_string(), s);
-        Some(s)
-    }
-    pub fn glob(&mut self, n: &str) -> u16 {
-        if let Some(i) = self.names.iter().position(|m| m == n) {
-            return i as u16;
-        }
-        self.names.push(n.to_string());
-        (self.names.len() - 1) as u16
-    }
-
     pub(crate) fn stmt(&mut self, g: &Graph, id: NodeId, home: &Env, last: bool) -> Option<()> {
         match g.kind(id).clone() {
             NodeKind::ExprStmt(e) => {
@@ -106,6 +72,7 @@ impl C {
                 self.expr(g, value, home)?;
                 let s = self.slot(&name, home)?;
                 self.emit(Instr::Store(s));
+                self.endv(last);
             }
             NodeKind::Return(e) => {
                 // `return f(args)` positionnel → `TCall` : la frame
@@ -128,7 +95,7 @@ impl C {
                 self.expr(g, e, home)?;
                 self.emit(Instr::Ret);
             }
-            NodeKind::Pass => {}
+            NodeKind::Pass => self.endv(last),
             NodeKind::Break => {
                 let j = self.emit(Instr::Jmp(0));
                 self.loops.last_mut()?.0.push(j);
@@ -138,7 +105,7 @@ impl C {
                 self.emit(Instr::Jmp(t));
             }
             NodeKind::If { .. } | NodeKind::While { .. } | NodeKind::For { .. } => {
-                if !self.ctrl(g, id, home)? {
+                if !self.ctrl(g, id, home, last)? {
                     return None;
                 }
             }

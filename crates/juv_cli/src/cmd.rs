@@ -44,7 +44,8 @@ fn file_and_par(args: &[String]) -> Result<RunFlags, i32> {
         par: None,
         show_time: false,
         opt: false,
-        vm: false,
+        vm: true, // E2 : la VM est le moteur par défaut (`--no-vm`)
+
         crystal: false,
         no_crystal: false,
         script_args: Vec::new(),
@@ -63,6 +64,7 @@ fn file_and_par(args: &[String]) -> Result<RunFlags, i32> {
             "--time" => f.show_time = true,
             "--opt" => f.opt = true,
             "--vm" => f.vm = true,
+            "--no-vm" => f.vm = false,
             "--crystal" => f.crystal = true,
             "--no-crystal" => f.no_crystal = true,
             s if s.starts_with("--par=") => {
@@ -94,9 +96,9 @@ pub fn run(args: &[String]) -> i32 {
         }
     }
     juv_eval::set_script_args(f.script_args);
-    if f.vm {
-        juv_eval::set_vm(true); // E2 : fns compilables → machine à pile
-    }
+    // E2 : la VM est le moteur par défaut pour les fns compilables
+    // (cristal natif > VM > interpréteur — fallback à chaque étage).
+    juv_eval::set_vm(f.vm);
     // C8 : cristallisation automatique — un `.gspdb` présent déclenche
     // le mode cristal sans flag (`--no-crystal` pour le désactiver).
     let gp = Path::new(&f.file).with_extension("gspdb");

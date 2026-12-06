@@ -44,7 +44,11 @@ pub(super) fn call(
             ));
         }
         let fenv = cap.or_else(|| ctx.rt.home_of(i)).unwrap_or_else(|| env.clone());
-        if let Some(c2) = compiled(ctx, i, &fenv).filter(|c2| n <= c2.nslots as usize) {
+        // Compile déterministe : décision `slot()` prise sur l'env
+        // de DÉFINITION (`home_of`), pas sur `cap` de l'appelant —
+        // un même FnDef peut être capturé sous des envs différents.
+        let cenv = ctx.rt.home_of(i).unwrap_or_else(|| fenv.clone());
+        if let Some(c2) = compiled(ctx, i, &cenv).filter(|c2| n <= c2.nslots as usize) {
             fr.v.remove(fpos);
             let b2 = fr.v.len() - n;
             fr.v.resize(b2 + c2.nslots as usize, Value::None);
@@ -89,7 +93,8 @@ pub(super) fn tcall(
     let fpos = fr.v.len() - n - 1;
     if let Some((i, cap)) = tgt(ctx, fr.v, fpos) {
         let fenv = cap.or_else(|| ctx.rt.home_of(i)).unwrap_or_else(|| env.clone());
-        if let Some(c2) = compiled(ctx, i, &fenv).filter(|c2| n <= c2.nslots as usize) {
+        let cenv = ctx.rt.home_of(i).unwrap_or_else(|| fenv.clone());
+        if let Some(c2) = compiled(ctx, i, &cenv).filter(|c2| n <= c2.nslots as usize) {
             let argv = fr.drain(n);
             fr.pop(); // la cible
             fr.v.truncate(base);

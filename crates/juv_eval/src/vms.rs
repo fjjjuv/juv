@@ -9,8 +9,16 @@ use crate::vmc::C;
 use juv_gsp::{Graph, NodeId, NodeKind};
 
 impl C {
-    /// `true` = émis ; `false`/`None` = non compilable.
-    pub(crate) fn ctrl(&mut self, g: &Graph, id: NodeId, home: &Env) -> Option<bool> {
+    /// `true` = émis. `last` = stmt en dernière position : `if` le
+    /// propage à ses corps (Normal interne = valeur de la fn) ;
+    /// `while`/`for` rapportent none → `endv` en sortie.
+    pub(crate) fn ctrl(
+        &mut self,
+        g: &Graph,
+        id: NodeId,
+        home: &Env,
+        last: bool,
+    ) -> Option<bool> {
         match g.kind(id).clone() {
             NodeKind::If { arms, else_ } => {
                 let mut ends = Vec::new();
@@ -20,19 +28,19 @@ impl C {
                     };
                     self.expr(g, cond, home)?;
                     let skip = self.emit(Instr::JmpIfF(0));
-                    for s in body {
-                        self.stmt(g, s, home, false)?;
+                    let n = body.len();
+                    for (k, s) in body.iter().enumerate() {
+                        self.stmt(g, *s, home, last && k + 1 == n)?;
                     }
                     ends.push(self.emit(Instr::Jmp(0)));
                     self.patch(skip, self.pos());
                 }
-                for s in else_ {
-                    self.stmt(g, s, home, false)?;
+                let n = else_.len();
+                for (k, s) in else_.iter().enumerate() {
+                    self.stmt(g, *s, home, last && k + 1 == n)?;
                 }
                 let p = self.pos();
-                for e in ends {
-                    self.patch(e, p);
-                }
+                ends.iter().for_each(|&e| self.patch(e, p));
             }
             NodeKind::While { cond, body, else_ } => {
                 let top = self.pos();
@@ -52,11 +60,11 @@ impl C {
                 for b in bs {
                     self.patch(b, p);
                 }
+                self.endv(last);
             }
             NodeKind::For { vars, iter, body, else_ } => {
                 // `for x in range(a[,b[,s]])` → itérateur paresseux
-                // natif (la liste n'est jamais matérialisée) — sauf
-                // si `range` est un nom local/global redéfini.
+                // — sauf si `range` est redéfini (local/global).
                 let range_args =
                     if let NodeKind::Call { func, args } = g.kind(iter) {
                         let is_range = matches!(
@@ -99,9 +107,8 @@ impl C {
                         self.emit(Instr::Iter);
                     }
                 }
-                // Multi-var (`for a, b in it`) : l'item va dans un
-                // slot temporaire, dépaqueté par `ToItems` + Stores
-                // (ordre inverse — la pile sort v_n en premier).
+                // Multi-var : item → slot temp, dépaqueté via
+                // `ToItems` + Stores (ordre inverse sur la pile).
                 let tmp = if vars.len() == 1 {
                     self.slot(&vars[0], home)?
                 } else {
@@ -133,6 +140,7 @@ impl C {
                 for b in bs {
                     self.patch(b, pi);
                 }
+                self.endv(last);
             }
             _ => return None,
         }

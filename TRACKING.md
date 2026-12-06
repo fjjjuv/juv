@@ -119,8 +119,15 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   `Load+Load+Bin`→`SBin2` (`Nop` préserve les sauts), cache
   compilé `Vec<OnceLock>`. Mesuré fib(25)×8 release :
   interpréteur ~4.8s → VM **~2.1-2.5s** (≈2× ; debug : 17.8 →
-  ~6s ≈ 3×). Reste : registres spécialisés int/float, inline
-  caches globales, JIT/native via le cristal.
+  ~6s ≈ 3×). **VM = moteur par défaut de `juv run`** (`--no-vm`
+  revient à l'interpréteur ; `juv trace` garde la VM opt-in) —
+  3 fixes de correction sémantique : `fd.gen` bail (les
+  générateurs restaient compilés → `fibs(8)` rendait none),
+  retour implicite propagé (flag `last` dans `if`/`seq` +
+  `endv` = Normal(None) des feuilles — `if c: 42 else: 7` rend
+  42/7, `x = 1` en queue rend none), compile déterministe via
+  `home_of(i)` (un FnDef capturé sous plusieurs envs). Reste :
+  registres spécialisés int/float, inline caches globales.
 - [x] **Lazy `for x in range(...)`** — un appel `range` inline
   dans un `for` itère PARESSEUX (start/stop/step évalués, i
   courant borné, `checked_add` anti-débordement) : la liste
