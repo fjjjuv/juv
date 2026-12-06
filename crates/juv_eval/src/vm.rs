@@ -23,6 +23,8 @@ pub(crate) use crate::vmf::{call_vm, compiled, Fr, IterSt};
 pub enum Instr {
     Push(Value), Load(u16), Store(u16), LoadG(u16), Bin(BinOp),
     SBinK(u16, i64, BinOp), SBin2(u16, u16, BinOp), // peephole vmc
+    CmpJ(u16, u16, BinOp, u32), CmpJK(u16, i64, BinOp, u32),
+    SBin2St(u16, u16, BinOp, u16), SBinKSt(u16, i64, BinOp, u16),
     TCall(u8), // `return f(args)` → réutilise CETTE frame
     Neg, Not, ToBool, Dup,
     Jmp(u32), JmpIfF(u32),

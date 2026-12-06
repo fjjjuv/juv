@@ -22,6 +22,27 @@ pub(super) fn misc(
         op @ (Instr::Iter | Instr::IterRange(_) | Instr::Next(_, _) | Instr::PopIter) => {
             return crate::vmi::iter_arm(op, fr, line);
         }
+        // Fusions peephole (vmx.rs, passe 2) — même sémantique que
+        // binop+saut ou binop+store, en un seul dispatch.
+        Instr::CmpJ(a, b, o, t) => {
+            let (x, y) = (fr.get(*a), fr.get(*b));
+            if !crate::binop::apply_binop(*o, x, y, line)?.truthy() {
+                return Ok(Some(*t as usize));
+            }
+        }
+        Instr::CmpJK(a, k, o, t) => {
+            if !crate::binop::apply_binop(*o, fr.get(*a), Value::Int(*k), line)?.truthy() {
+                return Ok(Some(*t as usize));
+            }
+        }
+        Instr::SBin2St(a, b, o, d) => {
+            let (x, y) = (fr.get(*a), fr.get(*b));
+            fr.set(*d, crate::binop::apply_binop(*o, x, y, line)?);
+        }
+        Instr::SBinKSt(a, k, o, d) => {
+            let r = crate::binop::apply_binop(*o, fr.get(*a), Value::Int(*k), line)?;
+            fr.set(*d, r);
+        }
         Instr::MCall(n, a) => {
             let av = fr.drain(*a as usize);
             let o = fr.pop();
