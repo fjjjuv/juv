@@ -28,6 +28,7 @@ pub const BUILTINS: &[&str] = &[
     "shm_init", "shm_put", "shm_get",
     "big_add", "big_sub", "big_mul", "big_div", "big_rem", "big_cmp",
     "big", "reshape",
+    "bigf", "bigf_add", "bigf_sub", "bigf_mul", "bigf_div", "bigf_cmp",
     "n_tensor", "n_shape", "n_get", "n_set", "n_add", "n_mul", "n_dot",
 ];
 

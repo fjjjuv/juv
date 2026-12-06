@@ -10,13 +10,17 @@ use std::sync::{Arc, Mutex};
 
 pub const BIG_FNS: &[&str] = &[
     "big_add", "big_sub", "big_mul", "big_div", "big_rem", "big_cmp",
-    "big", "reshape",
+    "big", "reshape", "bigf", "bigf_add", "bigf_sub", "bigf_mul",
+    "bigf_div", "bigf_cmp",
 ];
 
 use crate::bigops as ops;
 
 /// `big_add("9999999999999999999", "1")` → `"10000000000000000000"`.
 pub fn call_big(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
+    if name.starts_with("bigf") {
+        return crate::bigfns::call_bigf(name, args);
+    }
     match name {
         "big" => {
             let Some(d) = args.first().and_then(digits_of) else {

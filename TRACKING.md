@@ -112,8 +112,12 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   mul/neg/cmp` (signes corrects, 10^19 > i64 prouvé e2e) ;
   `n_tensor(shape)`, `n_shape/n_get/n_set/n_add/n_mul/n_dot`
   (listes imbriquées, broadcasting scalaire, matmul 2-D) ; division
-  longue `big_div`/`big_rem` (tronquée C, div/0 → erreur FR) e2e.
-  Reste : floats big, IR polyèdres (fondation GPU/T4).
+  longue `big_div`/`big_rem` (tronquée C, div/0 → erreur FR) e2e
+  **+ floats big v0** (`bigfns.rs`) : `bigf` canonise `-?d+(.d+)?`,
+  `bigf_add/sub/mul/div/cmp` — mantisses entières via bigops,
+  **arithmétique exacte** (`0.1*0.1`→`0.01`, `1/3`→20 décimales,
+  précision `bigf_div` paramétrable ≤200). Reste : IR polyèdres
+  (fondation GPU/T4).
 - [x] **I-2 suite — coût appris v0** — sous `juv trace`, chaque
   nœud évalué incrémente `CST|nodeid|n` dans `.gspdb` (JUVG1+G2,
   section rétrocompatible, cumulée entre runs). L'extraction des

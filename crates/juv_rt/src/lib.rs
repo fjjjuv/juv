@@ -6,6 +6,7 @@
 //! convertible — frontière propre pour le futur TMAD (I-3).
 
 mod bigns;
+mod bigfns;
 mod bigops;
 mod bigdiv;
 mod tensaux;
