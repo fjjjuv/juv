@@ -16,10 +16,17 @@ use std::sync::{Mutex, MutexGuard, OnceLock};
 /// Échantillons avant qu'une impl soit « mesurée » (sous ce seuil,
 /// round-robin d'exploration — l'ε-greedy du dispatch).
 const PROBE: u64 = 2;
+/// Re-sonde périodique post-convergence (1 pick forcé tous les
+/// `REPROBE` appels convergés — le coût mesuré peut dériver).
+const REPROBE: u64 = 64;
 
 struct Cap {
     impls: Vec<String>,
     rr: usize,
+    /// picks convergés d'affilée — à `REPROBE` on force une
+    /// re-sonde (dérive : subprocess qui chauffe, dll qui
+    /// dégrade — le argmin figé ne doit pas devenir dogme).
+    calm: u64,
 }
 
 /// `cap` → impls liées + curseur RR ; `impl` → (ns cumulés, n).
@@ -64,7 +71,7 @@ pub fn capable(
             line,
         ));
     }
-    caps().map.insert(cap.to_string(), Cap { impls, rr: 0 });
+    caps().map.insert(cap.to_string(), Cap { impls, rr: 0, calm: 0 });
     let leaked: &'static str = Box::leak(cap.to_string().into_boxed_str());
     env.set(cap, Value::Builtin(leaked));
     Ok(Value::Builtin(leaked))
@@ -111,17 +118,26 @@ pub fn capcost_load(m: &std::collections::BTreeMap<String, (u64, u64)>) {
 fn pick(s: &mut Caps, name: &str) -> Option<String> {
     let avg = |i: &String| s.cost.get(i).copied().unwrap_or((0, 0));
     let c = s.map.get_mut(name)?;
-    if c.impls.iter().all(|i| avg(i).1 >= PROBE) {
-        c.impls
-            .iter()
-            .min_by_key(|i| {
-                let (t, n) = avg(i);
-                t / n.max(1)
-            })
-            .cloned()
-    } else {
+    if !c.impls.iter().all(|i| avg(i).1 >= PROBE) {
         let i = c.impls[c.rr % c.impls.len()].clone();
         c.rr += 1;
-        Some(i)
+        c.calm = 0;
+        return Some(i);
     }
+    // Convergé : argmin du coût moyen réel — mais un pick forcé
+    // tous les `REPROBE` appels re-mesure les perdants (dérive).
+    c.calm += 1;
+    if c.calm >= REPROBE && c.impls.len() > 1 {
+        c.calm = 0;
+        let i = c.impls[c.rr % c.impls.len()].clone();
+        c.rr += 1;
+        return Some(i);
+    }
+    c.impls
+        .iter()
+        .min_by_key(|i| {
+            let (t, n) = avg(i);
+            t / n.max(1)
+        })
+        .cloned()
 }

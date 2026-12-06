@@ -149,9 +149,10 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   → RR 25/120/25/120 puis converge `25`) **+ coûts persistés dans
   `.gspdb`** : records `CPC|impl|ns|n` (JUVG1) + section binaire
   finale (rétrocompatible) — chargés au run suivant, la sélection
-  repart informée sans re-sonder (e2e : run 2 → 6× argmin direct).
-  Reste : re-pick périodique post-convergence (dérive), poids par
-  localité explicite.
+  repart informée sans re-sonder (e2e : run 2 → 6× argmin direct)
+  **+ re-sonde périodique** : 1 pick forcé tous les 64 appels
+  convergés (les coûts peuvent dériver — l'argmin ne devient pas
+  dogme). Reste : poids par localité explicite, fenêtre glissante.
 - [x] **I-6 suite — cristallisation complète** — fait : traces,
   `.gspdb`, codegen, déopt **+ `refondre(f)`** (décristallisation
   explicite : traces + registre natif effacés, re-trace possible)
