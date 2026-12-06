@@ -11,6 +11,7 @@
 
 pub mod children;
 pub mod egraph;
+mod escore;
 pub mod graph;
 pub mod lower;
 pub mod node;

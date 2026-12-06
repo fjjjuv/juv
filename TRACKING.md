@@ -302,10 +302,14 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   choisit le membre **le plus brûlé par les traces réelles** =
   fonction de coût apprise, pas écrite à la main (`k` bouclé
   ×200 bat `-(-k)` ×1 → `-(-k)` extrait en `k`). `juv opt` /
-  `run --opt` chargent `g.costs` du `.gspdb` compagnon. Reste :
-  exploration d'équivalences en tâche de fond ("s'améliore en
-  dormant"), saturation multi-règles au-delà de `==/≠</≤/-(-x)`,
-  preuves I-6 croisées avec le coût.
+  `run --opt` chargent `g.costs` du `.gspdb` compagnon — +
+  `proofs`/`errs` désormais aussi (avant : jetées à ce chemin) :
+  le score d'extraction croise le coût avec les preuves I-6 —
+  membre `Call` → `coût × (1+PRF) / (1+ERR)` (`escore.rs`,
+  une cible prouvée prime sur une équivalente fautive).
+  Reste : exploration d'équivalences en tâche de fond
+  ("s'améliore en dormant"), saturation multi-règles au-delà
+  de `==/≠</≤/-(-x)`.
 - [x] **I-4 PPS v0.5 — `capable(cap, arité, [specs])`** — lie
   TOUTES les impls dispo parmi `c:lib:sym[:ret]`, `python:mod.f`,
   `node:mod.f`, `wasm:f.wasm:f`, `ruby:Mod.f`, `php:f` — l'appelant
@@ -338,8 +342,10 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   Mesuré : ~0 % sans `.gspdb` (fib(25) 1.57 s), ~+10 % avec
   (2.1 s — et les fns cristallisées tournent déjà en C natif) ;
   merge incrémental relu/récrit dans le format d'origine (e2e :
-  `PRF|sq|int|1` → `|3` après 2 runs). Reste : preuves exploitées
-  par l'extraction I-2.
+  `PRF|sq|int|1` → `|3` après 2 runs) — **exploitées par
+  l'extraction I-2** : `load_costs` charge `proofs`/`errs` et
+  `escore::score` module `coût × (1+PRF)/(1+ERR)` par cible
+  `Call`. Reste : fenêtre glissante sur les preuves.
 - [x] **I-7 Germe v1 — binaire auto-adaptatif** — `juv germe`
   écrit `<f>.juvgerm` (manifeste JUVGERM : ts, cpu, nœuds, fns +
   blob `.gspdb` complet) **+ `juv eclore`** : restaure le `.gspdb`

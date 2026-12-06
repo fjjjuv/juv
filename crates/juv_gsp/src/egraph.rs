@@ -14,6 +14,7 @@
 use crate::children::map_children;
 use crate::graph::Graph;
 use crate::node::{NodeId, NodeKind};
+use crate::escore::{pure, score};
 use crate::ufind::UFind;
 use std::collections::HashMap;
 
@@ -124,10 +125,7 @@ impl EClasses {
             let pick = match cur {
                 None => rep,
                 Some(b) => {
-                    let (ci, cb) = (
-                        g.costs.get(&i).copied().unwrap_or(0),
-                        g.costs.get(&b).copied().unwrap_or(0),
-                    );
+                    let (ci, cb) = (score(g, i), score(g, b));
                     if ci > cb { i } else { b }
                 }
             };
@@ -145,14 +143,4 @@ impl EClasses {
         out.root = g.root.map(|r| map[self.find(r) as usize]);
         out
     }
-}
-
-/// Opérande pure : littéral ou ident (pas d'effet de bord connu —
-/// Call/MethodCall/Index exclus).
-fn pure(g: &Graph, id: NodeId) -> bool {
-    use NodeKind::*;
-    matches!(
-        g.kind(id),
-        Int(_) | Float(_) | Str(_) | Bool(_) | NoneLit | Ident(_)
-    )
 }

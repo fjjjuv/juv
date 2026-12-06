@@ -246,6 +246,8 @@ fn load_costs(file: &str, g: &mut Graph) {
     };
     if let Some(o) = og {
         g.costs = o.costs;
+        g.proofs = o.proofs;
+        g.errs = o.errs;
     }
 }
 
