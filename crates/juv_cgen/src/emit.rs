@@ -12,6 +12,28 @@ use crate::ty::Ty;
 use juv_gsp::{Graph, NodeId, NodeKind};
 use std::collections::BTreeMap;
 
+/// Tous les chemins de `body` finissent-ils par `return` ?
+/// (`if` sans `else` → non : la branche vide tombe sur `none`.)
+fn ends_return(g: &Graph, body: &[NodeId]) -> bool {
+    use NodeKind::*;
+    match body.last() {
+        Some(&s) => match g.kind(s) {
+            Return(_) => true,
+            If { arms, else_ } => {
+                !else_.is_empty()
+                    && ends_return(g, else_)
+                    && arms.iter().all(|a| match g.kind(*a) {
+                        Arm { body, .. } => ends_return(g, body),
+                        _ => false,
+                    })
+            }
+            Seq { body } => ends_return(g, body),
+            _ => false,
+        },
+        None => false,
+    }
+}
+
 /// Signature des fns compilables du module : nom → (params, retour).
 /// Le retour est une estimation de point fixe (recalcule à chaque
 /// passe — les appels croisés la consomment).
@@ -30,9 +52,11 @@ pub fn emit_fn(
     if params.len() != ptys.len() {
         return None;
     }
-    // Sans Return final, un chemin peut tomber sur `None` en Juv alors
-    // que le C rendrait 0 → refus (correctif du bug de fallthrough).
-    if !matches!(g.kind(*body.last()?), NodeKind::Return(_)) {
+    // Tous les chemins doivent finir par `return` : un fallthrough
+    // rendrait `none` en Juv mais 0 en C → refus (bug historique).
+    // Accepté aussi : `if…elif…else` dont CHAQUE branche retourne
+    // (`def f: if c: return 1 else: return 2` — couverture ++).
+    if !ends_return(g, body) {
         return None;
     }
     let mut vars = BTreeMap::new();

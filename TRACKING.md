@@ -329,8 +329,10 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   (récursion mutuelle) ; `/` émis (int→float), `//`→`juv_fdiv`/`floor`,
   `%`→`fmod`, `**`→`pow` (int refusé, précision) ; vars typées à la
   pré-passe (réassign. d'un autre type refusée) ; **fix fallthrough**
-  (sans `return` final = refus — Juv rendrait `None`, C `0`) ;
-  arité 0..=4. e2e : `sq(2.5)`, `half(7)`→3.5, `scale(3,1.5)`
+  (chemins devant TOUS finir par `return` — `ends_return` : if/elif/
+  else tout-retour accepté, `if` sans else refusé — Juv rendrait
+  `None`, C `0`) ; arité 0..=4. e2e : `sq(2.5)`, `half(7)`→3.5,
+  `scale(3,1.5)`, `sign` if/elif/else tout-retour cristallisé
 - [x] **C8 v0 — cristal auto** : `.gspdb` présent → `juv run` compile
   sans flag ; `--no-crystal` désactive
 - [x] **B8 v0 — `foreign`** : `foreign "lib": f(a,b) -> ty` —
