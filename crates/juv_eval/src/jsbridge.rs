@@ -65,6 +65,44 @@ pub fn register_js(
     Ok(())
 }
 
+/// T2 — `foreign "wasm:path.wasm": name(params) -> ret` : le fichier
+/// doit exister ; symbole = export wasm. Transport = worker Node
+/// (`WebAssembly.Instance`) — même registre que `node:`.
+pub fn register_wasm(
+    env: &Env,
+    path: &str,
+    name: &str,
+    params: &[String],
+    ret: &Option<String>,
+    line: u32,
+) -> Result<(), EvalError> {
+    if !path.ends_with(".wasm") || !std::path::Path::new(path).is_file() {
+        return Err(EvalError::new(
+            format!("foreign wasm : fichier « {path} » introuvable"),
+            line,
+        ));
+    }
+    if name.is_empty() || !name.chars().all(|c| c.is_alphanumeric() || c == '_') {
+        return Err(EvalError::new(
+            format!("foreign wasm : export invalide « {name} »"),
+            line,
+        ));
+    }
+    let rt = ret.clone().unwrap_or_else(|| "none".to_string());
+    if !matches!(rt.as_str(), "int" | "float" | "bool" | "none" | "any") {
+        return Err(EvalError::new(
+            format!("foreign wasm : retour inconnu « {rt} » (int/float/bool/none/any)"),
+            line,
+        ));
+    }
+    syms().insert(
+        name.to_string(),
+        (format!("wasm://{path}"), params.len(), rt),
+    );
+    env.set(name, Value::Builtin(Box::leak(name.to_string().into_boxed_str())));
+    Ok(())
+}
+
 /// `Some(..)` si `name` est une déclaration `foreign node:` —
 /// transport = worker persistant (`jsworker`), pas un spawn/appel.
 pub fn call_js(name: &str, args: &[Value], line: u32) -> Option<Result<Value, EvalError>> {
@@ -76,7 +114,11 @@ pub fn call_js(name: &str, args: &[Value], line: u32) -> Option<Result<Value, Ev
                 line,
             ));
         }
-        let j = crate::jsworker::call(&module, name, args, line)?;
+        let j = if let Some(w) = module.strip_prefix("wasm://") {
+            crate::jsworker::call_wasm(w, name, args, line)?
+        } else {
+            crate::jsworker::call(&module, name, args, line)?
+        };
         to_value(j, &ret, name, line)
     })())
 }

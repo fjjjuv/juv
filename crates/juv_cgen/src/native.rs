@@ -25,6 +25,9 @@ pub(crate) struct Nat {
     /// params passés par pointeur tableau (foreign jamais concerné :
     /// une vraie lib C garde sa signature varargs réelle → refus >8).
     pub arr: bool,
+    /// Symbole `juv_get_err` de la même lib (contrats natifs) — 0 si
+    /// absent (fn sans `requires`/`ensures` émis, ou lib foreign).
+    pub err: usize,
 }
 
 pub(crate) static NATIVES: Mutex<Option<(HashMap<String, Nat>, usize)>> =
@@ -54,6 +57,7 @@ pub fn load_and_register(
                     ret: *ret,
                     foreign: false,
                     arr: params.len() > 8,
+                    err: sym(lib, "juv_get_err") as usize,
                 },
             );
         }
@@ -90,6 +94,7 @@ pub fn register_foreign(
                     ret: *ret,
                     foreign: true,
                     arr: false,
+                    err: 0,
                 },
             );
         }

@@ -39,7 +39,13 @@ pub fn emit_fn(
     for (p, t) in params.iter().zip(ptys) {
         vars.insert(p.clone(), *t);
     }
-    let mut ctx = Ctx { g, vars, sigs, ret: None };
+    let mut ctx = Ctx {
+        g,
+        vars,
+        sigs,
+        ret: None,
+        ens: Vec::new(),
+    };
     // Pré-passe : type de chaque variable (ordre d'apparition ;
     // réassignation d'un autre type → refus).
     for s in body {

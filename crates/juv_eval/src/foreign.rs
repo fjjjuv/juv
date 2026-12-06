@@ -31,6 +31,18 @@ pub fn run_foreign(
     if let Some(module) = lib.strip_prefix("node:") {
         return crate::jsbridge::register_js(env, module, name, params, ret, line);
     }
+    // T3 — runtimes managés : `ruby:Mod`, `php:Classe|""` (fonctions).
+    for lang in ["ruby", "php"] {
+        if let Some(module) = lib.strip_prefix(&format!("{lang}:")) {
+            return crate::langbridge::register_lang(
+                env, lang, module, name, params, ret, line,
+            );
+        }
+    }
+    // T2 — `wasm:mod.wasm` → exports WebAssembly via le worker Node.
+    if let Some(path) = lib.strip_prefix("wasm:") {
+        return crate::jsbridge::register_wasm(env, path, name, params, ret, line);
+    }
     let rt = juv_cgen::parse_foreign_ret(ret.as_deref()).ok_or_else(|| {
         EvalError::new(
             format!(
@@ -67,12 +79,19 @@ pub fn call_foreign(
     args: &[Value],
     line: u32,
 ) -> Option<Result<Value, EvalError>> {
+    // I-4 PPS : capacité liée → routé vers l'impl résolue.
+    if let Some(r) = crate::caps::call_cap(name, args, line) {
+        return Some(r);
+    }
     let Some((arity, ret)) = juv_cgen::foreign_sig(name) else {
         // M7 — pas dans le registre C : `python:` ou `node:`.
         if let Some(r) = crate::pybridge::call_py(name, args, line) {
             return Some(r);
         }
-        return crate::jsbridge::call_js(name, args, line);
+        if let Some(r) = crate::jsbridge::call_js(name, args, line) {
+            return Some(r);
+        }
+        return crate::langbridge::call_lang(name, args, &[], line);
     };
     if args.len() != arity {
         return Some(Err(EvalError::new(

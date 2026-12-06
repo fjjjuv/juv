@@ -28,13 +28,15 @@ fn js_exe() -> Option<String> {
 }
 
 const JSSCRIPT: &str = r#"const rl=require('readline').createInterface({input:process.stdin});
-const O=[];
+const O=[];const W={};
 function enc(v){
 const t=typeof v;
 const plain=v===null||t!=='object'&&t!=='function'||Array.isArray(v)||(v.constructor===Object);
 if(t==='bigint'||t==='symbol'||t==='undefined'||t==='function'||!plain){O.push(v);return{ok:true,h:O.length-1}}
 try{JSON.stringify(v);return{ok:true,r:v}}catch(e){O.push(v);return{ok:true,h:O.length-1}}}
 rl.on('line',l=>{try{const r=JSON.parse(l);const h=('h' in r);
+if('w' in r){if(!W[r.w])W[r.w]=new WebAssembly.Instance(new WebAssembly.Module(require('fs').readFileSync(r.w))).exports;
+console.log(JSON.stringify(enc(W[r.w][r.f](...r.a))));return}
 let o=h?O[r.h]:require(r.m);
 if('g' in r){let v=o;for(const p of r.g.split('.'))v=v[p];
 console.log(JSON.stringify(enc(v)));return}
@@ -65,6 +67,18 @@ pub fn call(m: &str, f: &str, a: &[Value], line: u32) -> Result<Json, EvalError>
         args_json(a, f, line)?
     );
     roundtrip(&W, spawn, &r, f, "js", "node", line)
+}
+
+/// T2 — export wasm `path.f(args)` → `Json` brut. Args = nombres
+/// JSON (i64 > 2^53 perd en précision — limite du pont v0).
+pub fn call_wasm(path: &str, f: &str, a: &[Value], line: u32) -> Result<Json, EvalError> {
+    let r = format!(
+        "{{\"w\":{},\"f\":{},\"a\":{}}}",
+        json_str(path),
+        json_str(f),
+        args_json(a, f, line)?
+    );
+    roundtrip(&W, spawn, &r, f, "js", "wasm", line)
 }
 
 /// `O[id].name` → `Json` brut (propriété, chemins pointés OK).

@@ -975,6 +975,45 @@ pub(crate) fn call_fn_named(
             if let Some(v) = crate::hofs::call_hof(name, &args, ctx, env, line)? {
                 return Ok(v);
             }
+            // I-4 PPS — `capable("tri", n, [specs])` : lie la 1re
+            // impl disponible (c/python/node/wasm/ruby/php).
+            if name == "capable" {
+                let (Some(Value::Str(cap)), Some(Value::Int(n)), Some(Value::List(sp))) =
+                    (args.first(), args.get(1), args.get(2))
+                else {
+                    return Err(EvalError::new(
+                        "capable(cap, arité, [specs]) attendu",
+                        line,
+                    ));
+                };
+                let specs = sp.lock().unwrap().clone();
+                return crate::caps::capable(env, cap, *n as usize, &specs, line);
+            }
+            // T1 — mémoire partagée nommée zéro-copie (segments
+            // `shm_init/put/get` — visibles entre processus).
+            if matches!(name, "shm_init" | "shm_put" | "shm_get") {
+                let Some(Value::Str(n)) = args.first() else {
+                    return Err(EvalError::new(
+                        format!("{name}(\"nom\", ..) attendu"),
+                        line,
+                    ));
+                };
+                let i = match args.get(1) {
+                    Some(Value::Int(i)) => *i,
+                    _ => 0,
+                };
+                return match name {
+                    "shm_init" => crate::shm::init(n, i, line),
+                    "shm_put" => match args.get(2) {
+                        Some(Value::Int(v)) => crate::shm::put(n, i, *v, line),
+                        _ => Err(EvalError::new(
+                            "shm_put(nom, i, int) attendu",
+                            line,
+                        )),
+                    },
+                    _ => crate::shm::get(n, i, line),
+                };
+            }
             // I-6 suite — `refondre("f")` : décristallise `f` —
             // retire la signature du cristal ET délie le natif.
             if name == "refondre" {
@@ -1362,6 +1401,30 @@ fn call_func(
                     Some((_, 2)) => {
                         return Err(EvalError::new(
                             "push : capacité du buffer natif dépassée",
+                            line,
+                        ));
+                    }
+                    _ => {}
+                }
+                // Contrats natifs (M6) : le code C a posé `juv_err`
+                // (3 = `requires`, 4 = `ensures`) avant de retourner.
+                match juv_cgen::last_err() {
+                    0 => {}
+                    3 => {
+                        return Err(EvalError::new(
+                            format!(
+                                "contrat 'requires' violé dans '{}' (code natif)",
+                                fd.name
+                            ),
+                            line,
+                        ));
+                    }
+                    4 => {
+                        return Err(EvalError::new(
+                            format!(
+                                "contrat 'ensures' violé dans '{}' (code natif)",
+                                fd.name
+                            ),
                             line,
                         ));
                     }

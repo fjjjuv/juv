@@ -12,10 +12,20 @@ pub(crate) struct Ctx<'a> {
     pub vars: BTreeMap<String, Ty>,
     pub sigs: &'a Sigs,
     pub ret: Option<Ty>,
+    /// `ensures:` accumulés — émis au point de retour (`result` lié).
+    pub ens: Vec<NodeId>,
 }
 
 fn pad(w: &mut String, n: usize) {
     w.push_str(&"  ".repeat(n));
+}
+
+/// Corps de `requires:`/`ensures:` = statements — déroule `ExprStmt`.
+fn unexpr(g: &Graph, id: NodeId) -> NodeId {
+    match g.kind(id) {
+        NodeKind::ExprStmt(e) => *e,
+        _ => id,
+    }
 }
 
 /// `return [e0, e1, ..]` — éléments numériques, pas de spread,
@@ -70,6 +80,17 @@ fn ret_list(
         };
         *w += &format!("juv_rb[{}]={v};\n", k + 3);
     }
+    // `ensures:` sur retour-liste : `result` = ptr du buffer.
+    if !ctx.ens.is_empty() {
+        pad(w, ind);
+        *w += "int64_t result = (int64_t)juv_rb;\n";
+        ctx.vars.insert("result".into(), rt);
+        for e in ctx.ens.clone() {
+            let (es, _) = expr(ctx, e)?;
+            pad(w, ind);
+            *w += &format!("if(!({es})){{juv_err=4;return 0;}}\n");
+        }
+    }
     pad(w, ind);
     *w += "return (int64_t)juv_rb;\n";
     Some(())
@@ -83,6 +104,20 @@ pub(crate) fn stmts(
 ) -> Option<()> {
     use NodeKind::*;
     match ctx.g.kind(id) {
+        // M6 — contrats en natif : `requires` = garde en tête
+        // (`juv_err=3`), `ensures` accumulé → émis aux `return`
+        // (`juv_err=4`). `state` = env persistant → non compilable.
+        Requires(b) => {
+            for e in b {
+                let (s, _) = expr(ctx, unexpr(ctx.g, *e))?;
+                pad(w, ind);
+                *w += &format!("if(!({s})){{juv_err=3;return 0;}}\n");
+            }
+        }
+        Ensures(b) => ctx
+            .ens
+            .extend(b.iter().map(|e| unexpr(ctx.g, *e))),
+        State(_) => return None,
         Return(e) => {
             // `return [a, b, ..]` — littéral → buffer statique juv_rb.
             if let List(items) = ctx.g.kind(*e) {
@@ -101,6 +136,25 @@ pub(crate) fn stmts(
                 _ => return None, // types de retour mixtes → refus
             }
             pad(w, ind);
+            // `ensures:` : `result` lié (type du retour), `juv_err=4`
+            // si un contrat échoue — vérifié côté Juv post-appel.
+            if !ctx.ens.is_empty() {
+                let (ct, vs) = if t == Ty::Float {
+                    ("double", s.clone())
+                } else {
+                    ("int64_t", format!("(int64_t)({s})"))
+                };
+                *w += &format!("{{ {ct} result = {vs};\n");
+                ctx.vars.insert("result".into(), t);
+                for e in ctx.ens.clone() {
+                    let (es, _) = expr(ctx, e)?;
+                    pad(w, ind + 1);
+                    *w += &format!("if(!({es})){{juv_err=4;return 0;}}\n");
+                }
+                pad(w, ind);
+                *w += "}\n";
+                pad(w, ind);
+            }
             if t == Ty::Float {
                 *w += &format!("return juv_d2i({s});\n");
             } else if t == Ty::CStr {

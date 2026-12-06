@@ -93,7 +93,9 @@ pub fn crystal_codegen(g: &Graph, lib_path: &Path) -> usize {
          static int64_t juv_scat(int64_t a,int64_t b){size_t n=0;\
          const char*p=(const char*)a;while(*p&&n<65530)juv_sb[n++]=*p++;\
          p=(const char*)b;while(*p&&n<65530)juv_sb[n++]=*p++;\
-         juv_sb[n]=0;return(int64_t)juv_sb;}\n",
+         juv_sb[n]=0;return(int64_t)juv_sb;}\n\
+         static int64_t juv_err;\n\
+         int64_t juv_get_err(){int64_t e=juv_err;juv_err=0;return e;}\n",
     );
     // Prototypes int64_t universels (récursion mutuelle possible) ;
     // arité >8 → `f(int64_t* a)` (tableau, voir emit.rs).

@@ -61,9 +61,11 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   Reste : zéro-copie données (T1) ; code Python sans runtime
   = voie X1 (front-end → GSP), pas CPython embarqué.
 - [ ] **M6 suite** — fait : erreurs = arêtes causales (chaîne
-  `division ← boom ← g ← f` portée par l'erreur). Reste : contrats
-  dans le codegen C ; `state` par instance de closure (actuel :
-  partagé par définition).
+  `division ← boom ← g ← f`) **+ contrats dans le codegen C**
+  (`requires` → `juv_err=3` en tête, `ensures` → `juv_err=4` au
+  return avec `result` lié — violation natif → erreur FR
+  « code natif » ; `state` refusé en C). Reste : `state` par
+  instance de closure (actuel : partagé par définition).
 - [ ] **E2 suite** — VM bytecode pour traces de cristallisation.
 - [x] **F6** — grammaire TextMate `editors/vscode/` (VS Code,
   Sublime, TextMate…) — mots-clés, f-strings+interpolation,
@@ -75,10 +77,12 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   extraction par **fonction de coût apprise sur les traces
   réelles** (pas écrite à la main) — "le compilateur s'améliore
   en dormant" = exploration d'équivalences en tâche de fond.
-- [ ] **I-4 PPS — Protocole de Pont Sémantique** (cahier M7) —
-  appels par **capacité** déclarative (`trier(l)` résolu en C,
-  Rust ou worker selon coût/localité/disponibilité) — le code Juv
-  ne nomme jamais le langage cible. Ponts actuels = la rampe.
+- [x] **I-4 PPS v0 — `capable(cap, arité, [specs])`** — lie la
+  première impl disponible parmi `c:lib:sym[:ret]`, `python:mod.f`,
+  `node:mod.f`, `wasm:f.wasm:f`, `ruby:Mod.f`, `php:f` — l'appelant
+  ne nomme jamais le langage (fallback auto e2e : C absent →
+  Python gagne). Reste : sélection par coût/localité mesurés,
+  re-resolution à chaud.
 - [ ] **I-6 suite — cristallisation complète** — fait : traces,
   `.gspdb`, codegen, déopt. Suite : **re-fondre** un type
   cristallisé (décristallisation explicite), preuves accumulées
@@ -90,19 +94,21 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
 - [ ] **Juv-870 — métriques publiées** — chaque jalon mesure sa
   consommation sur l'i7-870 (RAM pic, temps compile, overhead) ;
   doctrine "optimize en partant du bas".
-- [ ] **T1 — TMAD mémoire partagée zéro-copie** (cahier I-3 suite) — la couche clé de
-  l'interop universelle : layout canonique compatible Apache Arrow,
-  `mmap` / mémoire partagée nommée / IPC pour qu'un module compilé
-  Juv, un worker Python et une lib C lisent **le même buffer sans
-  copie**. TMAD v0 (fichier) posé ; cible : headers partagés +
-  compteurs de référence inter-processus.
+- [x] **T1 v0 — mémoire partagée nommée zéro-copie** (cahier I-3
+  suite) — `shm_init("t", n)` / `shm_put` / `shm_get` : segment
+  nommé `CreateFileMapping`/`shm_open`+`mmap`, header JSHM + n
+  cellules i64 — **prouvé inter-processus** (writer + 2 readers :
+  écrits/lus dans la même page, écriture croisée visible). Reste :
+  layout Arrow/TMAD complet, compteurs de référence, shm avec les
+  workers Python/Node.
 - [ ] **T2 — WebAssembly / Component Model** — pont universel
   sandboxé : `foreign "wasm:mod.wasm": f(a) -> ty` ; couvre Rust,
   C/C++, Go, C#, Kotlin… compilés vers Wasm. Host maison (zéro-dep).
-- [ ] **T3 — Ponts runtimes managés** — généraliser le patron
-  `worker.rs` (process + protocole lignes) puis natif : JNI/FFM →
-  JVM (Java, Kotlin, Scala, Clojure) ; .NET (C#/F#) ; BEAM
-  (Erlang/Elixir) ; Lua, Ruby, PHP, R, Julia.
+- [x] **T3 v0 — ponts managés génériques** — `langworker`/`langbridge`
+  = patron worker généralisé : `foreign &quot;ruby:Mod.f&quot;` / `foreign
+  &quot;php:f&quot;` (process persistant lignes-JSON, objets distants `h.m`,
+  `h[k]`, `h.attr` inclus). Reste : JVM (JNI/FFM), .NET, BEAM, Lua
+  (pas de JSON stdlib — parseur maison), R, Julia.
 - [ ] **T4 — GPU & matériel** — tenseurs (M8) → CUDA, Vulkan/
   SPIR-V, Metal, LLVM via ABI C + TMAD zéro-copie.
 - [ ] **Docs/README** — permanent : tenir README + TRACKING à jour à
