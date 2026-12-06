@@ -21,6 +21,14 @@ pub struct Graph {
         String,
         std::collections::BTreeSet<String>,
     >,
+    /// Preuves accumulées (I-6) : (fn, sig) → nb d'appels réussis.
+    /// Chaque exécution tracée qui termine un appel renforce la
+    /// preuve « cette signature tient » — tester = typer.
+    pub proofs: std::collections::BTreeMap<(String, String), u64>,
+    /// Erreurs comme données causales (M6) : (fn, sig, genre)
+    /// → nb d'occurrences. Une erreur observée est une arête du
+    /// graphe, pas juste un message : elle survit entre sessions.
+    pub errs: std::collections::BTreeMap<(String, String, String), u64>,
 }
 
 impl Graph {

@@ -19,11 +19,9 @@ static ACTIVE: AtomicBool = AtomicBool::new(false);
 
 pub fn set_tracing(on: bool) {
     ACTIVE.store(on, Ordering::Relaxed);
-    if on {
-        *TRACES.lock().unwrap() = Some(BTreeMap::new());
-    } else {
-        *TRACES.lock().unwrap() = None;
-    }
+    *TRACES.lock().unwrap() = if on { Some(BTreeMap::new()) } else { None };
+    *PROOFS.lock().unwrap() = if on { Some(BTreeMap::new()) } else { None };
+    *ERRS.lock().unwrap() = if on { Some(BTreeMap::new()) } else { None };
 }
 
 /// `f` appelée avec des args de types `t1, t2…` → enregistre.
@@ -36,6 +34,50 @@ pub fn record_call(name: &str, sig: String) {
     if let Some(m) = TRACES.lock().unwrap().as_mut() {
         m.entry(name.to_string()).or_default().insert(sig);
     }
+}
+
+// ---------- Preuves accumulées (I-6) + erreurs causales (M6) ----------
+//
+// Sous traçage uniquement (zéro coût au `run` normal) : chaque appel
+// qui TERMINE sans erreur renforce la preuve « (fn, sig) tient » ;
+// chaque appel qui échoue écrit une arête causale (fn, sig, genre).
+
+static PROOFS: Mutex<Option<BTreeMap<(String, String), u64>>> =
+    Mutex::new(None);
+static ERRS: Mutex<Option<BTreeMap<(String, String, String), u64>>> =
+    Mutex::new(None);
+
+/// Appel `name(sig)` terminé avec succès → la preuve se renforce.
+pub fn record_proof(name: &str, sig: &str) {
+    if !ACTIVE.load(Ordering::Relaxed) {
+        return;
+    }
+    if let Some(m) = PROOFS.lock().unwrap().as_mut() {
+        *m.entry((name.to_string(), sig.to_string()))
+            .or_insert(0) += 1;
+    }
+}
+
+/// Appel `name(sig)` terminé en erreur → arête causale `kind`.
+pub fn record_err(name: &str, sig: &str, kind: String) {
+    if !ACTIVE.load(Ordering::Relaxed) {
+        return;
+    }
+    if let Some(m) = ERRS.lock().unwrap().as_mut() {
+        *m.entry((name.to_string(), sig.to_string(), kind))
+            .or_insert(0) += 1;
+    }
+}
+
+/// (preuves, erreurs) observées — `juv trace` les merge dans le GSP.
+pub fn snapshot_pf() -> (
+    BTreeMap<(String, String), u64>,
+    BTreeMap<(String, String, String), u64>,
+) {
+    (
+        PROOFS.lock().unwrap().clone().unwrap_or_default(),
+        ERRS.lock().unwrap().clone().unwrap_or_default(),
+    )
 }
 
 /// Rapport : fns monomorphes (1 signature) vs polymorphes —
@@ -58,6 +100,18 @@ pub fn dump() -> String {
     out.push_str(&format!(
         "{mono} monomorphes (cristallisables), {poly} polymorphes\n"
     ));
+    let (np, ne) = {
+        let (p, e) = (PROOFS.lock().unwrap(), ERRS.lock().unwrap());
+        (
+            p.as_ref().map(|m| m.values().sum::<u64>()).unwrap_or(0),
+            e.as_ref().map(|m| m.values().sum::<u64>()).unwrap_or(0),
+        )
+    };
+    if np + ne > 0 {
+        out.push_str(&format!(
+            "{np} preuves d'appels réussis, {ne} erreurs causales\n"
+        ));
+    }
     out
 }
 

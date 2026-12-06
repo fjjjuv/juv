@@ -27,6 +27,20 @@ pub fn save_bin(g: &Graph, w: &mut impl Write) -> std::io::Result<()> {
             out.str(s);
         }
     }
+    // Sections finales (I-6/M6) — vieux décodeurs : tronqués = absents.
+    out.u64le(g.proofs.len() as u64);
+    for ((f, s), n) in &g.proofs {
+        out.str(f);
+        out.str(s);
+        out.u64le(*n);
+    }
+    out.u64le(g.errs.len() as u64);
+    for ((f, s, k), n) in &g.errs {
+        out.str(f);
+        out.str(s);
+        out.str(k);
+        out.u64le(*n);
+    }
     w.write_all(&out.buf)
 }
 

@@ -85,6 +85,12 @@ impl R<'_> {
     pub fn new(buf: &[u8]) -> R<'_> {
         R { buf, pos: 0, bad: false }
     }
+    /// Fin de flux — sections optionnelles ajoutées en fin de
+    /// fichier (preuves/erreurs) sont ignorées par les vieux
+    /// décodeurs et lues seulement si présentes ici.
+    pub fn eof(&self) -> bool {
+        self.pos >= self.buf.len()
+    }
     fn take(&mut self, n: usize) -> &[u8] {
         if self.pos + n > self.buf.len() {
             self.bad = true;

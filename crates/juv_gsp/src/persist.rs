@@ -35,6 +35,12 @@ pub fn save(g: &Graph, w: &mut impl Write) -> std::io::Result<()> {
             writeln!(w, "TRC|{}|{}", esc(name), esc(s))?;
         }
     }
+    for ((f, s), n) in &g.proofs {
+        writeln!(w, "PRF|{}|{}|{}", esc(f), esc(s), n)?;
+    }
+    for ((f, s, k), n) in &g.errs {
+        writeln!(w, "ERR|{}|{}|{}|{}", esc(f), esc(s), esc(k), n)?;
+    }
     Ok(())
 }
 

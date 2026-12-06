@@ -28,6 +28,25 @@ pub fn load(r: &mut impl BufRead) -> std::io::Result<Graph> {
             g.traces.entry(name).or_default().insert(sig);
             continue;
         }
+        // Preuves (I-6) : `PRF|fn|sig|n` — appels réussis comptés.
+        if let Some(rest) = line.strip_prefix("PRF|") {
+            let mut it = rest.splitn(3, '|');
+            let f = unesc(it.next().unwrap_or(""));
+            let s = unesc(it.next().unwrap_or(""));
+            let n: u64 = it.next().unwrap_or("0").parse().unwrap_or(0);
+            *g.proofs.entry((f, s)).or_insert(0) += n;
+            continue;
+        }
+        // Erreurs causales (M6) : `ERR|fn|sig|genre|n`.
+        if let Some(rest) = line.strip_prefix("ERR|") {
+            let mut it = rest.splitn(4, '|');
+            let f = unesc(it.next().unwrap_or(""));
+            let s = unesc(it.next().unwrap_or(""));
+            let k = unesc(it.next().unwrap_or(""));
+            let n: u64 = it.next().unwrap_or("0").parse().unwrap_or(0);
+            *g.errs.entry((f, s, k)).or_insert(0) += n;
+            continue;
+        }
         let mut parts = line.splitn(3, '|');
         parts.next(); // id implicite = ordre
         let node_line: u32 = parts.next().unwrap_or("0").parse().unwrap_or(0);

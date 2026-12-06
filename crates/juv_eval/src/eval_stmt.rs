@@ -1263,18 +1263,52 @@ fn call_func(
     home: Option<Env>,
     skey: u64,
 ) -> Result<Value, EvalError> {
+    // I-6/M6 : à la sortie de l'appel, la signature observée devient
+    // une preuve (succès) ou une arête causale d'erreur (échec) —
+    // comptés dans `.gspdb` sous `juv trace` uniquement.
+    let name = ctx.fns[i as usize].name.clone();
+    let sig: String = args
+        .iter()
+        .map(sig_name)
+        .collect::<Vec<_>>()
+        .join(",");
+    let r = call_func_in(ctx, env, i, args, named, line, home, skey, &sig);
+    match &r {
+        Ok(_) => crate::traces::record_proof(&name, &sig),
+        Err(e) if !e.propagate => {
+            crate::traces::record_err(&name, &sig, err_kind(e))
+        }
+        _ => {}
+    }
+    r
+}
+
+/// Genre d'erreur pour les arêtes causales — `e.msg` (le message
+/// métier, sans le préfixe « ligne N : »), premier segment borné.
+fn err_kind(e: &EvalError) -> String {
+    let k = e.msg.split([':', '—', '\n']).next().unwrap_or("err");
+    k.chars().take(32).collect::<String>().replace('|', "/")
+}
+
+fn call_func_in(
+    ctx: &Ctx,
+    env: &Env,
+    i: u32,
+    args: Vec<Value>,
+    named: Vec<(String, Value)>,
+    line: u32,
+    home: Option<Env>,
+    skey: u64,
+    sig: &str,
+) -> Result<Value, EvalError> {
     // Garde anti stack-overflow : profondeur d'appels bornée.
     // Compteur thread-local → correct aussi en éval parallèle.
     let _guard = DepthGuard::enter(line)?;
     let fd = &ctx.fns[i as usize];
     // Trace I-6 : signature observée (cristallisation future) —
     // les listes homogènes portent leur élément (`list<int>`…).
-    let sig: String = args
-        .iter()
-        .map(sig_name)
-        .collect::<Vec<_>>()
-        .join(",");
-    crate::traces::record_call(&fd.name, sig.clone());
+    // (`sig` calculé par l'enveloppe `call_func` — preuve/erreur.)
+    crate::traces::record_call(&fd.name, sig.to_string());
     // Mode cristal (C9 douce) : fn monomorphe + signature inconnue
     // → déopt : l'appel continue interprété et la trace s'élargit
     // (la fn devient polymorphe — re-cristallisation future).

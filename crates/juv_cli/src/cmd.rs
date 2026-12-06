@@ -208,6 +208,32 @@ pub fn trace(path: Option<&String>, text: bool) -> i32 {
             // (`f.gspdb`) — le GSP est la mémoire des observations.
             let gp = Path::new(path.as_str()).with_extension("gspdb");
             g.traces = juv_eval::snapshot_traces();
+            // I-6/M6 : preuves + erreurs causales — accumulées avec
+            // celles du `.gspdb` existant (elles survivent aux runs).
+            if gp.exists() {
+                if let Ok(buf) = std::fs::read(&gp) {
+                    let old = if buf.starts_with(b"JUVG2") {
+                        juv_gsp::persist::load_bin(&mut &buf[..]).ok()
+                    } else {
+                        juv_gsp::persist::load(&mut std::io::BufReader::new(&buf[..])).ok()
+                    };
+                    if let Some(o) = old {
+                        for (k, n) in o.proofs {
+                            *g.proofs.entry(k).or_insert(0) += n;
+                        }
+                        for (k, n) in o.errs {
+                            *g.errs.entry(k).or_insert(0) += n;
+                        }
+                    }
+                }
+            }
+            let (pf, ef) = juv_eval::snapshot_pf();
+            for (k, n) in pf {
+                *g.proofs.entry(k).or_insert(0) += n;
+            }
+            for (k, n) in ef {
+                *g.errs.entry(k).or_insert(0) += n;
+            }
             match std::fs::File::create(&gp)
                 .map(std::io::BufWriter::new)
                 .map_err(|e| e.to_string())

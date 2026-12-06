@@ -73,7 +73,9 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   return avec `result` lié — violation natif → erreur FR
   « code natif ») **+ `state` par instance de closure** (clé
   `fn | closure_idx<<32` dans `rt.states` — `mk()` ×2 → compteurs
-  indépendants e2e). M6 complet.
+  indépendants e2e) **+ erreurs persistées** : records
+  `ERR|fn|sig|genre|n` dans `.gspdb` (comptées sous `juv trace`,
+  cumulées entre runs — voir I-6). M6 complet.
 - [x] **E2 suite — VM v0** — `juv run --vm` : `vmc.rs`/`vms.rs`/
   `vmx.rs` compilent les FnDef en `Vec<Instr>` (pile : Push/Load/
   Store/LoadG/Bin/Neg/Not/Jmp/JmpIfF-T/Call/Iter/Next/PopIter/Ret)
@@ -116,7 +118,13 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   **+ "tester = typer" v0** : `juv test` exécute via `juv trace` →
   chaque test écrit `<f>.gspdb`, les signatures observées en test
   deviennent des signatures tenues (cristal enrichi à chaque
-  passage). Suite : preuves accumulées comme nœuds GSP.
+  passage) **+ preuves accumulées dans le GSP** : records
+  `PRF|fn|sig|n` (appels réussis comptés) et `ERR|fn|sig|genre|n`
+  (erreurs causales — M6) persistés dans `.gspdb` JUVG1+JUVG2
+  (sections finales rétrocompatibles) et cumulés entre runs
+  (e2e : 3 traces → `PRF|bad|int|6`, `ERR|bad|int|neg ← bad|2`).
+  Reste : comptage des preuves au `run` (hors trace — coût mutex
+  à mesurer), preuves exploitées par l'extraction I-2.
 - [ ] **I-7 Germe — binaire auto-adaptatif** — fait v0 : `juv germe`
   écrit `<f>.juvgerm` (magic JUVGERM + nb nœuds/fns + note trace
   `.gspdb`) — la "graine" distribuable. Suite : éclosion

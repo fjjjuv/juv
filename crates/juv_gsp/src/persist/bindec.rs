@@ -37,6 +37,29 @@ pub fn load_bin(r: &mut impl Read) -> std::io::Result<Graph> {
             g.traces.entry(name.clone()).or_default().insert(s.str());
         }
     }
+    // Preuves I-6 puis erreurs causales M6 — sections optionnelles :
+    // un `.gspdb` écrit avant I-6 s'arrête après les traces (eof).
+    if !s.eof() && !s.bad {
+        for _ in 0..s.u64le() {
+            if s.bad {
+                break;
+            }
+            let f = s.str();
+            let sg = s.str();
+            *g.proofs.entry((f, sg)).or_insert(0) += s.u64le();
+        }
+    }
+    if !s.eof() && !s.bad {
+        for _ in 0..s.u64le() {
+            if s.bad {
+                break;
+            }
+            let f = s.str();
+            let sg = s.str();
+            let k = s.str();
+            *g.errs.entry((f, sg, k)).or_insert(0) += s.u64le();
+        }
+    }
     if s.bad {
         return Err(std::io::Error::new(
             std::io::ErrorKind::InvalidData,
