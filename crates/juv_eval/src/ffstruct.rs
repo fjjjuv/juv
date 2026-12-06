@@ -80,19 +80,13 @@ pub fn marshal_struct(
 /// `-> NomDeStruct` : pointeur `i64*` sur les slots de champs →
 /// Dict Juv. Pointeur nul → `none` ; mémoire au callee.
 pub fn decode_struct(
-    name: &str,
+    sn: &str,
     r: i64,
     line: u32,
 ) -> Result<Value, EvalError> {
-    let Some(sn) = juv_cgen::ret_struct(name) else {
+    let Some(fs) = juv_cgen::struct_fields(sn) else {
         return Err(EvalError::new(
-            format!("{name} : struct de retour non déclaré"),
-            line,
-        ));
-    };
-    let Some(fs) = juv_cgen::struct_fields(&sn) else {
-        return Err(EvalError::new(
-            format!("{name} : struct « {sn} » non déclaré"),
+            format!("struct « {sn} » non déclaré"),
             line,
         ));
     };

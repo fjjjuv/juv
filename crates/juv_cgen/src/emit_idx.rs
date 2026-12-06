@@ -37,6 +37,25 @@ pub(crate) fn index(
 ) -> Option<(String, Ty)> {
     let (o, ot) = expr(ctx, obj)?;
     let (i, it) = expr(ctx, index)?;
+    // Struct foreign : `p["champ"]` → slot déclaré du layout
+    // (str opaque — refus v0 ; float = bit-pattern décodé).
+    if let Ty::Struct(sn) = ot {
+        let juv_gsp::NodeKind::Str(f) = ctx.g.kind(index) else {
+            return None;
+        };
+        let fs = crate::structs::struct_fields(sn)?;
+        let ix = fs.iter().position(|(n, _)| n == f)?;
+        let ft = fs[ix].1;
+        if ft == Ty::CStr {
+            return None;
+        }
+        let slot = format!("((int64_t*)({o}))[{ix}]");
+        return Some(if ft == Ty::Float {
+            (format!("juv_i2d({slot})"), Ty::Float)
+        } else {
+            (slot, ft)
+        });
+    }
     // Dict : la clé est typée par le dict (int ou char*).
     if let Some(r) = crate::emit_dict::dindex(&o, ot, &i, it) {
         return Some(r);

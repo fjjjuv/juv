@@ -31,6 +31,14 @@ pub fn parse_sig(sig: &str) -> Option<Vec<Ty>> {
     split_top(sig)
         .into_iter()
         .map(|t| match t {
+            // `struct:Nom` — layout déclaré par `foreign` (le
+            // registre est peuplé à l'exécution du stmt, avant
+            // tout appel → connu au moment du cristal).
+            s if s.starts_with("struct:") => {
+                let n = &s[7..];
+                crate::structs::struct_fields(n)?;
+                Some(Ty::Struct(Box::leak(n.to_string().into_boxed_str())))
+            }
             "int" => Some(Ty::Int),
             "float" => Some(Ty::Float),
             "bool" => Some(Ty::Bool),

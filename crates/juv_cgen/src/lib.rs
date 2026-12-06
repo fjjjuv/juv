@@ -43,10 +43,7 @@ pub use native::{
     foreign_sig, load_and_register, native_sig, register_foreign,
     unregister,
 };
-pub use structs::{
-    register_ret_struct, register_struct, ret_struct, struct_fields,
-    struct_for_keys,
-};
+pub use structs::{register_struct, struct_fields, struct_for_keys};
 pub use native_call::{call as native_call, last_err};
 pub use sig::parse_sig;
 pub use ty::{parse_foreign_ret, Ty};

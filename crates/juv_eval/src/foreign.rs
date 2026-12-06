@@ -58,13 +58,6 @@ pub fn run_foreign(
             line,
         )
     })?;
-    // `-> Point` : la fn retourne un pointeur de champs — mémorise
-    // le layout pour décoder le Dict à l'appel.
-    if rt == juv_cgen::Ty::Struct {
-        if let Some(st) = ret.as_deref() {
-            juv_cgen::register_ret_struct(name, st);
-        }
-    }
     let decl = [(name.to_string(), params.len(), rt)];
     match juv_cgen::register_foreign(Path::new(lib), &decl) {
         Err(()) => Err(EvalError::new(

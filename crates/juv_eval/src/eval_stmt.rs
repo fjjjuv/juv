@@ -1434,6 +1434,25 @@ fn sig_name(v: &Value) -> &'static str {
     }
     if let Value::Dict(d) = v {
         let it = d.lock().unwrap();
+        // Dict dont les clés str = un layout `foreign struct`
+        // déclaré → signature `struct:Nom` (ABI pointeur).
+        if !it.is_empty()
+            && it.keys()
+                .all(|k| matches!(k, juv_rt::RtKey::Str(_)))
+        {
+            let keys: std::collections::BTreeSet<&str> = it
+                .keys()
+                .map(|k| match k {
+                    juv_rt::RtKey::Str(s) => s.as_str(),
+                    _ => "",
+                })
+                .collect();
+            if let Some((sn, _)) = juv_cgen::struct_for_keys(&keys) {
+                return Box::leak(
+                    format!("struct:{sn}").into_boxed_str(),
+                );
+            }
+        }
         let Some((k0, v0)) = it.iter().next() else { return "dict" };
         let (kn, vn) = (k0.to_value().type_name(), v0.type_name());
         if !it.iter().all(|(k, x)| {
@@ -1804,6 +1823,25 @@ fn frame(
                                 );
                                 true
                             }
+                            // `struct:Nom` — buffer `[err | champs…]`
+                            // (ptr passé = base+1 — même convention
+                            // d'index que le marshalling foreign).
+                            (Value::Dict(d), T::Struct(_)) => {
+                                let Ok(fs) = crate::ffstruct::marshal_struct(
+                                    &fd.name, d, &mut cstrs, line,
+                                ) else {
+                                    return false;
+                                };
+                                let mut b = Vec::with_capacity(1 + fs.len());
+                                b.push(0);
+                                b.extend(fs);
+                                lists.push((ai, spills.len()));
+                                spills.push(b);
+                                bits.push(unsafe {
+                                    spills.last().unwrap().as_ptr().add(1)
+                                } as i64);
+                                true
+                            }
                             _ => false,
                         }
                     });
@@ -1881,6 +1919,31 @@ fn frame(
                     let raw = unsafe {
                         std::slice::from_raw_parts(b.as_ptr(), cap)
                     };
+                    // `struct:Nom` — buffer `[err | champs…]` :
+                    // réécrit chaque champ numérique dans le dict
+                    // (str opaque : le natif ne l'écrit pas, v0).
+                    if let (Value::Dict(d), juv_cgen::Ty::Struct(sn)) =
+                        (&args[ai], kinds[ai])
+                    {
+                        if let Some(fs) = juv_cgen::struct_fields(sn) {
+                            let mut it = d.lock().unwrap();
+                            for (j, (f, t)) in fs.iter().enumerate() {
+                                let slot = raw[1 + j];
+                                let v = match t {
+                                    juv_cgen::Ty::Float => Value::Float(
+                                        f64::from_bits(slot as u64),
+                                    ),
+                                    juv_cgen::Ty::Bool => {
+                                        Value::Bool(slot != 0)
+                                    }
+                                    juv_cgen::Ty::CStr => continue,
+                                    _ => Value::Int(slot),
+                                };
+                                it.insert(juv_rt::RtKey::Str(f.clone()), v);
+                            }
+                        }
+                        continue;
+                    }
                     if let Value::Dict(d) = &args[ai] {
                         let val_f = matches!(
                             kinds[ai],

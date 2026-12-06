@@ -7,17 +7,13 @@
 //! pointeur `i64*` décodé en Dict.
 
 use crate::ty::Ty;
-use std::collections::{BTreeSet, HashMap};
+use std::collections::BTreeSet;
 use std::sync::Mutex;
 
 /// Layouts déclarés — ordre d'insertion (le premier dont le jeu de
 /// champs égale les clés du dict gagne au marshalling — déterministe).
 static STRUCTS: Mutex<Vec<(String, Vec<(String, Ty)>)>> =
     Mutex::new(Vec::new());
-
-/// Fn foreign → nom du struct retourné (`-> Point`).
-static RET_ST: Mutex<Option<HashMap<String, String>>> =
-    Mutex::new(None);
 
 /// Déclare un layout de struct (redéclaration = remplacement).
 pub fn register_struct(name: &str, fields: Vec<(String, Ty)>) {
@@ -53,18 +49,4 @@ pub fn struct_for_keys(
                 && fs.iter().all(|(f, _)| keys.contains(f.as_str()))
         })
         .map(|(n, fs)| (n.clone(), fs.clone()))
-}
-
-/// Associe `fn_name` au struct `st` retourné (`-> Point`).
-pub fn register_ret_struct(fn_name: &str, st: &str) {
-    RET_ST
-        .lock()
-        .unwrap()
-        .get_or_insert_with(HashMap::new)
-        .insert(fn_name.into(), st.into());
-}
-
-/// Struct retourné par `fn_name` ; `None` = retour scalaire.
-pub fn ret_struct(fn_name: &str) -> Option<String> {
-    RET_ST.lock().unwrap().as_ref()?.get(fn_name).cloned()
 }

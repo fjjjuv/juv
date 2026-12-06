@@ -140,7 +140,7 @@ pub fn call_foreign(
         // `-> Point` : pointeur `i64*` sur les slots de champs →
         // Dict Juv (layout déclaré par `struct`). Pointeur nul →
         // none ; mémoire au callee.
-        Ty::Struct => match crate::ffstruct::decode_struct(name, r, line) {
+        Ty::Struct(sn) => match crate::ffstruct::decode_struct(sn, r, line) {
             Ok(v) => v,
             Err(e) => return Some(Err(e)),
         },

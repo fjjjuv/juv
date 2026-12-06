@@ -55,7 +55,16 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   séparateur). `emit_dict.rs`/`emit_idx.rs` (emit_expr ≤150) ;
   helpers C `juv_dfind`/`dget`/`sin` (+variantes `S` char*).
   e2e `dict_set_compile_native` : 10 fns cristallisées, sortie
-  ≡ interprété. Reste : structs en entrée.
+  ≡ interprété. **Structs en entrée** : dict dont les clés = un
+  layout `foreign struct` déclaré → sig `struct:Nom` → `Ty::Struct`
+  porte le nom ; param = buffer `[err | champs déclarés]` (ptr =
+  base+1 — même convention `[i]` que foreign) ; `p["x"]` → slot
+  (float = `juv_i2d`, champ `str` opaque refusé v0), `p["x"]=v` →
+  écriture directe + write-back dict post-appel. Pré-scan
+  `cgen_prescan` : les `ForeignStruct` du graphe sont enregistrés
+  avant le codegen (le cristal précède l'exécution des stmts).
+  e2e : `sum_p`/`bump` compilées (mutation visible), `first_letter`
+  str → interprété. Reste : champs str en accès natif.
 - [x] **C8 déclencheur v0.5** — `.gspdb` présent → `juv run` cristallise
   sans flag ; `--no-crystal` désactive **+ seuil de chaleur `HOT=8`** :
   une fn n'est compilée en C que si ses preuves `PRF` cumulées du

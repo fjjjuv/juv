@@ -21,10 +21,10 @@ pub enum Ty {
     Void,
     /// `-> str` (foreign) : retour = `char*` C copié en String Juv.
     CStr,
-    /// `-> NomDeStruct` (foreign) : retour = pointeur `i64*` sur
-    /// les slots de champs (décodé en Dict — layout via
-    /// `ret_struct`/`struct_fields`).
-    Struct,
+    /// `NomDeStruct` déclaré (`foreign "lib": struct Point(..)`) :
+    /// paramètre ou retour = pointeur `i64*` sur les slots de
+    /// champs — layout via `struct_fields(&'static nom)`.
+    Struct(&'static str),
     /// `list<str>` — buffer de `char*` (même en-tête).
     ListS,
     /// `set<int>` — même buffer `[err|len|cap|data]`, lecture seule
@@ -53,7 +53,7 @@ pub fn parse_foreign_ret(s: Option<&str>) -> Option<Ty> {
         // Nom de struct déclaré (`foreign "lib": struct Point(...)`)
         // → pointeur de champs décodé en Dict.
         other if crate::structs::struct_fields(other).is_some() => {
-            Ty::Struct
+            Ty::Struct(Box::leak(other.to_string().into_boxed_str()))
         }
         _ => return None,
     })

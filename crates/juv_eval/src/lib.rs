@@ -12,6 +12,8 @@ mod binop;
 mod env;
 mod error;
 mod cgen;
+mod cgen_preamble;
+mod cgen_prescan;
 mod closures;
 mod eval_class;
 mod eval_comp;

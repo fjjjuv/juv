@@ -50,6 +50,32 @@ pub(crate) fn index_assign(
 ) -> Option<()> {
     let Ident(n) = ctx.g.kind(target) else { return None };
     let lt = *ctx.vars.get(n)?;
+    // `p["champ"] = v` sur struct foreign → slot du layout (str :
+    // refus v0 ; float → bit-pattern via `juv_d2i`).
+    if let Ty::Struct(sn) = lt {
+        let Str(f) = ctx.g.kind(index) else { return None };
+        let fs = crate::structs::struct_fields(sn)?;
+        let ix = fs.iter().position(|(nm, _)| nm == f)?;
+        let ft = fs[ix].1;
+        if ft == Ty::CStr {
+            return None;
+        }
+        let (v, vt) = expr(ctx, value)?;
+        let v = match (ft, vt) {
+            (Ty::Float, Ty::Float) => format!("juv_d2i({v})"),
+            (Ty::Float, Ty::Int) | (Ty::Float, Ty::Bool) => {
+                format!("juv_d2i((double)({v}))")
+            }
+            (Ty::Int, Ty::Int) | (Ty::Int, Ty::Bool) => v,
+            (Ty::Bool, Ty::Bool) => format!("({v})!=0"),
+            _ => return None,
+        };
+        *w += &format!(
+            "{}((int64_t*)({n}))[{ix}] = {v};\n",
+            "  ".repeat(ind)
+        );
+        return Some(());
+    }
     if crate::ty::dkv(lt).is_some() {
         return crate::emit_dict::dict_assign(ctx, n, index, value, w, ind);
     }
