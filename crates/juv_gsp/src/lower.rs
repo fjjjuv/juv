@@ -141,6 +141,13 @@ fn lower_stmt(g: &mut Graph, s: &Stmt) -> NodeId {
             path: path.clone(),
             alias: alias.clone(),
         },
+        StmtKind::ForeignStruct { lib, name, fields } => {
+            NodeKind::ForeignStruct {
+                lib: lib.clone(),
+                name: name.clone(),
+                fields: fields.clone(),
+            }
+        }
         StmtKind::Foreign { lib, name, params, ret } => NodeKind::Foreign {
             lib: lib.clone(),
             name: name.clone(),

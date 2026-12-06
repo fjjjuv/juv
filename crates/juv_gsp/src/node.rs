@@ -151,6 +151,13 @@ pub enum NodeKind {
     /// `state:` bloc — liaisons persistantes entre appels (env par
     /// fn, initialisé au premier appel).
     State(Vec<NodeId>),
+    /// `foreign "lib": struct Name(f: ty, …)` — layout de struct C
+    /// (FFI pointeur `i64*` ; champs = (nom, ty) en ordre déclaré).
+    ForeignStruct {
+        lib: String,
+        name: String,
+        fields: Vec<(String, String)>,
+    },
 }
 
 /// Un nœud avec métadonnées (span source, futur : traces, preuves).

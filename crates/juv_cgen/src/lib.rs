@@ -24,7 +24,9 @@ mod emit_vars;
 mod gpu;
 mod native;
 mod native_call;
+mod sig;
 mod spv;
+mod structs;
 mod sysdl;
 mod ty;
 mod vk;
@@ -37,9 +39,17 @@ mod vkt;
 pub use build::{build_lib, lib_path_for};
 pub use gpu::{device_name as gpu_device, ew_f64 as gpu_ew, probe as gpu_probe};
 pub use emit::{emit_fn, Sigs};
-pub use native::{foreign_sig, load_and_register, native_sig, register_foreign, unregister};
+pub use native::{
+    foreign_sig, load_and_register, native_sig, register_foreign,
+    unregister,
+};
+pub use structs::{
+    register_ret_struct, register_struct, ret_struct, struct_fields,
+    struct_for_keys,
+};
 pub use native_call::{call as native_call, last_err};
-pub use ty::{parse_foreign_ret, parse_sig, Ty};
+pub use sig::parse_sig;
+pub use ty::{parse_foreign_ret, Ty};
 
 /// Nom C sûr pour une fn Juv : `juv_` + alnum/underscore préservés.
 pub fn c_name(juv_name: &str) -> String {

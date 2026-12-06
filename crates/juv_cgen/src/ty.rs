@@ -21,6 +21,10 @@ pub enum Ty {
     Void,
     /// `-> str` (foreign) : retour = `char*` C copié en String Juv.
     CStr,
+    /// `-> NomDeStruct` (foreign) : retour = pointeur `i64*` sur
+    /// les slots de champs (décodé en Dict — layout via
+    /// `ret_struct`/`struct_fields`).
+    Struct,
     /// `list<str>` — buffer de `char*` (même en-tête).
     ListS,
     /// `set<int>` — même buffer `[err|len|cap|data]`, lecture seule
@@ -46,56 +50,13 @@ pub fn parse_foreign_ret(s: Option<&str>) -> Option<Ty> {
         "bool" => Ty::Bool,
         "str" => Ty::CStr,
         "none" => Ty::Void,
+        // Nom de struct déclaré (`foreign "lib": struct Point(...)`)
+        // → pointeur de champs décodé en Dict.
+        other if crate::structs::struct_fields(other).is_some() => {
+            Ty::Struct
+        }
         _ => return None,
     })
-}
-
-/// Split d'une signature au niveau top — les virgules INTERNES à
-/// `dict<k,v>` ne séparent pas les params (le format joint les
-/// types par `,` : `"dict<int,int>,int"` = 2 params).
-fn split_top(sig: &str) -> Vec<&str> {
-    let (mut out, mut st, mut d) = (Vec::new(), 0usize, 0i32);
-    for (i, c) in sig.char_indices() {
-        match c {
-            '<' => d += 1,
-            '>' => d -= 1,
-            ',' if d == 0 => {
-                out.push(&sig[st..i]);
-                st = i + 1;
-            }
-            _ => {}
-        }
-    }
-    out.push(&sig[st..]);
-    out
-}
-
-/// Parse une signature de trace (`"int,list<int>"`…) → `Some(tys)` ;
-/// type non numérique (`str`, `list` nu, `dict`…) → `None`.
-pub fn parse_sig(sig: &str) -> Option<Vec<Ty>> {
-    if sig.is_empty() {
-        return Some(Vec::new());
-    }
-    split_top(sig)
-        .into_iter()
-        .map(|t| match t {
-            "int" => Some(Ty::Int),
-            "float" => Some(Ty::Float),
-            "bool" => Some(Ty::Bool),
-            "list<int>" => Some(Ty::ListI),
-            "list<float>" => Some(Ty::ListF),
-            "list<bool>" => Some(Ty::ListB),
-            "list<str>" => Some(Ty::ListS),
-            "set<int>" => Some(Ty::SetI),
-            "set<str>" => Some(Ty::SetS),
-            "dict<int,int>" => Some(Ty::DII),
-            "dict<int,float>" => Some(Ty::DIF),
-            "dict<str,int>" => Some(Ty::DSI),
-            "dict<str,float>" => Some(Ty::DSF),
-            "str" => Some(Ty::CStr),
-            _ => None,
-        })
-        .collect()
 }
 
 /// `t` est-il un scalaire numérique (arithmétique/comparaison) ?

@@ -404,6 +404,12 @@ pub(crate) fn run_stmt(ctx: &Ctx, env: &Env, id: NodeId) -> Result<Flow, EvalErr
             crate::foreign::run_foreign(env, lib, name, params, ret, node.line)?;
             Ok(Flow::Normal(Value::None))
         }
+        NodeKind::ForeignStruct { lib, name, fields } => {
+            crate::foreign::run_foreign_struct(
+                env, lib, name, fields, node.line,
+            )?;
+            Ok(Flow::Normal(Value::None))
+        }
         NodeKind::Class { name, base, decorators, body } => {
             crate::eval_class::eval_class(ctx, env, name, base, body, node.line)?;
             if !decorators.is_empty() {

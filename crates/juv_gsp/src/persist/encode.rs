@@ -146,6 +146,13 @@ pub(super) fn encode(k: &NodeKind) -> String {
             let r = ret.as_deref().map(esc).unwrap_or_else(|| "~".into());
             format!("FRN|{}|{}|{}|{r}", esc(lib), esc(name), ps.join(","))
         }
+        ForeignStruct { lib, name, fields } => {
+            let ps: Vec<String> = fields
+                .iter()
+                .map(|(f, t)| format!("{}:{}", esc(f), esc(t)))
+                .collect();
+            format!("FST|{}|{}|{}", esc(lib), esc(name), ps.join(","))
+        }
         Requires(v) => format!("REQ|{}", ids(v)),
         Ensures(v) => format!("ENS|{}", ids(v)),
         State(v) => format!("STA|{}", ids(v)),

@@ -166,6 +166,17 @@ fn decode_kind(s: &mut R) -> NodeKind {
             lib: s.str(), name: s.str(), params: s.strs(),
             ret: s.ostr(),
         },
+        60 => {
+            let (lib, name) = (s.str(), s.str());
+            let (fs, ts) = (s.strs(), s.strs());
+            if fs.len() != ts.len() {
+                s.bad = true;
+            }
+            ForeignStruct {
+                lib, name,
+                fields: fs.into_iter().zip(ts).collect(),
+            }
+        }
         57 => Requires(s.ids()),
         58 => Ensures(s.ids()),
         59 => State(s.ids()),

@@ -255,6 +255,18 @@ fn decode_kind(s: &str) -> NodeKind {
             value: num(3),
         },
         "MOD" => Module(unids(fld(1))),
+        "FST" => ForeignStruct {
+            lib: unesc(fld(1)),
+            name: unesc(fld(2)),
+            fields: fld(3)
+                .split(',')
+                .filter(|x| !x.is_empty())
+                .map(|p| {
+                    let (f, t) = p.split_once(':').unwrap_or((p, ""));
+                    (unesc(f), unesc(t))
+                })
+                .collect(),
+        },
         "REQ" => Requires(unids(fld(1))),
         "ENS" => Ensures(unids(fld(1))),
         "STA" => State(unids(fld(1))),

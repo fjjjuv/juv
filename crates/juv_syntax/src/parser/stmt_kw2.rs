@@ -85,7 +85,8 @@ pub(crate) fn parse_foreign(p: &mut Parser) -> Result<StmtKind, SyntaxError> {
     foreign_decl(p, &lib)
 }
 
-/// `f(a, b) -> ty` — une déclaration de symbole dans `lib`.
+/// `f(a, b) -> ty` — une déclaration de symbole dans `lib` ;
+/// `struct Name(f: ty, …)` — un layout de struct (FFI pointeur).
 fn foreign_decl(
     p: &mut Parser,
     lib: &str,
@@ -97,6 +98,46 @@ fn foreign_decl(
             return Err(p.err(&format!("symbole attendu, trouvé {other:?}")))
         }
     };
+    // `struct Point(x: int, y: float)` — `struct` = ident contextuel.
+    if name == "struct" {
+        let name = match p.bump() {
+            TokenKind::Ident(n) => n,
+            other => {
+                return Err(p.err(&format!(
+                    "nom de struct attendu, trouvé {other:?}"
+                )))
+            }
+        };
+        p.expect(&TokenKind::LParen)?;
+        let mut fields = Vec::new();
+        if !matches!(p.peek(), TokenKind::RParen) {
+            loop {
+                let f = match p.bump() {
+                    TokenKind::Ident(n) => n,
+                    other => {
+                        return Err(p.err(&format!(
+                            "champ attendu, trouvé {other:?}"
+                        )))
+                    }
+                };
+                p.expect(&TokenKind::Colon)?;
+                let t = match p.bump() {
+                    TokenKind::Ident(n) => n,
+                    other => {
+                        return Err(p.err(&format!(
+                            "type attendu, trouvé {other:?}"
+                        )))
+                    }
+                };
+                fields.push((f, t));
+                if !p.eat(&TokenKind::Comma) {
+                    break;
+                }
+            }
+        }
+        p.expect(&TokenKind::RParen)?;
+        return Ok(StmtKind::ForeignStruct { lib, name, fields });
+    }
     p.expect(&TokenKind::LParen)?;
     let mut params = Vec::new();
     if !matches!(p.peek(), TokenKind::RParen) {

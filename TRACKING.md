@@ -81,7 +81,15 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   pointeur de fonction — `apply_n(sq,5)`, `twice(sq,3)`=cb∘cb,
   closure capturant `glob` e2e). Fix : `native_call` relâche le
   verrou du registre AVANT l'appel FFI (callback réentrant
-  `native_sig` = deadlock sinon). Reste : structs.
+  `native_sig` = deadlock sinon). **Structs** : `foreign "lib":
+  struct Point(x: int, y: float)` déclare un layout (champs
+  int/float/bool/str ; registre `juv_cgen::structs`) ; dict Juv
+  dont les clés str = le layout → buffer `i64*` des champs dans
+  l'ordre déclaré (float = bits, str = `char*`) passé par pointeur ;
+  `-> Point` = `i64*` décodé en Dict (`ffstruct.rs`). La décl
+  `struct` doit précéder `-> Point` ; layout retrouvé par jeu de
+  clés exact (premier déclaré gagne). e2e : dict→struct→dict,
+  champ str, 4 erreurs propres. Reste : rien (FFI complet v0).
 - [x] **M7 ponts externes v0** — réutiliser les modules existants.
   Fait : `foreign` C (libs .so/.dll — C/C++/Rust/Zig/Go-cshared/.NET
   natif) **+ `foreign "python:mod"`** (subprocess `python -c` JSON :

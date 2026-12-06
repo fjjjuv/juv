@@ -173,6 +173,12 @@ fn encode(w: &mut W, k: &NodeKind) {
             w.u8(56); w.str(lib); w.str(name); w.strs(params);
             w.ostr(ret.as_deref());
         }
+        ForeignStruct { lib, name, fields } => {
+            w.u8(60); w.str(lib); w.str(name);
+            let (fs, ts): (Vec<_>, Vec<_>) =
+                fields.iter().cloned().unzip();
+            w.strs(&fs); w.strs(&ts);
+        }
         Requires(v) => { w.u8(57); w.ids(v); }
         Ensures(v) => { w.u8(58); w.ids(v); }
         State(v) => { w.u8(59); w.ids(v); }

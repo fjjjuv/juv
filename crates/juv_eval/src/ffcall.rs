@@ -1,8 +1,7 @@
 //! `call_foreign` — marshalling par kind runtime → ABI i64
 //! universelle puis `native_call` (scindé de `foreign.rs` ≤150).
-//!
-//! Buffers et CString gardés vivants pendant l'appel ; `-> str`
-//! copie le `char*` C (mémoire au callee — pas de free ici).
+//! Buffers/CString gardés vivants pendant l'appel ; `-> str` copie
+//! le `char*` C (mémoire au callee — pas de free ici).
 
 use crate::env::Env;
 use crate::error::EvalError;
@@ -87,6 +86,18 @@ pub fn call_foreign(
                 bufs.push(b);
                 bits.push(bufs.last().unwrap().as_ptr() as i64);
             }
+            // Dict → struct déclaré : buffer `i64*` des champs dans
+            // l'ordre du layout (passage par pointeur — la fn C doit
+            // prendre `T*`/`void*`).
+            Value::Dict(d) => match crate::ffstruct::marshal_struct(
+                name, d, &mut cstrs, line,
+            ) {
+                Ok(b) => {
+                    bufs.push(b);
+                    bits.push(bufs.last().unwrap().as_ptr() as i64);
+                }
+                Err(e) => return Some(Err(e)),
+            },
             Value::Func(_) | Value::Closure(_) => {
                 match crate::cb::register(ctx, env, a) {
                     Some((ix, addr)) => {
@@ -114,13 +125,10 @@ pub fn call_foreign(
         crate::cb::release(ix);
     }
     Some(Ok(match ret {
-        Ty::Int | Ty::Void => {
-            if ret == Ty::Void { Value::None } else { Value::Int(r) }
-        }
+        Ty::Int => Value::Int(r),
         Ty::Bool => Value::Bool(r != 0),
         Ty::Float => Value::Float(f64::from_bits(r as u64)),
-        // `-> str` : copie du char* C — la mémoire appartient au
-        // callee (doit rester valide ; pas de free ici).
+        // `-> str` : copie du char* C (mémoire au callee).
         Ty::CStr => unsafe {
             let p = r as *const i8;
             if p.is_null() {
@@ -129,6 +137,14 @@ pub fn call_foreign(
                 Value::Str(CStr::from_ptr(p).to_string_lossy().into_owned())
             }
         },
+        // `-> Point` : pointeur `i64*` sur les slots de champs →
+        // Dict Juv (layout déclaré par `struct`). Pointeur nul →
+        // none ; mémoire au callee.
+        Ty::Struct => match crate::ffstruct::decode_struct(name, r, line) {
+            Ok(v) => v,
+            Err(e) => return Some(Err(e)),
+        },
+        // `-> none` et tout type non passé en retour : `none`.
         _ => Value::None,
     }))
 }

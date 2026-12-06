@@ -52,12 +52,19 @@ pub fn run_foreign(
     let rt = juv_cgen::parse_foreign_ret(ret.as_deref()).ok_or_else(|| {
         EvalError::new(
             format!(
-                "foreign : type de retour inconnu {:?} (int/float/bool/str/none)",
+                "foreign : type de retour inconnu {:?} (int/float/bool/str/none/struct déclaré)",
                 ret.as_deref().unwrap_or("?")
             ),
             line,
         )
     })?;
+    // `-> Point` : la fn retourne un pointeur de champs — mémorise
+    // le layout pour décoder le Dict à l'appel.
+    if rt == juv_cgen::Ty::Struct {
+        if let Some(st) = ret.as_deref() {
+            juv_cgen::register_ret_struct(name, st);
+        }
+    }
     let decl = [(name.to_string(), params.len(), rt)];
     match juv_cgen::register_foreign(Path::new(lib), &decl) {
         Err(()) => Err(EvalError::new(
@@ -76,5 +83,38 @@ pub fn run_foreign(
             Ok(())
         }
     }
+}
+
+/// `foreign "lib": struct Name(f: ty, …)` — déclare le layout
+/// (aucun symbole à résoudre : la lib n'est pas ouverte ici).
+/// Types de champs : `int`/`float`/`bool`/`str` (slot i64 / bits /
+/// 0-1 / `char*`).
+pub fn run_foreign_struct(
+    _env: &Env,
+    _lib: &str,
+    name: &str,
+    fields: &[(String, String)],
+    line: u32,
+) -> Result<(), EvalError> {
+    let mut fs = Vec::with_capacity(fields.len());
+    for (f, t) in fields {
+        let ty = match t.as_str() {
+            "int" => juv_cgen::Ty::Int,
+            "float" => juv_cgen::Ty::Float,
+            "bool" => juv_cgen::Ty::Bool,
+            "str" => juv_cgen::Ty::CStr,
+            other => {
+                return Err(EvalError::new(
+                    format!(
+                        "struct {name} : type de champ inconnu {other:?} (int/float/bool/str)"
+                    ),
+                    line,
+                ))
+            }
+        };
+        fs.push((f.clone(), ty));
+    }
+    juv_cgen::register_struct(name, fs);
+    Ok(())
 }
 

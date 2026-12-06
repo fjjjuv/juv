@@ -103,6 +103,16 @@ pub enum StmtKind {
         params: Vec<String>,
         ret: Option<String>,
     },
+    /// `foreign "lib": struct Point(x: int, y: float)` — déclare
+    /// un layout de struct C : champs `nom: ty` (int/float/str/
+    /// bool). Passage par pointeur : un dict Juv `{x:…, y:…}` est
+    /// marshalé en buffer `i64*` dans l'ordre des champs ; `-> Point`
+    /// lit le pointeur retourné en Dict. (FFI B8 suite)
+    ForeignStruct {
+        lib: String,
+        name: String,
+        fields: Vec<(String, String)>,
+    },
     /// `requires:` bloc en tête d'un `def` — préconditions (M6) :
     /// chaque statement est évalué après la liaison des params ;
     /// un résultat non-truthy = violation de contrat.
