@@ -26,6 +26,18 @@ pub fn set_tracing(on: bool) {
     PON.store(on, Ordering::Relaxed);
 }
 
+/// Traçage des signatures actif (`juv trace`) — load atomique.
+#[inline]
+pub fn tracing() -> bool {
+    ACTIVE.load(Ordering::Relaxed)
+}
+
+/// Comptage de preuves actif (trace OU `.gspdb` présent au `run`).
+#[inline]
+pub fn proofs_on() -> bool {
+    PON.load(Ordering::Relaxed)
+}
+
 /// `f` appelée avec des args de types `t1, t2…` → enregistre.
 /// Hot path : un load atomique avant tout lock.
 #[inline]
@@ -312,6 +324,17 @@ pub fn cs_proofs(name: &str) -> Option<u64> {
             .map(|(_, n)| *n)
             .sum()
     })
+}
+
+/// La fn a des signatures cristal connues → l'appel doit passer par
+/// `frame` (check_crystal/note_deopt — la VM n'a pas de déopt).
+pub fn crystal_known(name: &str) -> bool {
+    CRYSTAL
+        .lock()
+        .unwrap()
+        .as_ref()
+        .map(|m| m.contains_key(name))
+        .unwrap_or(false)
 }
 
 /// Vérifie un appel en mode cristal (C9 douce) : `None` = ok (fn

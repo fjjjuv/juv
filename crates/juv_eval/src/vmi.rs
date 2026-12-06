@@ -5,7 +5,42 @@
 
 use crate::error::EvalError;
 use crate::value::Value;
-use crate::vm::{err, Fr, Instr, IterSt};
+use crate::vm::{err, Instr};
+
+/// Itérateur d'un `for` de la frame : `V` = items matérialisés +
+/// curseur ; `R` = `range` PARESSEUX (cur, stop, step) — le `for x
+/// in range(n)` ne matérialise jamais la liste (mémoire O(1)).
+pub enum IterSt {
+    V(Vec<Value>, usize),
+    R(i64, i64, i64),
+}
+
+/// Vue d'une frame : `v` = pile partagée, `[base, top)` = locals,
+/// `[top, len)` = opérandes. `pop` ne descend jamais sous `top`.
+/// `iters` = itérateurs des `for` de la frame.
+pub struct Fr<'a> {
+    pub v: &'a mut Vec<Value>,
+    pub base: usize,
+    pub top: usize,
+    pub iters: &'a mut Vec<IterSt>,
+}
+impl Fr<'_> {
+    #[inline]
+    pub fn push(&mut self, x: Value) { self.v.push(x) }
+    #[inline]
+    pub fn pop(&mut self) -> Value {
+        if self.v.len() > self.top { self.v.pop().unwrap() } else { Value::None }
+    }
+    /// Draine les `n` valeurs du haut (ordre conservé).
+    #[inline]
+    pub fn drain(&mut self, n: usize) -> Vec<Value> {
+        self.v.drain(self.v.len() - n..).collect()
+    }
+    #[inline]
+    pub fn get(&self, s: u16) -> Value { self.v[self.base + s as usize].clone() }
+    #[inline]
+    pub fn set(&mut self, s: u16, x: Value) { self.v[self.base + s as usize] = x; }
+}
 
 /// Retourne `Some(saut)` ou `None` = `pc += 1`.
 pub(super) fn iter_arm(op: &Instr, fr: &mut Fr, line: u32) -> Result<Option<usize>, EvalError> {

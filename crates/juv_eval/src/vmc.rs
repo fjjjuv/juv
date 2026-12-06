@@ -23,8 +23,15 @@ pub fn compile(ctx: &Ctx, i: u32, home: &Env) -> Option<Compiled> {
     let fd = ctx.fns.get(i as usize)?;
     // Générateurs → interpréteur (YieldOp existe mais l'enrobage
     // `Value::list(yields)` vit dans `call_func`, hors de la VM).
+    // `requires:`/`ensures:`/`state:` aussi — contrats exécutés
+    // dans `frame`, la VM n'y touche pas.
     if fd.star.is_some() || fd.kw.is_some() || fd.gen
-        || fd.defaults.iter().any(|d| d.is_some()) {
+        || fd.defaults.iter().any(|d| d.is_some())
+        || fd.body.iter().any(|s| {
+            matches!(ctx.g.kind(*s),
+                NodeKind::Requires(_) | NodeKind::Ensures(_) | NodeKind::State(_))
+        })
+    {
         return None;
     }
     let mut c = C {
@@ -57,6 +64,7 @@ pub fn compile(ctx: &Ctx, i: u32, home: &Env) -> Option<Compiled> {
         ops: c.ops,
         nslots: c.slots.len() as u16,
         names: c.names,
+        home: home.clone(),
     })
 }
 

@@ -43,12 +43,11 @@ pub(super) fn call(
                 line,
             ));
         }
-        let fenv = cap.or_else(|| ctx.rt.home_of(i)).unwrap_or_else(|| env.clone());
-        // Compile déterministe : décision `slot()` prise sur l'env
-        // de DÉFINITION (`home_of`), pas sur `cap` de l'appelant —
-        // un même FnDef peut être capturé sous des envs différents.
-        let cenv = ctx.rt.home_of(i).unwrap_or_else(|| fenv.clone());
-        if let Some(c2) = compiled(ctx, i, &cenv).filter(|c2| n <= c2.nslots as usize) {
+        // `env` n'est qu'un indice de compile (home_of résolu dedans,
+        // cache par index). `c2.home` = env de définition — utilisé
+        // quand la cible ne capture rien (Func).
+        if let Some(c2) = compiled(ctx, i, env).filter(|c2| n <= c2.nslots as usize) {
+            let fenv = cap.unwrap_or_else(|| c2.home.clone());
             // Zéro-copie : les args sont déjà contigus — la frame
             // appelée démarre juste au-dessus de la cible (`fpos+1`)
             // qui sera dépilée au retour par `truncate(fpos)`.
@@ -94,9 +93,8 @@ pub(super) fn tcall(
 ) -> Result<Tc, EvalError> {
     let fpos = fr.v.len() - n - 1;
     if let Some((i, cap)) = tgt(ctx, fr.v, fpos) {
-        let fenv = cap.or_else(|| ctx.rt.home_of(i)).unwrap_or_else(|| env.clone());
-        let cenv = ctx.rt.home_of(i).unwrap_or_else(|| fenv.clone());
-        if let Some(c2) = compiled(ctx, i, &cenv).filter(|c2| n <= c2.nslots as usize) {
+        if let Some(c2) = compiled(ctx, i, env).filter(|c2| n <= c2.nslots as usize) {
+            let fenv = cap.unwrap_or_else(|| c2.home.clone());
             // Zéro-copie : les args sont déplacés en place vers
             // les slots de la frame réutilisée (zéro alloc).
             for k in 0..n {

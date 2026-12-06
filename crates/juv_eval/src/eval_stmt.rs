@@ -1395,10 +1395,44 @@ fn call_func(
     home: Option<Env>,
     skey: u64,
 ) -> Result<Value, EvalError> {
+    let fd = &ctx.fns[i as usize];
+    // E2 : chemin rapide — fn compilable + appel positionnel + pas
+    // d'impl native → la VM exécute sans payer le préambule (sig,
+    // contrats, scope). `compile` refuse les fns à contrats/state/
+    // générateurs → elles gardent le chemin complet ci-dessous.
+    // Signatures/preuves comptées à la demande (ACTIVE/PON).
+    if crate::vm::enabled()
+        && named.is_empty()
+        && juv_cgen::native_sig(&fd.name).is_none()
+        && !crate::traces::crystal_known(&fd.name)
+    {
+        if let Some(c) = crate::vm::compiled(ctx, i, env)
+            .filter(|c| args.len() <= c.nslots as usize)
+        {
+            // Garde de profondeur aussi : la récursion mixte
+            // VM↔interpréteur passe par ici à chaque hop.
+            let _g = DepthGuard::enter(line)?;
+            let fenv = home.clone().unwrap_or_else(|| c.home.clone());
+            let r = crate::vm::run_compiled(ctx, &fenv, &c, &args, line);
+            if crate::traces::tracing() || crate::traces::proofs_on() {
+                let sig =
+                    args.iter().map(sig_name).collect::<Vec<_>>().join(",");
+                crate::traces::record_call(&fd.name, sig.clone());
+                match &r {
+                    Ok(_) => crate::traces::record_proof(&fd.name, &sig),
+                    Err(e) if !e.propagate => {
+                        crate::traces::record_err(&fd.name, &sig, err_kind(e))
+                    }
+                    _ => {}
+                }
+            }
+            return r;
+        }
+    }
     // I-6/M6 : à la sortie de l'appel, la signature observée devient
     // une preuve (succès) ou une arête causale d'erreur (échec) —
     // comptés dans `.gspdb` sous `juv trace` uniquement.
-    let name = ctx.fns[i as usize].name.clone();
+    let name = fd.name.clone();
     let sig: String = args
         .iter()
         .map(sig_name)

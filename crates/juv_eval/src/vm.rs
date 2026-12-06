@@ -18,7 +18,8 @@ use juv_syntax::BinOp;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
-pub(crate) use crate::vmf::{call_vm, compiled, Fr, IterSt};
+pub(crate) use crate::vmf::{call_vm, compiled, run_compiled};
+pub(crate) use crate::vmi::{Fr, IterSt};
 
 pub enum Instr {
     Push(Value), Load(u16), Store(u16), LoadG(u16), Bin(BinOp),
@@ -38,6 +39,9 @@ pub struct Compiled {
     pub ops: Vec<Instr>,
     pub nslots: u16,
     pub names: Vec<String>,
+    /// Env de définition (`home_of` résolu à la compile) — env des
+    /// globales pour les frames chaînées quand rien n'est capturé.
+    pub home: Env,
 }
 
 static VM: AtomicBool = AtomicBool::new(false);
