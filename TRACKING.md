@@ -57,7 +57,13 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   (une décl par ligne) : charge la lib, résout le symbole, lie le
   nom ; args marshalisés au runtime (int/bool valeur, float bits,
   str→`char*`, list<int>/<float>→buffer `[len|data]`) ; rets
-  `int/float/bool/str/none`. Reste : callbacks Juv→C, structs.
+  `int/float/bool/str/none` ; **callbacks Juv→C** : `Func`/`Closure`
+  passé en arg → adresse trampoline `extern "C" fn(i64)->i64`
+  (8 slots, synchrone, libérés post-appel ; le C rappelle Juv par
+  pointeur de fonction — `apply_n(sq,5)`, `twice(sq,3)`=cb∘cb,
+  closure capturant `glob` e2e). Fix : `native_call` relâche le
+  verrou du registre AVANT l'appel FFI (callback réentrant
+  `native_sig` = deadlock sinon). Reste : structs.
 - [x] **M7 ponts externes v0** — réutiliser les modules existants.
   Fait : `foreign` C (libs .so/.dll — C/C++/Rust/Zig/Go-cshared/.NET
   natif) **+ `foreign "python:mod"`** (subprocess `python -c` JSON :

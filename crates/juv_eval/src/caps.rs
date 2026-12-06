@@ -85,10 +85,12 @@ pub fn call_cap(
     name: &str,
     args: &[Value],
     line: u32,
+    ctx: &crate::eval_expr::Ctx,
+    env: &crate::env::Env,
 ) -> Option<Result<Value, EvalError>> {
     let imp = pick(&mut caps(), name)?;
     let t0 = std::time::Instant::now();
-    let r = crate::ffcall::call_foreign(&imp, args, line);
+    let r = crate::ffcall::call_foreign(&imp, args, line, ctx, env);
     let ns = t0.elapsed().as_nanos() as u64;
     let mut s = caps();
     let e = s.cost.entry(imp).or_insert((0, 0));

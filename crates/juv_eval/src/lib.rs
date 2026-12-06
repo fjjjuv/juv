@@ -20,6 +20,7 @@ mod eval_slice;
 mod eval_stmt;
 mod caps;
 mod capspec;
+mod cb;
 mod fobj;
 mod shm;
 mod langbridge;

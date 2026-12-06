@@ -4,20 +4,25 @@
 //! Buffers et CString gardés vivants pendant l'appel ; `-> str`
 //! copie le `char*` C (mémoire au callee — pas de free ici).
 
+use crate::env::Env;
 use crate::error::EvalError;
+use crate::eval_expr::Ctx;
 use crate::value::Value;
 use juv_cgen::Ty;
 use std::ffi::{CStr, CString};
 
 /// Appel d'une fn `foreign` : marshalling par kind runtime → i64.
 /// `None` = `name` n'est pas une déclaration foreign.
+/// `ctx`/`env` servent aux callbacks Juv→C (Func → trampoline).
 pub fn call_foreign(
     name: &str,
     args: &[Value],
     line: u32,
+    ctx: &Ctx,
+    env: &Env,
 ) -> Option<Result<Value, EvalError>> {
     // I-4 PPS : capacité liée → routé vers l'impl résolue.
-    if let Some(r) = crate::caps::call_cap(name, args, line) {
+    if let Some(r) = crate::caps::call_cap(name, args, line, ctx, env) {
         return Some(r);
     }
     let Some((arity, ret)) = juv_cgen::foreign_sig(name) else {
@@ -36,9 +41,11 @@ pub fn call_foreign(
             line,
         )));
     }
-    // Buffers et CString gardés vivants pendant l'appel.
+    // Buffers et CString gardés vivants pendant l'appel ; slots
+    // de callbacks libérés en fin d'appel (usage synchrone).
     let mut bufs: Vec<Vec<i64>> = Vec::new();
     let mut cstrs: Vec<CString> = Vec::new();
+    let mut cbs: Vec<usize> = Vec::new();
     let mut bits = Vec::with_capacity(args.len());
     for a in args {
         match a {
@@ -80,6 +87,20 @@ pub fn call_foreign(
                 bufs.push(b);
                 bits.push(bufs.last().unwrap().as_ptr() as i64);
             }
+            Value::Func(_) | Value::Closure(_) => {
+                match crate::cb::register(ctx, env, a) {
+                    Some((ix, addr)) => {
+                        cbs.push(ix);
+                        bits.push(addr);
+                    }
+                    None => {
+                        return Some(Err(EvalError::new(
+                            format!("{name} : 8 callbacks max"),
+                            line,
+                        )))
+                    }
+                }
+            }
             other => {
                 return Some(Err(EvalError::new(
                     format!("{} : type {} non passable en FFI", name, other.type_name()),
@@ -89,6 +110,9 @@ pub fn call_foreign(
         }
     }
     let r = juv_cgen::native_call(name, &bits).unwrap_or(0);
+    for ix in cbs {
+        crate::cb::release(ix);
+    }
     Some(Ok(match ret {
         Ty::Int | Ty::Void => {
             if ret == Ty::Void { Value::None } else { Value::Int(r) }

@@ -1127,7 +1127,7 @@ pub(crate) fn call_fn_named(
     match f {
         Value::Builtin(name) => {
             // FFI `foreign` : marshalling dynamique → appel natif.
-            if let Some(r) = crate::ffcall::call_foreign(name, &args, line) {
+            if let Some(r) = crate::ffcall::call_foreign(name, &args, line, ctx, env) {
                 return r;
             }
             // HOF (map/filter/reduce/sorted+key) : ils rappellent du
