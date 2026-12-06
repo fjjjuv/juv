@@ -126,8 +126,17 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   retour implicite propagé (flag `last` dans `if`/`seq` +
   `endv` = Normal(None) des feuilles — `if c: 42 else: 7` rend
   42/7, `x = 1` en queue rend none), compile déterministe via
-  `home_of(i)` (un FnDef capturé sous plusieurs envs). Reste :
-  registres spécialisés int/float, inline caches globales.
+  `home_of(i)` (un FnDef capturé sous plusieurs envs).
+  **Fast path appels** : `call_func` invoque `run_compiled`
+  directement quand la fn est déjà compilée (saute sig-string,
+  TC trampoline, partitionnement contrats) ; `Compiled.home`
+  fige l'env de globales à la compile. Appels module→fn
+  6.5µs→~1.3µs (nop(1M) : 14.7s → 2.6s), VM→VM ~295ns.
+  Superinstructions : `CmpJ`/`CmpJK` (cmp+saut), `SBin2St`/
+  `SBinKSt` (`s += i`), `SBinK`/`SBin2`/`SAddK`/`SDivK`,
+  `IterRange` paresseux, `TCall` TCO mutuelle. Reste :
+  registres spécialisés int/float, inline caches globales
+  (`LoadG` = lookup Env par exécution).
 - [x] **Lazy `for x in range(...)`** — un appel `range` inline
   dans un `for` itère PARESSEUX (start/stop/step évalués, i
   courant borné, `checked_add` anti-débordement) : la liste
