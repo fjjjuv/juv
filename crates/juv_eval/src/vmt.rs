@@ -49,16 +49,18 @@ pub(super) fn call(
         // un même FnDef peut être capturé sous des envs différents.
         let cenv = ctx.rt.home_of(i).unwrap_or_else(|| fenv.clone());
         if let Some(c2) = compiled(ctx, i, &cenv).filter(|c2| n <= c2.nslots as usize) {
-            fr.v.remove(fpos);
-            let b2 = fr.v.len() - n;
+            // Zéro-copie : les args sont déjà contigus — la frame
+            // appelée démarre juste au-dessus de la cible (`fpos+1`)
+            // qui sera dépilée au retour par `truncate(fpos)`.
+            let b2 = fpos + 1;
             fr.v.resize(b2 + c2.nslots as usize, Value::None);
             match run(ctx, &fenv, &c2, b2, fr.v, depth + 1, line) {
                 Ok(x) => {
-                    fr.v.truncate(b2);
+                    fr.v.truncate(fpos);
                     fr.push(x);
                 }
                 Err(e) => {
-                    fr.v.truncate(b2);
+                    fr.v.truncate(fpos);
                     return Err(e);
                 }
             }
@@ -95,10 +97,13 @@ pub(super) fn tcall(
         let fenv = cap.or_else(|| ctx.rt.home_of(i)).unwrap_or_else(|| env.clone());
         let cenv = ctx.rt.home_of(i).unwrap_or_else(|| fenv.clone());
         if let Some(c2) = compiled(ctx, i, &cenv).filter(|c2| n <= c2.nslots as usize) {
-            let argv = fr.drain(n);
-            fr.pop(); // la cible
-            fr.v.truncate(base);
-            fr.v.extend(argv);
+            // Zéro-copie : les args sont déplacés en place vers
+            // les slots de la frame réutilisée (zéro alloc).
+            for k in 0..n {
+                fr.v[base + k] =
+                    std::mem::replace(&mut fr.v[fpos + 1 + k], Value::None);
+            }
+            fr.v.truncate(base + n);
             fr.v.resize(base + c2.nslots as usize, Value::None);
             fr.top = base + c2.nslots as usize;
             fr.iters.clear();
