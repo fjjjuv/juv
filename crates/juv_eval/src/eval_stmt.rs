@@ -1549,6 +1549,24 @@ fn call_func(
     }
     let mut cur_args = args;
     let mut cur_named = named;
+    // E2 suite : `juv run --vm` + fn compilable + appel simple →
+    // machine à pile ; sinon chemin normal (interpréteur/TCO).
+    if crate::vm::enabled()
+        && skey >> 32 == 0
+        && cur_named.is_empty()
+        && stas.is_empty()
+    {
+        if let Some(r) = crate::vm::call_vm(
+            ctx,
+            i,
+            &cur_args,
+            &home.clone().or_else(|| ctx.rt.home_of(i)).unwrap_or_else(|| env.child()),
+            line,
+        )
+        {
+            return r;
+        }
+    }
     'trampoline: loop {
         let home_env = home.clone().or_else(|| ctx.rt.home_of(i));
         // `state:` → env persistant intercalé entre scope et home :

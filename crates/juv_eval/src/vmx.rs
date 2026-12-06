@@ -1,0 +1,74 @@
+//! Expressions → `Instr` pour la VM (`vmc.rs`) : littéraux, idents
+//! (slot ou global), Binary/Unary, appels positionnels. Refuse =
+//! `None` (fn rendue à l'interpréteur).
+
+use crate::env::Env;
+use crate::value::Value;
+use crate::vm::Instr;
+use crate::vmc::C;
+use juv_gsp::{Graph, NodeId, NodeKind};
+use juv_syntax::UnOp;
+
+impl C {
+    pub(crate) fn expr(&mut self, g: &Graph, id: NodeId, home: &Env) -> Option<()> {
+        match g.kind(id).clone() {
+            NodeKind::Int(v) => {
+                self.emit(Instr::Push(Value::Int(v)));
+            }
+            NodeKind::Float(b) => {
+                self.emit(Instr::Push(Value::Float(f64::from_bits(b))));
+            }
+            NodeKind::Str(s) => {
+                self.emit(Instr::Push(Value::Str(s)));
+            }
+            NodeKind::Bool(b) => {
+                self.emit(Instr::Push(Value::Bool(b)));
+            }
+            NodeKind::NoneLit => {
+                self.emit(Instr::Push(Value::None));
+            }
+            NodeKind::Ident(n) => match self.slots.get(&n) {
+                Some(&s) => {
+                    self.emit(Instr::Load(s));
+                }
+                None => {
+                    let g = self.glob(&n);
+                    self.emit(Instr::LoadG(g));
+                }
+            },
+            NodeKind::Binary { op, lhs, rhs } => {
+                self.expr(g, lhs, home)?;
+                self.expr(g, rhs, home)?;
+                self.emit(Instr::Bin(juv_syntax::BinOp::try_from(op).ok()?));
+            }
+            NodeKind::Unary { op, operand } => {
+                self.expr(g, operand, home)?;
+                match UnOp::try_from(op).ok()? {
+                    UnOp::Neg => {
+                        self.emit(Instr::Neg);
+                    }
+                    UnOp::Not => {
+                        self.emit(Instr::Not);
+                    }
+                }
+            }
+            NodeKind::Call { func, args } => {
+                for a in &args {
+                    match g.kind(*a) {
+                        NodeKind::Spread(_)
+                        | NodeKind::Kwarg { .. }
+                        | NodeKind::KwSpread(_) => return None,
+                        _ => {}
+                    }
+                }
+                self.expr(g, func, home)?;
+                for a in &args {
+                    self.expr(g, *a, home)?;
+                }
+                self.emit(Instr::Call(args.len() as u8));
+            }
+            _ => return None,
+        }
+        Some(())
+    }
+}

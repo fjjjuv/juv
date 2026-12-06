@@ -74,10 +74,18 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   « code natif ») **+ `state` par instance de closure** (clé
   `fn | closure_idx<<32` dans `rt.states` — `mk()` ×2 → compteurs
   indépendants e2e). M6 complet.
-- [ ] **E2 suite — VM d'exécution** — fait : `juv bytecode` =
-  listing d'ops par fn (FN/PUSH/LOAD/STORE/BINOP/CALL/RET/IF/LOOP/
-  FOR/REQUIRES/ENSURES…, ops postfixées) — la forme du bytecode.
-  Reste : boucle dispatch qui exécute ces ops (traces → VM).
+- [x] **E2 suite — VM v0** — `juv run --vm` : `vmc.rs`/`vms.rs`/
+  `vmx.rs` compilent les FnDef en `Vec<Instr>` (pile : Push/Load/
+  Store/LoadG/Bin/Neg/Not/Jmp/JmpIfF-T/Call/Iter/Next/PopIter/Ret)
+  + `vm.rs` = boucle dispatch ; `Call` délègue à `call_fn` (une fn
+  VM en appelle une autre en natif — récursion directe) ; cache
+  par index fn ; hors sous-ensemble (listes, kwargs, state, defs
+  imbriquées…) → la fn reste interprétée (graceful, prouvé :
+  `state:` + fib + for/else/break/continue dans le même run).
+  e2e : fib(20)=6765, sumto filtré, while, compteur state.
+  Reste : subset élargi (listes/index/méthodes), registres
+  spécialisés int/float (perf — actuel ≈ interpréteur), VM pour
+  les traces de cristallisation (spec initiale).
 - [x] **F6** — grammaire TextMate `editors/vscode/` (VS Code,
   Sublime, TextMate…) — mots-clés, f-strings+interpolation,
   builtins, décorateurs, indentation auto.

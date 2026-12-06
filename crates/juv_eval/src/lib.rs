@@ -32,6 +32,10 @@ pub mod json_parse;
 mod pybridge;
 mod pyconv;
 mod pyworker;
+mod vm;
+mod vmc;
+mod vms;
+mod vmx;
 mod worker;
 pub mod imports;
 mod imports_resolve;
@@ -47,6 +51,7 @@ pub use error::EvalError;
 pub use eval_stmt::{run_module, run_module_at};
 pub use session::Session;
 pub use juv_rt::set_script_args;
+pub use vm::set_vm;
 pub use traces::{
     clear_crystal, crystal_map, dump as dump_traces, load_crystal,
     save as save_traces, set_crystal, set_tracing,

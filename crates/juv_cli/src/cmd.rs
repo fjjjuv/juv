@@ -32,6 +32,7 @@ struct RunFlags {
     par: Option<usize>,
     show_time: bool,
     opt: bool,
+    vm: bool,
     crystal: bool,
     no_crystal: bool,
     script_args: Vec<String>,
@@ -43,6 +44,7 @@ fn file_and_par(args: &[String]) -> Result<RunFlags, i32> {
         par: None,
         show_time: false,
         opt: false,
+        vm: false,
         crystal: false,
         no_crystal: false,
         script_args: Vec::new(),
@@ -60,6 +62,7 @@ fn file_and_par(args: &[String]) -> Result<RunFlags, i32> {
             "--par" => f.par = Some(usize::MAX - 1), // auto → 2×cœurs
             "--time" => f.show_time = true,
             "--opt" => f.opt = true,
+            "--vm" => f.vm = true,
             "--crystal" => f.crystal = true,
             "--no-crystal" => f.no_crystal = true,
             s if s.starts_with("--par=") => {
@@ -91,6 +94,9 @@ pub fn run(args: &[String]) -> i32 {
         }
     }
     juv_eval::set_script_args(f.script_args);
+    if f.vm {
+        juv_eval::set_vm(true); // E2 : fns compilables → machine à pile
+    }
     // C8 : cristallisation automatique — un `.gspdb` présent déclenche
     // le mode cristal sans flag (`--no-crystal` pour le désactiver).
     let gp = Path::new(&f.file).with_extension("gspdb");
