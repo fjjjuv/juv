@@ -6,13 +6,19 @@ use crate::env::Env;
 use crate::error::EvalError;
 use crate::eval_expr::Ctx;
 use crate::value::Value;
-use crate::vm::{run_at, Compiled, Instr};
-use std::sync::{Arc, OnceLock, RwLock};
+use crate::vm::{run_at, Compiled};
+use std::collections::HashMap;
+use std::sync::atomic::{AtomicPtr, Ordering};
+use std::sync::RwLock;
 
-static CACHE: OnceLock<RwLock<Vec<OnceLock<Option<Arc<Compiled>>>>>> =
-    OnceLock::new();
-/// Longueur du cache — relue par appel (atomique, pas de verrou).
-static CLEN: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+/// Cache lock-free des fns compilées : `&'static Compiled` (fuite
+/// volontaire — entrées immuables, vivent autant que le processus).
+/// Table fixe + palier `HashMap` pour les index hors bornes.
+const CFAST: usize = 4096;
+const NPTR: AtomicPtr<Compiled> = AtomicPtr::new(std::ptr::null_mut());
+static CFN: [AtomicPtr<Compiled>; CFAST] = [NPTR; CFAST];
+static CSLOW: std::sync::LazyLock<RwLock<HashMap<u32, &'static Compiled>>> =
+    std::sync::LazyLock::new(|| RwLock::new(HashMap::new()));
 
 std::thread_local! {
     /// Pile opérandes+locales partagée — réentrée gérée par
@@ -21,88 +27,36 @@ std::thread_local! {
         std::cell::RefCell::new(Vec::with_capacity(256));
 }
 
-impl crate::vmc::C {
-    pub fn emit(&mut self, i: Instr) -> u32 {
-        self.ops.push(i);
-        (self.ops.len() - 1) as u32
-    }
-    /// Écrit la cible d'un saut émis (Jmp/JmpIf*/Next).
-    pub fn patch(&mut self, at: u32, to: u32) {
-        match &mut self.ops[at as usize] {
-            Instr::Jmp(t) | Instr::JmpIfF(t) | Instr::Next(_, t)
-            | Instr::NextG(_, t) => *t = to,
-            _ => unreachable!(),
+/// Fn compilée — chemin chaud = 1 load atomique, zéro verrou ni
+/// clone (`&'static` : les entrées ne sont jamais libérées).
+pub(crate) fn compiled(ctx: &Ctx, i: u32, env: &Env) -> Option<&'static Compiled> {
+    if let Some(slot) = CFN.get(i as usize) {
+        let p = slot.load(Ordering::Acquire);
+        if !p.is_null() {
+            // SAFETY : `p` pointe un Compiled fui dans `CFN`,
+            // immuable et jamais libéré tant que le processus vit.
+            return Some(unsafe { &*p });
         }
+    } else if let Some(&c) = CSLOW.read().unwrap().get(&i) {
+        return Some(c);
     }
-    pub fn pos(&self) -> u32 {
-        self.ops.len() as u32
+    // Compile déterministe : env de DÉFINITION (`home_of`), pas
+    // celui de l'appelant — le résultat garde `home`.
+    let cenv = ctx.rt.home_of(i).unwrap_or_else(|| env.clone());
+    let c: &'static Compiled =
+        Box::leak(Box::new(crate::vmc::compile(ctx, i, &cenv)?));
+    if let Some(slot) = CFN.get(i as usize) {
+        // Course perdue → l'autre version gagne (c fuit — rare).
+        let _ = slot.compare_exchange(
+            std::ptr::null_mut(),
+            c as *const Compiled as *mut Compiled,
+            Ordering::AcqRel,
+            Ordering::Acquire,
+        );
+    } else {
+        CSLOW.write().unwrap().insert(i, c);
     }
-    /// Stmt à `Flow::Normal(None)` en dernière position de la fn
-    /// (Assign, boucles, index/attr/unpack/assert…) → rend none.
-    pub fn endv(&mut self, last: bool) {
-        if last {
-            self.emit(Instr::Push(Value::None));
-            self.emit(Instr::Ret);
-        }
-    }
-    /// Slot d'assignation : local nouveau si le nom n'existe pas
-    /// dans `home` (sinon = écriture globale → fn non compilable).
-    pub fn slot(&mut self, n: &str, home: &Env) -> Option<u16> {
-        if let Some(s) = self.slots.get(n) {
-            return Some(*s);
-        }
-        if home.get(n).is_some() {
-            return None;
-        }
-        let s = self.slots.len() as u16;
-        self.slots.insert(n.to_string(), s);
-        Some(s)
-    }
-    /// Store d'une variable nommée : slot local (fn) ou `StoreG`
-    /// (module top-level — les variables y sont des globales).
-    pub fn store_var(&mut self, n: &str, home: &Env) -> Option<()> {
-        if self.is_top {
-            let g = self.glob(n);
-            self.emit(Instr::StoreG(g));
-            Some(())
-        } else {
-            let s = self.slot(n, home)?;
-            self.emit(Instr::Store(s));
-            Some(())
-        }
-    }
-    /// Index stable d'un nom de global (table `names` du code).
-    pub fn glob(&mut self, n: &str) -> u16 {
-        if let Some(i) = self.names.iter().position(|m| m == n) {
-            return i as u16;
-        }
-        self.names.push(n.to_string());
-        (self.names.len() - 1) as u16
-    }
-}
-
-/// Fn compilée (cache par index — read-lock + load atomique par
-/// appel à chaud).
-pub(crate) fn compiled(ctx: &Ctx, i: u32, env: &Env) -> Option<Arc<Compiled>> {
-    use std::sync::atomic::Ordering;
-    let t = CACHE.get_or_init(|| {
-        let n = ctx.fns.len().max(64);
-        CLEN.store(n, Ordering::Relaxed);
-        RwLock::new((0..n).map(|_| OnceLock::new()).collect())
-    });
-    if i as usize >= CLEN.load(Ordering::Relaxed) {
-        let mut g = t.write().unwrap();
-        g.resize_with(i as usize + 64, OnceLock::new);
-        CLEN.store(g.len(), Ordering::Relaxed);
-    }
-    t.read().unwrap()[i as usize]
-        .get_or_init(|| {
-            // Compile déterministe : env de DÉFINITION (`home_of`),
-            // pas celui de l'appelant — le résultat garde `home`.
-            let cenv = ctx.rt.home_of(i).unwrap_or_else(|| env.clone());
-            crate::vmc::compile(ctx, i, &cenv).map(Arc::new)
-        })
-        .clone()
+    Some(c)
 }
 
 /// `Func i` via la VM : compilée une fois, `None` = hors
@@ -125,7 +79,7 @@ pub fn call_vm(
 pub(crate) fn run_compiled(
     ctx: &Ctx,
     env: &Env,
-    c: &Arc<Compiled>,
+    c: &Compiled,
     args: &[Value],
     line: u32,
 ) -> Result<Value, EvalError> {
@@ -137,7 +91,7 @@ pub(crate) fn run_compiled(
         let base = v.len();
         v.extend_from_slice(args);
         v.resize(base + c.nslots as usize, Value::None);
-        let r = run_at(ctx, env, &c, base, &mut v, 0, line);
+        let r = run_at(ctx, env, c, base, &mut v, 0, line);
         v.truncate(base);
         let mut cell = s.borrow_mut();
         if v.capacity() > cell.capacity() {

@@ -1446,8 +1446,8 @@ fn call_func(
             // Garde de profondeur aussi : la récursion mixte
             // VM↔interpréteur passe par ici à chaque hop.
             let _g = DepthGuard::enter(line)?;
-            let fenv = home.clone().unwrap_or_else(|| c.home.clone());
-            let r = crate::vm::run_compiled(ctx, &fenv, &c, &args, line);
+            let fenv = home.as_ref().unwrap_or(&c.home);
+            let r = crate::vm::run_compiled(ctx, fenv, c, &args, line);
             if crate::traces::tracing() || crate::traces::proofs_on() {
                 let sig =
                     args.iter().map(sig_name).collect::<Vec<_>>().join(",");

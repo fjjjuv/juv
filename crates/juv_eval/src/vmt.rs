@@ -10,7 +10,6 @@ use crate::eval_expr::Ctx;
 use crate::eval_stmt::call_fn;
 use crate::value::Value;
 use crate::vm::{compiled, err, Compiled, Fr, MAXD};
-use std::sync::Arc;
 
 /// `Func(i)`/`Closure(BoundFn i)` → (index fn, env capturé
 /// éventuel). `cap` = env de DÉFINITION de la closure — peut
@@ -35,7 +34,7 @@ pub(super) fn call(
     n: usize,
     depth: u32,
     line: u32,
-    run: impl Fn(&Ctx, &Env, &Arc<Compiled>, usize, &mut Vec<Value>, u32, u32) -> Result<Value, EvalError>,
+    run: impl Fn(&Ctx, &Env, &'static Compiled, usize, &mut Vec<Value>, u32, u32) -> Result<Value, EvalError>,
 ) -> Result<(), EvalError> {
     let fpos = fr.v.len() - n - 1;
     // Builtin pur : args en place (slice — zéro alloc), chaîne de
@@ -69,7 +68,7 @@ pub(super) fn call(
             // qui sera dépilée au retour par `truncate(fpos)`.
             let b2 = fpos + 1;
             fr.v.resize(b2 + c2.nslots as usize, Value::None);
-            match run(ctx, fenv, &c2, b2, fr.v, depth + 1, line) {
+            match run(ctx, fenv, c2, b2, fr.v, depth + 1, line) {
                 Ok(x) => {
                     fr.v.truncate(fpos);
                     fr.push(x);
@@ -93,7 +92,7 @@ pub(super) fn call(
 /// env à substituer), `Ret` = chemin lent — `v` est la valeur de
 /// retour de la fn courante.
 pub(super) enum Tc {
-    Tail(Arc<Compiled>, Env),
+    Tail(&'static Compiled, Env),
     Ret(Value),
 }
 

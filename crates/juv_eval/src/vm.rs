@@ -16,7 +16,6 @@ use crate::eval_expr::Ctx;
 use crate::value::Value;
 use juv_syntax::BinOp;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::Arc;
 
 pub(crate) use crate::vmf::{call_vm, compiled, run_compiled};
 pub(crate) use crate::vmi::{Fr, IterSt};
@@ -67,7 +66,7 @@ pub(crate) fn err(msg: impl Into<String>, line: u32) -> EvalError {
 pub(crate) fn run_at(
     ctx: &Ctx,
     env: &Env,
-    c: &Arc<Compiled>,
+    c: &Compiled,
     base: usize,
     v: &mut Vec<Value>,
     depth: u32,
@@ -75,13 +74,14 @@ pub(crate) fn run_at(
 ) -> Result<Value, EvalError> {
     let mut iters: Vec<IterSt> = Vec::new();
     let mut fr = Fr { v, base, top: base + c.nslots as usize, iters: &mut iters };
-    // Frame courante (TCall la remplace) — Cow : zéro clone hors TCall.
-    let mut cur: std::borrow::Cow<Arc<Compiled>> = std::borrow::Cow::Borrowed(c);
+    // Frame courante (TCall la remplace — `&'static` : copie directe,
+    // l'env reste en Cow car son Owned est requis).
+    let mut cur: &Compiled = c;
     let mut cenv: std::borrow::Cow<Env> = std::borrow::Cow::Borrowed(env);
     let mut pc = 0usize;
     loop {
         let mut jmp: Option<usize> = None;
-        let mut tail: Option<(Arc<Compiled>, Env)> = None;
+        let mut tail: Option<(&'static Compiled, Env)> = None;
         match &cur.ops[pc] {
             Instr::Push(x) => fr.push(x.clone()),
             Instr::Load(s) => { let x = fr.get(*s); fr.push(x); }
@@ -140,7 +140,7 @@ pub(crate) fn run_at(
             }
         }
         if let Some((c2, fe)) = tail {
-            cur = std::borrow::Cow::Owned(c2);
+            cur = c2;
             cenv = std::borrow::Cow::Owned(fe);
             pc = 0;
             continue;

@@ -177,6 +177,14 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   parité : le bras `Func` entre `DepthGuard` comme le bras
   `Closure` (2 comptages/niveau — sinon la récursion
   non-terminale déborde la pile avant 5000 en debug).
+  **Cache `compiled()` lock-free** : `[AtomicPtr; 4096]`
+  de `&'static Compiled` (fuite volontaire — entrées
+  immuables) + palier `HashMap` ; le chemin chaud d'appel
+  = 1 load Acquire, zéro RwLock/OnceLock/Arc-clone
+  (~45→~5ns). `run_at`/`call`/`tcall` prennent `&Compiled`
+  direct — le `Cow<Arc>` disparaît (`cur` = référence
+  copiée) ; `fenv` empruntée dans le fast path
+  (`call_func`). Helpers `C` → `vmh.rs` (≤150).
   Reste : registres spécialisés int/float, flatten call.
 - [x] **Lazy `for x in range(...)`** — un appel `range` inline
   dans un `for` itère PARESSEUX (start/stop/step évalués, i
