@@ -29,11 +29,11 @@ struct Cap {
     calm: u64,
 }
 
-/// `cap` → impls liées + curseur RR ; `impl` → (ns cumulés, n).
+/// `cap` → impls liées + curseur RR ; `impl` → coût fenêtré.
 #[derive(Default)]
 struct Caps {
     map: HashMap<String, Cap>,
-    cost: HashMap<String, (u64, u64)>,
+    cost: HashMap<String, crate::capsw::Cw>,
 }
 
 static CAPS: OnceLock<Mutex<Caps>> = OnceLock::new();
@@ -93,42 +93,49 @@ pub fn call_cap(
     let r = crate::ffcall::call_foreign(&imp, args, line, ctx, env);
     let ns = t0.elapsed().as_nanos() as u64;
     let mut s = caps();
-    let e = s.cost.entry(imp).or_insert((0, 0));
-    e.0 += ns;
-    e.1 += 1;
+    s.cost.entry(imp).or_default().push(ns);
     r
 }
 
 /// impl → (ns cumulés, n) — `juv trace`/`run` les merge dans
 /// `.gspdb` (records `CPC` : la mesure survit entre runs).
 pub fn capcost_snapshot() -> std::collections::BTreeMap<String, (u64, u64)> {
-    caps().cost.iter().map(|(k, v)| (k.clone(), *v)).collect()
+    caps()
+        .cost
+        .iter()
+        .map(|(k, v)| (k.clone(), (v.tot, v.n)))
+        .collect()
 }
 
 /// Sème les coûts mesurés d'un `.gspdb` chargé — `pick` repart
-/// informé (les impls déjà échantillonnées skip le RR).
+/// informé (les impls déjà échantillonnées skip le RR). Le cumul
+/// sème aussi la fenêtre (décision initiale = historique récent).
 pub fn capcost_load(m: &std::collections::BTreeMap<String, (u64, u64)>) {
     let mut s = caps();
     for (imp, (ns, n)) in m {
-        let e = s.cost.entry(imp.clone()).or_insert((0, 0));
-        e.0 += ns;
-        e.1 += n;
+        let e = s.cost.entry(imp.clone()).or_default();
+        e.tot += ns;
+        e.n += n;
+        // La fenêtre reçoit la moyenne historique comme point de
+        // départ — les mesures réelles la déplaceront ensuite.
+        e.seed(*ns / (*n).max(1), *n as usize);
     }
 }
 
 /// Impl à essayer : RR tant qu'une n'a pas `PROBE` mesures, sinon
-/// l'argmin du coût moyen cumulé (ns réels par appel).
+/// l'argmin du coût **fenêtré** (les `W` derniers appels — une
+/// impl qui dérive glisse, la moyenne à vie ne fige pas).
 fn pick(s: &mut Caps, name: &str) -> Option<String> {
-    let avg = |i: &String| s.cost.get(i).copied().unwrap_or((0, 0));
+    let n_of = |i: &String| s.cost.get(i).map(|c| c.n).unwrap_or(0);
     let c = s.map.get_mut(name)?;
-    if !c.impls.iter().all(|i| avg(i).1 >= PROBE) {
+    if !c.impls.iter().all(|i| n_of(i) >= PROBE) {
         let i = c.impls[c.rr % c.impls.len()].clone();
         c.rr += 1;
         c.calm = 0;
         return Some(i);
     }
-    // Convergé : argmin du coût moyen réel — mais un pick forcé
-    // tous les `REPROBE` appels re-mesure les perdants (dérive).
+    // Convergé : argmin fenêtré — mais un pick forcé tous les
+    // `REPROBE` appels re-mesure les perdants (dérive).
     c.calm += 1;
     if c.calm >= REPROBE && c.impls.len() > 1 {
         c.calm = 0;
@@ -138,9 +145,6 @@ fn pick(s: &mut Caps, name: &str) -> Option<String> {
     }
     c.impls
         .iter()
-        .min_by_key(|i| {
-            let (t, n) = avg(i);
-            t / n.max(1)
-        })
+        .min_by_key(|i| s.cost.get(*i).map(|c| c.wavg()).unwrap_or(u64::MAX))
         .cloned()
 }

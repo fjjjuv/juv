@@ -333,7 +333,11 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   repart informée sans re-sonder (e2e : run 2 → 6× argmin direct)
   **+ re-sonde périodique** : 1 pick forcé tous les 64 appels
   convergés (les coûts peuvent dériver — l'argmin ne devient pas
-  dogme). Reste : poids par localité explicite, fenêtre glissante.
+  dogme). **+ fenêtre glissante `Cw`** : les coûts par impl sont un anneau
+  des 8 derniers échantillons (`capsw.rs`) — l'argmin `pick` juge
+  `wavg()` (récent), `capcost_load` seede la fenêtre (n_ants)
+  → une impl qui dérive est rattrapée sans attendre la re-sonde
+  1/64. Reste : poids par localité explicite.
 - [x] **I-6 suite — cristallisation complète** — fait : traces,
   `.gspdb`, codegen, déopt **+ `refondre(f)`** (décristallisation
   explicite : traces + registre natif effacés, re-trace possible)
@@ -354,7 +358,7 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   `PRF|sq|int|1` → `|3` après 2 runs) — **exploitées par
   l'extraction I-2** : `load_costs` charge `proofs`/`errs` et
   `escore::score` module `coût × (1+PRF)/(1+ERR)` par cible
-  `Call`. Reste : fenêtre glissante sur les preuves.
+  `Call`. Reste : fenêtre glissante sur les preuves (I-2).
 - [x] **I-7 Germe v1 — binaire auto-adaptatif** — `juv germe`
   écrit `<f>.juvgerm` (manifeste JUVGERM : ts, cpu, nœuds, fns +
   blob `.gspdb` complet) **+ `juv eclore`** : restaure le `.gspdb`

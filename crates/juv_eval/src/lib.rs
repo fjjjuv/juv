@@ -22,6 +22,7 @@ mod eval_expr;
 mod eval_slice;
 mod eval_stmt;
 mod caps;
+mod capsw;
 mod capspec;
 mod cb;
 mod fobj;
