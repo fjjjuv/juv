@@ -12,7 +12,9 @@ use crate::value::Value;
 use crate::vm::{compiled, err, Compiled, Fr, MAXD};
 use std::sync::Arc;
 
-/// `Func(i)`/`Closure(BoundFn i)` → (index fn, env capturé éventuel).
+/// `Func(i)`/`Closure(BoundFn i)` → (index fn, env capturé
+/// éventuel). `cap` = env de DÉFINITION de la closure — peut
+/// différer de `Compiled.home` (def imbriqué appelé ailleurs).
 fn tgt(ctx: &Ctx, v: &[Value], fpos: usize) -> Option<(u32, Option<Env>)> {
     match v.get(fpos) {
         Some(&Value::Func(i)) => Some((i, None)),
@@ -44,8 +46,7 @@ pub(super) fn call(
             ));
         }
         // `env` n'est qu'un indice de compile (home_of résolu dedans,
-        // cache par index). `c2.home` = env de définition — utilisé
-        // quand la cible ne capture rien (Func).
+        // cache par index). `c2.home` = env de définition.
         if let Some(c2) = compiled(ctx, i, env).filter(|c2| n <= c2.nslots as usize) {
             let fenv = cap.as_ref().unwrap_or(&c2.home);
             // Zéro-copie : les args sont déjà contigus — la frame
