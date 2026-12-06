@@ -29,6 +29,10 @@ pub struct Graph {
     /// → nb d'occurrences. Une erreur observée est une arête du
     /// graphe, pas juste un message : elle survit entre sessions.
     pub errs: std::collections::BTreeMap<(String, String, String), u64>,
+    /// Coût appris (I-2) : NodeId → nb d'évaluations observées sous
+    /// `juv trace`. L'extraction des e-classes préfère le membre le
+    /// plus « chaud » = la forme que le programme a vraiment exercée.
+    pub costs: std::collections::BTreeMap<NodeId, u64>,
 }
 
 impl Graph {

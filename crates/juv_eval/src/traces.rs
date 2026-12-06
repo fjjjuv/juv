@@ -22,6 +22,7 @@ pub fn set_tracing(on: bool) {
     *TRACES.lock().unwrap() = if on { Some(BTreeMap::new()) } else { None };
     *PROOFS.lock().unwrap() = if on { Some(BTreeMap::new()) } else { None };
     *ERRS.lock().unwrap() = if on { Some(BTreeMap::new()) } else { None };
+    *KEV.lock().unwrap() = if on { Some(BTreeMap::new()) } else { None };
 }
 
 /// `f` appelée avec des args de types `t1, t2…` → enregistre.
@@ -46,6 +47,25 @@ static PROOFS: Mutex<Option<BTreeMap<(String, String), u64>>> =
     Mutex::new(None);
 static ERRS: Mutex<Option<BTreeMap<(String, String, String), u64>>> =
     Mutex::new(None);
+/// Coût appris I-2 : NodeId → évaluations observées — « cette
+/// forme précise a tourné N fois » (base de l'extraction e-class).
+static KEV: Mutex<Option<BTreeMap<u32, u64>>> = Mutex::new(None);
+
+/// Le nœud `id` vient d'être évalué (hot path I-2).
+#[inline]
+pub fn record_kind(id: u32) {
+    if !ACTIVE.load(Ordering::Relaxed) {
+        return;
+    }
+    if let Some(m) = KEV.lock().unwrap().as_mut() {
+        *m.entry(id).or_insert(0) += 1;
+    }
+}
+
+/// NodeId → évaluations observées (`juv trace` → `g.costs`).
+pub fn snapshot_costs() -> BTreeMap<u32, u64> {
+    KEV.lock().unwrap().clone().unwrap_or_default()
+}
 
 /// Appel `name(sig)` terminé avec succès → la preuve se renforce.
 pub fn record_proof(name: &str, sig: &str) {
@@ -111,6 +131,15 @@ pub fn dump() -> String {
         out.push_str(&format!(
             "{np} preuves d'appels réussis, {ne} erreurs causales\n"
         ));
+    }
+    let nk = KEV
+        .lock()
+        .unwrap()
+        .as_ref()
+        .map(|m| m.values().sum::<u64>())
+        .unwrap_or(0);
+    if nk > 0 {
+        out.push_str(&format!("{nk} évaluations comptées (coût appris I-2)\n"));
     }
     out
 }

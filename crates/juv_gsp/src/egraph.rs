@@ -108,17 +108,39 @@ impl EClasses {
         }
     }
 
-    /// Extraction canonique : chaque nœud devient le kind de son
-    /// représentant, enfants remappés. Enfants < parent (hash-consing)
-    /// → le mapping bottom-up est correct.
+    /// Extraction : chaque nœud devient le kind du membre **choisi**
+    /// de sa classe — le plus « chaud » selon le coût appris
+    /// (`g.costs`, I-2 : forme déjà exercée = souvent déjà
+    /// cristallisée/partagée) ; sans données → représentant uf.
     pub fn rebuild(&mut self, g: &Graph) -> Graph {
+        // Classe → membre préféré : celui que les traces réelles
+        // ont le plus évalué (`g.costs`, I-2 — « la forme que le
+        // programme exerce vraiment »). Égalité/sans données → le
+        // premier (canonique historique).
+        let mut best: HashMap<u32, u32> = HashMap::new();
+        for i in 0..g.len() as u32 {
+            let rep = self.find(i);
+            let cur = best.get(&rep).copied();
+            let pick = match cur {
+                None => rep,
+                Some(b) => {
+                    let (ci, cb) = (
+                        g.costs.get(&i).copied().unwrap_or(0),
+                        g.costs.get(&b).copied().unwrap_or(0),
+                    );
+                    if ci > cb { i } else { b }
+                }
+            };
+            best.insert(rep, pick);
+        }
         let mut out = Graph::new();
         let mut map = vec![0u32; g.len()];
         for i in 0..g.len() as u32 {
             let rep = self.find(i);
+            let pick = best.get(&rep).copied().unwrap_or(rep);
             let kind =
-                map_children(g.kind(rep), &mut |c| map[self.find(c) as usize]);
-            map[i as usize] = out.intern(kind, g.get(rep).line);
+                map_children(g.kind(pick), &mut |c| map[self.find(c) as usize]);
+            map[i as usize] = out.intern(kind, g.get(pick).line);
         }
         out.root = g.root.map(|r| map[self.find(r) as usize]);
         out

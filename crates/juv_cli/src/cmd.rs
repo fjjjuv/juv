@@ -148,6 +148,8 @@ pub fn run(args: &[String]) -> i32 {
         }
         if f.opt {
             // Réécriture du GSP : pliage constant + code mort (M3-v0)
+            // + extraction guidée par le coût appris si `.gspdb` (I-2)
+            load_costs(&f.file, &mut g);
             g = juv_gsp::optimize(&g);
             root = g.root.unwrap_or(root);
         }
@@ -168,6 +170,23 @@ pub fn run(args: &[String]) -> i32 {
         eprintln!("[juv: {} en {:?}]", f.file, t.elapsed());
     }
     code
+}
+
+/// Charge les `costs` du `.gspdb` compagnon dans `g` (I-2 :
+/// l'extraction e-classes utilise le coût appris si présent).
+fn load_costs(file: &str, g: &mut Graph) {
+    let gp = Path::new(file).with_extension("gspdb");
+    let Ok(buf) = std::fs::read(&gp) else {
+        return;
+    };
+    let og = if buf.starts_with(b"JUVG2") {
+        juv_gsp::persist::load_bin(&mut &buf[..]).ok()
+    } else {
+        juv_gsp::persist::load(&mut std::io::BufReader::new(&buf[..])).ok()
+    };
+    if let Some(o) = og {
+        g.costs = o.costs;
+    }
 }
 
 /// `juv graph file.juv` — dump du GSP.
@@ -224,6 +243,9 @@ pub fn trace(path: Option<&String>, text: bool) -> i32 {
                         for (k, n) in o.errs {
                             *g.errs.entry(k).or_insert(0) += n;
                         }
+                        for (t, n) in o.costs {
+                            *g.costs.entry(t).or_insert(0) += n;
+                        }
                     }
                 }
             }
@@ -233,6 +255,11 @@ pub fn trace(path: Option<&String>, text: bool) -> i32 {
             }
             for (k, n) in ef {
                 *g.errs.entry(k).or_insert(0) += n;
+            }
+            // I-2 : coût appris — évaluations par kind, cumulées
+            // avec le `.gspdb` existant (chargé juste au-dessus).
+            for (t, n) in juv_eval::snapshot_costs() {
+                *g.costs.entry(t).or_insert(0) += n;
             }
             match std::fs::File::create(&gp)
                 .map(std::io::BufWriter::new)
@@ -267,7 +294,8 @@ pub fn opt(path: Option<&String>) -> i32 {
         return 2;
     };
     match load(path) {
-        Ok((g, _)) => {
+        Ok((mut g, _)) => {
+            load_costs(path, &mut g); // I-2 : coût appris si .gspdb
             let o = juv_gsp::optimize(&g);
             println!("{} → {} nœuds\n{}", g.len(), o.len(), o.dump());
             0

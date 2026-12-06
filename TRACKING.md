@@ -101,11 +101,18 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   (listes imbriquées, broadcasting scalaire, matmul 2-D) ; division
   longue `big_div`/`big_rem` (tronquée C, div/0 → erreur FR) e2e.
   Reste : floats big, IR polyèdres (fondation GPU/T4).
-- [ ] **I-2 suite — saturation d'égalité + coût appris** (cahier) —
-  M3-v0 fait : e-classes + extraction canonique bornée. Suite :
-  extraction par **fonction de coût apprise sur les traces
-  réelles** (pas écrite à la main) — "le compilateur s'améliore
-  en dormant" = exploration d'équivalences en tâche de fond.
+- [x] **I-2 suite — coût appris v0** — sous `juv trace`, chaque
+  nœud évalué incrémente `CST|nodeid|n` dans `.gspdb` (JUVG1+G2,
+  section rétrocompatible, cumulée entre runs). L'extraction des
+  e-classes (`egraph::rebuild`) choisit alors le membre de classe
+  **le plus évalué par les traces réelles** = fonction de coût
+  apprise, pas écrite à la main (e2e : `k` bouclé ×10 bat
+  `-(-k)` ×4 → `-(-k)` extrait en `k`). `juv opt` / `run --opt`
+  chargent `g.costs` du `.gspdb` compagnon. Reste : coût en
+  nanosecondes réelles (v0 = fréquence — signal honnête mais
+  indirect), exploration d'équivalences en tâche de fond
+  ("s'améliore en dormant"), saturation multi-règles au-delà de
+  `==/≠</≤/-(-x)`.
 - [x] **I-4 PPS v0 — `capable(cap, arité, [specs])`** — lie la
   première impl disponible parmi `c:lib:sym[:ret]`, `python:mod.f`,
   `node:mod.f`, `wasm:f.wasm:f`, `ruby:Mod.f`, `php:f` — l'appelant

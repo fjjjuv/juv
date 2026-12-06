@@ -41,6 +41,11 @@ pub fn save_bin(g: &Graph, w: &mut impl Write) -> std::io::Result<()> {
         out.str(k);
         out.u64le(*n);
     }
+    out.u64le(g.costs.len() as u64);
+    for (i, n) in &g.costs {
+        out.vu(*i as u64);
+        out.u64le(*n);
+    }
     w.write_all(&out.buf)
 }
 

@@ -41,6 +41,9 @@ pub fn save(g: &Graph, w: &mut impl Write) -> std::io::Result<()> {
     for ((f, s, k), n) in &g.errs {
         writeln!(w, "ERR|{}|{}|{}|{}", esc(f), esc(s), esc(k), n)?;
     }
+    for (i, n) in &g.costs {
+        writeln!(w, "CST|{}|{}", i, n)?;
+    }
     Ok(())
 }
 

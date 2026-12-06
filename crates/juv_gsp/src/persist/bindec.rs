@@ -60,6 +60,16 @@ pub fn load_bin(r: &mut impl Read) -> std::io::Result<Graph> {
             *g.errs.entry((f, sg, k)).or_insert(0) += s.u64le();
         }
     }
+    // Coûts appris I-2 — section optionnelle finale.
+    if !s.eof() && !s.bad {
+        for _ in 0..s.u64le() {
+            if s.bad {
+                break;
+            }
+            let i = s.vu() as u32;
+            *g.costs.entry(i).or_insert(0) += s.u64le();
+        }
+    }
     if s.bad {
         return Err(std::io::Error::new(
             std::io::ErrorKind::InvalidData,

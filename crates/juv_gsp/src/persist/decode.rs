@@ -47,6 +47,14 @@ pub fn load(r: &mut impl BufRead) -> std::io::Result<Graph> {
             *g.errs.entry((f, s, k)).or_insert(0) += n;
             continue;
         }
+        // Coûts appris (I-2) : `CST|nodeid|n` — évals par nœud.
+        if let Some(rest) = line.strip_prefix("CST|") {
+            let mut it = rest.splitn(2, '|');
+            let i: u32 = it.next().unwrap_or("0").parse().unwrap_or(0);
+            let n: u64 = it.next().unwrap_or("0").parse().unwrap_or(0);
+            *g.costs.entry(i).or_insert(0) += n;
+            continue;
+        }
         let mut parts = line.splitn(3, '|');
         parts.next(); // id implicite = ordre
         let node_line: u32 = parts.next().unwrap_or("0").parse().unwrap_or(0);

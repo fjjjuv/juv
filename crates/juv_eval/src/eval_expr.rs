@@ -27,6 +27,9 @@ pub struct Ctx<'a> {
 /// Évalue une expression (NodeId) dans un scope.
 pub fn eval_expr(ctx: &Ctx, env: &Env, id: NodeId) -> Result<Value, EvalError> {
     let node = ctx.g.get(id);
+    // I-2 : coût appris — ce nœud précis vient d'être évalué
+    // (sous `juv trace` uniquement ; sinon = un load atomique).
+    crate::traces::record_kind(id);
     match &node.kind {
         NodeKind::Int(v) => Ok(Value::Int(*v)),
         NodeKind::Float(b) => Ok(Value::Float(f64::from_bits(*b))),
