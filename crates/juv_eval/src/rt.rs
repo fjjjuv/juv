@@ -51,9 +51,11 @@ pub struct Rt {
     /// Index des fns en cours d'exécution — détection TCO :
     /// `return f(..)` vers la fn du sommet = appel terminal.
     cur_fns: Mutex<Vec<u32>>,
-    /// M6 `state:` — env persistant par fn : (env, initialisé).
-    /// Les liaisons du bloc survivent entre les appels.
-    states: Mutex<HashMap<u32, (Env, bool)>>,
+    /// M6 `state:` — env persistant par INSTANCE de fn : (env,
+    /// initialisé). Clé = index fn pour `Func`, ou
+    /// `fn | (closure_idx+1)<<32` pour les closures (chaque `def`
+    /// exécuté porte son propre état — compteur par instance).
+    states: Mutex<HashMap<u64, (Env, bool)>>,
 }
 
 impl Rt {
@@ -83,26 +85,26 @@ impl Rt {
         self.cur_fns.lock().unwrap().last().copied()
     }
 
-    /// M6 `state:` — env persistant de la fn `i`, enfant de `parent`
-    /// (env home/appelant). Retourne (env, à_initialiser) : true au
-    /// premier appel seulement — le bloc `state:` ne tourne qu'une
-    /// fois ; les liaisons suivantes y persistent par la chaîne
-    /// scope→state_env→home (env::assign remonte la chaîne).
-    pub fn state_env(&self, i: u32, parent: &Env) -> (Env, bool) {
+    /// M6 `state:` — env persistant de l'instance `k` (clé fn ou
+    /// fn|closure), enfant de `parent` (env home/appelant). Retourne
+    /// (env, à_initialiser) : true au premier appel seulement — le
+    /// bloc `state:` ne tourne qu'une fois ; les liaisons suivantes
+    /// y persistent via scope→state_env→home (env::assign remonte).
+    pub fn state_env(&self, k: u64, parent: &Env) -> (Env, bool) {
         let mut m = self.states.lock().unwrap();
-        match m.get(&i) {
+        match m.get(&k) {
             Some((e, inited)) => (e.clone(), !inited),
             None => {
                 let e = parent.child();
-                m.insert(i, (e.clone(), false));
+                m.insert(k, (e.clone(), false));
                 (e, true)
             }
         }
     }
 
-    /// Marque le bloc `state:` de la fn `i` comme initialisé.
-    pub fn mark_state_init(&self, i: u32) {
-        if let Some((_, inited)) = self.states.lock().unwrap().get_mut(&i) {
+    /// Marque le bloc `state:` de l'instance `k` comme initialisé.
+    pub fn mark_state_init(&self, k: u64) {
+        if let Some((_, inited)) = self.states.lock().unwrap().get_mut(&k) {
             *inited = true;
         }
     }

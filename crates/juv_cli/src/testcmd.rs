@@ -1,5 +1,8 @@
 //! `juv test [dir]` — exécute les golden tests : chaque `*.juv` est
-//! lancé via `juv run` et sa sortie comparée à `*.expected`.
+//! lancé via `juv trace` et sa sortie comparée à `*.expected`.
+//! I-6 « tester = typer » : chaque exécution de test enregistre les
+//! signatures réelles dans `<f>.gspdb` — le cristal s'enrichit à
+//! chaque passage (et le `run` suivant compile en natif).
 
 use std::path::PathBuf;
 use std::process::Command;
@@ -28,7 +31,7 @@ pub fn test(dir: Option<&String>) -> i32 {
             eprintln!("SKIP {name} (pas de .expected)");
             continue;
         };
-        let out = Command::new(&exe).arg("run").arg(&path).output();
+        let out = Command::new(&exe).arg("trace").arg(&path).output();
         let passed = out
             .map(|o| {
                 String::from_utf8_lossy(&o.stdout).replace("\r\n", "\n")

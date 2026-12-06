@@ -1,0 +1,39 @@
+//! Script `python -c` de `juv ingest` : `ast.parse` → arbre de dicts
+//! tagués `{"t":…}` → `json.dumps`. Le mapping Rust est dans
+//! `../ingest.rs` + `pyexpr.rs`. Sous-ensemble X1 v0 — le reste
+//! tombe en `{"t":"?","k":<classe>}` → erreur FR côté Rust.
+
+pub const PYAST: &str = r#"import ast,json,sys
+def cv(n):
+    t=type(n).__name__
+    if t=='Module':return{"t":"Module","body":[cv(x) for x in n.body]}
+    if t=='FunctionDef':return{"t":"Fn","name":n.name,"args":[a.arg for a in n.args.args],"defs":[cv(d) for d in n.args.defaults],"body":[cv(x) for x in n.body]}
+    if t=='Return':return{"t":"Return","v":cv(n.value) if n.value else None}
+    if t=='Assign':return{"t":"Assign","tg":[cv(x) for x in n.targets],"v":cv(n.value)}
+    if t=='AugAssign':return{"t":"Aug","tg":cv(n.target),"op":type(n.op).__name__,"v":cv(n.value)}
+    if t=='AnnAssign':return{"t":"Assign","tg":[cv(n.target)],"v":cv(n.value) if n.value else{"t":"None"}}
+    if t=='Expr':return{"t":"ExprStmt","v":cv(n.value)}
+    if t=='If':return{"t":"If","test":cv(n.test),"body":[cv(x) for x in n.body],"ore":[cv(x) for x in n.orelse]}
+    if t=='While':return{"t":"While","test":cv(n.test),"body":[cv(x) for x in n.body],"ore":[cv(x) for x in n.orelse]}
+    if t=='For':return{"t":"For","tg":cv(n.target),"it":cv(n.iter),"body":[cv(x) for x in n.body],"ore":[cv(x) for x in n.orelse]}
+    if t in('Break','Continue','Pass'):return{"t":t}
+    if t=='Raise':return{"t":"Raise","v":cv(n.exc) if n.exc else None}
+    if t=='Assert':return{"t":"Assert","test":cv(n.test)}
+    if t in('Import','ImportFrom'):return{"t":"Import"}
+    if t=='Constant':return{"t":"Const","v":n.value}
+    if t=='Name':return{"t":"Name","id":n.id}
+    if t=='BinOp':return{"t":"BinOp","op":type(n.op).__name__,"l":cv(n.left),"r":cv(n.right)}
+    if t=='BoolOp':return{"t":"BoolOp","op":type(n.op).__name__,"vals":[cv(x) for x in n.values]}
+    if t=='UnaryOp':return{"t":"UnOp","op":type(n.op).__name__,"v":cv(n.operand)}
+    if t=='Compare':return{"t":"Compare","l":cv(n.left),"ops":[type(o).__name__ for o in n.ops],"cs":[cv(c) for c in n.comparators]}
+    if t=='Call':return{"t":"Call","f":cv(n.func),"a":[cv(x) for x in n.args],"k":[[k.arg,cv(k.value)] for k in n.keywords]}
+    if t=='Attribute':return{"t":"Attr","v":cv(n.value),"a":n.attr}
+    if t in('List','Tuple'):return{"t":"List","elts":[cv(x) for x in n.elts]}
+    if t=='Dict':return{"t":"Dict","ks":[cv(k) if k else None for k in n.keys],"vs":[cv(v) for v in n.values]}
+    if t=='Subscript':return{"t":"Sub","v":cv(n.value),"s":cv(n.slice)}
+    if t=='Slice':return{"t":"Slice","lo":cv(n.lower) if n.lower else None,"hi":cv(n.upper) if n.upper else None,"st":cv(n.step) if n.step else None}
+    if t=='IfExp':return{"t":"IfExp","test":cv(n.test),"b":cv(n.body),"o":cv(n.orelse)}
+    if t=='JoinedStr':return{"t":"FStr","vals":[cv(x) for x in n.values]}
+    if t=='FormattedValue':return{"t":"FV","v":cv(n.value)}
+    return{"t":"?","k":t}
+print(json.dumps(cv(ast.parse(open(sys.argv[1],encoding='utf-8').read()))))"#;

@@ -7,6 +7,9 @@
 
 mod bigns;
 mod bigops;
+mod bigdiv;
+mod tensaux;
+mod tensns;
 mod agg;
 mod buffns;
 mod builtins;

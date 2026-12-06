@@ -1,0 +1,116 @@
+//! Statements Python tagués → lignes Juv indentées (`juv ingest`).
+
+use super::pyexpr::{arr, binop, expr, get, s, tag};
+use juv_eval::json_parse::Json;
+
+const IND: &str = "    ";
+
+pub fn stmts(j: &Json, d: usize, out: &mut Vec<String>) -> Result<(), String> {
+    for st in arr(j, "body") {
+        stmt(st, d, out)?;
+    }
+    Ok(())
+}
+
+fn body(j: &Json, d: usize, out: &mut Vec<String>) -> Result<(), String> {
+    if arr(j, "body").is_empty() {
+        out.push(format!("{}pass", IND.repeat(d + 1)));
+        return Ok(());
+    }
+    stmts(j, d + 1, out)
+}
+
+fn stmt(j: &Json, d: usize, out: &mut Vec<String>) -> Result<(), String> {
+    let pad = IND.repeat(d);
+    match tag(j) {
+        "Fn" => {
+            let defs = arr(j, "defs");
+            let names: Vec<String> = arr(j, "args")
+                .iter()
+                .filter_map(|a| if let Json::Str(s) = a { Some(s.clone()) } else { None })
+                .collect();
+            let ps: Result<Vec<String>, String> = names
+                .iter()
+                .enumerate()
+                .map(|(i, n)| {
+                    Ok(if i >= names.len() - defs.len() {
+                        format!("{n}={}", expr(&defs[i - (names.len() - defs.len())])?)
+                    } else {
+                        n.clone()
+                    })
+                })
+                .collect();
+            out.push(format!("{pad}def {}({}):", s(j, "name"), ps?.join(", ")));
+            body(j, d, out)?;
+        }
+        "Return" => match get(j, "v") {
+            Some(v) => out.push(format!("{pad}return {}", expr(v)?)),
+            None => out.push(format!("{pad}return")),
+        },
+        "Assign" => {
+            let tgs: Result<Vec<String>, String> = arr(j, "tg").iter().map(expr).collect();
+            out.push(format!(
+                "{pad}{} = {}",
+                tgs?.join(", "),
+                expr(get(j, "v").unwrap())?
+            ));
+        }
+        "Aug" => out.push(format!(
+            "{pad}{} {}= {}",
+            expr(get(j, "tg").unwrap())?,
+            binop(s(j, "op"))?,
+            expr(get(j, "v").unwrap())?
+        )),
+        "ExprStmt" => out.push(format!("{pad}{}", expr(get(j, "v").unwrap())?)),
+        "If" => {
+            out.push(format!("{pad}if {}:", expr(get(j, "test").unwrap())?));
+            body(j, d, out)?;
+            let ore = arr(j, "ore");
+            if ore.len() == 1 && tag(&ore[0]) == "If" {
+                out.push(format!(
+                    "{pad}elif {}:",
+                    expr(get(&ore[0], "test").unwrap())?
+                ));
+                body(&ore[0], d, out)?;
+            } else if !ore.is_empty() {
+                out.push(format!("{pad}else:"));
+                for st in ore {
+                    stmt(st, d + 1, out)?;
+                }
+            }
+        }
+        "While" => {
+            out.push(format!("{pad}while {}:", expr(get(j, "test").unwrap())?));
+            body(j, d, out)?;
+            if !arr(j, "ore").is_empty() {
+                eprintln!("ingest : while..else ignoré");
+            }
+        }
+        "For" => {
+            out.push(format!(
+                "{pad}for {} in {}:",
+                expr(get(j, "tg").unwrap())?,
+                expr(get(j, "it").unwrap())?
+            ));
+            body(j, d, out)?;
+            if !arr(j, "ore").is_empty() {
+                eprintln!("ingest : for..else ignoré");
+            }
+        }
+        "Break" | "Continue" | "Pass" => out.push(format!("{pad}{}", tag(j).to_lowercase())),
+        "Raise" | "Assert" => {
+            let k = if tag(j) == "Raise" { "v" } else { "test" };
+            out.push(format!(
+                "{pad}{} {}",
+                tag(j).to_lowercase(),
+                expr(get(j, k).unwrap())?
+            ))
+        }
+        "Import" => {
+            eprintln!("ingest : import ignoré");
+            out.push(format!("{pad}# import ignoré (X1 v0)"));
+        }
+        k => return Err(format!("statement Python non supporté : {k}")),
+    }
+    Ok(())
+}

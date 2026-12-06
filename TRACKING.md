@@ -67,12 +67,13 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   `od.update(x=3)`, `itemgetter(1)` e2e).
   Reste : zéro-copie données (T1) ; code Python sans runtime
   = voie X1 (front-end → GSP), pas CPython embarqué.
-- [ ] **M6 suite** — fait : erreurs = arêtes causales (chaîne
+- [x] **M6 suite** — fait : erreurs = arêtes causales (chaîne
   `division ← boom ← g ← f`) **+ contrats dans le codegen C**
   (`requires` → `juv_err=3` en tête, `ensures` → `juv_err=4` au
   return avec `result` lié — violation natif → erreur FR
-  « code natif » ; `state` refusé en C). Reste : `state` par
-  instance de closure (actuel : partagé par définition).
+  « code natif ») **+ `state` par instance de closure** (clé
+  `fn | closure_idx<<32` dans `rt.states` — `mk()` ×2 → compteurs
+  indépendants e2e). M6 complet.
 - [ ] **E2 suite — VM d'exécution** — fait : `juv bytecode` =
   listing d'ops par fn (FN/PUSH/LOAD/STORE/BINOP/CALL/RET/IF/LOOP/
   FOR/REQUIRES/ENSURES…, ops postfixées) — la forme du bytecode.
@@ -87,8 +88,9 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   entiers en chaînes décimales, `big(n)`/`big_str`, `big_add/sub/
   mul/neg/cmp` (signes corrects, 10^19 > i64 prouvé e2e) ;
   `n_tensor(shape)`, `n_shape/n_get/n_set/n_add/n_mul/n_dot`
-  (f64 contigus, broadcasting scalaire). Reste : big_div,
-  floats big, IR polyèdres (fondation GPU/T4).
+  (listes imbriquées, broadcasting scalaire, matmul 2-D) ; division
+  longue `big_div`/`big_rem` (tronquée C, div/0 → erreur FR) e2e.
+  Reste : floats big, IR polyèdres (fondation GPU/T4).
 - [ ] **I-2 suite — saturation d'égalité + coût appris** (cahier) —
   M3-v0 fait : e-classes + extraction canonique bornée. Suite :
   extraction par **fonction de coût apprise sur les traces
@@ -102,9 +104,11 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   re-resolution à chaud.
 - [ ] **I-6 suite — cristallisation complète** — fait : traces,
   `.gspdb`, codegen, déopt **+ `refondre(f)`** (décristallisation
-  explicite : traces + registre natif effacés, re-trace possible).
-  Suite : preuves accumulées comme nœuds GSP, "tester = typer"
-  (chaque test renforce les signatures tenues pour prouvées).
+  explicite : traces + registre natif effacés, re-trace possible)
+  **+ "tester = typer" v0** : `juv test` exécute via `juv trace` →
+  chaque test écrit `<f>.gspdb`, les signatures observées en test
+  deviennent des signatures tenues (cristal enrichi à chaque
+  passage). Suite : preuves accumulées comme nœuds GSP.
 - [ ] **I-7 Germe — binaire auto-adaptatif** — fait v0 : `juv germe`
   écrit `<f>.juvgerm` (magic JUVGERM + nb nœuds/fns + note trace
   `.gspdb`) — la "graine" distribuable. Suite : éclosion
@@ -140,13 +144,18 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
 
 ## Vision X — l'« impossible » (recherche, pas promesse)
 
-- [ ] **X1. Exécuter des modules étrangers sans embarquer leur
-  runtime** — le vrai chemin n'est PAS "faire tourner CPython sans
-  CPython" : c'est **abaisser le code étranger dans le GSP** (front-end
-  Python-subset → nœuds GSP → même cristallisation → même codegen C).
-  Un moteur, plusieurs front-ends (approche Truffle/Graal) : une fn
-  Python-ingérée deviendrait native Juv. Périmètre honnête : sous-
-  ensemble du langage source (pas eval/exec/monkey-patching).
+- [x] **X1 v0. Exécuter du code étranger sans son runtime à
+  l'exécution** — `juv ingest f.py [--run]` : `python -c` parse
+  `ast` → JSON tagué (`ingest/pyast.rs`) → **source .juv** émise
+  (`ingest/stmt.rs`+`pyexpr.rs`) → même lexer/parser → même GSP →
+  **même cristallisation C** (une fn Python-ingérée devient native
+  Juv, prouvé : `sq` python → `[cristal → 1 fn compilées en C]`).
+  Sous-ensemble v0 : def/return/if-elif-else/while/for, ops arith+
+  comp+bool+unaires, appels+kwargs, listes/dicts/slices/f-strings/
+  ternaire, break/continue/pass/raise/assert ; `import` → warn +
+  commentaire. Reste : classes/try/with/comprehensions/générateurs,
+  front-ends JS/Lua…, ingestion sans `python` installé (parseur
+  maison — fin de la dépendance au frontend externe).
 - [ ] ~~X2. Tissu mémoire zéro-copie~~ → promu jalon **T1** (feuille
   de route interop — plus "impossible", c'est l'architecture).
 

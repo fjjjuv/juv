@@ -28,7 +28,7 @@ mod hofs;
 mod jsbridge;
 mod jsworker;
 mod json;
-mod json_parse;
+pub mod json_parse;
 mod pybridge;
 mod pyconv;
 mod pyworker;

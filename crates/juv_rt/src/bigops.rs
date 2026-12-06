@@ -70,7 +70,7 @@ pub fn mul(a: &str, b: &str) -> String {
 
 // ---- internes ----
 
-fn digits(s: &str) -> &str {
+pub(crate) fn digits(s: &str) -> &str {
     s.strip_prefix('-').unwrap_or(s)
 }
 
@@ -86,7 +86,7 @@ fn sign(neg: bool, s: impl AsRef<str>) -> String {
 }
 
 /// Comparaison de valeurs absolues (len puis lexico).
-fn cmp_abs(a: &str, b: &str) -> Ordering {
+pub(crate) fn cmp_abs(a: &str, b: &str) -> Ordering {
     a.len().cmp(&b.len()).then(a.cmp(b))
 }
 
@@ -110,7 +110,7 @@ fn add_abs(a: &str, b: &str) -> String {
 }
 
 /// `a - b` avec a ≥ b (positifs) — emprunt droite-à-gauche.
-fn sub_abs(a: &str, b: &str) -> String {
+pub(crate) fn sub_abs(a: &str, b: &str) -> String {
     let (x, y) = (a.as_bytes(), b.as_bytes());
     let mut out = Vec::with_capacity(x.len());
     let mut c = 0i8;

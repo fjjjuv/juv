@@ -1129,7 +1129,17 @@ pub(crate) fn call_fn_named(
                 // `def` exécuté — même chemin qu'une Func, mais avec
                 // l'env capturé comme home (portée lexicale réelle).
                 crate::closures::ClosureBody::BoundFn(j) => {
-                    call_func(ctx, env, j, args, named, line, Some(cap))
+                    // `state:` par instance : clé = fn|closure_idx.
+                    call_func(
+                        ctx,
+                        env,
+                        j,
+                        args,
+                        named,
+                        line,
+                        Some(cap),
+                        j as u64 | ((i as u64 + 1) << 32),
+                    )
                 }
                 crate::closures::ClosureBody::Lambda(body) => {
                     if !named.is_empty() {
@@ -1159,7 +1169,7 @@ pub(crate) fn call_fn_named(
                 }
             }
         }
-        Value::Func(i) => call_func(ctx, env, i, args, named, line, None),
+        Value::Func(i) => call_func(ctx, env, i, args, named, line, None, i as u64),
         Value::Class(i) => {
             // `C(args)` — instanciation (+ init si défini)
             crate::eval_class::instantiate(ctx, env, i, args, named, line)
@@ -1251,6 +1261,7 @@ fn call_func(
     named: Vec<(String, Value)>,
     line: u32,
     home: Option<Env>,
+    skey: u64,
 ) -> Result<Value, EvalError> {
     // Garde anti stack-overflow : profondeur d'appels bornée.
     // Compteur thread-local → correct aussi en éval parallèle.
@@ -1549,7 +1560,7 @@ fn call_func(
             )
         } else {
             let parent = home_env.as_ref().unwrap_or(env);
-            let (senv, need) = ctx.rt.state_env(i, parent);
+            let (senv, need) = ctx.rt.state_env(skey, parent);
             (senv.child(), if need { Some(senv) } else { None })
         };
         {
@@ -1645,7 +1656,7 @@ fn call_func(
                         run_stmt(ctx, &senv, *s)?;
                     }
                 }
-                ctx.rt.mark_state_init(i);
+                ctx.rt.mark_state_init(skey);
             }
             // M6 — `requires:` : re-vérifié à CHAQUE itération (args
             // du trampoline = contrat appliqué aux nouveaux args).

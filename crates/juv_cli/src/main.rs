@@ -9,6 +9,7 @@
 mod bytecode;
 mod cmd;
 mod germe;
+mod ingest;
 mod metrics;
 mod repl;
 mod testcmd;
@@ -27,6 +28,10 @@ fn main() {
         Some("bytecode") => bytecode::bytecode(args.get(1)),
         Some("germe") => germe::germe(args.get(1)),
         Some("metrics") => metrics::metrics(args.get(1)),
+        Some("ingest") => ingest::ingest(
+            args.iter().skip(1).find(|a| !a.starts_with("--")),
+            args.iter().any(|a| a == "--run"),
+        ),
         Some("test") => testcmd::test(args.get(1)),
         Some("repl") => repl::repl(),
         Some("--help") | Some("-h") | None => {
@@ -55,6 +60,7 @@ fn print_usage() {
          \x20 juv bytecode <file.juv>                listing d'ops (VM à venir)\n\
          \x20 juv germe <file.juv>                   écrit <file>.juvgerm (I-7)\n\
          \x20 juv metrics <file.juv>                 run + pic RSS/cpu (Juv-870)\n\
+         \x20 juv ingest [--run] <f.py>              abaisse du Python en .juv (X1)\n\
          \x20 juv test  [dir]                         lance les golden tests\n\
          \x20 juv repl                                boucle interactive\n"
     );

@@ -1,4 +1,5 @@
-//! Bignum + tenseurs (M8 v0) — `big_add`/`big_sub`/`big_mul`/`big_cmp`
+//! Bignum + tenseurs (M8 v0) — `big_add`/`big_sub`/`big_mul`/
+//! `big_div`/`big_rem`/`big_cmp`
 //! sur entiers décimaux **arbitraires** (strings ou ints Juv → Str de
 //! chiffres, cap 4096 digits) ; `reshape(list, dims)` → listes
 //! imbriquées (vues n-dim, fondation IR tenseurs/polyèdres).
@@ -8,7 +9,8 @@ use crate::rt_value::RtValue;
 use std::sync::{Arc, Mutex};
 
 pub const BIG_FNS: &[&str] = &[
-    "big_add", "big_sub", "big_mul", "big_cmp", "big", "reshape",
+    "big_add", "big_sub", "big_mul", "big_div", "big_rem", "big_cmp",
+    "big", "reshape",
 ];
 
 use crate::bigops as ops;
@@ -33,6 +35,8 @@ pub fn call_big(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
                 "big_add" => Ok(RtValue::Str(ops::add(&a, &b))),
                 "big_sub" => Ok(RtValue::Str(ops::sub(&a, &b))),
                 "big_mul" => Ok(RtValue::Str(ops::mul(&a, &b))),
+                "big_div" => Ok(RtValue::Str(crate::bigdiv::div(&a, &b)?)),
+                "big_rem" => Ok(RtValue::Str(crate::bigdiv::rem(&a, &b)?)),
                 "big_cmp" => Ok(RtValue::Int(ops::cmp(&a, &b))),
                 _ => Err(format!("builtin inconnu '{name}'")),
             }
