@@ -81,24 +81,3 @@ pub fn call_lang(
     })())
 }
 
-/// Propriété d'objet distant (`h.attr`) — `Some` si `lang` géré ici.
-pub fn lang_get_prop(
-    lang: &str,
-    id: i64,
-    name: &str,
-    line: u32,
-) -> Result<crate::json_parse::Json, EvalError> {
-    crate::langworker::get_prop(lang, id, name, line)
-}
-
-/// Méthode d'objet distant (`h.m(a)`) — `Some` si `lang` géré ici.
-pub fn lang_call_method(
-    lang: &str,
-    id: i64,
-    name: &str,
-    a: &[Value],
-    named: &[(String, Value)],
-    line: u32,
-) -> Result<crate::json_parse::Json, EvalError> {
-    crate::langworker::call_method(lang, id, name, a, named, line)
-}

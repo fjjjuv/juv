@@ -1386,7 +1386,7 @@ fn call_func_in(
                                 let want_b = matches!(k, T::ListB);
                                 let want_s = matches!(k, T::ListS);
                                 let it = l.lock().unwrap();
-                                let mut conv = |x: &Value| match x {
+                                let conv = |x: &Value| match x {
                                     Value::Int(i) if !want_f && !want_b && !want_s => {
                                         Some(*i)
                                     }

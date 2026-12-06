@@ -8,6 +8,7 @@
 
 mod bytecode;
 mod cmd;
+mod eclore;
 mod germe;
 mod ingest;
 mod metrics;
@@ -23,10 +24,12 @@ fn main() {
         Some("trace") => cmd::trace(
             args.iter().skip(1).find(|a| !a.starts_with("--")),
             args.iter().any(|a| a == "--text"),
+            args.iter().any(|a| a == "--vm"),
         ),
         Some("lex") => cmd::lex(args.get(1)),
         Some("bytecode") => bytecode::bytecode(args.get(1)),
         Some("germe") => germe::germe(args.get(1)),
+        Some("eclore") => eclore::eclore(args.get(1)),
         Some("metrics") => metrics::metrics(args.get(1)),
         Some("ingest") => ingest::ingest(
             args.iter().skip(1).find(|a| !a.starts_with("--")),
@@ -55,10 +58,11 @@ fn print_usage() {
          \x20 juv run   [--seq|--par=N|--vm] <file.juv>   exécute\n\
          \x20 juv graph <file.juv>                    affiche le graphe sémantique\n\
          \x20 juv opt   <file.juv>                    affiche le graphe optimisé\n\
-         \x20 juv trace [--text] <file.juv>           exécute + traces → .gspdb (JUVG2, --text=JUVG1)\n\
+         \x20 juv trace [--text|--vm] <file.juv>      exécute + traces → .gspdb (JUVG2, --text=JUVG1, --vm=VM)\n\
          \x20 juv lex   <file.juv>                    affiche les tokens\n\
          \x20 juv bytecode <file.juv>                listing d'ops (VM à venir)\n\
          \x20 juv germe <file.juv>                   écrit <file>.juvgerm (I-7)\n\
+         \x20 juv eclore <file.juvgerm>              éclosion : pose le .gspdb → cristal par-CPU\n\
          \x20 juv metrics <file.juv>                 run + pic RSS/cpu (Juv-870)\n\
          \x20 juv ingest [--run] <f.py>              abaisse du Python en .juv (X1)\n\
          \x20 juv test  [dir]                         lance les golden tests\n\

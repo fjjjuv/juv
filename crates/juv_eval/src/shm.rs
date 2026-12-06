@@ -129,7 +129,7 @@ fn ptr_of(name: &str, line: u32) -> Result<(usize, usize), EvalError> {
     // Ouverture d'un segment créé par un AUTRE processus : mappe
     // le header (64 o), lit le nb de cellules, unmappe, remappe la
     // totalité — accéder au-delà d'une view mappée = faute.
-    let Some((h1, p1)) = os::map(name, 64, false) else {
+    let Some((_h1, p1)) = os::map(name, 64, false) else {
         return Err(err(format!("shm '{name}' : segment absent"), line));
     };
     let magic = unsafe { *(p1 as *const u32) };

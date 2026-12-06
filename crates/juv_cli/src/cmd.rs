@@ -204,14 +204,17 @@ pub fn graph(path: Option<&String>) -> i32 {
     }
 }
 
-/// `juv trace [--text] file.juv` — exécute en enregistrant les
-/// signatures, `.gspdb` JUVG2 binaire (`--text` = JUVG1 debug).
-pub fn trace(path: Option<&String>, text: bool) -> i32 {
+/// `juv trace [--text] [--vm] file.juv` — exécute en enregistrant
+/// les signatures, `.gspdb` JUVG2 binaire (`--text` = JUVG1 debug,
+/// `--vm` = les fn du sous-ensemble tournent dans la VM — les
+/// traces sont enregistrées par `call_func` de la même façon).
+pub fn trace(path: Option<&String>, text: bool, vm: bool) -> i32 {
     let Some(path) = path else {
         eprintln!("fichier .juv manquant");
         return 2;
     };
     juv_eval::set_tracing(true);
+    juv_eval::set_vm(vm);
     match load(path) {
         Ok((mut g, root)) => {
             let base = Path::new(path.as_str())

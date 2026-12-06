@@ -4,8 +4,8 @@
 
 use crate::native::{Nat, NATIVES};
 
-/// Dernier `juv_err` relevé dans le code natif (contrats M6 :
-/// 3 = `requires`, 4 = `ensures`). Lu puis remis à 0 par `last_err`.
+// Dernier `juv_err` relevé dans le code natif (contrats M6 :
+// 3 = `requires`, 4 = `ensures`). Lu puis remis à 0 par `last_err`.
 thread_local! {
     static LAST_ERR: std::cell::Cell<i64> = const { std::cell::Cell::new(0) };
 }

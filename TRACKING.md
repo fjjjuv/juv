@@ -92,10 +92,11 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   distants fobj), `and`/`or` paresseux (sauts + `ToBool`),
   ternaire, `a,b = xs`, `x = y = v`, `assert`, `raise`,
   `yield`, `expr?`, f-strings, `for a,b in d` (paires).
-  e2e `--vm` ≡ interprété (ops paress./coll./chk/12/ok).
+  e2e `--vm` ≡ interprété (ops paress./coll./chk/12/ok) **+
+  `juv trace --vm`** : les traces de cristallisation passent
+  par la VM (mêmes signatures — `call_func` les enregistre).
   Reste : registres spécialisés int/float (perf — actuel ≈
-  interpréteur), VM pour les traces de cristallisation (spec
-  initiale). **Fix scope interpréteur** (exposé par le débug
+  interpréteur). **Fix scope interpréteur** (exposé par le débug
   VM) : corps `if`/`while`/`for`/`try`/`finally`/`with`
   exécutés dans l'env englobant — `t = 9` frais dans une boucle
   persiste désormais (famille Python) ; `except`/`match`
@@ -131,7 +132,7 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   ne nomme jamais le langage (fallback auto e2e : C absent →
   Python gagne). Reste : sélection par coût/localité mesurés,
   re-resolution à chaud.
-- [ ] **I-6 suite — cristallisation complète** — fait : traces,
+- [x] **I-6 suite — cristallisation complète** — fait : traces,
   `.gspdb`, codegen, déopt **+ `refondre(f)`** (décristallisation
   explicite : traces + registre natif effacés, re-trace possible)
   **+ "tester = typer" v0** : `juv test` exécute via `juv trace` →
@@ -144,10 +145,15 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   (e2e : 3 traces → `PRF|bad|int|6`, `ERR|bad|int|neg ← bad|2`).
   Reste : comptage des preuves au `run` (hors trace — coût mutex
   à mesurer), preuves exploitées par l'extraction I-2.
-- [ ] **I-7 Germe — binaire auto-adaptatif** — fait v0 : `juv germe`
-  écrit `<f>.juvgerm` (magic JUVGERM + nb nœuds/fns + note trace
-  `.gspdb`) — la "graine" distribuable. Suite : éclosion
-  optimal-par-CPU à l'installation, mutation continue à chaud.
+- [x] **I-7 Germe v1 — binaire auto-adaptatif** — `juv germe`
+  écrit `<f>.juvgerm` (manifeste JUVGERM : ts, cpu, nœuds, fns +
+  blob `.gspdb` complet) **+ `juv eclore`** : restaure le `.gspdb`
+  embarqué → le prochain `juv run` cristallise **pour ce CPU**
+  (C8 auto — la spécialisation voyage dans la graine, la
+  compilation se refait sur la machine cible ; warn si cpu du
+  germe ≠ cpu local). e2e : trace→germe→eclore→run →
+  `[cristal → 1 fn compilées en C]`. Reste : mutation continue
+  à chaud (re-cristal périodique en tâche de fond).
 - [x] **Juv-870 v0 — `juv metrics` + chiffres publiés** —
   `juv metrics <f>` : wall ms, cpu user/kernel, **pic RSS** via
   `GetProcessMemoryInfo`. Mesures publiées (i7-870, debug build) :

@@ -4,7 +4,6 @@
 //! Refuse = `None` → fn à l'interpréteur.
 
 use crate::env::Env;
-use crate::value::Value;
 use crate::vm::Instr;
 use crate::vmc::C;
 use juv_gsp::{Graph, NodeId, NodeKind};
