@@ -33,6 +33,10 @@ pub struct Graph {
     /// `juv trace`. L'extraction des e-classes préfère le membre le
     /// plus « chaud » = la forme que le programme a vraiment exercée.
     pub costs: std::collections::BTreeMap<NodeId, u64>,
+    /// Coûts PPS mesurés (I-4) : impl liée → (ns cumulés, nb appels).
+    /// La sélection `capable` repart informée entre runs — les
+    /// sondes round-robin ne recommencent pas à chaque process.
+    pub capcosts: std::collections::BTreeMap<String, (u64, u64)>,
 }
 
 impl Graph {

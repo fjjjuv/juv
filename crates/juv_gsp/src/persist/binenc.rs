@@ -46,6 +46,13 @@ pub fn save_bin(g: &Graph, w: &mut impl Write) -> std::io::Result<()> {
         out.vu(*i as u64);
         out.u64le(*n);
     }
+    // Coûts PPS I-4 — section optionnelle finale.
+    out.u64le(g.capcosts.len() as u64);
+    for (imp, (ns, n)) in &g.capcosts {
+        out.str(imp);
+        out.u64le(*ns);
+        out.u64le(*n);
+    }
     w.write_all(&out.buf)
 }
 

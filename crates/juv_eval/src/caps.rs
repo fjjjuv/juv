@@ -89,6 +89,23 @@ pub fn call_cap(
     r
 }
 
+/// impl → (ns cumulés, n) — `juv trace`/`run` les merge dans
+/// `.gspdb` (records `CPC` : la mesure survit entre runs).
+pub fn capcost_snapshot() -> std::collections::BTreeMap<String, (u64, u64)> {
+    caps().cost.iter().map(|(k, v)| (k.clone(), *v)).collect()
+}
+
+/// Sème les coûts mesurés d'un `.gspdb` chargé — `pick` repart
+/// informé (les impls déjà échantillonnées skip le RR).
+pub fn capcost_load(m: &std::collections::BTreeMap<String, (u64, u64)>) {
+    let mut s = caps();
+    for (imp, (ns, n)) in m {
+        let e = s.cost.entry(imp.clone()).or_insert((0, 0));
+        e.0 += ns;
+        e.1 += n;
+    }
+}
+
 /// Impl à essayer : RR tant qu'une n'a pas `PROBE` mesures, sinon
 /// l'argmin du coût moyen cumulé (ns réels par appel).
 fn pick(s: &mut Caps, name: &str) -> Option<String> {

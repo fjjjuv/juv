@@ -48,6 +48,7 @@ mod session;
 mod traces;
 mod value;
 
+pub use caps::{capcost_load, capcost_snapshot};
 pub use cgen::crystal_codegen;
 pub use env::Env;
 pub use error::EvalError;

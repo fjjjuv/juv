@@ -128,6 +128,9 @@ pub fn run(args: &[String]) -> i32 {
                 Ok(g) => {
                     juv_eval::set_crystal(g.traces);
                     juv_eval::set_cs_proofs(g.proofs);
+                    // I-4 : coûts PPS mesurés — la sélection
+                    // `capable` repart informée entre runs.
+                    juv_eval::capcost_load(&g.capcosts);
                     loaded = true;
                 }
                 Err(e) => eprintln!("gspdb: {e}"),
@@ -195,7 +198,8 @@ fn merge_pf_run(gp: &Path) {
     };
     let Some(mut og) = og else { return };
     let (pf, ef) = juv_eval::snapshot_pf();
-    if pf.is_empty() && ef.is_empty() {
+    let cc = juv_eval::capcost_snapshot();
+    if pf.is_empty() && ef.is_empty() && cc.is_empty() {
         return;
     }
     for (k, n) in pf {
@@ -203,6 +207,11 @@ fn merge_pf_run(gp: &Path) {
     }
     for (k, n) in ef {
         *og.errs.entry(k).or_insert(0) += n;
+    }
+    for (imp, (ns, n)) in cc {
+        let e = og.capcosts.entry(imp).or_insert((0, 0));
+        e.0 += ns;
+        e.1 += n;
     }
     if let Ok(mut w) = std::fs::File::create(gp).map(std::io::BufWriter::new) {
         let _ = if g2 {
@@ -290,6 +299,11 @@ pub fn trace(path: Option<&String>, text: bool, vm: bool) -> i32 {
                         for (t, n) in o.costs {
                             *g.costs.entry(t).or_insert(0) += n;
                         }
+                        for (imp, (ns, n)) in o.capcosts {
+                            let e = g.capcosts.entry(imp).or_insert((0, 0));
+                            e.0 += ns;
+                            e.1 += n;
+                        }
                     }
                 }
             }
@@ -304,6 +318,12 @@ pub fn trace(path: Option<&String>, text: bool, vm: bool) -> i32 {
             // avec le `.gspdb` existant (chargé juste au-dessus).
             for (t, n) in juv_eval::snapshot_costs() {
                 *g.costs.entry(t).or_insert(0) += n;
+            }
+            // I-4 : coûts PPS mesurés ce run.
+            for (imp, (ns, n)) in juv_eval::capcost_snapshot() {
+                let e = g.capcosts.entry(imp).or_insert((0, 0));
+                e.0 += ns;
+                e.1 += n;
             }
             match std::fs::File::create(&gp)
                 .map(std::io::BufWriter::new)

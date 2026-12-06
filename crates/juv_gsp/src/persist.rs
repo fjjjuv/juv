@@ -44,6 +44,9 @@ pub fn save(g: &Graph, w: &mut impl Write) -> std::io::Result<()> {
     for (i, n) in &g.costs {
         writeln!(w, "CST|{}|{}", i, n)?;
     }
+    for (imp, (ns, n)) in &g.capcosts {
+        writeln!(w, "CPC|{}|{}|{}", esc(imp), ns, n)?;
+    }
     Ok(())
 }
 

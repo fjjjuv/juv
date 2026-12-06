@@ -60,7 +60,7 @@ pub fn load_bin(r: &mut impl Read) -> std::io::Result<Graph> {
             *g.errs.entry((f, sg, k)).or_insert(0) += s.u64le();
         }
     }
-    // Coûts appris I-2 — section optionnelle finale.
+    // Coûts appris I-2 — section optionnelle.
     if !s.eof() && !s.bad {
         for _ in 0..s.u64le() {
             if s.bad {
@@ -68,6 +68,20 @@ pub fn load_bin(r: &mut impl Read) -> std::io::Result<Graph> {
             }
             let i = s.vu() as u32;
             *g.costs.entry(i).or_insert(0) += s.u64le();
+        }
+    }
+    // Coûts PPS I-4 — section optionnelle finale.
+    if !s.eof() && !s.bad {
+        for _ in 0..s.u64le() {
+            if s.bad {
+                break;
+            }
+            let imp = s.str();
+            let ns = s.u64le();
+            let n = s.u64le();
+            let e = g.capcosts.entry(imp).or_insert((0, 0));
+            e.0 += ns;
+            e.1 += n;
         }
     }
     if s.bad {
