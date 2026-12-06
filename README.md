@@ -53,7 +53,7 @@ langages — pas besoin d'un pont par langage :
 | **Tissu mémoire canonique zéro-copie** (TMAD, layout compatible Arrow) | échange de données et tenseurs en mémoire partagée — IPC, `mmap`, pointeurs bruts — sans sérialisation ni copie | **v0 fichiers livré** ; mémoire partagée = prochain jalon |
 | **WebAssembly / Component Model** | Rust, C/C++, Go, C#, Kotlin, AssemblyScript… en mode sandboxé et portable | trajectoire |
 | **VMs & runtimes managés** | JNI/FFM → JVM (Java, Kotlin, Scala, Clojure) ; C-API/embeddings (Python) ; V8 (JS/TS) ; .NET (C#/F#) ; BEAM (Erlang/Elixir) ; Lua, Ruby, PHP, R, Julia | trajectoire — même patron que les workers |
-| **GPU & matériel** | CUDA, Vulkan/SPIR-V, Metal, backends LLVM | trajectoire |
+| **GPU & matériel** | Vulkan compute (SPIR-V assemblé, f64) — CUDA, Metal en trajectoire | **v0 livré** — `n_add`/`n_mul` routés GPU si `gpu_probe()`, fallback CPU auto-validé |
 
 Une **seule surface syntaxique** : `foreign "lang:mod": f(x) -> ty`.
 La complexité du runtime reste sous le capot.
@@ -72,14 +72,37 @@ parallèle (×2.9, zéro annotation)** ; fib(25)×20 : 103 s →
   `juv_ulen` chars Unicode) + `list<int|float|bool|str>` (lecture,
   mutation `xs[i]=v`, `push` avec retry, `for`, `len` natifs),
   **retours de listes et str**, arité illimitée (`f(int64_t* a)` >8)
+- **E2 suite — VM bytecode** (`juv run` par défaut) : fns + corps de
+  module compilés en instructions (superinstructions `CmpJ`/`SBinKSt`,
+  `TCall` terminal mutuel, `IterRange` paresseux, inline cache `LoadG`,
+  cache compilé lock-free), repli `Interp` granulaire par stmt —
+  `def` racine → `Func` direct (~0.6 s sur fib(25)×8 ≈ cristal C)
 - **C9** — déopt douce : signature inconnue → interpréteur + re-trace
 - **C6** — TCO : récursion terminale sans pile
 - **M6** — contrats `requires:`/`ensures:` + `state:` persistant par fn
+  (par instance de closure) ; erreurs = arêtes causales du graphe
 - **M7 v1** — FFI C `foreign` + workers Python/Node persistants +
   **objets distants** (`h.m(a)`, `h[k]`, `h[k]=v`, `h.attr`, `h(args)`
   via `__call__`, kwargs distants)
 - **M5** — TMAD v0 : buffers auto-descriptifs `TMAD1` + lecteurs
   C/Python de référence (zéro-copie mémoire = suite)
+- **M8** — bignum exact (`big_*`, `bigf_*`) + tenseurs `n_tensor`,
+  `n_add`/`n_mul`/`n_dot`, `n_shape`/`n_get`/`n_set`
+- **T1** — mémoire partagée nommée zéro-copie `shm_init/put/get`
+  (segment inter-processus, layout TMAD)
+- **T2** — `foreign "wasm:mod.wasm"` — host Wasm maison zéro-dep
+- **T3** — ponts managés génériques `langworker`/`langbridge`
+  (`foreign "php:f"` — patron process lignes-JSON + objets distants)
+- **I-4** — `capable(cap, arité)` : appels par capacité déclarative
+- **I-6** — preuves `PRF` accumulées dans `.gspdb`, seuil de chaleur
+  du JIT (`HOT=8`)
+- **I-7** — `juv germe` : binaire auto-adaptatif (GSP + coûts + preuves
+  écloses par-CPU à l'installation)
+- **T4 v0** — Vulkan compute : `n_add`/`n_mul` routés GPU quand
+  `gpu_probe()`, SPIR-V f64 assemblé à la main, fallback CPU
+  **auto-validé** (le GPU ne peut pas renvoyer un résultat faux)
+- **F6** — grammaire TextMate `editors/vscode/` ; **H6** — site +
+  `GOVERNANCE.md` ; **Juv-870** — `juv metrics` (consommation i7-870)
 
 Le langage au quotidien : fonctions, `class`+héritage,
 `try/except/finally`, `match`, décorateurs, lambdas, fermetures,
@@ -113,8 +136,8 @@ stderr, et sa trace s'élargit pour la re-cristallisation.
 |---|---|---|
 | `juv_syntax` | Lexer indentation + parser → AST | `lexer/`, `parser/` |
 | `juv_gsp` | Graphe sémantique hash-consé, e-classes, JUVG2 | `graph.rs`, `egraph.rs`, `persist/` |
-| `juv_eval` | Évaluateur causal + pool + traces + FFI + workers | `eval_*.rs`, `pool.rs`, `worker.rs` |
-| `juv_cgen` | Émission C, compilation cc/gcc/clang, chargement .dll | `emit*.rs`, `native*.rs` |
+| `juv_eval` | Évaluateur causal + VM bytecode + pool + traces + FFI + workers | `eval_*.rs`, `vm*.rs`, `pool.rs`, `worker.rs` |
+| `juv_cgen` | Émission C, compilation cc/gcc/clang, chargement .dll, host Vulkan | `emit*.rs`, `native*.rs`, `vk*.rs`, `spv.rs`, `gpu.rs` |
 | `juv_rt` | Builtins (print, len, range, I/O, maths…) | `builtins.rs`, `*fns.rs` |
 | `juv_cli` | Binaire `juv` : run/graph/lex/test/repl/opt/trace | `cmd.rs`, `repl.rs` |
 

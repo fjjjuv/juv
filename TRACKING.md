@@ -522,9 +522,8 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   `run|graph|lex|test|repl|opt|trace`, tests unitaires + golden + stress
 - [x] **H** — mémoire RAII Rust, `int` = i64 wrapping, str = chars
   Unicode, binaire `juv` unique
-- [ ] **B7/C4/C8 restants** — voir "À FAIRE" : `state` par
-  instance de closure, seuil de traces fin / `@static` explicite,
-  callbacks Juv→C.
+- [ ] **C8 restants** — voir "À FAIRE" : seuil de traces fin /
+  `@static` explicite, callbacks Juv→C.
 
 ## Nouveautés syntaxiques codées depuis M1
 
