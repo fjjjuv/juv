@@ -1,13 +1,9 @@
 //! Codegen cristal (E2) : les fns dont la signature tracée est
-//! monomorphe et numérique (int/float/bool) sont émises en C,
-//! compilées en bibliothèque partagée et enregistrées — `call_func`
-//! les dispatche en natif.
-//!
-//! Double point fixe borné à 8 passes :
-//! - `known` rétrécit tant qu'une fn appelle une absente (sinon le C
-//!   ne linkerait pas) ;
-//! - `ret` monte Int→Float→… tant qu'une fn retourne autre chose que
-//!   la supposition (les appels croisés consomment cette estimation).
+//! monomorphe sont émises en C, compilées en bibliothèque partagée
+//! et enregistrées — `call_func` les dispatche en natif.
+//! Double point fixe borné à 8 passes : `alive` rétrécit tant qu'une
+//! fn appelle une absente (sinon le C ne linkerait pas) ; `ret`
+//! monte Int→Float→… (les appels croisés la consomment).
 
 use crate::eval_stmt::collect_fns_pub;
 use juv_cgen::{emit_fn, parse_sig, Sigs, Ty};
@@ -104,6 +100,24 @@ pub fn crystal_codegen(g: &Graph, lib_path: &Path) -> usize {
          const char*p=(const char*)a;while(*p&&n<65530)juv_sb[n++]=*p++;\
          p=(const char*)b;while(*p&&n<65530)juv_sb[n++]=*p++;\
          juv_sb[n]=0;return(int64_t)juv_sb;}\n\
+         static int64_t juv_dfind(int64_t*b,int64_t k){\
+         int64_t n=b[1];for(int64_t i=0;i<n;i++)\
+         if(b[3+2*i]==k)return i;return -1;}\n\
+         static int64_t juv_dfindS(int64_t*b,int64_t k){\
+         int64_t n=b[1];for(int64_t i=0;i<n;i++)\
+         if(!strcmp((char*)b[3+2*i],(char*)k))return i;return -1;}\n\
+         static int64_t juv_dget(int64_t*b,int64_t k){\
+         int64_t i=juv_dfind(b,k);if(i<0){b[0]=1;return 0;}\
+         return b[4+2*i];}\n\
+         static int64_t juv_dgetS(int64_t*b,int64_t k){\
+         int64_t i=juv_dfindS(b,k);if(i<0){b[0]=1;return 0;}\
+         return b[4+2*i];}\n\
+         static int64_t juv_sin(int64_t*b,int64_t x){\
+         int64_t n=b[1];for(int64_t i=0;i<n;i++)\
+         if(b[3+i]==x)return 1;return 0;}\n\
+         static int64_t juv_sinS(int64_t*b,int64_t x){\
+         int64_t n=b[1];for(int64_t i=0;i<n;i++)\
+         if(!strcmp((char*)b[3+i],(char*)x))return 1;return 0;}\n\
          static int64_t juv_err;\n\
          int64_t juv_get_err(){int64_t e=juv_err;juv_err=0;return e;}\n",
     );

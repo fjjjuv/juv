@@ -38,7 +38,8 @@ fn dst(n: &str, ix: &str, lt: Ty, vt: Ty, v: &str) -> Option<(String, String)> {
 }
 
 /// `xs[i] = v` — `target` doit être une liste connue de `ctx.vars`
-/// (les listes locales ne sont pas encore compilées).
+/// (les listes locales ne sont pas encore compilées) ; `d[k] = v`
+/// sur dict connu délègue à `emit_dict::dict_assign`.
 pub(crate) fn index_assign(
     ctx: &mut Ctx,
     target: NodeId,
@@ -49,6 +50,9 @@ pub(crate) fn index_assign(
 ) -> Option<()> {
     let Ident(n) = ctx.g.kind(target) else { return None };
     let lt = *ctx.vars.get(n)?;
+    if crate::ty::dkv(lt).is_some() {
+        return crate::emit_dict::dict_assign(ctx, n, index, value, w, ind);
+    }
     let (i, it) = expr(ctx, index)?;
     let (v, vt) = expr(ctx, value)?;
     if it != Ty::Int {

@@ -191,6 +191,45 @@ fn list_mutation_native() {
     std::fs::remove_dir_all(&d).ok();
 }
 
+/// Dicts/sets natifs : `dict<int|str,int|float>` → buffer paires
+/// `[err|len|cap | k0,v0,…]` (`d[k]`/`d[k]=v` + insertion/`in`/`len`/
+/// `for k`/`for k,v` + write-back), `set<int>`/`set<str>` → buffer
+/// trié (`in`/`for`/`len`, lecture seule). Sig dict avec virgule
+/// interne : `parse_sig` split au niveau top uniquement.
+#[test]
+fn dict_set_compile_native() {
+    if !have_cc() {
+        return;
+    }
+    let d = dir("ds");
+    std::fs::write(
+        d.join("f.juv"),
+        "def sum_ii(d):\n    t = 0\n    for k, v in d:\n        t += v\n    return t\n\
+         def get_ii(d, k):\n    return d[k]\n\
+         def inc_ii(d, k):\n    if k in d:\n        d[k] = d[k] + 1\n    else:\n        d[k] = 1\n    return d[k]\n\
+         def sum_si(d):\n    t = 0\n    for k, v in d:\n        t += v\n    return t\n\
+         def has_i(s, x):\n    return x in s\n\
+         def sum_i(s):\n    t = 0\n    for x in s:\n        t += x\n    return t\n\
+         def fill(d, n):\n    for i in range(n):\n        d[i] = i * 2\n    return len(d)\n\
+         d1 = {3: 30, 1: 10, 2: 20}\nd2 = {\"b\": 2, \"a\": 1}\ns1 = {3, 1, 2}\nd4 = {}\n\
+         for i in range(9):\n    sum_ii(d1)\n    get_ii(d1, 2)\n    inc_ii(d1, 5)\n    sum_si(d2)\n    has_i(s1, 2)\n    has_i(s1, 9)\n    sum_i(s1)\n    fill(d4, 200)\n\
+         print(sum_ii(d1), get_ii(d1, 2), inc_ii(d1, 5))\n\
+         print(sum_si(d2), has_i(s1, 2), has_i(s1, 9), sum_i(s1))\n\
+         print(len(d4), d4[199])\n",
+    )
+    .unwrap();
+    let (i_out, _, i_ok) = run(&d, &["run", "f.juv"]);
+    assert!(i_ok);
+    run(&d, &["trace", "f.juv"]);
+    let (c_out, c_err, c_ok) = run(&d, &["run", "--crystal", "f.juv"]);
+    assert_eq!(c_out, i_out, "sortie native ≠ interprétée");
+    assert!(c_ok && c_err.contains("fn compilées"), "err: {c_err}");
+    assert!(c_out.contains("69 20 10"), "out: {c_out}");
+    assert!(c_out.contains("3 true false 6"), "out: {c_out}");
+    assert!(c_out.contains("200 398"), "out: {c_out}");
+    std::fs::remove_dir_all(&d).ok();
+}
+
 /// `xs[i]` hors limites en natif → err=1 → erreur FR propre. La
 /// trace est prise sur une version saine ; le `.gspdb` est copié
 /// vers une version dont l'appel déborde — la fn compilée tourne

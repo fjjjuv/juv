@@ -21,32 +21,51 @@ pub(crate) fn collect_vars(ctx: &mut Ctx, id: NodeId) -> Option<()> {
             }
         }
         For { vars, iter, body, .. } => {
-            if vars.len() != 1 {
-                return None;
-            }
-            // `for x in xs` (liste) ou `for v in range(..)` (ints).
-            let elem_ty = match ctx.g.kind(*iter) {
-                Ident(n) => ctx.vars.get(n).and_then(|t| elem(*t)),
+            // `for x in xs` (liste/set), `for k[,v] in d` (dict) ou
+            // `for v in range(..)` (ints) — 2 cibles = dict paires.
+            let tys: &[Ty] = match ctx.g.kind(*iter) {
+                Ident(n) => match ctx.vars.get(n) {
+                    Some(t) if crate::ty::dkv(*t).is_some() && vars.len() <= 2 => {
+                        let (kt, vt) = crate::ty::dkv(*t).unwrap();
+                        if vars.len() == 1 {
+                            &[kt][..]
+                        } else {
+                            &[kt, vt][..]
+                        }
+                    }
+                    Some(t) if vars.len() == 1 => {
+                        match elem(*t) {
+                            Some(et) => &[et][..],
+                            None => return None,
+                        }
+                    }
+                    _ => return None,
+                },
                 Call { func, args }
                     if matches!(ctx.g.kind(*func), Ident(n) if n == "range")
-                        && args.len() <= 3 =>
+                        && args.len() <= 3
+                        && vars.len() == 1 =>
                 {
                     for a in args {
                         if expr(ctx, *a)?.1 != Ty::Int {
                             return None; // range exige des int
                         }
                     }
-                    Some(Ty::Int)
+                    &[Ty::Int][..]
                 }
-                _ => None,
-            };
-            let Some(et) = elem_ty else { return None };
-            match ctx.vars.get(&vars[0]) {
-                None => {
-                    ctx.vars.insert(vars[0].clone(), et);
-                }
-                Some(v) if *v == et => {}
                 _ => return None,
+            };
+            if vars.len() != tys.len() {
+                return None;
+            }
+            for (v, et) in vars.iter().zip(tys) {
+                match ctx.vars.get(v) {
+                    None => {
+                        ctx.vars.insert(v.clone(), *et);
+                    }
+                    Some(x) if *x == *et => {}
+                    _ => return None,
+                }
             }
             for b in body {
                 collect_vars(ctx, *b)?;

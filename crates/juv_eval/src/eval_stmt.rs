@@ -1400,8 +1400,41 @@ fn try_tailcall(
 }
 
 /// Nom de signature pour la trace : liste homogène → `list<int>` /
-/// `list<float>` / `list<bool>` / `list<str>`, sinon `"list"`.
+/// `list<float>` / `list<bool>` / `list<str>`, sinon `"list"` ;
+/// set homogène → `set<int>`/`set<str>` ; dict à clés et valeurs
+/// homogènes → `dict<int|str,int|float>` ; sinon `"set"`/`"dict"`.
 fn sig_name(v: &Value) -> &'static str {
+    if let Value::Set(s) = v {
+        let it = s.lock().unwrap();
+        let Some(first) = it.iter().next() else { return "set" };
+        let k = first.to_value().type_name();
+        return match k {
+            "int" if it.iter().all(|x| matches!(x, juv_rt::RtKey::Int(_))) => {
+                "set<int>"
+            }
+            "str" if it.iter().all(|x| matches!(x, juv_rt::RtKey::Str(_))) => {
+                "set<str>"
+            }
+            _ => "set",
+        };
+    }
+    if let Value::Dict(d) = v {
+        let it = d.lock().unwrap();
+        let Some((k0, v0)) = it.iter().next() else { return "dict" };
+        let (kn, vn) = (k0.to_value().type_name(), v0.type_name());
+        if !it.iter().all(|(k, x)| {
+            k.to_value().type_name() == kn && x.type_name() == vn
+        }) {
+            return "dict";
+        }
+        return match (kn, vn) {
+            ("int", "int") => "dict<int,int>",
+            ("int", "float") => "dict<int,float>",
+            ("str", "int") => "dict<str,int>",
+            ("str", "float") => "dict<str,float>",
+            _ => "dict",
+        };
+    }
     let Value::List(l) = v else {
         return v.type_name();
     };
@@ -1663,6 +1696,100 @@ fn frame(
                                 );
                                 true
                             }
+                            // `set<int>`/`set<str>` — même buffer
+                            // `[err|len|cap|data]` (lecture seule :
+                            // pas de write-back ni de croissance).
+                            (Value::Set(s), T::SetI | T::SetS) => {
+                                let want_s = matches!(k, T::SetS);
+                                let it = s.lock().unwrap();
+                                let Some(data) = it
+                                    .iter()
+                                    .map(|x| match x {
+                                        juv_rt::RtKey::Int(i) if !want_s => {
+                                            Some(*i)
+                                        }
+                                        juv_rt::RtKey::Str(t) if want_s => {
+                                            std::ffi::CString::new(t.as_str())
+                                                .ok()
+                                                .map(|c| {
+                                                    cstrs.push(c);
+                                                    cstrs.last().unwrap()
+                                                        .as_ptr() as i64
+                                                })
+                                        }
+                                        _ => None,
+                                    })
+                                    .collect::<Option<Vec<_>>>()
+                                else {
+                                    return false;
+                                };
+                                let len = data.len();
+                                let mut b = Vec::with_capacity(3 + len);
+                                b.push(0);
+                                b.push(len as i64);
+                                b.push(len as i64);
+                                b.extend(data);
+                                spills.push(b);
+                                bits.push(
+                                    spills.last().unwrap().as_ptr() as i64
+                                );
+                                true
+                            }
+                            // `dict<K,V>` — buffer paires entrelacées
+                            // `[err|len|cap | k0,v0,…]` (cap = paires).
+                            (Value::Dict(d), T::DII | T::DIF | T::DSI | T::DSF) => {
+                                let key_s = matches!(k, T::DSI | T::DSF);
+                                let val_f = matches!(k, T::DIF | T::DSF);
+                                let it = d.lock().unwrap();
+                                let Some(data) = it
+                                    .iter()
+                                    .map(|(kk, vv)| {
+                                        let kb = match kk {
+                                            juv_rt::RtKey::Int(i) if !key_s => {
+                                                Some(*i)
+                                            }
+                                            juv_rt::RtKey::Str(t) if key_s => {
+                                                std::ffi::CString::new(
+                                                    t.as_str(),
+                                                )
+                                                .ok()
+                                                .map(|c| {
+                                                    cstrs.push(c);
+                                                    cstrs.last().unwrap()
+                                                        .as_ptr() as i64
+                                                })
+                                            }
+                                            _ => None,
+                                        }?;
+                                        let vb = match vv {
+                                            Value::Int(i) if !val_f => Some(*i),
+                                            Value::Float(f) if val_f => {
+                                                Some(f.to_bits() as i64)
+                                            }
+                                            _ => None,
+                                        }?;
+                                        Some([kb, vb])
+                                    })
+                                    .collect::<Option<Vec<_>>>()
+                                else {
+                                    return false;
+                                };
+                                let len = data.len();
+                                let cap = len * 2 + 64 + grow[ai];
+                                let mut b = Vec::with_capacity(3 + 2 * cap);
+                                b.push(0);
+                                b.push(len as i64);
+                                b.push(cap as i64);
+                                for p in data {
+                                    b.extend(p);
+                                }
+                                lists.push((ai, spills.len()));
+                                spills.push(b);
+                                bits.push(
+                                    spills.last().unwrap().as_ptr() as i64
+                                );
+                                true
+                            }
                             _ => false,
                         }
                     });
@@ -1679,11 +1806,19 @@ fn frame(
                         e => Some((ai, e)),
                     }
                 }) {
-                    Some((_, 1)) => {
-                        return Err(EvalError::new(
-                            "index hors limites (code natif)",
-                            line,
-                        ));
+                    Some((ai, 1)) => {
+                        let m = if matches!(
+                            kinds[ai],
+                            juv_cgen::Ty::DII
+                                | juv_cgen::Ty::DIF
+                                | juv_cgen::Ty::DSI
+                                | juv_cgen::Ty::DSF
+                        ) {
+                            "clé absente (code natif)"
+                        } else {
+                            "index hors limites (code natif)"
+                        };
+                        return Err(EvalError::new(m, line));
                     }
                     Some((ai, 2)) if attempt < 3 => {
                         grow[ai] = grow[ai] * 8 + 128;
@@ -1724,14 +1859,50 @@ fn frame(
                 // Write-back : len/data du buffer → liste Juv. Le C a
                 // pu écrire au-delà du `len` Rust (push) → lecture
                 // brute dans la capacité du spill, pas `Vec::index`.
+                // Dicts : paires entrelacées `[k0,v0,k1,v1,…]` (cap en
+                // paires) — reconstruit la `BTreeMap` entière.
                 for &(ai, si) in &lists {
-                    let Value::List(l) = &args[ai] else {
-                        continue;
-                    };
                     let b = &spills[si];
                     let cap = b.capacity();
                     let raw = unsafe {
                         std::slice::from_raw_parts(b.as_ptr(), cap)
+                    };
+                    if let Value::Dict(d) = &args[ai] {
+                        let val_f = matches!(
+                            kinds[ai],
+                            juv_cgen::Ty::DIF | juv_cgen::Ty::DSF
+                        );
+                        let key_s = matches!(
+                            kinds[ai],
+                            juv_cgen::Ty::DSI | juv_cgen::Ty::DSF
+                        );
+                        let nl =
+                            (raw[1].max(0) as usize).min((cap - 3) / 2);
+                        let mut it = d.lock().unwrap();
+                        it.clear();
+                        for j in 0..nl {
+                            let k = raw[3 + 2 * j];
+                            let v = raw[4 + 2 * j];
+                            let key = if key_s {
+                                juv_rt::RtKey::Str(unsafe {
+                                    std::ffi::CStr::from_ptr(k as *const _)
+                                }
+                                .to_string_lossy()
+                                .into_owned())
+                            } else {
+                                juv_rt::RtKey::Int(k)
+                            };
+                            let val = if val_f {
+                                Value::Float(f64::from_bits(v as u64))
+                            } else {
+                                Value::Int(v)
+                            };
+                            it.insert(key, val);
+                        }
+                        continue;
+                    }
+                    let Value::List(l) = &args[ai] else {
+                        continue;
                     };
                     let nl = (raw[1].max(0) as usize).min(cap - 3);
                     let mut it = l.lock().unwrap();

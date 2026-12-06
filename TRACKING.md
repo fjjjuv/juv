@@ -42,8 +42,20 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   homogène, fix `join(T,T)=T`). **`list<bool>`/`list<str>` en
   entrée native prouvées** (marshal + emit couvrent les 4 types
   de listes — e2e : `first(list<str>)` et `tally(list<bool>)`
-  cristallisées, `[cristal → 2 fn compilées]`). Reste :
-  dicts/sets/structs en entrée.
+  cristallisées, `[cristal → 2 fn compilées]`). **`dict<K,V>` +
+  `set<T>` en entrée natifs** : `dict<int|str,int|float>` →
+  buffer paires entrelacées `[err|len|cap | k0,v0,…]` (cap en
+  paires) — `d[k]`/`d[k]=v` (clé nouvelle → append, cap plein →
+  err=2 retry), `k in d`/`not in`, `len`, `for k`/`for k,v`,
+  write-back `BTreeMap` ; clé absente → `err=1` → "clé absente
+  (code natif)". `set<int>`/`set<str>` → même en-tête, données
+  triées (`in`, `for`, `len` — lecture seule). `sig_name`
+  paramétré dict/set homogènes ; `parse_sig` split top-level
+  (la virgule interne de `dict<int,int>` n'est plus un
+  séparateur). `emit_dict.rs`/`emit_idx.rs` (emit_expr ≤150) ;
+  helpers C `juv_dfind`/`dget`/`sin` (+variantes `S` char*).
+  e2e `dict_set_compile_native` : 10 fns cristallisées, sortie
+  ≡ interprété. Reste : structs en entrée.
 - [x] **C8 déclencheur v0.5** — `.gspdb` présent → `juv run` cristallise
   sans flag ; `--no-crystal` désactive **+ seuil de chaleur `HOT=8`** :
   une fn n'est compilée en C que si ses preuves `PRF` cumulées du

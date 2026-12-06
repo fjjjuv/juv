@@ -6,10 +6,11 @@ use crate::emit_stmt::{stmts, Ctx};
 use crate::ty::{elem, Ty};
 use juv_gsp::{NodeId, NodeKind};
 
-/// Dispatch selon la forme de l'itérable.
+/// Dispatch selon la forme de l'itérable. `vars` = cibles du `for`
+/// (1 = élément/clé ; 2 = paire `k,v` — dicts seulement).
 pub(crate) fn for_loop(
     ctx: &mut Ctx,
-    v: &str,
+    vars: &[String],
     iter: NodeId,
     body: &[NodeId],
     w: &mut String,
@@ -17,10 +18,17 @@ pub(crate) fn for_loop(
 ) -> Option<()> {
     use NodeKind::*;
     match ctx.g.kind(iter) {
-        Call { .. } => for_range(ctx, v, iter, body, w, ind),
-        Ident(n) => match ctx.vars.get(n).and_then(|t| elem(*t)) {
-            Some(_) => for_list(ctx, v, n, body, w, ind),
-            None => None,
+        Call { .. } if vars.len() == 1 => {
+            for_range(ctx, &vars[0], iter, body, w, ind)
+        }
+        Ident(n) => match ctx.vars.get(n) {
+            Some(t) if elem(*t).is_some() && vars.len() == 1 => {
+                for_list(ctx, &vars[0], n, body, w, ind)
+            }
+            Some(t) if crate::ty::dkv(*t).is_some() => {
+                crate::emit_dict::for_dict(ctx, vars, n, body, w, ind)
+            }
+            _ => None,
         },
         _ => None,
     }

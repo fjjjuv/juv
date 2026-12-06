@@ -227,9 +227,9 @@ pub(crate) fn stmts(
             *w += "}\n";
         }
         For { vars, iter, body, else_ }
-            if vars.len() == 1 && else_.is_empty() =>
+            if vars.len() <= 2 && else_.is_empty() =>
         {
-            crate::emit_for::for_loop(ctx, &vars[0], *iter, body, w, ind)?;
+            crate::emit_for::for_loop(ctx, vars, *iter, body, w, ind)?;
         }
         Seq { body } => {
             for s in body {

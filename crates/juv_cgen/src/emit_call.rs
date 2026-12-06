@@ -22,7 +22,9 @@ pub(crate) fn call(
         if let [a] = args {
             let (o, ot) = expr(ctx, *a)?;
             match ot {
-                Ty::ListI | Ty::ListF | Ty::ListB | Ty::ListS => {
+                Ty::ListI | Ty::ListF | Ty::ListB | Ty::ListS
+                | Ty::SetI | Ty::SetS | Ty::DII | Ty::DIF | Ty::DSI
+                | Ty::DSF => {
                     return Some((
                         format!("(((int64_t*)({o}))[1])"),
                         Ty::Int,
@@ -57,7 +59,10 @@ pub(crate) fn call(
             (Ty::Float, Ty::Float) => format!("juv_d2i({s})"),
             (Ty::CStr, Ty::CStr) => format!("(int64_t){s}"),
             (Ty::ListI, Ty::ListI) | (Ty::ListF, Ty::ListF)
-            | (Ty::ListB, Ty::ListB) | (Ty::ListS, Ty::ListS) => s,
+            | (Ty::ListB, Ty::ListB) | (Ty::ListS, Ty::ListS)
+            | (Ty::SetI, Ty::SetI) | (Ty::SetS, Ty::SetS)
+            | (Ty::DII, Ty::DII) | (Ty::DIF, Ty::DIF)
+            | (Ty::DSI, Ty::DSI) | (Ty::DSF, Ty::DSF) => s,
             _ => return None,
         });
     }

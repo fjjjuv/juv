@@ -5,29 +5,10 @@
 //! `**` exige un opérande float (`pow`, précision) ; `%`/`//`
 //! flottants via `fmod`/`floor`. Comparaisons → Bool (0/1).
 
+use crate::emit_idx::c_escape;
 use crate::emit_stmt::Ctx;
 use crate::ty::{is_num, join, num, Ty};
 use juv_gsp::{NodeId, NodeKind};
-
-/// Chaîne Juv → corps de littéral C (UTF-8 brut ; `\"` `\\` `\n`
-/// `\r` `\t`, autres contrôles en octal `\ooo`).
-pub(crate) fn c_escape(s: &str) -> String {
-    let mut out = String::with_capacity(s.len() + 2);
-    for c in s.chars() {
-        match c {
-            '"' => out += "\\\"",
-            '\\' => out += "\\\\",
-            '\n' => out += "\\n",
-            '\r' => out += "\\r",
-            '\t' => out += "\\t",
-            c if (c as u32) < 0x20 || c as u32 == 0x7f => {
-                out += &format!("\\{:03o}", c as u32);
-            }
-            c => out.push(c),
-        }
-    }
-    out
-}
 
 pub(crate) fn expr(
     ctx: &Ctx,
@@ -64,6 +45,11 @@ pub(crate) fn expr(
         Binary { op, lhs, rhs } => {
             let (l, lt) = expr(ctx, *lhs)?;
             let (r, rt) = expr(ctx, *rhs)?;
+            // `x in s` / `x not in s` sur set/dict (avant le garde
+            // numérique — le conteneur n'est pas numérique).
+            if *op == 15 || *op == 18 {
+                return crate::emit_dict::bin_in(&l, lt, &r, rt, *op == 18);
+            }
             // `s == t` / `s != t` sur `char*` : strcmp (comparaison
             // de contenu, pas de pointeurs).
             if lt == Ty::CStr || rt == Ty::CStr {
@@ -146,34 +132,10 @@ pub(crate) fn expr(
             }
             Some((format!("({c} ? {t} : {e})"), join(tt, et)))
         }
-        // `xs[i]` — buffer `[err|len|cap|data]` : lecture bornée,
-        // hors-limites → `err=1` (l'appelant Juv lève l'erreur FR).
+        // `xs[i]`/`d[k]` — buffer `[err|len|cap|data]` (borné) ou
+        // paires dict ; hors-limites/clé absente → `err=1`.
         Index { obj, index } => {
-            let (o, ot) = expr(ctx, *obj)?;
-            let (i, it) = expr(ctx, *index)?;
-            if it != Ty::Int {
-                return None;
-            }
-            // index négatif = depuis la fin (sémantique Juv/Python)
-            let j = format!("(({i})<0?((int64_t*)({o}))[1]+({i}):({i}))");
-            let ok = |v: &str| {
-                format!("(({j})>=0&&({j})<((int64_t*)({o}))[1]?{v}:(((int64_t*)({o}))[0]=1,0))")
-            };
-            match ot {
-                Ty::ListI => Some((ok(&format!("((int64_t*)({o}))[3+({j})]")), Ty::Int)),
-                Ty::ListF => Some((
-                    ok(&format!("((double*)(({o})+3))[{j}]")),
-                    Ty::Float,
-                )),
-                Ty::ListB => Some((ok(&format!("((int64_t*)({o}))[3+({j})]")), Ty::Bool)),
-                Ty::ListS => Some((
-                    ok(&format!(
-                        "((int64_t)((char**)((int64_t*)({o})+3))[{j}])"
-                    )),
-                    Ty::CStr,
-                )),
-                _ => None, // str/dict/slice → interprété
-            }
+            crate::emit_idx::index(ctx, *obj, *index)
         }
         Call { func, args } => crate::emit_call::call(ctx, *func, args),
         _ => None, // Str, List lit., FStr, CmpChain, Slice…
