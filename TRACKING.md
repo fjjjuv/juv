@@ -185,6 +185,20 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   direct — le `Cow<Arc>` disparaît (`cur` = référence
   copiée) ; `fenv` empruntée dans le fast path
   (`call_func`). Helpers `C` → `vmh.rs` (≤150).
+  **`for` top-level → var en slot** (`vmfor.rs`) : si le
+  corps de boucle ne peut observer l'env (pas de
+  `Call`/`TCall`/`Interp`, pas d'accès `*G` sur le nom —
+  scan rétrograde des ops émises), la var vit dans un
+  slot scratch (`Next`) au lieu de `NextG`-par-itération
+  (`env.set`) ; le `StoreG` de publication est émis aux
+  deux sorties (fin normale et cible `break` — elles
+  convergent au `PopIter`). Corps suspect → rollback
+  complet + recompile en `NextG` (ops `truncate`,
+  binding `slots` restauré). `C.used` = high-water de
+  slots (les scratch retirés ne rétrécissent plus
+  `nslots` — sinon `fr.set` déborde). Parité : valeur
+  finale publiée (`print(i)` → 4), `break`→7, `else`
+  inchangé, dict `k,v`/`continue` identiques no-vm.
   Reste : registres spécialisés int/float, flatten call.
 - [x] **Lazy `for x in range(...)`** — un appel `range` inline
   dans un `for` itère PARESSEUX (start/stop/step évalués, i

@@ -4,6 +4,7 @@
 use crate::env::Env;
 use crate::value::Value;
 use crate::vm::Instr;
+use juv_gsp::{Graph, NodeId, NodeKind};
 
 impl crate::vmc::C {
     pub fn emit(&mut self, i: Instr) -> u32 {
@@ -38,7 +39,8 @@ impl crate::vmc::C {
         if home.get(n).is_some() {
             return None;
         }
-        let s = self.slots.len() as u16;
+        let s = self.used;
+        self.used += 1;
         self.slots.insert(n.to_string(), s);
         Some(s)
     }
@@ -62,5 +64,37 @@ impl crate::vmc::C {
         self.names.push(n.to_string());
         (self.names.len() - 1) as u16
     }
-}
 
+    /// `range(..)` littéral dans un `for` → args paresseux
+    /// (`Some`); `None` si `range` est redéfini ou args exotiques.
+    pub fn range_call(
+        &mut self,
+        g: &Graph,
+        home: &Env,
+        iter: NodeId,
+    ) -> Option<Vec<NodeId>> {
+        let NodeKind::Call { func, args } = g.kind(iter) else {
+            return None;
+        };
+        let is_range = matches!(
+            g.kind(*func),
+            NodeKind::Ident(n) if n == "range"
+                && !self.slots.contains_key(n.as_str())
+                && !matches!(
+                    home.get("range"),
+                    Some(v) if !matches!(v, Value::Builtin("range"))
+                )
+        );
+        if is_range
+            && !args.is_empty()
+            && args.len() <= 3
+            && args.iter().all(|a| !matches!(g.kind(*a),
+                NodeKind::Spread(_) | NodeKind::Kwarg { .. }
+                    | NodeKind::KwSpread(_)))
+        {
+            Some(args.clone())
+        } else {
+            None
+        }
+    }
+}

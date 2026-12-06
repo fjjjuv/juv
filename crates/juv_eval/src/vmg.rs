@@ -30,6 +30,7 @@ pub(crate) fn compile_module(
         names: Vec::new(),
         loops: Vec::new(),
         is_top: true,
+        used: 0,
     };
     for &s in body {
         let (o, n) = (c.ops.len(), c.names.len());
@@ -49,7 +50,7 @@ pub(crate) fn compile_module(
     let n_names = c.names.len();
     Some(Compiled {
         ops: c.ops,
-        nslots: c.slots.len() as u16,
+        nslots: c.used,
         names: c.names,
         home: home.clone(),
         ic_gen: (0..n_names).map(|_| std::sync::atomic::AtomicU64::new(0)).collect(),

@@ -19,6 +19,9 @@ pub(crate) struct C {
     /// Corps de MODULE (top-level) : les variables nommées sont
     /// des globales — `store_var` émet `StoreG`, `for` émet `NextG`.
     pub is_top: bool,
+    /// Plus haut index de slot jamais alloué (des bindings sont
+    /// retirés par le scan rétrograde de `for_compile`).
+    pub used: u16,
 }
 
 /// Compile la fn `i` si tout son corps tient dans le sous-ensemble.
@@ -43,9 +46,11 @@ pub fn compile(ctx: &Ctx, i: u32, home: &Env) -> Option<Compiled> {
         names: Vec::new(),
         loops: Vec::new(),
         is_top: false,
+        used: 0,
     };
     for p in fd.params.iter() {
-        c.slots.insert(p.clone(), c.slots.len() as u16);
+        c.slots.insert(p.clone(), c.used);
+        c.used += 1;
     }
     let n = fd.body.len();
     for (k, s) in fd.body.iter().enumerate() {
@@ -60,14 +65,14 @@ pub fn compile(ctx: &Ctx, i: u32, home: &Env) -> Option<Compiled> {
             c.emit(Instr::Ret);
         }
     }
-    if c.slots.len() > u16::MAX as usize {
+    if c.used > u16::MAX {
         return None;
     }
     C::peephole(&mut c.ops);
     let n_names = c.names.len();
     Some(Compiled {
         ops: c.ops,
-        nslots: c.slots.len() as u16,
+        nslots: c.used,
         names: c.names,
         home: home.clone(),
         ic_gen: (0..n_names).map(|_| std::sync::atomic::AtomicU64::new(0)).collect(),
