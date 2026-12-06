@@ -7,7 +7,7 @@
 
 use crate::emit_idx::c_escape;
 use crate::emit_stmt::Ctx;
-use crate::ty::{is_num, join, num, Ty};
+use crate::ty::{is_num, join, Ty};
 use juv_gsp::{NodeId, NodeKind};
 
 pub(crate) fn expr(
@@ -35,13 +35,15 @@ pub(crate) fn expr(
                 return None;
             }
             match op {
-                // -x : Bool promu Int (`-True` = -1, Python) ;
-                // Int → `juv_neg` (`-i64::MIN` = débordement, pas
-                // de wrap silencieux) ; Float → `(-f)` (jamais).
+                // -x : Int → `j_neg` (débordement i64::MIN, pas de
+                // wrap) ; Float → `(-f)` ; Bool REFUSÉ (parité interp).
                 0 if t == Ty::Int => {
                     Some((format!("j_neg({s})"), Ty::Int))
                 }
-                0 => Some((format!("(-{s})"), num(t))),
+                0 if t == Ty::Float => {
+                    Some((format!("(-{s})"), Ty::Float))
+                }
+                0 => None,
                 // not x → Bool
                 1 => Some((format!("(!{s})"), Ty::Bool)),
                 _ => None,

@@ -109,11 +109,3 @@ pub fn join(a: Ty, b: Ty) -> Ty {
         _ => Bool,
     }
 }
-
-/// Type numérique pour l'arithmétique : Bool → Int.
-pub fn num(t: Ty) -> Ty {
-    match t {
-        Ty::Bool => Ty::Int,
-        t => t,
-    }
-}

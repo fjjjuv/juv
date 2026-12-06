@@ -322,7 +322,10 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   `a+(-b)≡a-b` ÉCARTÉE (faux au bord : `a-a`=0 mais `a+(-a)`
   déborde sur i64::MIN) ; + fix `-(i64::MIN)` : panique Rust →
   erreur « débordement i64 (neg) » uniforme interp/VM/natif
-  (helper `j_neg`, `juv_err=5`).
+  (helper `j_neg`, `juv_err=5`) ; + fix divergence `-true` :
+  le natif refusait Bool→Int (`-true`=-1 vs erreur interp/VM)
+  → le codegen refuse désormais `neg` sur Bool (fallback
+  interprète → même erreur partout).
   Reste : exploration d'équivalences en tâche de fond
   ("s'améliore en dormant").
 - [x] **I-4 PPS v0.5 — `capable(cap, arité, [specs])`** — lie
