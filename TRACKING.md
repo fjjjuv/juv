@@ -229,10 +229,13 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   **décorateurs** (`@d`), **yield + yield from** (→ `for _y in v:
   yield _y`), **match** (littéraux/captures/listes/gardes/`or` →
   `case a, b`), **async def + await** (→ sync — les ponts workers
-  sont synchrones). `import` → warn + commentaire. Reste :
-  patterns `MatchClass`/`*rest`, walrus, front-ends JS/Lua…,
-  ingestion sans `python` installé (parseur maison — fin de la
-  dépendance au frontend externe).
+  sont synchrones). `import` → warn + commentaire. **+ patterns
+  `*rest` et mapping** (Juv étendu : `[a, *rest, z]` capture la
+  tranche du milieu — `*e` splice aussi en littéral liste —
+  `{"k": p}` matche les clés présentes ; e2e `[1,*r,4]→r=[2,3]`).
+  Reste : `MatchClass`, walrus, front-ends JS/Lua…, ingestion
+  sans `python` installé (parseur maison — fin de la dépendance
+  au frontend externe).
 - [ ] ~~X2. Tissu mémoire zéro-copie~~ → promu jalon **T1** (feuille
   de route interop — plus "impossible", c'est l'architecture).
 

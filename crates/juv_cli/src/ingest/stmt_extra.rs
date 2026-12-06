@@ -120,6 +120,15 @@ fn pat(j: &Json) -> Result<String, String> {
             .map(pat)
             .collect::<Result<Vec<_>, _>>()?
             .join(", "),
+        // `[a, *rest]` (MatchStar) / `{"k": p}` (MatchMapping)
+        "PStar" => format!("*{}", s(j, "n")),
+        "PM" => {
+            let mut ps = Vec::new();
+            for (i, v) in arr(j, "ps").iter().enumerate() {
+                ps.push(format!("{}: {}", expr(&arr(j, "ks")[i])?, pat(v)?));
+            }
+            format!("{{{}}}", ps.join(", "))
+        }
         k => return Err(format!("pattern Python non supporté : {k}")),
     })
 }

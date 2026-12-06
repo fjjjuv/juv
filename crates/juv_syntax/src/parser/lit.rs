@@ -13,7 +13,7 @@ pub fn parse_list(p: &mut Parser, sp: Span) -> Result<Expr, SyntaxError> {
         p.bump();
         return Ok(Expr::new(ExprKind::List(Vec::new()), sp));
     }
-    let first = parse_expr(p)?;
+    let first = lit_item(p)?;
     if matches!(p.peek(), TokenKind::For) {
         let (vars, iter, cond) = parse_comp_tail(p)?;
         p.expect(&TokenKind::RBracket)?;
@@ -29,10 +29,24 @@ pub fn parse_list(p: &mut Parser, sp: Span) -> Result<Expr, SyntaxError> {
     }
     let mut items = vec![first];
     while p.eat(&TokenKind::Comma) && !matches!(p.peek(), TokenKind::RBracket) {
-        items.push(parse_expr(p)?);
+        items.push(lit_item(p)?);
     }
     p.expect(&TokenKind::RBracket)?;
     Ok(Expr::new(ExprKind::List(items), sp))
+}
+
+/// Un élément de liste littérale : `*e` (éclaté — splice à l'éval,
+/// `*rest` en pattern de match) ou `e` positionnel.
+fn lit_item(p: &mut Parser) -> Result<Expr, SyntaxError> {
+    let sp = p.span();
+    if matches!(p.peek(), TokenKind::Star) {
+        p.bump();
+        return Ok(Expr::new(
+            ExprKind::Spread(Box::new(parse_expr(p)?)),
+            sp,
+        ));
+    }
+    parse_expr(p)
 }
 
 /// `{k: v, ...}` ou `{k: v for vars in it if c}` ; `{}` → dict vide.

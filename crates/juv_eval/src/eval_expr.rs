@@ -49,7 +49,28 @@ fn eval_inner(ctx: &Ctx, env: &Env, id: NodeId) -> Result<Value, EvalError> {
         NodeKind::List(items) => {
             let mut out = Vec::with_capacity(items.len());
             for i in items {
-                out.push(eval_expr(ctx, env, *i)?);
+                // `[a, *xs, b]` — un Spread splice ses éléments
+                // (et capture la tranche du milieu en pattern).
+                if let NodeKind::Spread(e) = ctx.g.kind(*i) {
+                    match eval_expr(ctx, env, *e)? {
+                        Value::List(l) => {
+                            out.extend(l.lock().unwrap().iter().cloned())
+                        }
+                        Value::Set(s) => {
+                            out.extend(
+                                s.lock().unwrap().iter().map(|k| k.to_value()),
+                            )
+                        }
+                        v => {
+                            return Err(EvalError::new(
+                                format!("* éclaté attend une liste/set, trouvé {}", v.type_name()),
+                                node.line,
+                            ))
+                        }
+                    }
+                } else {
+                    out.push(eval_expr(ctx, env, *i)?);
+                }
             }
             Ok(Value::list(out))
         }

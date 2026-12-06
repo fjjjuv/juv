@@ -478,17 +478,72 @@ fn match_pattern(
             }
             Ok(true)
         }
-        // `[p, q, ..]` — déstructure une liste de même taille
+        // `[p, q]` exacte ou `[p, *rest, q]` — un `Spread` dans le
+        // pattern liste capture la tranche du milieu (Python `*x`).
         NodeKind::List(pats) => {
             let Value::List(items) = v else {
                 return Ok(false);
             };
             let items = items.lock().unwrap().clone();
-            if items.len() != pats.len() {
-                return Ok(false);
+            let star = pats
+                .iter()
+                .position(|p| matches!(ctx.g.kind(*p), NodeKind::Spread(_)));
+            match star {
+                None => {
+                    if items.len() != pats.len() {
+                        return Ok(false);
+                    }
+                    for (p, item) in pats.iter().zip(items) {
+                        if !match_pattern(ctx, scope, *p, &item, line)? {
+                            return Ok(false);
+                        }
+                    }
+                }
+                Some(st) => {
+                    let tail = pats.len() - st - 1;
+                    if items.len() < st + tail {
+                        return Ok(false);
+                    }
+                    for (p, item) in pats[..st].iter().zip(&items[..st]) {
+                        if !match_pattern(ctx, scope, *p, item, line)? {
+                            return Ok(false);
+                        }
+                    }
+                    for (p, item) in pats[st + 1..]
+                        .iter()
+                        .zip(&items[items.len() - tail..])
+                    {
+                        if !match_pattern(ctx, scope, *p, item, line)? {
+                            return Ok(false);
+                        }
+                    }
+                    let NodeKind::Spread(sp) = ctx.g.kind(pats[st]) else {
+                        unreachable!()
+                    };
+                    let mid = items[st..items.len() - tail].to_vec();
+                    if !match_pattern(ctx, scope, *sp, &Value::list(mid), line)? {
+                        return Ok(false);
+                    }
+                }
             }
-            for (p, item) in pats.iter().zip(items) {
-                if !match_pattern(ctx, scope, *p, &item, line)? {
+            Ok(true)
+        }
+        // `{k: p, ..}` — dict exact sur les clés présentes : chaque
+        // clé évaluée doit exister dans le dict sujet et sa valeur
+        // correspondre au sous-pattern (X1 MatchMapping).
+        NodeKind::Dict(pairs) => {
+            let Value::Dict(m) = v else {
+                return Ok(false);
+            };
+            let m = m.lock().unwrap().clone();
+            for (k, pv) in pairs {
+                let kv = eval_expr(ctx, scope, *k)?;
+                let rk = juv_rt::RtKey::of(&kv)
+                    .map_err(|e| EvalError::new(format!("{e}"), line))?;
+                let Some(item) = m.get(&rk) else {
+                    return Ok(false);
+                };
+                if !match_pattern(ctx, scope, *pv, item, line)? {
                     return Ok(false);
                 }
             }

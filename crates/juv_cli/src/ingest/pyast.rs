@@ -60,5 +60,7 @@ def pv(p):
     if t=='MatchSingleton':return{"t":"PV","e":{"t":"Const","v":p.value}}
     if t=='MatchSequence':return{"t":"PS","ps":[pv(x) for x in p.patterns]}
     if t=='MatchOr':return{"t":"PO","ps":[pv(x) for x in p.patterns]}
+    if t=='MatchStar':return{"t":"PStar","n":p.name if p.name else "_"}
+    if t=='MatchMapping':return{"t":"PM","ks":[cv(k) for k in p.keys],"ps":[pv(x) for x in p.patterns]}
     return{"t":"?","k":t}
 print(json.dumps(cv(ast.parse(open(sys.argv[1],encoding='utf-8').read()))))"#;
