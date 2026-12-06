@@ -39,8 +39,11 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   liste Juv. Signature `list<int>` homogène ; arité 0..=8 puis
   >8 (buffer args). Fait suite : params/retours `str` (+ concat
   `juv_scat`), retours `list<int>/<float>/<str>` (`ret_list`
-  homogène, fix `join(T,T)=T`). Reste : `list<bool>/<str>` en
-  entrée native, dicts/sets/structs.
+  homogène, fix `join(T,T)=T`). **`list<bool>`/`list<str>` en
+  entrée native prouvées** (marshal + emit couvrent les 4 types
+  de listes — e2e : `first(list<str>)` et `tally(list<bool>)`
+  cristallisées, `[cristal → 2 fn compilées]`). Reste :
+  dicts/sets/structs en entrée.
 - [x] **C8 déclencheur v0.5** — `.gspdb` présent → `juv run` cristallise
   sans flag ; `--no-crystal` désactive **+ seuil de chaleur `HOT=8`** :
   une fn n'est compilée en C que si ses preuves `PRF` cumulées du
@@ -244,9 +247,12 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   `*rest` et mapping** (Juv étendu : `[a, *rest, z]` capture la
   tranche du milieu — `*e` splice aussi en littéral liste —
   `{"k": p}` matche les clés présentes ; e2e `[1,*r,4]→r=[2,3]`).
-  Reste : `MatchClass`, walrus, front-ends JS/Lua…, ingestion
-  sans `python` installé (parseur maison — fin de la dépendance
-  au frontend externe).
+  **+ walrus `x := v`** → `__walrus("x", v)` : runtime lie `x`
+  dans le scope courant et retourne `v` — paresse correcte (le
+  walrus d'une branche non évaluée ne lie pas — e2e `0 and
+  (z:=5)` → `z` inconnu). Reste : `MatchClass`, front-ends
+  JS/Lua…, ingestion sans `python` installé (parseur maison —
+  fin de la dépendance au frontend externe).
 - [ ] ~~X2. Tissu mémoire zéro-copie~~ → promu jalon **T1** (feuille
   de route interop — plus "impossible", c'est l'architecture).
 

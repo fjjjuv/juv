@@ -49,6 +49,7 @@ def cv(n):
     if t=='Set':return{"t":"SetLit","elts":[cv(x) for x in n.elts]}
     if t=='With':return{"t":"With","items":[[cv(i.context_expr),cv(i.optional_vars) if i.optional_vars else None] for i in n.items],"body":[cv(x) for x in n.body]}
     if t=='Await':return cv(n.value)
+    if t=='NamedExpr':return{"t":"Walrus","n":n.target.id,"v":cv(n.value)}
     if t=='Yield':return{"t":"Yield","v":cv(n.value) if n.value else{"t":"None"}}
     if t=='YieldFrom':return{"t":"YieldFrom","v":cv(n.value)}
     if t=='Match':return{"t":"Match","subj":cv(n.subject),"cs":[[pv(c.pattern),cv(c.guard) if c.guard else None,[cv(s) for s in c.body]] for c in n.cases]}

@@ -66,6 +66,13 @@ pub fn expr(j: &Json) -> Result<String, String> {
             _ => "none".into(),
         },
         "Name" => s(j, "id").to_string(),
+        // `(x := v)` — runtime `__walrus` : lie dans le scope
+        // courant, retourne v (lazy : seulement si évaluée).
+        "Walrus" => format!(
+            "__walrus(\"{}\", {})",
+            s(j, "n"),
+            expr(get(j, "v").unwrap())?
+        ),
         "BinOp" => format!(
             "({} {} {})",
             expr(get(j, "l").unwrap())?,

@@ -364,6 +364,19 @@ fn eval_call(
     args: &[NodeId],
     line: u32,
 ) -> Result<Value, EvalError> {
+    // `(x := v)` ingéré → `__walrus("x", v)` : lie `x` dans le
+    // scope courant et retourne `v`. Paresse correcte : `x` ne
+    // prend la valeur que si l'expression est réellement évaluée.
+    if let NodeKind::Ident(n) = ctx.g.kind(func) {
+        if n == "__walrus" && args.len() == 2 {
+            let NodeKind::Str(name) = ctx.g.kind(args[0]) else {
+                return Err(err("__walrus : nom attendu", line));
+            };
+            let v = eval_expr(ctx, env, args[1])?;
+            env.set(&name.clone(), v.clone());
+            return Ok(v);
+        }
+    }
     let f = eval_expr(ctx, env, func)?;
     let (pos, named) = eval_args(ctx, env, args)?;
     crate::eval_stmt::call_fn_named(ctx, env, f, pos, named, line)
