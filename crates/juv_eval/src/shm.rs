@@ -96,7 +96,7 @@ mod os {
     pub fn unmap(_: usize) {}
 }
 
-fn err(msg: impl Into<String>, line: u32) -> EvalError {
+pub(super) fn err(msg: impl Into<String>, line: u32) -> EvalError {
     EvalError::new(msg.into(), line)
 }
 
@@ -122,7 +122,7 @@ pub fn init(name: &str, n: i64, line: u32) -> Result<Value, EvalError> {
 
 /// Pointeur sur les cellules — crée le segment si absent (open via
 /// la table locale ou `OpenFileMapping`/open POSIX).
-fn ptr_of(name: &str, line: u32) -> Result<(usize, usize), EvalError> {
+pub(super) fn ptr_of(name: &str, line: u32) -> Result<(usize, usize), EvalError> {
     if let Some(&(_, p, c)) = table().get(name) {
         return Ok((p, c));
     }
@@ -144,25 +144,4 @@ fn ptr_of(name: &str, line: u32) -> Result<(usize, usize), EvalError> {
     };
     table().insert(name.to_string(), (h, p, cells));
     Ok((p, cells))
-}
-
-/// `shm_put("t", i, v)` — écrit la cellule i (int).
-pub fn put(name: &str, i: i64, v: i64, line: u32) -> Result<Value, EvalError> {
-    let (p, cells) = ptr_of(name, line)?;
-    if i < 0 || i as usize >= cells {
-        return Err(err(format!("shm_put : index {i} hors {cells}"), line));
-    }
-    unsafe { *((p + 64 + 8 * i as usize) as *mut i64) = v };
-    Ok(Value::None)
-}
-
-/// `shm_get("t", i)` → int de la cellule i.
-pub fn get(name: &str, i: i64, line: u32) -> Result<Value, EvalError> {
-    let (p, cells) = ptr_of(name, line)?;
-    if i < 0 || i as usize >= cells {
-        return Err(err(format!("shm_get : index {i} hors {cells}"), line));
-    }
-    Ok(Value::Int(unsafe {
-        *((p + 64 + 8 * i as usize) as *const i64)
-    }))
 }

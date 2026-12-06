@@ -1179,7 +1179,7 @@ pub(crate) fn call_fn_named(
             }
             // T1 — mémoire partagée nommée zéro-copie (segments
             // `shm_init/put/get` — visibles entre processus).
-            if matches!(name, "shm_init" | "shm_put" | "shm_get") {
+            if matches!(name, "shm_init" | "shm_put" | "shm_get" | "shm_getlist") {
                 let Some(Value::Str(n)) = args.first() else {
                     return Err(EvalError::new(
                         format!("{name}(\"nom\", ..) attendu"),
@@ -1193,13 +1193,20 @@ pub(crate) fn call_fn_named(
                 return match name {
                     "shm_init" => crate::shm::init(n, i, line),
                     "shm_put" => match args.get(2) {
-                        Some(Value::Int(v)) => crate::shm::put(n, i, *v, line),
+                        Some(Value::Int(v)) => {
+                            crate::shmblk::put(n, i, *v, line)
+                        }
+                        Some(Value::List(xs)) => {
+                            let xs = xs.lock().unwrap().clone();
+                            crate::shmblk::put_blk(n, i, &xs, line)
+                        }
                         _ => Err(EvalError::new(
-                            "shm_put(nom, i, int) attendu",
+                            "shm_put(nom, i, int|list<int>) attendu",
                             line,
                         )),
                     },
-                    _ => crate::shm::get(n, i, line),
+                    "shm_getlist" => crate::shmblk::get_blk(n, i, line),
+                    _ => crate::shmblk::get(n, i, line),
                 };
             }
             // I-6 suite — `refondre("f")` : décristallise `f` —

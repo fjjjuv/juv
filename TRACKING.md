@@ -416,8 +416,13 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   `import juvshm` lit/écrit LES MÊMES pages que Juv, zéro
   sérialisation (e2e : Juv écrit 4242 → Python le lit, Python
   écrit 777 → Juv le relit). Node : impossible sans addon natif
-  (pas de mmap en stdlib — honnêtement hors portée). Reste :
-  layout Arrow/TMAD complet, compteurs de référence.
+  (pas de mmap en stdlib — honnêtement hors portée) **+ blocs
+  liste↔segment** (`shmblk.rs`) : `shm_put("t", off, [ints])`
+  écrit `[len|data…]` en i64 bruts (memmove, pas de
+  sérialisation), `shm_getlist("t", off)` relit — un 2ᵉ
+  processus Juv voit le même bloc (e2e `shm_tests.rs` :
+  writer tient le segment, reader relit `[100,200]`).
+  Reste : layout Arrow/TMAD complet, compteurs de référence.
 - [x] **T2 v0 — `foreign "wasm:mod.wasm"`** — instantiate via le
   worker Node (`WebAssembly.Instance` côté JS, instances cachées,
   args i32/f64 JSON) : couvre Rust/C/C++/Go/C#/Kotlin compilés

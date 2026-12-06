@@ -27,6 +27,7 @@ mod capspec;
 mod cb;
 mod fobj;
 mod shm;
+mod shmblk;
 mod langbridge;
 mod langw_jvm;
 mod langw_net;
