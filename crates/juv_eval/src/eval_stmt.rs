@@ -94,7 +94,10 @@ fn run_module_inner(
                 crate::vm::run_compiled(
                     &ctx,
                     &env,
-                    &std::sync::Arc::new(c),
+                    // Fuite volontaire (1/module — cache `Compiled`
+                    // vit autant que le processus, flatten call
+                    // exige `&'static`).
+                    Box::leak(Box::new(c)),
                     &[],
                     0,
                 )

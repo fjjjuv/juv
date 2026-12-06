@@ -256,7 +256,18 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   général. Boucle arithmétique dense mesurée : 1417 →
   1058 ms (−25 %). Parité : mixte int/float, concat
   str/list (fallback), erreurs div-0/débordement
-  identiques. Reste : flatten call.
+  identiques. **Flatten call** (`vmstk.rs`) : `Call` vers une fn
+  compilée empile un record `Fsv` (pc/cur/cenv/base/fpos/iters) et
+  continue dans LA MÊME boucle de dispatch — zéro récursion Rust
+  par appel VM→VM ; `Ret`/`TCall→Ret` dépile et restaure (résultat
+  poussé à `fpos`). `vmt::call` rend `Ck::Push` au lieu d'appeler
+  `run_at` ; `Instr`/`Compiled` → `vmty.rs`, petits ops → `vmops.rs`
+  (vm.rs ≤150). `run_compiled`/`call_vm` exigent `&'static Compiled`
+  (module top : `Box::leak`). Mesuré : boucle d'appels 0.95 →
+  0.59 s (−38 %), fib26 ~0.30 µs/frame. Parité : récursion
+  mutuelle, `for` dans callee (iters suspendus au record), TCO,
+  générateurs, exceptions et `MAXD` inchangés. Reste : registres
+  typés (Int/Float directs dans les slots, sans enum `Value`).
 - [x] **Lazy `for x in range(...)`** — un appel `range` inline
   dans un `for` itère PARESSEUX (start/stop/step évalués, i
   courant borné, `checked_add` anti-débordement) : la liste

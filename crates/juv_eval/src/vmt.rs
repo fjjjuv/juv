@@ -9,7 +9,7 @@ use crate::error::EvalError;
 use crate::eval_expr::Ctx;
 use crate::eval_stmt::call_fn;
 use crate::value::Value;
-use crate::vm::{compiled, err, Compiled, Fr, MAXD};
+use crate::vm::{compiled, err, Compiled, Fr};
 
 /// `Func(i)`/`Closure(BoundFn i)` → (index fn, env capturé
 /// éventuel). `cap` = env de DÉFINITION de la closure — peut
@@ -25,17 +25,26 @@ fn tgt(ctx: &Ctx, v: &[Value], fpos: usize) -> Option<(u32, Option<Env>)> {
     }
 }
 
-/// `Call(n)` — chemin chaud : cible compilée → frame chaînée sur la
-/// même pile ; sinon `call_fn` (machinerie complète interpréteur).
+/// Issue de `Call` : `Push` = cible compilée — l'appelant empile
+/// l'état de la frame courante et saute (flatten call : une seule
+/// boucle de dispatch, pas de récursion Rust par appel) ; `Done` =
+/// l'appel a été résolu ici (builtin rapide ou `call_fn`).
+pub(super) enum Ck {
+    Push(&'static Compiled, Env, usize),
+    Done,
+}
+
+/// `Call(n)` — chemin chaud : cible compilée → `Ck::Push` (les args
+/// sont déjà contigus — la frame appelée démarre au-dessus de la
+/// cible `fpos+1`, dépilée au retour par `truncate(fpos)`) ; sinon
+/// `call_fn` (machinerie complète interpréteur).
 pub(super) fn call(
     ctx: &Ctx,
     env: &Env,
     fr: &mut Fr,
     n: usize,
-    depth: u32,
     line: u32,
-    run: impl Fn(&Ctx, &Env, &'static Compiled, usize, &mut Vec<Value>, u32, u32) -> Result<Value, EvalError>,
-) -> Result<(), EvalError> {
+) -> Result<Ck, EvalError> {
     let fpos = fr.v.len() - n - 1;
     // Builtin pur : args en place (slice — zéro alloc), chaîne de
     // nom-interceptions sautée (foreign/hof/capable/shm/…).
@@ -45,47 +54,30 @@ pub(super) fn call(
                 .map_err(|m| err(m, line))?;
             fr.v.truncate(fpos);
             fr.push(x);
-            return Ok(());
+            return Ok(Ck::Done);
         }
     }
     if let Some((i, cap)) = tgt(ctx, fr.v, fpos) {
-        if depth >= MAXD {
-            return Err(err(
-                format!("récursion trop profonde (max {MAXD})"),
-                line,
-            ));
-        }
         // `env` n'est qu'un indice de compile (home_of résolu dedans,
         // cache par index). `c2.home` = env de définition. Cible
         // dans la carte cristal → chemin complet (déopt à honorer).
         let no_crys = !crate::traces::crystal_on()
             || !crate::traces::crystal_known(&ctx.fns[i as usize].name);
         if no_crys {
-            if let Some(c2) = compiled(ctx, i, env).filter(|c2| n <= c2.nslots as usize) {
-            let fenv = cap.as_ref().unwrap_or(&c2.home);
-            // Zéro-copie : les args sont déjà contigus — la frame
-            // appelée démarre juste au-dessus de la cible (`fpos+1`)
-            // qui sera dépilée au retour par `truncate(fpos)`.
-            let b2 = fpos + 1;
-            fr.v.resize(b2 + c2.nslots as usize, Value::None);
-            match run(ctx, fenv, c2, b2, fr.v, depth + 1, line) {
-                Ok(x) => {
-                    fr.v.truncate(fpos);
-                    fr.push(x);
-                }
-                Err(e) => {
-                    fr.v.truncate(fpos);
-                    return Err(e);
-                }
-            }
-            return Ok(());
+            if let Some(c2) = compiled(ctx, i, env)
+                .filter(|c2| n <= c2.nslots as usize)
+            {
+                let b2 = fpos + 1;
+                fr.v.resize(b2 + c2.nslots as usize, Value::None);
+                let fe = cap.unwrap_or_else(|| c2.home.clone());
+                return Ok(Ck::Push(c2, fe, fpos));
             }
         }
     }
     let argv = fr.drain(n);
     let f = fr.pop();
     fr.push(call_fn(ctx, env, f, argv, line)?);
-    Ok(())
+    Ok(Ck::Done)
 }
 
 /// Issue de `TCall` : `Tail` = la frame a été réutilisée (code +

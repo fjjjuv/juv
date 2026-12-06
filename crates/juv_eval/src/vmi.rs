@@ -18,12 +18,13 @@ pub enum IterSt {
 
 /// Vue d'une frame : `v` = pile partagée, `[base, top)` = locals,
 /// `[top, len)` = opérandes. `pop` ne descend jamais sous `top`.
-/// `iters` = itérateurs des `for` de la frame.
+/// `iters` = itérateurs des `for` de la frame — owned : suspendus
+/// dans le record `Fsv` pendant les appels aplaties (flatten call).
 pub struct Fr<'a> {
     pub v: &'a mut Vec<Value>,
     pub base: usize,
     pub top: usize,
-    pub iters: &'a mut Vec<IterSt>,
+    pub iters: Vec<IterSt>,
 }
 impl Fr<'_> {
     #[inline]

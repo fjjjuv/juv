@@ -25,25 +25,14 @@ pub(super) fn misc(
         }
         // `Interp` — stmt de module hors sous-ensemble → vmg.rs.
         Instr::Interp(id) => crate::vmg::interp(ctx, env, *id, line)?,
-        // Fusions peephole (vmx.rs, passe 2) — même sémantique que
-        // binop+saut ou binop+store, en un seul dispatch.
-        Instr::CmpJ(a, b, o, t) => {
-            if !crate::nump::slot_bin(*o, fr, *a, *b, line)?.truthy() {
-                return Ok(Some(*t as usize));
-            }
+        // Unaires → vmops ; fusions peephole (vmx.rs, passe 2) →
+        // vmops (même sémantique que binop+saut ou binop+store).
+        op @ (Instr::Neg | Instr::Not | Instr::ToBool | Instr::Dup) => {
+            crate::vmops::unary(op, fr, line)?;
         }
-        Instr::CmpJK(a, k, o, t) => {
-            if !crate::nump::slot_bin_i(*o, fr, *a, *k, line)?.truthy() {
-                return Ok(Some(*t as usize));
-            }
-        }
-        Instr::SBin2St(a, b, o, d) => {
-            let r = crate::nump::slot_bin(*o, fr, *a, *b, line)?;
-            fr.set(*d, r);
-        }
-        Instr::SBinKSt(a, k, o, d) => {
-            let r = crate::nump::slot_bin_i(*o, fr, *a, *k, line)?;
-            fr.set(*d, r);
+        op @ (Instr::CmpJ(..) | Instr::CmpJK(..)
+        | Instr::SBin2St(..) | Instr::SBinKSt(..)) => {
+            return crate::vmops::fused(op, fr, line);
         }
         Instr::MCall(n, a) => {
             let av = fr.drain(*a as usize);

@@ -79,7 +79,7 @@ pub fn call_vm(
 pub(crate) fn run_compiled(
     ctx: &Ctx,
     env: &Env,
-    c: &Compiled,
+    c: &'static Compiled,
     args: &[Value],
     line: u32,
 ) -> Result<Value, EvalError> {
