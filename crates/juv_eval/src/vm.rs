@@ -18,7 +18,7 @@ use juv_syntax::BinOp;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
-pub(crate) use crate::vmf::{call_vm, compiled, Fr};
+pub(crate) use crate::vmf::{call_vm, compiled, Fr, IterSt};
 
 pub enum Instr {
     Push(Value), Load(u16), Store(u16), LoadG(u16), Bin(BinOp),
@@ -29,7 +29,7 @@ pub enum Instr {
     Call(u8), MCall(u16, u8), Idx, IdxSet, List(u16), Dict(u16),
     SetLit(u16), ToItems(u8), AttrGet(u16), AttrSet(u16),
     AssertChk(bool), RaiseOp, YieldOp, Prop, FStrN(u16),
-    Ret, Pop, Iter, Next(u16, u32), PopIter, Nop,
+    Ret, Pop, Iter, IterRange(u8), Next(u16, u32), PopIter, Nop,
 }
 
 pub struct Compiled {
@@ -60,7 +60,7 @@ pub(crate) fn run_at(
     depth: u32,
     line: u32,
 ) -> Result<Value, EvalError> {
-    let mut iters: Vec<(Vec<Value>, usize)> = Vec::new();
+    let mut iters: Vec<IterSt> = Vec::new();
     let mut fr = Fr { v, base, top: base + c.nslots as usize, iters: &mut iters };
     // Frame courante mutable — `TCall` la remplace (code + env).
     let mut cur: Arc<Compiled> = c.clone();

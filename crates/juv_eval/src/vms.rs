@@ -3,6 +3,7 @@
 //! un `for` tombe sur `PopIter` (itérateur dépilé).
 
 use crate::env::Env;
+use crate::value::Value;
 use crate::vm::Instr;
 use crate::vmc::C;
 use juv_gsp::{Graph, NodeId, NodeKind};
@@ -53,8 +54,51 @@ impl C {
                 }
             }
             NodeKind::For { vars, iter, body, else_ } => {
-                self.expr(g, iter, home)?;
-                self.emit(Instr::Iter);
+                // `for x in range(a[,b[,s]])` → itérateur paresseux
+                // natif (la liste n'est jamais matérialisée) — sauf
+                // si `range` est un nom local/global redéfini.
+                let range_args =
+                    if let NodeKind::Call { func, args } = g.kind(iter) {
+                        let is_range = matches!(
+                            g.kind(*func),
+                            NodeKind::Ident(n) if n == "range"
+                                && !self.slots.contains_key(n.as_str())
+                                && !matches!(
+                                    home.get("range"),
+                                    Some(v) if !matches!(v, Value::Builtin("range"))
+                                )
+                        );
+                        if is_range
+                            && !args.is_empty()
+                            && args.len() <= 3
+                            && args.iter().all(|a| {
+                                !matches!(
+                                    g.kind(*a),
+                                    NodeKind::Spread(_)
+                                        | NodeKind::Kwarg { .. }
+                                        | NodeKind::KwSpread(_)
+                                )
+                            })
+                        {
+                            Some(args)
+                        } else {
+                            None
+                        }
+                    } else {
+                        None
+                    };
+                match range_args {
+                    Some(args) => {
+                        for a in args {
+                            self.expr(g, *a, home)?;
+                        }
+                        self.emit(Instr::IterRange(args.len() as u8));
+                    }
+                    None => {
+                        self.expr(g, iter, home)?;
+                        self.emit(Instr::Iter);
+                    }
+                }
                 // Multi-var (`for a, b in it`) : l'item va dans un
                 // slot temporaire, dépaqueté par `ToItems` + Stores
                 // (ordre inverse — la pile sort v_n en premier).

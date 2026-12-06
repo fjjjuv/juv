@@ -19,14 +19,22 @@ std::thread_local! {
         std::cell::RefCell::new(Vec::with_capacity(256));
 }
 
+/// Itérateur d'un `for` de la frame : `V` = items matérialisés +
+/// curseur ; `R` = `range` PARESSEUX (cur, stop, step) — le `for x
+/// in range(n)` ne matérialise jamais la liste (mémoire O(1)).
+pub enum IterSt {
+    V(Vec<Value>, usize),
+    R(i64, i64, i64),
+}
+
 /// Vue d'une frame : `v` = pile partagée, `[base, top)` = locals,
 /// `[top, len)` = opérandes. `pop` ne descend jamais sous `top`.
-/// `iters` = itérateurs matérialisés des `for` de la frame.
+/// `iters` = itérateurs des `for` de la frame.
 pub struct Fr<'a> {
     pub v: &'a mut Vec<Value>,
     pub base: usize,
     pub top: usize,
-    pub iters: &'a mut Vec<(Vec<Value>, usize)>,
+    pub iters: &'a mut Vec<IterSt>,
 }
 impl Fr<'_> {
     #[inline]

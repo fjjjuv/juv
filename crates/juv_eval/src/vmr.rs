@@ -18,35 +18,9 @@ pub(super) fn misc(
     line: u32,
 ) -> Result<Option<usize>, EvalError> {
     match op {
-        Instr::Iter => {
-            let items = match fr.pop() {
-                Value::List(l) => l.lock().unwrap().clone(),
-                Value::Str(s) => s.chars().map(|c| Value::Str(c.to_string())).collect(),
-                o => return Err(err(format!("{} n'est pas itérable", o.type_name()), line)),
-            };
-            fr.iters.push((items, 0));
-        }
-        Instr::PopIter => {
-            fr.iters.pop();
-        }
-        Instr::Next(s, end) => {
-            let (done, x) = {
-                let Some((items, ix)) = fr.iters.last_mut() else {
-                    return Err(err("itérateur manquant", line));
-                };
-                if *ix >= items.len() {
-                    (true, Value::None)
-                } else {
-                    let x = items[*ix].clone();
-                    *ix += 1;
-                    (false, x)
-                }
-            };
-            if done {
-                fr.iters.pop();
-                return Ok(Some(*end as usize));
-            }
-            fr.set(*s, x);
+        // Iter/IterRange/Next/PopIter — machines `for` (`vmi.rs`).
+        op @ (Instr::Iter | Instr::IterRange(_) | Instr::Next(_, _) | Instr::PopIter) => {
+            return crate::vmi::iter_arm(op, fr, line);
         }
         Instr::MCall(n, a) => {
             let av = fr.drain(*a as usize);
