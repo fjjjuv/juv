@@ -587,8 +587,35 @@ fn run_for(
     body: &[NodeId],
     else_: &[NodeId],
 ) -> Result<Flow, EvalError> {
-    let v = eval_expr(ctx, env, iter)?;
     let line = ctx.g.get(iter).line;
+    // `for i in range(...)`: itère PARESSEUX — `range` inline ne
+    // matérialise pas (2M éléments = 98 Mio mesurés ; ici = 0).
+    // `x = range(n)` reste une liste (semantics inchangée ailleurs).
+    if let Some((start, stop, step)) = range_call(ctx, env, iter)? {
+        if step == 0 {
+            return Err(EvalError::new("range: step nul", line));
+        }
+        let mut broke = false;
+        let mut i = start;
+        while if step > 0 { i < stop } else { i > stop } {
+            bind_vars(env, vars, Value::Int(i), line, false)?;
+            match run_block(ctx, env, body)? {
+                Flow::Normal(_) | Flow::Continue => {}
+                Flow::Break => {
+                    broke = true;
+                    break;
+                }
+                f => return Ok(f),
+            }
+            let Some(ni) = i.checked_add(step) else { break };
+            i = ni;
+        }
+        if !broke && !else_.is_empty() {
+            return run_block(ctx, env, else_);
+        }
+        return Ok(Flow::Normal(Value::None));
+    }
+    let v = eval_expr(ctx, env, iter)?;
     let items = iter_items(&v, line, vars.len() > 1)?;
     let mut broke = false;
     for item in items {
@@ -609,6 +636,38 @@ fn run_for(
         return run_block(ctx, env, else_);
     }
     Ok(Flow::Normal(Value::None))
+}
+
+/// `iter` est-il un appel direct `range(a[,b[,s]])` à args int ?
+/// Retourne `(start, stop, step)` — l'appel range inline dans un
+/// `for` est paresseux (le cas chaud ; ailleurs `range` = liste).
+fn range_call(
+    ctx: &Ctx,
+    env: &Env,
+    iter: NodeId,
+) -> Result<Option<(i64, i64, i64)>, EvalError> {
+    let NodeKind::Call { func, args } = ctx.g.kind(iter) else {
+        return Ok(None);
+    };
+    let NodeKind::Ident(n) = ctx.g.kind(*func) else {
+        return Ok(None);
+    };
+    if n != "range" {
+        return Ok(None);
+    }
+    let mut is = Vec::with_capacity(args.len());
+    for a in args {
+        match eval_expr(ctx, env, *a)? {
+            Value::Int(i) => is.push(i),
+            _ => return Ok(None),
+        }
+    }
+    Ok(match is.len() {
+        1 => Some((0, is[0], 1)),
+        2 => Some((is[0], is[1], 1)),
+        3 => Some((is[0], is[1], is[2])),
+        _ => None,
+    })
 }
 
 /// Matérialise un itérable en items (snapshot → itération sûre même

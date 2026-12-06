@@ -106,6 +106,12 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   exécutés dans l'env englobant — `t = 9` frais dans une boucle
   persiste désormais (famille Python) ; `except`/`match`
   gardent leur scope fils (`e` supprimé, captures jetées).
+- [x] **Lazy `for x in range(...)`** — un appel `range` inline
+  dans un `for` itère PARESSEUX (start/stop/step évalués, i
+  courant borné, `checked_add` anti-débordement) : la liste
+  n'est jamais matérialisée — mesuré `for i in range(2M)` :
+  **98.6 → 5.8 Mio RSS** (−94 %, résultat identique). `x =
+  range(n)` reste une liste (sémantique inchangée hors `for`).
 - [x] **F6** — grammaire TextMate `editors/vscode/` (VS Code,
   Sublime, TextMate…) — mots-clés, f-strings+interpolation,
   builtins, décorateurs, indentation auto.
