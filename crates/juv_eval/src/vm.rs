@@ -32,7 +32,9 @@ pub enum Instr {
     Call(u8), MCall(u16, u8), Idx, IdxSet, List(u16), Dict(u16),
     SetLit(u16), ToItems(u8), AttrGet(u16), AttrSet(u16),
     AssertChk(bool), RaiseOp, YieldOp, Prop, FStrN(u16),
-    Ret, Pop, Iter, IterRange(u8), Next(u16, u32), PopIter, Nop,
+    // Module top : vars = globales (env) ; Interp = stmt → interp.
+    StoreG(u16), NextG(u16, u32), Interp(u32),
+    Ret, Pop, Iter, IterP, IterRange(u8), Next(u16, u32), PopIter, Nop,
 }
 
 pub struct Compiled {
@@ -61,8 +63,7 @@ pub(crate) fn err(msg: impl Into<String>, line: u32) -> EvalError {
     EvalError::new(msg.into(), line)
 }
 
-/// Boucle d'une frame sur la pile partagée `v` (locals =
-/// `v[base..base+nslots]`).
+/// Boucle d'une frame : locals = `v[base..base+nslots]`.
 pub(crate) fn run_at(
     ctx: &Ctx,
     env: &Env,
@@ -74,8 +75,7 @@ pub(crate) fn run_at(
 ) -> Result<Value, EvalError> {
     let mut iters: Vec<IterSt> = Vec::new();
     let mut fr = Fr { v, base, top: base + c.nslots as usize, iters: &mut iters };
-    // Frame courante mutable — `TCall` la remplace (code + env).
-    // Cow : zéro clone tant qu'aucun appel terminal ne permute.
+    // Frame courante (TCall la remplace) — Cow : zéro clone hors TCall.
     let mut cur: std::borrow::Cow<Arc<Compiled>> = std::borrow::Cow::Borrowed(c);
     let mut cenv: std::borrow::Cow<Env> = std::borrow::Cow::Borrowed(env);
     let mut pc = 0usize;
@@ -86,6 +86,7 @@ pub(crate) fn run_at(
             Instr::Push(x) => fr.push(x.clone()),
             Instr::Load(s) => { let x = fr.get(*s); fr.push(x); }
             Instr::Store(s) => { let x = fr.pop(); fr.set(*s, x); }
+            Instr::StoreG(n) => crate::vmg::storeg(&cenv, &cur, *n, &mut fr),
             Instr::LoadG(n) => {
                 crate::vmg::loadg(ctx, &cenv, &cur, *n as usize, &mut fr, line)?;
             }

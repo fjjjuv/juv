@@ -29,7 +29,8 @@ impl crate::vmc::C {
     /// Écrit la cible d'un saut émis (Jmp/JmpIf*/Next).
     pub fn patch(&mut self, at: u32, to: u32) {
         match &mut self.ops[at as usize] {
-            Instr::Jmp(t) | Instr::JmpIfF(t) | Instr::Next(_, t) => *t = to,
+            Instr::Jmp(t) | Instr::JmpIfF(t) | Instr::Next(_, t)
+            | Instr::NextG(_, t) => *t = to,
             _ => unreachable!(),
         }
     }
@@ -56,6 +57,19 @@ impl crate::vmc::C {
         let s = self.slots.len() as u16;
         self.slots.insert(n.to_string(), s);
         Some(s)
+    }
+    /// Store d'une variable nommée : slot local (fn) ou `StoreG`
+    /// (module top-level — les variables y sont des globales).
+    pub fn store_var(&mut self, n: &str, home: &Env) -> Option<()> {
+        if self.is_top {
+            let g = self.glob(n);
+            self.emit(Instr::StoreG(g));
+            Some(())
+        } else {
+            let s = self.slot(n, home)?;
+            self.emit(Instr::Store(s));
+            Some(())
+        }
     }
     /// Index stable d'un nom de global (table `names` du code).
     pub fn glob(&mut self, n: &str) -> u16 {

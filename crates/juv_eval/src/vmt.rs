@@ -46,8 +46,12 @@ pub(super) fn call(
             ));
         }
         // `env` n'est qu'un indice de compile (home_of résolu dedans,
-        // cache par index). `c2.home` = env de définition.
-        if let Some(c2) = compiled(ctx, i, env).filter(|c2| n <= c2.nslots as usize) {
+        // cache par index). `c2.home` = env de définition. Cible
+        // dans la carte cristal → chemin complet (déopt à honorer).
+        let no_crys = !crate::traces::crystal_on()
+            || !crate::traces::crystal_known(&ctx.fns[i as usize].name);
+        if no_crys {
+            if let Some(c2) = compiled(ctx, i, env).filter(|c2| n <= c2.nslots as usize) {
             let fenv = cap.as_ref().unwrap_or(&c2.home);
             // Zéro-copie : les args sont déjà contigus — la frame
             // appelée démarre juste au-dessus de la cible (`fpos+1`)
@@ -65,6 +69,7 @@ pub(super) fn call(
                 }
             }
             return Ok(());
+            }
         }
     }
     let argv = fr.drain(n);
@@ -94,7 +99,15 @@ pub(super) fn tcall(
 ) -> Result<Tc, EvalError> {
     let fpos = fr.v.len() - n - 1;
     if let Some((i, cap)) = tgt(ctx, fr.v, fpos) {
-        if let Some(c2) = compiled(ctx, i, env).filter(|c2| n <= c2.nslots as usize) {
+        // Cible dans la carte cristal → `call_fn` (déopt à honorer).
+        let no_crys = !crate::traces::crystal_on()
+            || !crate::traces::crystal_known(&ctx.fns[i as usize].name);
+        let c2 = if no_crys {
+            compiled(ctx, i, env).filter(|c2| n <= c2.nslots as usize)
+        } else {
+            None
+        };
+        if let Some(c2) = c2 {
             let fenv = cap.unwrap_or_else(|| c2.home.clone());
             // Zéro-copie : les args sont déplacés en place vers
             // les slots de la frame réutilisée (zéro alloc).

@@ -35,13 +35,11 @@ impl C {
             NodeKind::Unpack { names, value } => {
                 self.expr(g, value, home)?;
                 if names.len() == 1 {
-                    let s = self.slot(&names[0], home)?;
-                    self.emit(Instr::Store(s));
+                    self.store_var(&names[0], home)?;
                 } else {
                     self.emit(Instr::ToItems(names.len() as u8));
                     for n in names.iter().rev() {
-                        let s = self.slot(n, home)?;
-                        self.emit(Instr::Store(s));
+                        self.store_var(n, home)?;
                     }
                 }
                 self.endv(last);
@@ -52,8 +50,7 @@ impl C {
                     if i + 1 < names.len() {
                         self.emit(Instr::Dup);
                     }
-                    let s = self.slot(n, home)?;
-                    self.emit(Instr::Store(s));
+                    self.store_var(n, home)?;
                 }
                 self.endv(last);
             }

@@ -139,6 +139,21 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   `Compiled.ic_*`, invalidés par génération `VGEN` (tout set
   bumpe — rebinding observé, e2e `f = g` → 2), armés sous
   `home` seul (caps différents = exact). fib(25)×8 ~0.58s.
+  **Compile du top-level module** (`vmg::compile_module`) :
+  le corps du script est compilé stmt-par-stmt comme une
+  pseudo-fn (`is_top` : `Assign`→`StoreG`, var de `for`→
+  `NextG`, `Ident`→`LoadG` — tout passe par l'env de
+  globales) ; chaque stmt hors sous-ensemble →
+  `Instr::Interp(node)` (repli granulaire, délègue à
+  `run_stmt`). Garde cristal : `call`/`tcall` sautent le
+  fast path si `crystal_on() && crystal_known(fn)` (flag
+  `CRYSON` — coût nul sans carte active) pour que la
+  déopt sémantique s'applique. Correctifs exposés :
+  `for k,v` poussait la paire en slot mais `ToItems`
+  dépile la pile (→ `Load(tmp)` avant) ; `Iter` gérait
+  liste/str seuls → `iter_items` partagé + `IterP`
+  (dict→paires, set) ; `ToItems` parité `bind_vars`
+  (listes seules). modcall nop(1M) : 2.28 → **1.23s**.
   Reste : registres spécialisés int/float, flatten call.
 - [x] **Lazy `for x in range(...)`** — un appel `range` inline
   dans un `for` itère PARESSEUX (start/stop/step évalués, i

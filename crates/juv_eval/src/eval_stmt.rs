@@ -78,10 +78,32 @@ fn run_module_inner(
     let env = Env::root();
     register_fn_values(&env, g, &fns);
     if let NodeKind::Module(stmts) = g.kind(root) {
-        match run_block(&ctx, &env, stmts).map_err(|e| {
+        // VM : le corps du module est compilé en pseudo-fn
+        // (variables = globales via StoreG/NextG ; stmts hors
+        // sous-ensemble → Interp → interpréteur à la demande).
+        let run = if crate::vm::enabled() {
+            crate::vmg::compile_module(&ctx, &env, stmts).map(|c| {
+                crate::vm::run_compiled(
+                    &ctx,
+                    &env,
+                    &std::sync::Arc::new(c),
+                    &[],
+                    0,
+                )
+                .map(|v| Flow::Normal(v))
+            })
+        } else {
+            None
+        };
+        let fl = match run {
+            Some(r) => r,
+            None => run_block(&ctx, &env, stmts),
+        }
+        .map_err(|e| {
             // sentinelle `x?` atteignant le top-level : pas de fonction
             if e.propagate { EvalError::new("? hors fonction", e.line) } else { e }
-        })? {
+        })?;
+        match fl {
             Flow::Normal(_) => {}
             Flow::Return(_) | Flow::TailCall(_) => {
                 return Err(EvalError::new("return hors fonction", 0))
@@ -254,7 +276,7 @@ fn apply_decorators(
     Ok(v)
 }
 
-fn run_stmt(ctx: &Ctx, env: &Env, id: NodeId) -> Result<Flow, EvalError> {
+pub(crate) fn run_stmt(ctx: &Ctx, env: &Env, id: NodeId) -> Result<Flow, EvalError> {
     let node = ctx.g.get(id);
     match &node.kind {
         // Portée : le `def` lie sa fonction dans l'env COURANT — les

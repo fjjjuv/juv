@@ -242,6 +242,13 @@ pub fn dump() -> String {
 
 static CRYSTAL: Mutex<Option<BTreeMap<String, BTreeSet<String>>>> =
     Mutex::new(None);
+/// Carte cristal NON VIDE installée (atomique — les chemins
+/// chauds VM ne paient `crystal_known` que si `true`).
+static CRYSON: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+pub fn crystal_on() -> bool {
+    CRYSON.load(std::sync::atomic::Ordering::Relaxed)
+}
 
 /// Copie des traces observées (pour les merger dans le GSP — M4).
 pub fn snapshot() -> BTreeMap<String, BTreeSet<String>> {
@@ -250,6 +257,7 @@ pub fn snapshot() -> BTreeMap<String, BTreeSet<String>> {
 
 /// Alimente le mode cristal depuis une map (traces du GSP ou fichier).
 pub fn set_crystal(m: BTreeMap<String, BTreeSet<String>>) {
+    CRYSON.store(!m.is_empty(), std::sync::atomic::Ordering::Relaxed);
     *CRYSTAL.lock().unwrap() = Some(m);
 }
 
@@ -282,11 +290,13 @@ pub fn load_crystal(path: &std::path::Path) -> Result<(), String> {
         let sigs: BTreeSet<String> = it.map(|s| s.to_string()).collect();
         m.insert(name, sigs);
     }
+    CRYSON.store(!m.is_empty(), std::sync::atomic::Ordering::Relaxed);
     *CRYSTAL.lock().unwrap() = Some(m);
     Ok(())
 }
 
 pub fn clear_crystal() {
+    CRYSON.store(false, std::sync::atomic::Ordering::Relaxed);
     *CRYSTAL.lock().unwrap() = None;
 }
 
@@ -295,7 +305,12 @@ pub fn clear_crystal() {
 /// prochain `juv trace`. Retourne `true` si `f` était cristallisée.
 pub fn refondre(name: &str) -> bool {
     let mut g = CRYSTAL.lock().unwrap();
-    g.as_mut().map(|m| m.remove(name).is_some()).unwrap_or(false)
+    let r = g.as_mut().map(|m| m.remove(name).is_some()).unwrap_or(false);
+    CRYSON.store(
+        g.as_ref().map(|m| !m.is_empty()).unwrap_or(false),
+        std::sync::atomic::Ordering::Relaxed,
+    );
+    r
 }
 
 /// Copie de la carte cristal (fn → signatures) — codegen E2 l'utilise

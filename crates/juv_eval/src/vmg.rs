@@ -9,8 +9,80 @@ use crate::env::{vgen, Env};
 use crate::error::EvalError;
 use crate::eval_expr::Ctx;
 use crate::value::Value;
-use crate::vm::{err, Compiled, Fr};
+use crate::vm::{err, Compiled, Fr, Instr};
+use juv_gsp::NodeId;
+use std::collections::HashMap;
 use std::sync::atomic::Ordering;
+
+/// Compile le corps d'un MODULE (top-level) — variables = globales
+/// (`StoreG`/`NextG`). Granularité stmt : hors sous-ensemble →
+/// `Interp(node)` (l'interpréteur exécute juste ce stmt) ; ainsi un
+/// `import`/`class`/`try` ne renvoie pas tout le module à
+/// l'interpréteur. `None` seulement si `names` déborde u16.
+pub(crate) fn compile_module(
+    ctx: &Ctx,
+    home: &Env,
+    body: &[NodeId],
+) -> Option<Compiled> {
+    let mut c = crate::vmc::C {
+        ops: Vec::new(),
+        slots: HashMap::new(),
+        names: Vec::new(),
+        loops: Vec::new(),
+        is_top: true,
+    };
+    for &s in body {
+        let (o, n) = (c.ops.len(), c.names.len());
+        if c.stmt(ctx.g, s, home, false).is_none() {
+            c.ops.truncate(o);
+            c.names.truncate(n);
+            c.slots.clear(); // top : slots = scratch seuls
+            c.emit(Instr::Interp(s));
+        }
+        if c.names.len() >= u16::MAX as usize {
+            return None;
+        }
+    }
+    c.emit(Instr::Push(Value::None));
+    c.emit(Instr::Ret);
+    crate::vmc::C::peephole(&mut c.ops);
+    let n_names = c.names.len();
+    Some(Compiled {
+        ops: c.ops,
+        nslots: c.slots.len() as u16,
+        names: c.names,
+        home: home.clone(),
+        ic_gen: (0..n_names).map(|_| std::sync::atomic::AtomicU64::new(0)).collect(),
+        ic_val: (0..n_names).map(|_| std::sync::atomic::AtomicU64::new(0)).collect(),
+    })
+}
+
+/// `StoreG(n)` — variable de module → `env.set` (bump VGEN →
+/// invalide les inline-caches, cohérent avec `set` interpréteur).
+pub(super) fn storeg(cenv: &Env, c: &Compiled, n: u16, fr: &mut Fr) {
+    let x = fr.pop();
+    cenv.set(&c.names[n as usize], x);
+}
+
+/// `Interp(id)` — stmt de module hors sous-ensemble : l'interpré-
+/// teur l'exécute (import/class/try/match…) ; flow de surface
+/// interdit (mêmes erreurs que `run_module_inner`).
+pub(super) fn interp(
+    ctx: &Ctx,
+    env: &Env,
+    id: NodeId,
+    line: u32,
+) -> Result<(), EvalError> {
+    use crate::error::Flow as F;
+    match crate::eval_stmt::run_stmt(ctx, env, id) {
+        Ok(F::Normal(_)) => Ok(()),
+        Ok(F::Return(_)) | Ok(F::TailCall(_)) => {
+            Err(err("return hors fonction", line))
+        }
+        Ok(_) => Err(err("break/continue hors boucle", line)),
+        Err(e) => Err(e),
+    }
+}
 
 /// `LoadG(n)` : cache chaud (2 loads atomiques + ptr_eq) quand la
 /// globale est une fn — sinon lookup chaîné puis armement.

@@ -16,6 +16,9 @@ pub(crate) struct C {
     pub names: Vec<String>,
     /// (breaks à patcher, cible continue)
     pub loops: Vec<(Vec<u32>, u32)>,
+    /// Corps de MODULE (top-level) : les variables nommées sont
+    /// des globales — `store_var` émet `StoreG`, `for` émet `NextG`.
+    pub is_top: bool,
 }
 
 /// Compile la fn `i` si tout son corps tient dans le sous-ensemble.
@@ -39,6 +42,7 @@ pub fn compile(ctx: &Ctx, i: u32, home: &Env) -> Option<Compiled> {
         slots: HashMap::new(),
         names: Vec::new(),
         loops: Vec::new(),
+        is_top: false,
     };
     for p in fd.params.iter() {
         c.slots.insert(p.clone(), c.slots.len() as u16);
@@ -81,8 +85,7 @@ impl C {
             }
             NodeKind::Assign { name, value, .. } => {
                 self.expr(g, value, home)?;
-                let s = self.slot(&name, home)?;
-                self.emit(Instr::Store(s));
+                self.store_var(&name, home)?;
                 self.endv(last);
             }
             NodeKind::Return(e) => {

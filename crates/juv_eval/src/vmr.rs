@@ -18,10 +18,13 @@ pub(super) fn misc(
     line: u32,
 ) -> Result<Option<usize>, EvalError> {
     match op {
-        // Iter/IterRange/Next/PopIter — machines `for` (`vmi.rs`).
-        op @ (Instr::Iter | Instr::IterRange(_) | Instr::Next(_, _) | Instr::PopIter) => {
-            return crate::vmi::iter_arm(op, fr, line);
+        // Iter/IterP/IterRange/Next/NextG/PopIter — machines `for`.
+        op @ (Instr::Iter | Instr::IterP | Instr::IterRange(_)
+        | Instr::Next(_, _) | Instr::NextG(_, _) | Instr::PopIter) => {
+            return crate::vmi::iter_arm(op, fr, env, c, line);
         }
+        // `Interp` — stmt de module hors sous-ensemble → vmg.rs.
+        Instr::Interp(id) => crate::vmg::interp(ctx, env, *id, line)?,
         // Fusions peephole (vmx.rs, passe 2) — même sémantique que
         // binop+saut ou binop+store, en un seul dispatch.
         Instr::CmpJ(a, b, o, t) => {
