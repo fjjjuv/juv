@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Juv — méta-langage universel</title>
+<style>
+body{margin:0;font:16px/1.6 system-ui,sans-serif;background:#0d1117;color:#e6edf3}
+main{max-width:860px;margin:0 auto;padding:3rem 1.5rem}
+h1{font-size:2.6rem;margin:0 0 .5rem;background:linear-gradient(90deg,#58a6ff,#a371f7);-webkit-background-clip:text;background-clip:text;color:transparent}
+h2{margin-top:2.5rem;color:#79c0ff}
+code,pre{background:#161b22;border:1px solid #30363d;border-radius:6px}
+code{padding:.1em .4em}
+pre{padding:1rem;overflow:auto}
+.lede{font-size:1.2rem;color:#9da7b3}
+table{border-collapse:collapse;width:100%}
+td,th{border:1px solid #30363d;padding:.5rem .7rem;text-align:left}
+.ok{color:#3fb950}.next{color:#d29922}
+ul{list-style:square}
+a{color:#58a6ff}
+</style>
+</head>
+<main>
+<h1>Juv</h1>
+<p class="lede">Un langage — et un <strong>méta-langage</strong> — universel.
+Écrire une fois, dans une syntaxe naturelle niveau Python, et
+orchestrer <strong>tous les langages</strong> depuis un seul écosystème.</p>
+
+<pre>foreign "wasm:lib.wasm": add(a, b) -> int
+tri = capable("tri", 1, ["c:sort.dll:s", "python:heapq.nsmallest"])
+shm_init("t", 8)          # mémoire partagée zéro-copie entre processus</pre>
+
+<h2>La vision</h2>
+<ul>
+<li><strong>Ultra-simple à écrire</strong> — indentation, <code>mut</code> explicite,
+<code>none</code>, f-strings. Aussi accessible que Python.</li>
+<li><strong>Ultra-puissant sous le capot</strong> — graphe sémantique
+persistant (GSP), parallélisme causal automatique, cristallisation
+AOT vers C, déopt douce — trajectoire : JIT/LLVM, IR tenseurs,
+neuro-symbolique.</li>
+<li><strong>Interop universelle par couches d'ABI</strong> — C natives,
+Wasm, tissu mémoire zéro-copie (TMAD/Arrow), workers managés,
+GPU — pas de connecteurs ad-hoc.</li>
+<li><strong>Créer ET migrer</strong> — un pont pour tout projet neuf
+ou existant, web/embarqué/IA.</li>
+</ul>
+
+<h2>Livré aujourd'hui (mesuré)</h2>
+<table>
+<tr><th>Jalon</th><th>Preuve</th></tr>
+<tr><td class="ok">Parallélisme causal</td><td>fib(27) ×2.9 sur i7-870</td></tr>
+<tr><td class="ok">Codegen C</td><td>fib(25)×20 : ≈×150, scalaires + 4 types de listes + str, arité illimitée</td></tr>
+<tr><td class="ok">Cristallisation + déopt douce</td><td><code>juv trace</code> → natif, signature inconnue → re-trace</td></tr>
+<tr><td class="ok">Interop</td><td>FFI C (<code>foreign</code>), workers Python/Node + objets distants, <strong>Wasm</strong>, ruby/php, mémoire partagée inter-processus, PPS <code>capable()</code></td></tr>
+<tr><td class="ok">Langage</td><td>POO, exceptions, match, fermetures, TCO, contrats requires/ensures (interprété <em>et</em> natif), bignum</td></tr>
+</table>
+
+<h2>Trajectoire</h2>
+<ul>
+<li class="next">VM bytecode (listing <code>juv bytecode</code> posé), JIT/LLVM</li>
+<li class="next">TMAD complet compatible Arrow + shm workers</li>
+<li class="next">JVM/.NET/BEAM/Lua/R/Julia, GPU CUDA/Vulkan</li>
+<li class="next">Germe : binaire auto-adaptatif optimal-par-CPU (I-7)</li>
+<li class="next">X1 : code étranger abaissé dans le GSP (Truffle-like)</li>
+</ul>
+
+<p><a href="https://github.com/fjjjuv/juv">github.com/fjjjuv/juv</a> —
+Apache-2.0, zéro dépendance, Rust stable.</p>
+</main>
+</html>

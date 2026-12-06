@@ -20,10 +20,14 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
 - [x] **M5 TMAD v0** — format + builtins `buf_*` + lecteurs C/Python
   (zéro-copie via codegen = suite, voir "codegen au-delà de int")
 - [x] **C6** — TCO : récursion terminale sans pile (trampoline)
-- [x] **M6-v0** — contrats `requires:`/`ensures:` + état `state:`
-  persistant par fn (erreurs causales = suite)
-- [x] **M7-v1** — `foreign "python:mod"` + `foreign "node:mod"` :
-  workers persistants + objets distants (`h.m(a)`, `h[k]`)
+- [x] **M6** — contrats `requires:`/`ensures:` (interprété + natif)
+  + état `state:` persistant + erreurs causales (`← fn` en chaîne)
+- [x] **M7** — ponts Python/Node (workers + objets distants) +
+  interop T1/T2/T3/PPS v0 (shm zéro-copie, wasm, ruby/php, capable)
+- [x] **M8-v0** — bignum (`big`, add/sub/mul/cmp >i64) + tenseurs
+  `n_tensor/n_shape/n_get/n_add/n_mul/n_dot` (f64 contigus)
+- [x] **H6-v0** — `site/index.html` + `GOVERNANCE.md` ;
+  `juv bytecode`/`germe`/`metrics` livrés
 
 ## À FAIRE (ouvert, par priorité)
 
@@ -32,8 +36,11 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   (négatif ajusté, hors-limites → `err=1` → erreur FR), `xs[i]=v`,
   `xs.push(v)` (`cap` → `err=2` → retry buffer agrandi ×3, sinon
   erreur FR), `for x in xs`, `len` ; write-back post-appel dans la
-  liste Juv. Signature `list<int>` homogène. Arité FFI 0..=8.
-  Reste : strings, retours de liste, `list<bool>/<str>`, arité >8.
+  liste Juv. Signature `list<int>` homogène ; arité 0..=8 puis
+  >8 (buffer args). Fait suite : params/retours `str` (+ concat
+  `juv_scat`), retours `list<int>/<float>/<str>` (`ret_list`
+  homogène, fix `join(T,T)=T`). Reste : `list<bool>/<str>` en
+  entrée native, dicts/sets/structs.
 - [x] **C8 déclencheur v0** — `.gspdb` présent → `juv run` cristallise
   sans flag ; `--no-crystal` désactive. Reste : seuil de traces fin
   ou `@static` explicite.
@@ -66,12 +73,22 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   return avec `result` lié — violation natif → erreur FR
   « code natif » ; `state` refusé en C). Reste : `state` par
   instance de closure (actuel : partagé par définition).
-- [ ] **E2 suite** — VM bytecode pour traces de cristallisation.
+- [ ] **E2 suite — VM d'exécution** — fait : `juv bytecode` =
+  listing d'ops par fn (FN/PUSH/LOAD/STORE/BINOP/CALL/RET/IF/LOOP/
+  FOR/REQUIRES/ENSURES…, ops postfixées) — la forme du bytecode.
+  Reste : boucle dispatch qui exécute ces ops (traces → VM).
 - [x] **F6** — grammaire TextMate `editors/vscode/` (VS Code,
   Sublime, TextMate…) — mots-clés, f-strings+interpolation,
   builtins, décorateurs, indentation auto.
-- [ ] **H6** — site + gouvernance (post-V1).
-- [ ] **M8** — bignum, tenseurs (IR polyèdres = fondation).
+- [x] **H6 v0** — `site/index.html` (vitrine : vision, jalons
+  mesurés, trajectoire) + `GOVERNANCE.md` (principes, décisions,
+  contrib). Reste : déploiement, docs API.
+- [x] **M8 v0 — bignum + tenseurs** — `juv_rt::bigns`+`bigops` :
+  entiers en chaînes décimales, `big(n)`/`big_str`, `big_add/sub/
+  mul/neg/cmp` (signes corrects, 10^19 > i64 prouvé e2e) ;
+  `n_tensor(shape)`, `n_shape/n_get/n_set/n_add/n_mul/n_dot`
+  (f64 contigus, broadcasting scalaire). Reste : big_div,
+  floats big, IR polyèdres (fondation GPU/T4).
 - [ ] **I-2 suite — saturation d'égalité + coût appris** (cahier) —
   M3-v0 fait : e-classes + extraction canonique bornée. Suite :
   extraction par **fonction de coût apprise sur les traces
@@ -84,16 +101,19 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   Python gagne). Reste : sélection par coût/localité mesurés,
   re-resolution à chaud.
 - [ ] **I-6 suite — cristallisation complète** — fait : traces,
-  `.gspdb`, codegen, déopt. Suite : **re-fondre** un type
-  cristallisé (décristallisation explicite), preuves accumulées
-  comme nœuds GSP, "tester = typer" (chaque test renforce les
-  signatures tenues pour prouvées).
-- [ ] **I-7 Germe — binaire auto-adaptatif** — distribuer le GSP
-  réduit + coût + preuves ; éclosion optimal-par-CPU à
-  l'installation, mutation continue à chaud.
-- [ ] **Juv-870 — métriques publiées** — chaque jalon mesure sa
-  consommation sur l'i7-870 (RAM pic, temps compile, overhead) ;
-  doctrine "optimize en partant du bas".
+  `.gspdb`, codegen, déopt **+ `refondre(f)`** (décristallisation
+  explicite : traces + registre natif effacés, re-trace possible).
+  Suite : preuves accumulées comme nœuds GSP, "tester = typer"
+  (chaque test renforce les signatures tenues pour prouvées).
+- [ ] **I-7 Germe — binaire auto-adaptatif** — fait v0 : `juv germe`
+  écrit `<f>.juvgerm` (magic JUVGERM + nb nœuds/fns + note trace
+  `.gspdb`) — la "graine" distribuable. Suite : éclosion
+  optimal-par-CPU à l'installation, mutation continue à chaud.
+- [x] **Juv-870 v0 — `juv metrics`** — `juv metrics <f>` exécute
+  puis affiche wall ms, cpu user/kernel et **pic RSS** (Mo) via
+  `GetProcessMemoryInfo` — la mesure par jalon devient un builtin
+  du CLI. Reste : publier les chiffres dans chaque entrée
+  TRACKING (règle continue), bench compile-time par phase.
 - [x] **T1 v0 — mémoire partagée nommée zéro-copie** (cahier I-3
   suite) — `shm_init("t", n)` / `shm_put` / `shm_get` : segment
   nommé `CreateFileMapping`/`shm_open`+`mmap`, header JSHM + n
@@ -101,9 +121,12 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   écrits/lus dans la même page, écriture croisée visible). Reste :
   layout Arrow/TMAD complet, compteurs de référence, shm avec les
   workers Python/Node.
-- [ ] **T2 — WebAssembly / Component Model** — pont universel
-  sandboxé : `foreign "wasm:mod.wasm": f(a) -> ty` ; couvre Rust,
-  C/C++, Go, C#, Kotlin… compilés vers Wasm. Host maison (zéro-dep).
+- [x] **T2 v0 — `foreign "wasm:mod.wasm"`** — instantiate via le
+  worker Node (`WebAssembly.Instance` côté JS, instances cachées,
+  args i32/f64 JSON) : couvre Rust/C/C++/Go/C#/Kotlin compilés
+  vers Wasm. e2e : `add(20,22)→42` sur .wasm 41 octets écrit
+  main. Reste : host Wasm maison zéro-dep (moteur + mémoire
+  partagée), strings/mémoire, Component Model.
 - [x] **T3 v0 — ponts managés génériques** — `langworker`/`langbridge`
   = patron worker généralisé : `foreign &quot;ruby:Mod.f&quot;` / `foreign
   &quot;php:f&quot;` (process persistant lignes-JSON, objets distants `h.m`,
@@ -271,8 +294,9 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   `run|graph|lex|test|repl|opt|trace`, tests unitaires + golden + stress
 - [x] **H** — mémoire RAII Rust, `int` = i64 wrapping, str = chars
   Unicode, binaire `juv` unique
-- [ ] **B7/C4/C8 restants** — voir "À FAIRE" : contrats, `state{}`,
-  déclencheur cristal auto, `foreign c:`
+- [ ] **B7/C4/C8 restants** — voir "À FAIRE" : `state` par
+  instance de closure, seuil de traces fin / `@static` explicite,
+  callbacks Juv→C.
 
 ## Nouveautés syntaxiques codées depuis M1
 

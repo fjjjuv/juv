@@ -26,6 +26,7 @@ pub const BUILTINS: &[&str] = &[
     "buf_write", "buf_read", "buf_info",
     "refondre", "capable",
     "shm_init", "shm_put", "shm_get",
+    "big_add", "big_sub", "big_mul", "big_cmp", "big", "reshape",
 ];
 
 /// Exécute un builtin. Erreur = message (le caller ajoute la ligne).
@@ -56,6 +57,9 @@ pub fn call_builtin(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
     }
     if crate::setfns::SET_FNS.contains(&name) {
         return crate::setfns::call_set(name, args);
+    }
+    if crate::bigns::BIG_FNS.contains(&name) {
+        return crate::bigns::call_big(name, args);
     }
     if crate::buffns::BUF_FNS.contains(&name) {
         return crate::buffns::call_buf(name, args);
