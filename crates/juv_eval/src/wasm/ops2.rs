@@ -1,0 +1,123 @@
+//! Ops mémoire (T2) — loads/stores/sign-extends, `memory.size`
+//! et `memory.grow` (plafond = `mem_max`, 1024 pages sinon).
+
+use super::bin::V;
+use super::dec::Op;
+use super::ops::pop_i32;
+use super::run::Inst;
+
+/// Adresse effective `i32 + off` bornée à `n` octets.
+fn ea(vs: &mut Vec<V>, mem: usize, off: u32, n: usize) -> Result<usize, String> {
+    let a = pop_i32(vs)? as u32 as usize + off as usize;
+    if a + n > mem {
+        return Err("wasm : mémoire hors limites".into());
+    }
+    Ok(a)
+}
+
+fn ld<const N: usize>(st: &mut Inst, vs: &mut Vec<V>, off: u32)
+    -> Result<[u8; N], String>
+{
+    let a = ea(vs, st.mem.len(), off, N)?;
+    Ok(st.mem[a..a + N].try_into().unwrap())
+}
+
+/// Entier du haut de pile (i32/i64) tronqué à `N` octets LE.
+fn int_n<const N: usize>(vs: &mut Vec<V>) -> Result<[u8; N], String> {
+    let v = match vs.pop() {
+        Some(V::I32(i)) => i as i64,
+        Some(V::I64(i)) => i,
+        _ => return Err("wasm : entier attendu".into()),
+    };
+    Ok(v.to_le_bytes()[..N].try_into().unwrap())
+}
+
+fn sto<const N: usize>(st: &mut Inst, vs: &mut Vec<V>, off: u32, b: [u8; N])
+    -> Result<(), String>
+{
+    let a = ea(vs, st.mem.len(), off, N)?;
+    st.mem[a..a + N].copy_from_slice(&b);
+    Ok(())
+}
+
+/// Loads : `V` construit depuis `N` octets little-endian.
+fn load(st: &mut Inst, vs: &mut Vec<V>, op: &Op) -> Result<bool, String> {
+    let v = match op {
+        Op::I32Load(o) => V::I32(i32::from_le_bytes(ld::<4>(st, vs, *o)?)),
+        Op::I64Load(o) => V::I64(i64::from_le_bytes(ld::<8>(st, vs, *o)?)),
+        Op::F32Load(o) => V::F32(f32::from_le_bytes(ld::<4>(st, vs, *o)?)),
+        Op::F64Load(o) => V::F64(f64::from_le_bytes(ld::<8>(st, vs, *o)?)),
+        Op::I32Load8s(o) => V::I32(ld::<1>(st, vs, *o)?[0] as i8 as i32),
+        Op::I32Load8u(o) => V::I32(ld::<1>(st, vs, *o)?[0] as i32),
+        Op::I32Load16s(o) => V::I32(i16::from_le_bytes(ld::<2>(st, vs, *o)?) as i32),
+        Op::I32Load16u(o) => V::I32(u16::from_le_bytes(ld::<2>(st, vs, *o)?) as i32),
+        Op::I64Load8s(o) => V::I64(ld::<1>(st, vs, *o)?[0] as i8 as i64),
+        Op::I64Load8u(o) => V::I64(ld::<1>(st, vs, *o)?[0] as i64),
+        Op::I64Load16s(o) => V::I64(i16::from_le_bytes(ld::<2>(st, vs, *o)?) as i64),
+        Op::I64Load16u(o) => V::I64(u16::from_le_bytes(ld::<2>(st, vs, *o)?) as i64),
+        Op::I64Load32s(o) => V::I64(i32::from_le_bytes(ld::<4>(st, vs, *o)?) as i64),
+        Op::I64Load32u(o) => V::I64(u32::from_le_bytes(ld::<4>(st, vs, *o)?) as i64),
+        _ => return Ok(false),
+    };
+    vs.push(v);
+    Ok(true)
+}
+
+/// Stores + size/grow — `Ok(false)` si l'op n'est pas mémoire.
+pub fn mem(st: &mut Inst, op: &Op, vs: &mut Vec<V>) -> Result<(), String> {
+    if load(st, vs, op)? {
+        return Ok(());
+    }
+    match op {
+        Op::I32Store(o) => {
+            let V::I32(v) = vs.pop().ok_or("wasm : i32 attendu")? else {
+                return Err("wasm : i32 attendu".into());
+            };
+            sto::<4>(st, vs, *o, v.to_le_bytes())?;
+        }
+        Op::I64Store(o) => {
+            let V::I64(v) = vs.pop().ok_or("wasm : i64 attendu")? else {
+                return Err("wasm : i64 attendu".into());
+            };
+            sto::<8>(st, vs, *o, v.to_le_bytes())?;
+        }
+        Op::F32Store(o) => {
+            let V::F32(v) = vs.pop().ok_or("wasm : f32 attendu")? else {
+                return Err("wasm : f32 attendu".into());
+            };
+            sto::<4>(st, vs, *o, v.to_le_bytes())?;
+        }
+        Op::F64Store(o) => {
+            let V::F64(v) = vs.pop().ok_or("wasm : f64 attendu")? else {
+                return Err("wasm : f64 attendu".into());
+            };
+            sto::<8>(st, vs, *o, v.to_le_bytes())?;
+        }
+        Op::I32Store8(o) | Op::I64Store8(o) => {
+            let b = int_n::<1>(vs)?;
+            sto::<1>(st, vs, *o, b)?;
+        }
+        Op::I32Store16(o) | Op::I64Store16(o) => {
+            let b = int_n::<2>(vs)?;
+            sto::<2>(st, vs, *o, b)?;
+        }
+        Op::I64Store32(o) => {
+            let b = int_n::<4>(vs)?;
+            sto::<4>(st, vs, *o, b)?;
+        }
+        Op::MemSize => vs.push(V::I32((st.mem.len() >> 16) as i32)),
+        Op::MemGrow => {
+            let d = pop_i32(vs)? as u32 as usize;
+            let old = st.mem.len() >> 16;
+            let max = st.m.mem_max.unwrap_or(1024).min(1024) as usize;
+            if old + d > max {
+                vs.push(V::I32(-1));
+            } else {
+                st.mem.resize(st.mem.len() + (d << 16), 0);
+                vs.push(V::I32(old as i32));
+            }
+        }
+        _ => return Err("wasm : op inattendu".into()),
+    }
+    Ok(())
+}

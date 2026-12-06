@@ -1,0 +1,116 @@
+//! Module Wasm décodé (T2) — sections type/func/mem/global/export/
+//! code/data. Imports refusés : le host v0 est autosuffisant.
+//! `parse` produit `Mod` ; `Inst` = état mutable (mémoire+globales).
+
+use super::rd::R;
+use std::collections::BTreeMap;
+
+/// Valeur d'exécution typée.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum V {
+    I32(i32),
+    I64(i64),
+    F32(f32),
+    F64(f64),
+}
+
+/// 0x7f=i32 0x7e=i64 0x7d=f32 0x7c=f64 — octet brut conservé.
+pub struct Fn {
+    pub ty: u32,
+    /// Types des locals additionnels (répétés par groupe).
+    pub locals: Vec<u8>,
+    /// Corps décodé en `Op` (voir dec.rs).
+    pub ops: Vec<super::dec::Op>,
+}
+
+pub struct Mod {
+    /// `functype` : (params, résultats) — suites d'octets type.
+    pub tys: Vec<(Vec<u8>, Vec<u8>)>,
+    pub fns: Vec<Fn>,
+    /// nom → (kind 0=func 2=mem 3=global, index).
+    pub exps: BTreeMap<String, (u8, u32)>,
+    pub mem_min: u32,
+    pub mem_max: Option<u32>,
+    /// (octet type, valeur initiale) — init `const` seul.
+    pub globs: Vec<(u8, V)>,
+    /// (offset, octets) — segments data actifs mémoire 0.
+    pub data: Vec<(u32, Vec<u8>)>,
+}
+
+fn types(r: &mut R, m: &mut Mod) -> Result<(), String> {
+    for _ in 0..r.u32()? {
+        if r.u8()? != 0x60 {
+            return Err("wasm : functype attendu".into());
+        }
+        let np = r.u32()? as usize;
+        let ps = r.bytes(np)?.to_vec();
+        let nr = r.u32()? as usize;
+        m.tys.push((ps, r.bytes(nr)?.to_vec()));
+    }
+    Ok(())
+}
+
+fn funcs(r: &mut R, m: &mut Mod) -> Result<(), String> {
+    for _ in 0..r.u32()? {
+        m.fns.push(Fn { ty: r.u32()?, locals: vec![], ops: vec![] });
+    }
+    Ok(())
+}
+
+fn mems(r: &mut R, m: &mut Mod) -> Result<(), String> {
+    for _ in 0..r.u32()? {
+        let fl = r.u8()?;
+        m.mem_min = r.u32()?;
+        m.mem_max = if fl == 1 { Some(r.u32()?) } else { None };
+    }
+    Ok(())
+}
+
+fn exports(r: &mut R, m: &mut Mod) -> Result<(), String> {
+    for _ in 0..r.u32()? {
+        let n = r.name()?;
+        let (k, i) = (r.u8()?, r.u32()?);
+        m.exps.insert(n, (k, i));
+    }
+    Ok(())
+}
+
+fn code(r: &mut R, m: &mut Mod) -> Result<(), String> {
+    let n = r.u32()? as usize;
+    for f in m.fns.iter_mut().take(n) {
+        let n = r.u32()? as usize;
+        let mut b = R::new(r.bytes(n)?);
+        for _ in 0..b.u32()? {
+            let (cnt, t) = (b.u32()?, b.u8()?);
+            f.locals.extend(std::iter::repeat(t).take(cnt as usize));
+        }
+        f.ops = super::dec::ops(&mut b)?;
+    }
+    Ok(())
+}
+
+/// Octets `.wasm` → module. Magic + version vérifiés.
+pub fn parse(b: &[u8]) -> Result<Mod, String> {
+    if b.len() < 8 || &b[..4] != b"\0asm" || b[4..8] != [1, 0, 0, 0] {
+        return Err("wasm : magic/version invalide".into());
+    }
+    let mut m = Mod { tys: vec![], fns: vec![], exps: BTreeMap::new(),
+        mem_min: 0, mem_max: None, globs: vec![], data: vec![] };
+    let mut r = R::new(&b[8..]);
+    while !r.done() {
+        let (id, pay) = r.section()?;
+        let mut s = R::new(pay);
+        match id {
+            1 => types(&mut s, &mut m)?,
+            2 => return Err("wasm : imports non supportés".into()),
+            3 => funcs(&mut s, &mut m)?,
+            5 => mems(&mut s, &mut m)?,
+            6 => super::bin2::globals(&mut s, &mut m)?,
+            7 => exports(&mut s, &mut m)?,
+            10 => code(&mut s, &mut m)?,
+            11 => super::bin2::data(&mut s, &mut m)?,
+            _ => {} // custom/table/elem/start… ignorés
+        }
+    }
+    Ok(m)
+}

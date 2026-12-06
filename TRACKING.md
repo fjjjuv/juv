@@ -130,8 +130,8 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   `h.attr`, `h(args)` callable (`__call__`), kwargs distants
   (`**kwargs` Python, dernier arg objet côté Node —
   `od.update(x=3)`, `itemgetter(1)` e2e).
-  Reste : zéro-copie données (T1) ; code Python sans runtime
-  = voie X1 (front-end → GSP), pas CPython embarqué.
+  Reste : zéro-copie données (T1) ; ~~code Python sans
+  runtime~~ = X1 livré (parseur maison → GSP).
 - [x] **M6 suite** — fait : erreurs = arêtes causales (chaîne
   `division ← boom ← g ← f`) **+ contrats dans le codegen C**
   (`requires` → `juv_err=3` en tête, `ensures` → `juv_err=4` au
@@ -430,8 +430,15 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   worker Node (`WebAssembly.Instance` côté JS, instances cachées,
   args i32/f64 JSON) : couvre Rust/C/C++/Go/C#/Kotlin compilés
   vers Wasm. e2e : `add(20,22)→42` sur .wasm 41 octets écrit
-  main. Reste : host Wasm maison zéro-dep (moteur + mémoire
-  partagée), strings/mémoire, Component Model.
+  main. **+ host Wasm maison zéro-dep** (`wasm/` : LEB128
+  `rd`, sections `bin`, décodage cibles précalculées `dec`,
+  exécution `run` + mémoire `ops2` + numérique `num/num2` —
+  MVP : control/local/global/mem/numeric/conversions, pièges
+  div0/débordement/troncature, instances cachées par fichier,
+  mémoire+data persistante, plafond 64 Mio) : essayé d'abord,
+  worker Node en secours (imports, opcodes hors sous-ensemble) ;
+  e2e `fib(15)→610` récursif, `ld` data+mémoire. Reste :
+  imports hôte, strings/API mémoire exposée, Component Model.
 - [x] **T3 v0 — ponts managés génériques** — `langworker`/`langbridge`
   = patron worker généralisé : `foreign &quot;ruby:Mod.f&quot;` / `foreign
   &quot;php:f&quot;` (process persistant lignes-JSON, objets distants `h.m`,

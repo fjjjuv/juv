@@ -71,7 +71,20 @@ pub fn call(m: &str, f: &str, a: &[Value], line: u32) -> Result<Json, EvalError>
 
 /// T2 — export wasm `path.f(args)` → `Json` brut. Args = nombres
 /// JSON (i64 > 2^53 perd en précision — limite du pont v0).
+/// Host maison `wasm::call` d'abord (zéro dépendance) ; le worker
+/// Node reste le secours (imports, opcodes hors sous-ensemble).
 pub fn call_wasm(path: &str, f: &str, a: &[Value], line: u32) -> Result<Json, EvalError> {
+    match crate::wasm::call(path, f, a) {
+        Ok(j) => return Ok(j),
+        Err(e) => {
+            if js_exe().is_none() {
+                return Err(EvalError::new(
+                    format!("{} (node introuvable)", e.msg),
+                    line,
+                ));
+            }
+        }
+    }
     let r = format!(
         "{{\"w\":{},\"f\":{},\"a\":{}}}",
         json_str(path),
