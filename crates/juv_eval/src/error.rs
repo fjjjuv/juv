@@ -53,6 +53,27 @@ impl std::fmt::Display for EvalError {
 
 impl std::error::Error for EvalError {}
 
+/// Cible d'un appel terminal (C6 suite — TCO mutuelle) : la fn à
+/// reboucler dans le trampoline — `home`/`skey` comme `call_func`.
+pub(crate) struct TC {
+    pub i: u32,
+    pub home: Option<crate::env::Env>,
+    pub skey: u64,
+    pub args: Vec<crate::value::Value>,
+}
+
+impl std::fmt::Debug for TC {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "TC{{i:{}, skey:{}, args:{}}}",
+            self.i,
+            self.skey,
+            self.args.len()
+        )
+    }
+}
+
 /// Flux de contrôle d'un bloc : valeur normale ou propagation.
 /// `Normal(v)` — tout bloc produit la valeur de sa dernière
 /// expression (retour implicite, Juv est expression-orienté).
@@ -60,9 +81,10 @@ impl std::error::Error for EvalError {}
 pub(crate) enum Flow {
     Normal(crate::value::Value),
     Return(crate::value::Value),
-    /// `return f(args)` où f est la fn en cours (C6 TCO) : propagé
-    /// comme Return jusqu'à `call_func`, qui reboucle sans empiler.
-    TailCall(Vec<crate::value::Value>),
+    /// `return f(args)` où f est une fn nommée (C6 TCO — mutuelle
+    /// comprise) : propagé comme Return jusqu'à `call_func`, qui
+    /// reboucle sans empiler (pile constante même pour f↔g).
+    TailCall(Box<TC>),
     Break,
     Continue,
 }

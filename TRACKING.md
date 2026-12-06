@@ -298,16 +298,20 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   = env persistant par fn (exécuté au 1er appel, liaisons et
   mutations survivent : compteur, accumulateur). NodeKind tags
   57/58/59 en fin d'enum + REQ/ENS/STA texte — compat `.gspdb`.
-- [x] **C6 — TCO** : `return f(args)` où `f` = fn en cours →
-  `Flow::TailCall` propagé comme Return jusqu'à `call_func`, qui
-  reboucle (rebind args→params, `run_block` rejoué) sans empiler.
-  Détection stricte : Ident → `Func` ou `Closure` BoundFn dont
-  l'index == sommet de `rt.cur_fns` (push/pop via guard `CurFn`) ;
-  kwargs/spread → éval normale. Traverse `if/while/for/try/finally/
-  match`. Garde 5000 inchangée pour la récursion non terminale ;
-  mutuelle non trampolinée (v0). Note : une récursion terminale
-  infinie boucle désormais légitimement (=`while true:`), test
-  `deep_recursion` passé en non-terminal. 20000 iters ok, pile
+- [x] **C6 — TCO + mutuelle** : `return f(args)` où `f` = TOUTE
+  fn nommée → `Flow::TailCall(TC{i,home,skey,args})` propagé
+  jusqu'à `call_func_in`, dont le trampoline reboucle SUR LA
+  CIBLE (frame par itération : fd/contrats/state/env retrouvés —
+  `call_func_in` scindé en driver + `frame`). f↔g à pile
+  constante : `even(200000)↔odd` prouvé e2e (garde 5000
+  jamais atteinte — les hops n'empilent pas). Cibles : `Func`
+  module ou `Closure` BoundFn (env capturé emporté) ; kwargs/
+  spread → éval normale. Traverse `if/while/for/try/finally/
+  match`. Machinerie `rt.cur_fns`/`CurFn` retirée (plus besoin
+  de détecter « la fn courante » — toute cible nommée est
+  trampolinable). Garde 5000 inchangée pour la récursion non
+  terminale ; récursion terminale infinie = boucle légitime
+  (=`while true:`). 20000 iters auto + mutuelles ok, pile
   constante
 
 ## FAIT — surface du langage (post-M1)

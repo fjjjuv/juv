@@ -1198,10 +1198,10 @@ pub(crate) fn call_fn_named(
     }
 }
 
-/// `return f(args)` où `f` est la fn EN COURS (C6 TCO) → `TailCall` :
-/// `call_func` reboucle au lieu d'empiler un frame. Strict : `f` =
-/// Ident résolvant vers la fn courante — `Func(i)` ou `Closure`
-/// BoundFn (un `def` s'exécute en closure, jamais en Func nu) ;
+/// `return f(args)` où `f` est une fn NOMMÉE (C6 suite — TCO
+/// mutuelle) → `TailCall` : `call_func_in` reboucle SUR LA CIBLE
+/// au lieu d'empiler — f↔g à pile constante. Cibles : `Func(i)`
+/// (fn de module) ou `Closure` BoundFn (env capturé emporté) ;
 /// args positionnels uniquement (Spread/Kwarg → éval normale).
 fn try_tailcall(
     ctx: &Ctx,
@@ -1212,27 +1212,35 @@ fn try_tailcall(
     let NodeKind::Ident(n) = ctx.g.kind(func) else {
         return Ok(None);
     };
-    let cand = match env.get(n) {
-        Some(Value::Func(i)) => i,
+    let mut tc = match env.get(n) {
+        Some(Value::Func(i)) => crate::error::TC {
+            i,
+            home: None,
+            skey: i as u64,
+            args: Vec::new(),
+        },
         Some(Value::Closure(ci)) => match ctx.rt.closure_get(ci) {
-            Some((_, crate::closures::ClosureBody::BoundFn(j), _)) => j,
+            Some((_, crate::closures::ClosureBody::BoundFn(j), cap)) => {
+                crate::error::TC {
+                    i: j,
+                    home: Some(cap),
+                    skey: j as u64 | ((ci as u64 + 1) << 32),
+                    args: Vec::new(),
+                }
+            }
             _ => return Ok(None),
         },
         _ => return Ok(None),
     };
-    if ctx.rt.cur_fn() != Some(cand) {
-        return Ok(None);
-    }
-    let mut vals = Vec::with_capacity(args.len());
     for a in args {
         match ctx.g.kind(*a) {
             NodeKind::Spread(_) | NodeKind::Kwarg { .. } | NodeKind::KwSpread(_) => {
                 return Ok(None)
             }
-            _ => vals.push(eval_expr(ctx, env, *a)?),
+            _ => tc.args.push(eval_expr(ctx, env, *a)?),
         }
     }
-    Ok(Some(Flow::TailCall(vals)))
+    Ok(Some(Flow::TailCall(Box::new(tc))))
 }
 
 /// Nom de signature pour la trace : liste homogène → `list<int>` /
@@ -1314,7 +1322,45 @@ fn call_func_in(
     // Garde anti stack-overflow : profondeur d'appels bornée.
     // Compteur thread-local → correct aussi en éval parallèle.
     let _guard = DepthGuard::enter(line)?;
+    // Trampoline TCO mutuelle : `return f(args)` → `TC` → reboucle
+    // ICI sur la cible — pile Rust constante (f↔g compris).
+    let mut cur = crate::error::TC { i, home, skey, args };
+    let mut cur_named = named;
+    let mut isig = sig.to_string();
+    loop {
+        match frame(ctx, env, &cur, &cur_named, line, &isig)? {
+            Step::Done(v) => return Ok(v),
+            Step::Hop(t) => {
+                isig =
+                    t.args.iter().map(sig_name).collect::<Vec<_>>().join(",");
+                cur_named = Vec::new();
+                cur = *t;
+            }
+        }
+    }
+}
+
+/// Une itération du trampoline TCO : exécute l'appel `cur` (trace,
+/// déopt, dispatch natif, contrats, corps). `Hop` = la fn s'est
+/// terminée par un appel terminal → la cible devient `cur`.
+enum Step {
+    Done(Value),
+    Hop(Box<crate::error::TC>),
+}
+
+fn frame(
+    ctx: &Ctx,
+    env: &Env,
+    cur: &crate::error::TC,
+    cur_named: &[(String, Value)],
+    line: u32,
+    sig: &str,
+) -> Result<Step, EvalError> {
+    let i = cur.i;
     let fd = &ctx.fns[i as usize];
+    let args = &cur.args;
+    let home = &cur.home;
+    let skey = cur.skey;
     // Trace I-6 : signature observée (cristallisation future) —
     // les listes homogènes portent leur élément (`list<int>`…).
     // (`sig` calculé par l'enveloppe `call_func` — preuve/erreur.)
@@ -1521,7 +1567,7 @@ fn call_func_in(
             };
             if let Some(r) = r {
                 use juv_cgen::Ty;
-                return Ok(match ret {
+                return Ok(Step::Done(match ret {
                     Ty::Int => Value::Int(r),
                     Ty::Bool => Value::Bool(r != 0),
                     Ty::Float => Value::Float(f64::from_bits(r as u64)),
@@ -1570,13 +1616,10 @@ fn call_func_in(
                         )
                     },
                     _ => Value::None,
-                });
+                }));
             }
         }
     }
-    // Pile TCO : la fn courante est visible pour `return f(..)` →
-    // TailCall. `_f` poppe la marque à la sortie (toutes branches).
-    let _f = ctx.rt.enter_fn(i);
     // M6 — partition du corps : `requires:`/`ensures:`/`state:` sont
     // extraits (blocs en tête de def seulement) ; `normal` = corps.
     let mut reqs: Vec<&Vec<NodeId>> = Vec::new();
@@ -1591,8 +1634,7 @@ fn call_func_in(
             _ => normal.push(*s),
         }
     }
-    let mut cur_args = args;
-    let mut cur_named = named;
+    let cur_args = &cur.args;
     // E2 suite : `juv run --vm` + fn compilable + appel simple →
     // machine à pile ; sinon chemin normal (interpréteur/TCO).
     if crate::vm::enabled()
@@ -1603,16 +1645,15 @@ fn call_func_in(
         if let Some(r) = crate::vm::call_vm(
             ctx,
             i,
-            &cur_args,
+            cur_args,
             &home.clone().or_else(|| ctx.rt.home_of(i)).unwrap_or_else(|| env.child()),
             line,
         )
         {
-            return r;
+            return r.map(Step::Done);
         }
     }
-    'trampoline: loop {
-        let home_env = home.clone().or_else(|| ctx.rt.home_of(i));
+    let home_env = home.clone().or_else(|| ctx.rt.home_of(i));
         // `state:` → env persistant intercalé entre scope et home :
         // les liaisons survivent aux appels (initialisé une fois).
         let (scope, state_init) = if stas.is_empty() {
@@ -1660,7 +1701,7 @@ fn call_func_in(
             // 2) Nommés → param du même nom non encore lié ; les
             // inconnus → `**kw` (dict) si la fn le déclare.
             let mut kw_extra: Vec<(String, Value)> = Vec::new();
-            for (n, v) in &cur_named {
+            for (n, v) in cur_named {
                 match fd.params.iter().position(|p| p == n) {
                     Some(idx) if bound[idx] => {
                         return Err(EvalError::new(
@@ -1732,12 +1773,8 @@ fn call_func_in(
                             ));
                         }
                         Flow::Normal(_) => {}
-                        Flow::TailCall(ta) => {
-                            cur_args = ta;
-                            cur_named = Vec::new();
-                            continue 'trampoline;
-                        }
-                        Flow::Return(v) => return Ok(v),
+                        Flow::TailCall(ta) => return Ok(Step::Hop(ta)),
+                        Flow::Return(v) => return Ok(Step::Done(v)),
                         _ => {
                             return Err(EvalError::new(
                                 "break/continue dans un contrat",
@@ -1752,7 +1789,7 @@ fn call_func_in(
             let base = ctx.rt.yields_len();
             match run_block(ctx, &scope, &normal) {
                 // `expr?` : none propage → la fonction retourne none
-                Err(e) if e.propagate => return Ok(Value::None),
+                Err(e) if e.propagate => return Ok(Step::Done(Value::None)),
                 // M6 suite — arête causale : l'erreur emporte la
                 // chaîne d'appels (`boom ← g ← f`) — les frames
                 // traversées s'ajoutent à chaque propagation.
@@ -1764,13 +1801,11 @@ fn call_func_in(
                     // TCO : appel terminal vers soi-même → reboucle
                     // avec les nouveaux args (frame constant).
                     if let Flow::TailCall(ta) = flow {
-                        cur_args = ta;
-                        cur_named = Vec::new();
-                        continue 'trampoline;
+                        return Ok(Step::Hop(ta));
                     }
                     if fd.gen {
                         let vs = ctx.rt.drain_yields(base);
-                        return Ok(Value::list(vs));
+                        return Ok(Step::Done(Value::list(vs)));
                     }
                     return match flow {
                         Flow::Return(v) | Flow::Normal(v) => {
@@ -1801,7 +1836,7 @@ fn call_func_in(
                                     }
                                 }
                             }
-                            Ok(v)
+                            Ok(Step::Done(v))
                         }
                         Flow::Break | Flow::Continue | Flow::TailCall(_) => {
                             Err(EvalError::new(
@@ -1813,11 +1848,8 @@ fn call_func_in(
                 }
             }
         }
-    }
 }
 
-/// Affichage d'une valeur — `def str(self)` personnalise les objets
-/// (dunder), sinon `<ClassName>`.
 /// Affichage d'une valeur — `def str(self)` personnalise les objets
 /// (dunder), sinon `<ClassName>`. Partagé avec l'interpolation f-string.
 pub(crate) fn display_value(

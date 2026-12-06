@@ -48,9 +48,6 @@ pub struct Rt {
     /// leur env capturé. Par-run : pas de registre global → pas de
     /// pollution entre sessions/tests parallèles.
     closures: Mutex<Vec<ClosureDef>>,
-    /// Index des fns en cours d'exécution — détection TCO :
-    /// `return f(..)` vers la fn du sommet = appel terminal.
-    cur_fns: Mutex<Vec<u32>>,
     /// M6 `state:` — env persistant par INSTANCE de fn : (env,
     /// initialisé). Clé = index fn pour `Func`, ou
     /// `fn | (closure_idx+1)<<32` pour les closures (chaque `def`
@@ -69,20 +66,8 @@ impl Rt {
             objects: Mutex::new(Vec::new()),
             yields: Mutex::new(Vec::new()),
             closures: Mutex::new(Vec::new()),
-            cur_fns: Mutex::new(Vec::new()),
             states: Mutex::new(HashMap::new()),
         }
-    }
-
-    /// Entrée d'une fn (pile TCO) — pop garanti par `CurFn` (Drop).
-    pub fn enter_fn(&self, i: u32) -> CurFn<'_> {
-        self.cur_fns.lock().unwrap().push(i);
-        CurFn(self)
-    }
-
-    /// Index de la fn en cours (sommet de la pile TCO).
-    pub fn cur_fn(&self) -> Option<u32> {
-        self.cur_fns.lock().unwrap().last().copied()
     }
 
     /// M6 `state:` — env persistant de l'instance `k` (clé fn ou
@@ -228,15 +213,5 @@ impl Rt {
             .unwrap()
             .get(i as usize)
             .map(|o| (o.class, o.fields.clone()))
-    }
-}
-
-/// Marqueur de frame TCO : pop de `cur_fns` à la sortie du scope,
-/// quelle que soit la branche de retour/erreur.
-pub struct CurFn<'a>(&'a Rt);
-
-impl Drop for CurFn<'_> {
-    fn drop(&mut self) {
-        self.0.cur_fns.lock().unwrap().pop();
     }
 }
