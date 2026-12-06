@@ -134,9 +134,12 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   6.5µs→~1.3µs (nop(1M) : 14.7s → 2.6s), VM→VM ~295ns.
   Superinstructions : `CmpJ`/`CmpJK` (cmp+saut), `SBin2St`/
   `SBinKSt` (`s += i`), `SBinK`/`SBin2`/`SAddK`/`SDivK`,
-  `IterRange` paresseux, `TCall` TCO mutuelle. Reste :
-  registres spécialisés int/float, inline caches globales
-  (`LoadG` = lookup Env par exécution).
+  `IterRange` paresseux, `TCall` TCO mutuelle. **Inline cache
+  `LoadG`** : `Func`/`Closure` mémoïsés par nom dans
+  `Compiled.ic_*`, invalidés par génération `VGEN` (tout set
+  bumpe — rebinding observé, e2e `f = g` → 2), armés sous
+  `home` seul (caps différents = exact). fib(25)×8 ~0.58s.
+  Reste : registres spécialisés int/float, flatten call.
 - [x] **Lazy `for x in range(...)`** — un appel `range` inline
   dans un `for` itère PARESSEUX (start/stop/step évalués, i
   courant borné, `checked_add` anti-débordement) : la liste
