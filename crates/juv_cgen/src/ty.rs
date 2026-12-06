@@ -33,12 +33,16 @@ pub enum Ty {
     /// `set<str>` — idem, slots `char*` triés.
     SetS,
     /// Dicts — buffer paires entrelacées `[err|len|cap | k0,v0,…]`
-    /// trié par clé (`BTreeMap`) : `DII`=int→int, `DIF`=int→float
-    /// (bits), `DSI`=str(`char*`)→int, `DSF`=str→float.
+    /// trié par clé (`BTreeMap`). `D`+clé(`I`nt/`S`tr)+valeur
+    /// (`I`nt/`F`loat bits/`S`tr `char*`/`B`ool 0-1).
     DII,
     DIF,
+    DIS,
+    DIB,
     DSI,
     DSF,
+    DSS,
+    DSB,
 }
 
 /// Annotation `-> ty` d'une déclaration `foreign` → `Ty`.
@@ -77,13 +81,17 @@ pub fn elem(t: Ty) -> Option<Ty> {
 }
 
 /// `t` est-il un dict ? → `(type_clé, type_valeur)` — clé Int/CStr,
-/// valeur Int/Float (slots i64 ; str/bool en valeur = v1).
+/// valeur Int/Float/CStr/Bool (slots i64 ; `char*` en bits).
 pub fn dkv(t: Ty) -> Option<(Ty, Ty)> {
     match t {
         Ty::DII => Some((Ty::Int, Ty::Int)),
         Ty::DIF => Some((Ty::Int, Ty::Float)),
+        Ty::DIS => Some((Ty::Int, Ty::CStr)),
+        Ty::DIB => Some((Ty::Int, Ty::Bool)),
         Ty::DSI => Some((Ty::CStr, Ty::Int)),
         Ty::DSF => Some((Ty::CStr, Ty::Float)),
+        Ty::DSS => Some((Ty::CStr, Ty::CStr)),
+        Ty::DSB => Some((Ty::CStr, Ty::Bool)),
         _ => None,
     }
 }

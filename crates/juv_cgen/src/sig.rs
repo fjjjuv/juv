@@ -50,8 +50,12 @@ pub fn parse_sig(sig: &str) -> Option<Vec<Ty>> {
             "set<str>" => Some(Ty::SetS),
             "dict<int,int>" => Some(Ty::DII),
             "dict<int,float>" => Some(Ty::DIF),
+            "dict<int,str>" => Some(Ty::DIS),
+            "dict<int,bool>" => Some(Ty::DIB),
             "dict<str,int>" => Some(Ty::DSI),
             "dict<str,float>" => Some(Ty::DSF),
+            "dict<str,str>" => Some(Ty::DSS),
+            "dict<str,bool>" => Some(Ty::DSB),
             "str" => Some(Ty::CStr),
             _ => None,
         })

@@ -1466,8 +1466,12 @@ fn sig_name(v: &Value) -> &'static str {
         return match (kn, vn) {
             ("int", "int") => "dict<int,int>",
             ("int", "float") => "dict<int,float>",
+            ("int", "str") => "dict<int,str>",
+            ("int", "bool") => "dict<int,bool>",
             ("str", "int") => "dict<str,int>",
             ("str", "float") => "dict<str,float>",
+            ("str", "str") => "dict<str,str>",
+            ("str", "bool") => "dict<str,bool>",
             _ => "dict",
         };
     }
@@ -1773,9 +1777,16 @@ fn frame(
                             }
                             // `dict<K,V>` — buffer paires entrelacées
                             // `[err|len|cap | k0,v0,…]` (cap = paires).
-                            (Value::Dict(d), T::DII | T::DIF | T::DSI | T::DSF) => {
-                                let key_s = matches!(k, T::DSI | T::DSF);
+                            (Value::Dict(d), t)
+                                if juv_cgen::dkv(*t).is_some() =>
+                            {
+                                let key_s = matches!(
+                                    k,
+                                    T::DSI | T::DSF | T::DSS | T::DSB
+                                );
                                 let val_f = matches!(k, T::DIF | T::DSF);
+                                let val_s = matches!(k, T::DIS | T::DSS);
+                                let val_b = matches!(k, T::DIB | T::DSB);
                                 let it = d.lock().unwrap();
                                 let Some(data) = it
                                     .iter()
@@ -1798,9 +1809,27 @@ fn frame(
                                             _ => None,
                                         }?;
                                         let vb = match vv {
-                                            Value::Int(i) if !val_f => Some(*i),
+                                            Value::Int(i)
+                                                if !val_f && !val_s && !val_b =>
+                                            {
+                                                Some(*i)
+                                            }
+                                            Value::Bool(b) if val_b => {
+                                                Some(*b as i64)
+                                            }
                                             Value::Float(f) if val_f => {
                                                 Some(f.to_bits() as i64)
+                                            }
+                                            Value::Str(s) if val_s => {
+                                                std::ffi::CString::new(
+                                                    s.as_str(),
+                                                )
+                                                .ok()
+                                                .map(|c| {
+                                                    cstrs.push(c);
+                                                    cstrs.last().unwrap()
+                                                        .as_ptr() as i64
+                                                })
                                             }
                                             _ => None,
                                         }?;
@@ -1965,9 +1994,20 @@ fn frame(
                             kinds[ai],
                             juv_cgen::Ty::DIF | juv_cgen::Ty::DSF
                         );
+                        let val_s = matches!(
+                            kinds[ai],
+                            juv_cgen::Ty::DIS | juv_cgen::Ty::DSS
+                        );
+                        let val_b = matches!(
+                            kinds[ai],
+                            juv_cgen::Ty::DIB | juv_cgen::Ty::DSB
+                        );
                         let key_s = matches!(
                             kinds[ai],
-                            juv_cgen::Ty::DSI | juv_cgen::Ty::DSF
+                            juv_cgen::Ty::DSI
+                                | juv_cgen::Ty::DSF
+                                | juv_cgen::Ty::DSS
+                                | juv_cgen::Ty::DSB
                         );
                         let nl =
                             (raw[1].max(0) as usize).min((cap - 3) / 2);
@@ -1987,6 +2027,16 @@ fn frame(
                             };
                             let val = if val_f {
                                 Value::Float(f64::from_bits(v as u64))
+                            } else if val_s {
+                                Value::Str(unsafe {
+                                    std::ffi::CStr::from_ptr(
+                                        v as *const _,
+                                    )
+                                }
+                                .to_string_lossy()
+                                .into_owned())
+                            } else if val_b {
+                                Value::Bool(v != 0)
                             } else {
                                 Value::Int(v)
                             };
@@ -2063,7 +2113,7 @@ fn frame(
                     }
                     // Retour dict : `r` = ptr `[err|len|cap|k0,v0,…]`
                     // (cap en paires) → `BTreeMap` frais.
-                    t @ (Ty::DII | Ty::DIF | Ty::DSI | Ty::DSF) => {
+                    t if juv_cgen::dkv(t).is_some() => {
                         let b = r as *const i64;
                         let (err, len, cap) =
                             unsafe { (*b, *b.add(1), *b.add(2)) };
@@ -2075,9 +2125,14 @@ fn frame(
                         }
                         let len =
                             (len.clamp(0, cap.max(0)) as usize).min(2048);
-                        let (ks, vf) = (
-                            matches!(t, Ty::DSI | Ty::DSF),
+                        let (ks, vf, vs, vb) = (
+                            matches!(
+                                t,
+                                Ty::DSI | Ty::DSF | Ty::DSS | Ty::DSB
+                            ),
                             matches!(t, Ty::DIF | Ty::DSF),
+                            matches!(t, Ty::DIS | Ty::DSS),
+                            matches!(t, Ty::DIB | Ty::DSB),
                         );
                         let mut m = std::collections::BTreeMap::new();
                         for j in 0..len {
@@ -2101,6 +2156,16 @@ fn frame(
                                     Value::Float(f64::from_bits(
                                         v as u64,
                                     ))
+                                } else if vs {
+                                    Value::Str(unsafe {
+                                        std::ffi::CStr::from_ptr(
+                                            v as *const _,
+                                        )
+                                    }
+                                    .to_string_lossy()
+                                    .into_owned())
+                                } else if vb {
+                                    Value::Bool(v != 0)
                                 } else {
                                     Value::Int(v)
                                 },

@@ -85,6 +85,8 @@ pub(crate) fn dict_assign(
         (Ty::Float, Ty::Int) | (Ty::Float, Ty::Bool) => {
             format!("juv_d2i((double)({v}))")
         }
+        (Ty::CStr, Ty::CStr) => format!("(int64_t)({v})"),
+        (Ty::Bool, Ty::Bool) => format!("({v})!=0"),
         _ => return None,
     };
     let f = if kt == Ty::CStr { "juv_dfindS" } else { "juv_dfind" };

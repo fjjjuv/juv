@@ -74,8 +74,11 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   `p["nom"]` → `char*` (comparaison `==`, retour `-> str`),
   écriture `p["nom"] = s` → pointeur stocké, write-back décodé
   avant drop des `cstrs` (e2e : `est_vieux`/`tag` cristallisés,
-  sortie ≡ interprété). Reste : valeurs dict str/bool, `set`
-  retour de compréhension.
+  sortie ≡ interprété) — + **valeurs dict `str`/`bool`** :
+  `DIS`/`DIB`/`DSS`/`DSB` (slots `char*`/0-1), marshal,
+  write-back et `return {…}` littéral (e2e : 5 fns, `d[k]`,
+  `d[k]=s`, `for k,v`, clé absente → erreur FR propre).
+  Reste : `set` retour de compréhension.
 - [x] **C8 déclencheur v0.5** — `.gspdb` présent → `juv run` cristallise
   sans flag ; `--no-crystal` désactive **+ seuil de chaleur `HOT=8`** :
   une fn n'est compilée en C que si ses preuves `PRF` cumulées du

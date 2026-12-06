@@ -48,7 +48,7 @@ pub use native::{
 pub use structs::{register_struct, struct_fields, struct_for_keys};
 pub use native_call::{call as native_call, last_err};
 pub use sig::parse_sig;
-pub use ty::{parse_foreign_ret, Ty};
+pub use ty::{dkv, parse_foreign_ret, Ty};
 
 /// Nom C sûr pour une fn Juv : `juv_` + alnum/underscore préservés.
 pub fn c_name(juv_name: &str) -> String {

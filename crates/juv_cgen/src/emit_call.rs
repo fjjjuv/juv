@@ -22,9 +22,13 @@ pub(crate) fn call(
         if let [a] = args {
             let (o, ot) = expr(ctx, *a)?;
             match ot {
-                Ty::ListI | Ty::ListF | Ty::ListB | Ty::ListS
-                | Ty::SetI | Ty::SetS | Ty::DII | Ty::DIF | Ty::DSI
-                | Ty::DSF => {
+                t if crate::ty::dkv(t).is_some()
+                    || matches!(
+                        t,
+                        Ty::ListI | Ty::ListF | Ty::ListB | Ty::ListS
+                            | Ty::SetI | Ty::SetS
+                    ) =>
+                {
                     return Some((
                         format!("(((int64_t*)({o}))[1])"),
                         Ty::Int,
@@ -62,7 +66,9 @@ pub(crate) fn call(
             | (Ty::ListB, Ty::ListB) | (Ty::ListS, Ty::ListS)
             | (Ty::SetI, Ty::SetI) | (Ty::SetS, Ty::SetS)
             | (Ty::DII, Ty::DII) | (Ty::DIF, Ty::DIF)
-            | (Ty::DSI, Ty::DSI) | (Ty::DSF, Ty::DSF) => s,
+            | (Ty::DIS, Ty::DIS) | (Ty::DIB, Ty::DIB)
+            | (Ty::DSI, Ty::DSI) | (Ty::DSF, Ty::DSF)
+            | (Ty::DSS, Ty::DSS) | (Ty::DSB, Ty::DSB) => s,
             _ => return None,
         });
     }

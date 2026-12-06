@@ -28,8 +28,8 @@ pub(crate) fn ret_dict(
         if kt != Ty::Int && kt != Ty::CStr {
             return None; // float/bool interdits en clé (RtKey)
         }
-        if vt != Ty::Int && vt != Ty::Float {
-            return None; // valeurs str/bool : v1
+        if !matches!(vt, Ty::Int | Ty::Float | Ty::CStr | Ty::Bool) {
+            return None;
         }
         ks = Some(match ks {
             None => kt,
@@ -38,19 +38,31 @@ pub(crate) fn ret_dict(
         });
         vs = Some(match vs {
             None => vt,
-            Some(a) => crate::ty::join(a, vt),
+            // `join` seulement pour les valeurs numériques —
+            // str/bool exigent l'homogénéité stricte.
+            Some(a) if matches!(a, Ty::Int | Ty::Float | Ty::Bool)
+                && matches!(vt, Ty::Int | Ty::Float | Ty::Bool) =>
+            {
+                crate::ty::join(a, vt)
+            }
+            Some(a) if a == vt => a,
+            _ => return None,
         });
         es.push((kc, kt, vc, vt));
     }
     let (kf, vf) = (ks?, vs?);
-    if vf != Ty::Int && vf != Ty::Float {
+    if !matches!(vf, Ty::Int | Ty::Float | Ty::CStr | Ty::Bool) {
         return None;
     }
     let rt = match (kf, vf) {
         (Ty::Int, Ty::Int) => Ty::DII,
         (Ty::Int, Ty::Float) => Ty::DIF,
+        (Ty::Int, Ty::CStr) => Ty::DIS,
+        (Ty::Int, Ty::Bool) => Ty::DIB,
         (Ty::CStr, Ty::Int) => Ty::DSI,
         (Ty::CStr, Ty::Float) => Ty::DSF,
+        (Ty::CStr, Ty::CStr) => Ty::DSS,
+        (Ty::CStr, Ty::Bool) => Ty::DSB,
         _ => return None,
     };
     match ctx.ret {
@@ -70,6 +82,7 @@ pub(crate) fn ret_dict(
         let v = match (vf, vt) {
             (Ty::Float, Ty::Float) => format!("juv_d2i({vc})"),
             (Ty::Float, _) => format!("juv_d2i(juv_i2d({vc}))"),
+            (Ty::CStr, _) => format!("(int64_t)({vc})"),
             _ => vc.clone(),
         };
         *w += &format!("juv_rb[{}]={k};juv_rb[{}]={v};\n", 3 + 2 * j, 4 + 2 * j);
