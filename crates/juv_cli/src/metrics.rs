@@ -3,7 +3,39 @@
 //! doctrine « optimiser en partant du bas » : chaque jalon publie
 //! ses métriques sur l'i7-870.
 
+use std::collections::BTreeMap;
+use std::sync::Mutex;
 use std::time::Instant;
+
+/// Durées par phase (`load`/`cgen`/`eval`) — `cmd::run` les
+/// enregistre toujours (un lock par phase, coût nul) ; `juv
+/// metrics` les publie (bench par phase — optimiser en partant
+/// du bas suppose de savoir OÙ le temps part).
+static PHASES: Mutex<Option<BTreeMap<&'static str, u128>>> =
+    Mutex::new(None);
+
+/// Enregistre une phase (appel systématique dans `run`).
+pub(crate) fn ph(name: &'static str, d: std::time::Duration) {
+    *PHASES
+        .lock()
+        .unwrap()
+        .get_or_insert_with(BTreeMap::new)
+        .entry(name)
+        .or_insert(0) += d.as_millis();
+}
+
+/// `load 12ms · cgen 403ms · eval 2104ms` (vide si rien mesuré).
+fn ph_dump() -> String {
+    let g = PHASES.lock().unwrap();
+    g.as_ref()
+        .map(|m| {
+            m.iter()
+                .map(|(k, v)| format!("{k} {v}ms"))
+                .collect::<Vec<_>>()
+                .join(" · ")
+        })
+        .unwrap_or_default()
+}
 
 #[repr(C)]
 struct MemInfo {
@@ -63,16 +95,19 @@ pub fn metrics(path: Option<&String>) -> i32 {
     let t = Instant::now();
     let code = crate::cmd::run(&[path.clone()]);
     let wall = t.elapsed();
+    let phases = ph_dump();
     match snap() {
         Some((rss, u, k)) => eprintln!(
-            "── juv-870 ── pic RSS: {:.1} Mio · cpu: {}ms (user {} + kernel {}) · wall: {}ms",
+            "── juv-870 ── pic RSS: {:.1} Mio · cpu: {}ms (user {} + kernel {}) · wall: {}ms{}",
             rss as f64 / 1_048_576.0,
             u + k,
             u,
             k,
-            wall.as_millis()
+            wall.as_millis(),
+            if phases.is_empty() { String::new() } else { format!(" │ {phases}") }
         ),
-        None => eprintln!("── juv-870 ── wall: {}ms (RSS : Windows seul)", wall.as_millis()),
+        None => eprintln!("── juv-870 ── wall: {}ms (RSS : Windows seul){}", wall.as_millis(),
+            if phases.is_empty() { String::new() } else { format!(" │ {phases}") }),
     }
     code
 }

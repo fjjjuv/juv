@@ -187,8 +187,13 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   fib(25) interprété **wall 2320 ms · pic 13.3 Mio** ; run avec
   cristal (gcc inclus) **wall 535 ms · pic 6.4 Mio** ; script
   simple **wall 4 ms · pic 5.6 Mio**. Overhead `metrics` ≈ 0 —
-  même process. Reste : bench par phase (parse/eval/codegen),
-  publication par jalon = règle continue (GOVERNANCE).
+  même process. **+ bench par phase** : `load`/`cgen`/`eval`
+  enregistrés dans `run` (1 lock par phase, ~0) et publiés —
+  e2e : fib cristal `cgen 1135ms · eval 4ms · load 2ms` (gcc
+  domine, le natif vole), boucle 2M `eval 10020ms · RSS
+  98.6 Mio` (`range()` matérialise — profil mémoire visible).
+  Reste : publication par jalon = règle continue (GOVERNANCE),
+  phase `par` séparée si pertinent.
 - [x] **T1 v0 — mémoire partagée nommée zéro-copie** (cahier I-3
   suite) — `shm_init("t", n)` / `shm_put` / `shm_get` : segment
   nommé `CreateFileMapping`/`shm_open`+`mmap`, header JSHM + n

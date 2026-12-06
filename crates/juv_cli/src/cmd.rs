@@ -143,12 +143,17 @@ pub fn run(args: &[String]) -> i32 {
         }
     }
     let t = std::time::Instant::now();
-    let code = match load(&f.file).and_then(|(mut g, mut root)| {
+    let t0 = t;
+    let lr = load(&f.file);
+    crate::metrics::ph("load", t0.elapsed()); // bench par phase
+    let code = match lr.and_then(|(mut g, mut root)| {
         if crystal {
             // E2 : fns monomorphes du cristal → C natif chargé ;
             // les autres restent interprétées (déopt C9).
             let libp = juv_cgen::lib_path_for(Path::new(&f.file));
+            let tc = std::time::Instant::now();
             let n = juv_eval::crystal_codegen(&g, &libp);
+            crate::metrics::ph("cgen", tc.elapsed());
             if n > 0 {
                 eprintln!("[cristal → {n} fn compilées en C]");
             }
@@ -165,10 +170,13 @@ pub fn run(args: &[String]) -> i32 {
             .parent()
             .unwrap_or(Path::new("."))
             .to_path_buf();
-        run_module_at(&mut g, root, &base).map_err(|e| {
+        let te = std::time::Instant::now();
+        let r = run_module_at(&mut g, root, &base).map_err(|e| {
             eprintln!("erreur: {e}");
             1
-        })
+        });
+        crate::metrics::ph("eval", te.elapsed());
+        r
     }) {
         Ok(()) => 0,
         Err(code) => code,
