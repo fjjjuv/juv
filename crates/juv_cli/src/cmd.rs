@@ -127,6 +127,7 @@ pub fn run(args: &[String]) -> i32 {
             match r {
                 Ok(g) => {
                     juv_eval::set_crystal(g.traces);
+                    juv_eval::set_cs_proofs(g.proofs);
                     loaded = true;
                 }
                 Err(e) => eprintln!("gspdb: {e}"),

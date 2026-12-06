@@ -292,6 +292,28 @@ pub fn crystal_map() -> BTreeMap<String, BTreeSet<String>> {
     CRYSTAL.lock().unwrap().clone().unwrap_or_default()
 }
 
+/// Preuves du `.gspdb` chargé (fn,sig → n) — `crystal_codegen` les
+/// lit pour le seuil de chaleur `HOT` (le graphe passé au codegen
+/// est le graphe SOURCE, ses `proofs` sont vides).
+static CSPROOFS: Mutex<Option<BTreeMap<(String, String), u64>>> =
+    Mutex::new(None);
+
+pub fn set_cs_proofs(m: BTreeMap<(String, String), u64>) {
+    *CSPROOFS.lock().unwrap() = Some(m);
+}
+
+/// `(fn, sig)` → preuves cumulées du `.gspdb`. `None` = carte
+/// jamais chargée (`.gspdb` pré-I-6 sans PRF) → le seuil de
+/// chaleur ne s'applique PAS (comportement historique).
+pub fn cs_proofs(name: &str) -> Option<u64> {
+    CSPROOFS.lock().unwrap().as_ref().map(|m| {
+        m.iter()
+            .filter(|((f, _), _)| f == name)
+            .map(|(_, n)| *n)
+            .sum()
+    })
+}
+
 /// Vérifie un appel en mode cristal (C9 douce) : `None` = ok (fn
 /// absente, polymorphe, ou signature connue) ; `Some(msg)` = fn
 /// monomorphe + signature inconnue → la caller déopte vers

@@ -15,19 +15,29 @@ use juv_gsp::Graph;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
+/// Seuil de chaleur : preuves d'appels cumulées requises pour
+/// compiler une fn en C (garanties graduées — le JIT ne se
+/// déclenche que sur les chemins prouvés chauds).
+const HOT: u64 = 8;
+
 /// Compile les fns cristallisables de `g` → `lib_path`. Retourne le
 /// nombre de fns natives enregistrées (0 = tout reste interprété).
 pub fn crystal_codegen(g: &Graph, lib_path: &Path) -> usize {
     let fns = collect_fns_pub(g);
     let crystal = crate::traces::crystal_map();
     // Candidates : structure simple + une seule signature observée,
-    // entièrement numérique (int/float/bool — le reste est refusé).
+    // entièrement numérique (int/float/bool — le reste est refusé)
+    // **et CHAUDE** : la cristallisation se mérite — sous `HOT`
+    // preuves cumulées (PRF du `.gspdb`) la fn reste interprétée
+    // (une fn appelée une fois au trace ne paie pas gcc).
     let mut ptys: BTreeMap<String, Vec<Ty>> = BTreeMap::new();
     for f in &fns {
         let ok = !f.gen
             && f.star.is_none()
             && f.kw.is_none()
-            && f.defaults.iter().all(|d| d.is_none());
+            && f.defaults.iter().all(|d| d.is_none())
+            && crate::traces::cs_proofs(&f.name)
+                .is_none_or(|n| n >= HOT);
         // arité >8 → signature tableau `f(int64_t* a)` côté emit
         let sig_num = crystal
             .get(&f.name)

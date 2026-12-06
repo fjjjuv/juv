@@ -41,9 +41,14 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   `juv_scat`), retours `list<int>/<float>/<str>` (`ret_list`
   homogène, fix `join(T,T)=T`). Reste : `list<bool>/<str>` en
   entrée native, dicts/sets/structs.
-- [x] **C8 déclencheur v0** — `.gspdb` présent → `juv run` cristallise
-  sans flag ; `--no-crystal` désactive. Reste : seuil de traces fin
-  ou `@static` explicite.
+- [x] **C8 déclencheur v0.5** — `.gspdb` présent → `juv run` cristallise
+  sans flag ; `--no-crystal` désactive **+ seuil de chaleur `HOT=8`** :
+  une fn n'est compilée en C que si ses preuves `PRF` cumulées du
+  `.gspdb` atteignent 8 (le JIT ne paie gcc que pour les chemins
+  prouvés chauds — e2e : `sq` tracée 1× → 8 ms interprété sans
+  gcc, `fib` 242K preuves → `[cristal]` natif). `.gspdb` pré-I-6
+  sans `PRF` → pas de seuil (comportement historique). Reste :
+  seuil relatif/configurable, `@static` explicite.
 - [x] **B8 `foreign` v0 + bloc multi-décl** — `foreign "lib":`
   suivi d'un bloc indenté de `f(a) -> ty` (Seq de Foreign). — `foreign "lib.dll": f(a, b) -> int`
   (une décl par ligne) : charge la lib, résout le symbole, lie le

@@ -105,7 +105,8 @@ fn float_and_mixed_sigs_compile() {
     let d = dir("f");
     std::fs::write(
         d.join("f.juv"),
-        "def sq(x):\n    return x * x\ndef half(n):\n    return n / 2\ndef scale(a, b):\n    return a * b + b\nprint(sq(2.5), half(7), scale(3, 1.5))\n",
+        "def sq(x):\n    return x * x\ndef half(n):\n    return n / 2\ndef scale(a, b):\n    return a * b + b\n\
+         print(sq(2.5), half(7), scale(3, 1.5))\nfor i in range(10):\n    sq(2.5)\n    half(7)\n    scale(3, 1.5)\n",
     )
     .unwrap();
     let (i_out, _, i_ok) = run(&d, &["run", "f.juv"]);
@@ -130,7 +131,8 @@ fn list_int_compiles_native() {
     std::fs::write(
         d.join("f.juv"),
         "def smax(xs):\n    mut m = xs[0]\n    for x in xs:\n        if x > m:\n            m = x\n    return m\ndef total(xs):\n    mut t = 0\n    for x in xs:\n        t += x\n    return t\ndef pick(xs, i):\n    return xs[i] + len(xs)\n\
-         xs = []\nfor i in range(10000):\n    xs.push(i)\nprint(smax(xs), total(xs), pick([5, 7], 0))\n",
+         xs = []\nfor i in range(10000):\n    xs.push(i)\nprint(smax(xs), total(xs), pick([5, 7], 0))\n\
+         for i in range(9):\n    smax(xs)\n    total(xs)\n    pick([5, 7], 0)\n",
     )
     .unwrap();
     let (i_out, _, i_ok) = run(&d, &["run", "f.juv"]);
@@ -174,7 +176,7 @@ fn list_mutation_native() {
          def fill(xs, n):\n    for i in range(0, n):\n        xs.push(i * i)\n    return 0\n\
          def neg(xs):\n    xs[-1] = 99\n    return xs[-1]\n\
          xs = [1, 2, 3]\nprint(double_up(xs), xs)\nys = []\nprint(fill(ys, 300), len(ys), ys[299])\n\
-         print(neg(xs), xs)\n",
+         print(neg(xs), xs)\nfor i in range(9):\n    w = [1, 2, 3]\n    double_up(w)\n    fill(w, 2)\n    neg(w)\n",
     )
     .unwrap();
     let (i_out, _, i_ok) = run(&d, &["run", "f.juv"]);
@@ -201,7 +203,7 @@ fn list_oob_native_errors() {
     let ok = dir("o1");
     std::fs::write(
         ok.join("f.juv"),
-        "def bad(xs, i):\n    return xs[i]\nprint(bad([1], 0))\n",
+        "def bad(xs, i):\n    return xs[i]\nprint(bad([1], 0))\nfor i in range(9):\n    bad([1], 0)\n",
     )
     .unwrap();
     run(&ok, &["trace", "f.juv"]);
