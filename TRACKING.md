@@ -146,9 +146,15 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   `PRF|fn|sig|n` (appels réussis comptés) et `ERR|fn|sig|genre|n`
   (erreurs causales — M6) persistés dans `.gspdb` JUVG1+JUVG2
   (sections finales rétrocompatibles) et cumulés entre runs
-  (e2e : 3 traces → `PRF|bad|int|6`, `ERR|bad|int|neg ← bad|2`).
-  Reste : comptage des preuves au `run` (hors trace — coût mutex
-  à mesurer), preuves exploitées par l'extraction I-2.
+  (e2e : 3 traces → `PRF|bad|int|6`, `ERR|bad|int|neg ← bad|2`)
+  **+ comptage au `juv run`** : `PON` (atomique) activé seulement
+  si un `.gspdb` existe — les preuves ne servent que persistées ;
+  hit path sans alloc (maps imbriquées par fn, `get_mut` direct).
+  Mesuré : ~0 % sans `.gspdb` (fib(25) 1.57 s), ~+10 % avec
+  (2.1 s — et les fns cristallisées tournent déjà en C natif) ;
+  merge incrémental relu/récrit dans le format d'origine (e2e :
+  `PRF|sq|int|1` → `|3` après 2 runs). Reste : preuves exploitées
+  par l'extraction I-2.
 - [x] **I-7 Germe v1 — binaire auto-adaptatif** — `juv germe`
   écrit `<f>.juvgerm` (manifeste JUVGERM : ts, cpu, nœuds, fns +
   blob `.gspdb` complet) **+ `juv eclore`** : restaure le `.gspdb`

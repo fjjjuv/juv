@@ -23,6 +23,7 @@ pub fn set_tracing(on: bool) {
     *PROOFS.lock().unwrap() = if on { Some(BTreeMap::new()) } else { None };
     *ERRS.lock().unwrap() = if on { Some(BTreeMap::new()) } else { None };
     *KEV.lock().unwrap() = if on { Some(BTreeMap::new()) } else { None };
+    PON.store(on, Ordering::Relaxed);
 }
 
 /// `f` appelée avec des args de types `t1, t2…` → enregistre.
@@ -39,14 +40,29 @@ pub fn record_call(name: &str, sig: String) {
 
 // ---------- Preuves accumulées (I-6) + erreurs causales (M6) ----------
 //
-// Sous traçage uniquement (zéro coût au `run` normal) : chaque appel
-// qui TERMINE sans erreur renforce la preuve « (fn, sig) tient » ;
-// chaque appel qui échoue écrit une arête causale (fn, sig, genre).
+// Actives sous `juv trace` OU `juv run` quand un `.gspdb` existe
+// (les preuves ne servent que persistées — mesuré : +10 % sur le
+// micro-bench fib(25) quand actives, ~0 sinon grâce à l'atomique
+// `PON` testé avant tout lock). Chaque appel qui TERMINE sans
+// erreur renforce la preuve « (fn, sig) tient » ; chaque appel
+// qui échoue écrit une arête causale (fn, sig, genre). `juv run`
+// les merge dans le `.gspdb` existant (jamais créé par `run` —
+// la cristallisation reste opt-in via `juv trace`).
+static PON: AtomicBool = AtomicBool::new(false);
 
-static PROOFS: Mutex<Option<BTreeMap<(String, String), u64>>> =
-    Mutex::new(None);
-static ERRS: Mutex<Option<BTreeMap<(String, String, String), u64>>> =
-    Mutex::new(None);
+/// Active le comptage des preuves (trace, ou run avec `.gspdb`).
+pub fn set_proofs(on: bool) {
+    PON.store(on, Ordering::Relaxed);
+}
+
+// Maps imbriquées `fn → (sig|kind) → n` : le chemin chaud est
+// `get_mut(&str)` ×2 — ZÉRO allocation quand la clé existe (le
+// coût mesuré venait des `to_string()` par appel, pas du mutex).
+// Le snapshot aplatit en (fn, sig[, kind]) → n pour le GSP.
+type Pf = BTreeMap<String, BTreeMap<String, u64>>;
+type Ef = BTreeMap<String, BTreeMap<(String, String), u64>>;
+static PROOFS: Mutex<Option<Pf>> = Mutex::new(Some(BTreeMap::new()));
+static ERRS: Mutex<Option<Ef>> = Mutex::new(Some(BTreeMap::new()));
 /// Coût appris I-2 : NodeId → évaluations observées — « cette
 /// forme précise a tourné N fois » (base de l'extraction e-class).
 static KEV: Mutex<Option<BTreeMap<u32, u64>>> = Mutex::new(None);
@@ -68,35 +84,60 @@ pub fn snapshot_costs() -> BTreeMap<u32, u64> {
 }
 
 /// Appel `name(sig)` terminé avec succès → la preuve se renforce.
+/// Hot path : un load atomique `PON` ; hit path sans alloc ensuite.
+#[inline]
 pub fn record_proof(name: &str, sig: &str) {
-    if !ACTIVE.load(Ordering::Relaxed) {
+    if !PON.load(Ordering::Relaxed) {
         return;
     }
     if let Some(m) = PROOFS.lock().unwrap().as_mut() {
-        *m.entry((name.to_string(), sig.to_string()))
-            .or_insert(0) += 1;
+        match m.get_mut(name).and_then(|s| s.get_mut(sig)) {
+            Some(n) => *n += 1,
+            None => {
+                m.entry(name.to_string())
+                    .or_default()
+                    .insert(sig.to_string(), 1);
+            }
+        }
     }
 }
 
 /// Appel `name(sig)` terminé en erreur → arête causale `kind`.
+#[inline]
 pub fn record_err(name: &str, sig: &str, kind: String) {
-    if !ACTIVE.load(Ordering::Relaxed) {
+    if !PON.load(Ordering::Relaxed) {
         return;
     }
     if let Some(m) = ERRS.lock().unwrap().as_mut() {
-        *m.entry((name.to_string(), sig.to_string(), kind))
-            .or_insert(0) += 1;
+        match m
+            .get_mut(name)
+            .and_then(|s| s.get_mut(&(sig.to_string(), kind.clone())))
+        {
+            Some(n) => *n += 1,
+            None => {
+                m.entry(name.to_string())
+                    .or_default()
+                    .insert((sig.to_string(), kind), 1);
+            }
+        }
     }
 }
 
-/// (preuves, erreurs) observées — `juv trace` les merge dans le GSP.
+/// (preuves, erreurs) observées, aplaties au schéma GSP —
+/// `juv trace`/`juv run` les merge dans `.gspdb`.
 pub fn snapshot_pf() -> (
     BTreeMap<(String, String), u64>,
     BTreeMap<(String, String, String), u64>,
 ) {
+    let pf = PROOFS.lock().unwrap().clone().unwrap_or_default();
+    let ef = ERRS.lock().unwrap().clone().unwrap_or_default();
     (
-        PROOFS.lock().unwrap().clone().unwrap_or_default(),
-        ERRS.lock().unwrap().clone().unwrap_or_default(),
+        pf.into_iter()
+            .flat_map(|(f, s)| s.into_iter().map(move |(g, n)| ((f.clone(), g), n)))
+            .collect(),
+        ef.into_iter().flat_map(|(f, s)| {
+            s.into_iter().map(move |((g, k), n)| ((f.clone(), g, k), n))
+        }).collect(),
     )
 }
 
@@ -123,8 +164,12 @@ pub fn dump() -> String {
     let (np, ne) = {
         let (p, e) = (PROOFS.lock().unwrap(), ERRS.lock().unwrap());
         (
-            p.as_ref().map(|m| m.values().sum::<u64>()).unwrap_or(0),
-            e.as_ref().map(|m| m.values().sum::<u64>()).unwrap_or(0),
+            p.as_ref()
+                .map(|m| m.values().flat_map(|s| s.values()).sum::<u64>())
+                .unwrap_or(0),
+            e.as_ref()
+                .map(|m| m.values().flat_map(|s| s.values()).sum::<u64>())
+                .unwrap_or(0),
         )
     };
     if np + ne > 0 {

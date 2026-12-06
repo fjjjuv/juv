@@ -102,6 +102,9 @@ pub fn run(args: &[String]) -> i32 {
     let gp = Path::new(&f.file).with_extension("gspdb");
     let tp = Path::new(&f.file).with_extension("juvtraces");
     let crystal = f.crystal || (!f.no_crystal && gp.exists());
+    // I-6 : le comptage des preuves ne sert que persisté — activé
+    // uniquement si un `.gspdb` existe déjà (atome `PON`, ~0 sinon).
+    juv_eval::set_proofs(gp.exists());
     if crystal {
         // Garanties graduées : traces du GSP persisté (`.gspdb`) en
         // priorité — c'est le graphe qui transporte la mémoire (M4) ;
@@ -166,10 +169,47 @@ pub fn run(args: &[String]) -> i32 {
         Ok(()) => 0,
         Err(code) => code,
     };
+    // I-6 suite : les preuves/erreurs comptées pendant le run (PON
+    // activé ci-dessus car un `.gspdb` existe) se mergent dedans —
+    // jamais créé par `run` : la cristallisation reste opt-in via
+    // `juv trace`, mais chaque run renforce ensuite.
+    if gp.exists() {
+        merge_pf_run(&gp);
+    }
     if f.show_time {
         eprintln!("[juv: {} en {:?}]", f.file, t.elapsed());
     }
     code
+}
+
+/// Merge `snapshot_pf` dans le `.gspdb` `gp` (relu, accumulé, réécrit
+/// dans son format d'origine — JUVG1 texte ou JUVG2 binaire).
+fn merge_pf_run(gp: &Path) {
+    let Ok(buf) = std::fs::read(gp) else { return };
+    let g2 = buf.starts_with(b"JUVG2");
+    let og = if g2 {
+        juv_gsp::persist::load_bin(&mut &buf[..]).ok()
+    } else {
+        juv_gsp::persist::load(&mut std::io::BufReader::new(&buf[..])).ok()
+    };
+    let Some(mut og) = og else { return };
+    let (pf, ef) = juv_eval::snapshot_pf();
+    if pf.is_empty() && ef.is_empty() {
+        return;
+    }
+    for (k, n) in pf {
+        *og.proofs.entry(k).or_insert(0) += n;
+    }
+    for (k, n) in ef {
+        *og.errs.entry(k).or_insert(0) += n;
+    }
+    if let Ok(mut w) = std::fs::File::create(gp).map(std::io::BufWriter::new) {
+        let _ = if g2 {
+            juv_gsp::persist::save_bin(&og, &mut w)
+        } else {
+            juv_gsp::persist::save(&og, &mut w)
+        };
+    }
 }
 
 /// Charge les `costs` du `.gspdb` compagnon dans `g` (I-2 :
