@@ -26,7 +26,7 @@ mod sys {
 }
 
 /// Ouvre la bibliothèque (`path` en lossy UTF-8 sous Windows).
-pub(crate) fn open(path: &Path) -> *mut c_void {
+pub fn open(path: &Path) -> *mut c_void {
     let s = CString::new(path.to_string_lossy().as_bytes()).unwrap();
     #[cfg(windows)]
     unsafe {
@@ -39,7 +39,7 @@ pub(crate) fn open(path: &Path) -> *mut c_void {
 }
 
 /// Résout un symbole (`""`/inconnu → null).
-pub(crate) fn sym(lib: *mut c_void, name: &str) -> *mut c_void {
+pub fn sym(lib: *mut c_void, name: &str) -> *mut c_void {
     let s = CString::new(name).unwrap();
     #[cfg(windows)]
     unsafe {

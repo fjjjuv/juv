@@ -18,6 +18,14 @@ use std::sync::Arc;
 /// interpréteur récursif a besoin de profondeur — la garde MAX_DEPTH
 /// transforme le débordement en erreur propre, pas en crash.
 pub fn run_module(g: &Graph, root: NodeId) -> Result<(), EvalError> {
+    static GPU: std::sync::Once = std::sync::Once::new();
+    GPU.call_once(|| {
+        juv_rt::set_thook((
+            juv_cgen::gpu_ew,
+            juv_cgen::gpu_probe,
+            juv_cgen::gpu_device,
+        ));
+    });
     let g = &*g;
     std::thread::scope(|s| {
         std::thread::Builder::new()

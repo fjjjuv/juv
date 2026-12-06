@@ -11,6 +11,7 @@ mod bigops;
 mod bigdiv;
 mod tensaux;
 mod tensns;
+mod tensops;
 mod agg;
 mod buffns;
 mod builtins;
@@ -27,5 +28,6 @@ mod strfns;
 mod strfns2;
 
 pub use builtins::{call_builtin, BUILTINS};
+pub use tensns::set_thook;
 pub use iofns::set_script_args;
 pub use rt_value::{JuvSet, RtKey, RtValue};

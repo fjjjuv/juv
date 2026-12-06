@@ -318,8 +318,27 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   &quot;php:f&quot;` (process persistant lignes-JSON, objets distants `h.m`,
   `h[k]`, `h.attr` inclus). Reste : JVM (JNI/FFM), .NET, BEAM, Lua
   (pas de JSON stdlib — parseur maison), R, Julia.
-- [ ] **T4 — GPU & matériel** — tenseurs (M8) → CUDA, Vulkan/
-  SPIR-V, Metal, LLVM via ABI C + TMAD zéro-copie.
+- [x] **T4 v0 — Vulkan compute** (`juv_cgen` vk*/spv/gpu) — probe
+  `vulkan-1`/`libvulkan` via `sysdl` (zéro crate), physdev avec
+  file compute + `shaderFloat64` requis, chaîne complète :
+  instance→device→queue→buffers storage host-visibles arrondis
+  aux groupes de 64→shader SPIR-V **assemblé à la main** (`spv.rs`
+  — `o[i]=a[i]±×b[i]` f64, 3 bindings, BufferBlock)→descriptors→
+  pipeline→cmd→submit→readback. Hook `juv_rt::set_thook` posé
+  par `juv_eval` (juv_rt reste feuille) : `n_add`/`n_mul` sur
+  tenseurs de même forme flatten→GPU→reshape (`tensaux::flat`/
+  `build_v`) ; tout autre cas → `ew` CPU inchangé. **Sécurité
+  sémantique** : auto-validation au premier dispatch (résultat
+  comparé au CPU — échec → GPU désactivé, jamais de résultat
+  faux), file sérialisée (Mutex — vkQueueSubmit l'exige).
+  Builtins `gpu_probe()`/`gpu_device()`. Sans device : probe
+  `false`/`none`, fallback CPU transparent (sur i7-870 — pas de
+  device Vulkan : chemin GPU vérifié par code, fallback e2e).
+  **Fix latent** : `n_add(m,m)` deadloquait (double lock du même
+  Mutex non-réentrant) → `Arc::ptr_eq` = un seul verrou par
+  niveau (1-D et 2-D). Reste : `n_dot` GPU (réduction/multi
+  pass), staging buffers dédiés, async/double-buffer, Metal
+  (ABI C — pas de Rust-objc sans crate), CUDA idem, f32/int.
 - [ ] **Docs/README** — permanent : tenir README + TRACKING à jour à
   chaque salve (README réécrit : vision méta-langage universel +
   architecture interop par couches — règle à respecter en continu).

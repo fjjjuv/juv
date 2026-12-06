@@ -30,6 +30,7 @@ pub const BUILTINS: &[&str] = &[
     "big", "reshape",
     "bigf", "bigf_add", "bigf_sub", "bigf_mul", "bigf_div", "bigf_cmp",
     "n_tensor", "n_shape", "n_get", "n_set", "n_add", "n_mul", "n_dot",
+    "gpu_probe", "gpu_device",
 ];
 
 /// Exécute un builtin. Erreur = message (le caller ajoute la ligne).
@@ -60,6 +61,9 @@ pub fn call_builtin(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
     }
     if crate::setfns::SET_FNS.contains(&name) {
         return crate::setfns::call_set(name, args);
+    }
+    if crate::tensns::GPU_FNS.contains(&name) {
+        return crate::tensns::call_gpu(name, args);
     }
     if crate::tensns::T_FNS.contains(&name) {
         return crate::tensns::call_t(name, args);

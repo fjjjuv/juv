@@ -105,3 +105,30 @@ pub fn num_vec(t: &RtValue) -> Option<Vec<f64>> {
     let RtValue::List(l) = t else { return None };
     l.lock().unwrap().iter().map(num).collect()
 }
+
+/// Aplatissement récursif complet ; `None` si une feuille n'est
+/// pas numérique (le palier CPU garde alors les erreurs exactes).
+pub fn flat(t: &RtValue) -> Option<Vec<f64>> {
+    match t {
+        RtValue::List(l) => {
+            let mut out = Vec::new();
+            for v in l.lock().unwrap().iter() {
+                out.extend(flat(v)?);
+            }
+            Some(out)
+        }
+        _ => num(t).map(|x| vec![x]),
+    }
+}
+
+/// Reconstruit la liste imbriquée de forme `dims` depuis des
+/// feuilles `Float` (parité `ew` : feuilles toujours Float).
+pub fn build_v(dims: &[usize], v: Vec<f64>) -> RtValue {
+    fn mk(dims: &[usize], it: &mut std::vec::IntoIter<f64>) -> RtValue {
+        if dims.len() == 1 {
+            return list_of(it.take(dims[0]).map(RtValue::Float).collect());
+        }
+        list_of((0..dims[0]).map(|_| mk(&dims[1..], it)).collect())
+    }
+    mk(dims, &mut v.into_iter())
+}
