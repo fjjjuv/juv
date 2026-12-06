@@ -1949,6 +1949,12 @@ fn frame(
                             line,
                         ));
                     }
+                    5 => {
+                        return Err(EvalError::new(
+                            "débordement i64 (neg) (code natif)",
+                            line,
+                        ));
+                    }
                     _ => {}
                 }
                 // Write-back : len/data du buffer → liste Juv. Le C a

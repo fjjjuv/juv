@@ -100,3 +100,30 @@ fn deep_negation_chain_no_stack_overflow() {
     // sortie finie et cohérente — atteindre ce point = pas de débordement
     assert!(out.len() <= g.len());
 }
+
+#[test]
+fn mul_commutes() {
+    // `a * b ≡ b * a` (purs : `*` est commutatif en Juv —
+    // str/list × num donnent même résultat ou même erreur).
+    let g = optimize(&gsp("x = a * b\ny = b * a"));
+    assert_eq!(distinct_assign_values(&g), 1);
+}
+
+#[test]
+fn zero_sub_is_neg() {
+    // `0 - x ≡ -x` : erreurs symétriques sur tout type.
+    let g = optimize(&gsp("u = -x\nv = 0 - x"));
+    assert_eq!(distinct_assign_values(&g), 1);
+    // `0.0 - x` NON équivalent : rendrait un float ≠ `-x` (Int).
+    let g = optimize(&gsp("u = -x\nv = 0.0 - x"));
+    assert_eq!(distinct_assign_values(&g), 2);
+}
+
+#[test]
+fn impure_mul_not_commuted() {
+    // `f() * g()` — effets de bord → pas de symétrie.
+    let g = optimize(&gsp(
+        "def f(): return 1\ndef g(): return 2\nx = f() * g()\ny = g() * f()",
+    ));
+    assert_eq!(distinct_assign_values(&g), 2);
+}

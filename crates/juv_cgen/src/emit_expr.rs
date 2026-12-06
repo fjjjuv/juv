@@ -35,7 +35,12 @@ pub(crate) fn expr(
                 return None;
             }
             match op {
-                // -x : Bool promu Int (`-True` = -1, Python)
+                // -x : Bool promu Int (`-True` = -1, Python) ;
+                // Int → `juv_neg` (`-i64::MIN` = débordement, pas
+                // de wrap silencieux) ; Float → `(-f)` (jamais).
+                0 if t == Ty::Int => {
+                    Some((format!("j_neg({s})"), Ty::Int))
+                }
                 0 => Some((format!("(-{s})"), num(t))),
                 // not x → Bool
                 1 => Some((format!("(!{s})"), Ty::Bool)),

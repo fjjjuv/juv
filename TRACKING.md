@@ -316,9 +316,15 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   le score d'extraction croise le coût avec les preuves I-6 —
   membre `Call` → `coût × (1+PRF) / (1+ERR)` (`escore.rs`,
   une cible prouvée prime sur une équivalente fautive).
+  **+ règles sûres ajoutées** : `a*b ≡ b*a` (purs — `*`
+  commutatif en Juv : égal ou même erreur dans les deux ordres)
+  et `0-x ≡ -x` (`Int(0)` seul : `0.0-x` rendrait un float) —
+  `a+(-b)≡a-b` ÉCARTÉE (faux au bord : `a-a`=0 mais `a+(-a)`
+  déborde sur i64::MIN) ; + fix `-(i64::MIN)` : panique Rust →
+  erreur « débordement i64 (neg) » uniforme interp/VM/natif
+  (helper `j_neg`, `juv_err=5`).
   Reste : exploration d'équivalences en tâche de fond
-  ("s'améliore en dormant"), saturation multi-règles au-delà
-  de `==/≠</≤/-(-x)`.
+  ("s'améliore en dormant").
 - [x] **I-4 PPS v0.5 — `capable(cap, arité, [specs])`** — lie
   TOUTES les impls dispo parmi `c:lib:sym[:ret]`, `python:mod.f`,
   `node:mod.f`, `wasm:f.wasm:f`, `ruby:Mod.f`, `php:f` — l'appelant

@@ -92,6 +92,20 @@ impl EClasses {
             Binary { op: 9, lhs, rhs } if pure(g, lhs) && pure(g, rhs) => {
                 Binary { op: 10, lhs: rhs, rhs: lhs }
             }
+            // `a * b ≡ b * a` (purs) : `*` est commutatif en Juv —
+            // str/list × num donnent le même résultat ou la même
+            // erreur dans les deux ordres (`+` non : "a"+"b").
+            Binary { op: 2, lhs, rhs }
+                if pure(g, lhs) && pure(g, rhs) && lhs > rhs =>
+            {
+                Binary { op: 2, lhs: rhs, rhs: lhs }
+            }
+            // `0 - x ≡ -x` : erreurs symétriques sur tout type
+            // (`0 - "s"` et `-"s"` échouent ; i64::MIN aussi).
+            // `Int(0)` seul : `0.0 - x` rendrait un float ≠ `-x`.
+            Binary { op: 1, lhs, rhs } if matches!(g.kind(lhs), Int(0)) => {
+                Unary { op: 0, operand: rhs }
+            }
             // `-(-x) ≡ x` — la négation double s'annule (même domaine) :
             // la signature de `-(-x)` est celle de `x` directement.
             Unary { op: 0, operand } => {

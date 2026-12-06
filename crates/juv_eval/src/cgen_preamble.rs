@@ -37,4 +37,6 @@ pub(crate) const PREAMBLE: &str = concat!(
     "if(!strcmp((char*)b[3+i],(char*)x))return 1;return 0;}\n",
     "static int64_t juv_err;\n",
     "int64_t juv_get_err(){int64_t e=juv_err;juv_err=0;return e;}\n",
+    "static int64_t j_neg(int64_t x){",
+    "if(x==INT64_MIN){juv_err=5;return 0;}return -x;}\n",
 );

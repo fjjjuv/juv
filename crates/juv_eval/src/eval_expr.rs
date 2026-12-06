@@ -497,7 +497,10 @@ pub(crate) fn method_val(
 
 fn neg(v: Value, line: u32) -> Result<Value, EvalError> {
     match v {
-        Value::Int(i) => Ok(Value::Int(-i)),
+        Value::Int(i) => i
+            .checked_neg()
+            .map(Value::Int)
+            .ok_or_else(|| err("débordement i64 (neg)", line)),
         Value::Float(f) => Ok(Value::Float(-f)),
         other => Err(err(&format!("-{t} impossible", t = other.type_name()), line)),
     }

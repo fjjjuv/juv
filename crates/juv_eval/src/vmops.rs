@@ -9,7 +9,12 @@ pub(super) fn unary(op: &Instr, fr: &mut Fr, line: u32) -> Result<(), crate::err
     match op {
         Instr::Neg => {
             let x = match fr.pop() {
-                Value::Int(i) => Value::Int(i.wrapping_neg()),
+                Value::Int(i) => match i.checked_neg() {
+                    Some(v) => Value::Int(v),
+                    None => {
+                        return Err(err("débordement i64 (neg)", line))
+                    }
+                },
                 Value::Float(f) => Value::Float(-f),
                 o => {
                     return Err(err(
