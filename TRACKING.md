@@ -133,12 +133,17 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   exploration d'équivalences en tâche de fond ("s'améliore en
   dormant"), saturation multi-règles au-delà de `==/≠</≤/-(-x)`,
   preuves I-6 croisées avec le coût.
-- [x] **I-4 PPS v0 — `capable(cap, arité, [specs])`** — lie la
-  première impl disponible parmi `c:lib:sym[:ret]`, `python:mod.f`,
+- [x] **I-4 PPS v0.5 — `capable(cap, arité, [specs])`** — lie
+  TOUTES les impls dispo parmi `c:lib:sym[:ret]`, `python:mod.f`,
   `node:mod.f`, `wasm:f.wasm:f`, `ruby:Mod.f`, `php:f` — l'appelant
-  ne nomme jamais le langage (fallback auto e2e : C absent →
-  Python gagne). Reste : sélection par coût/localité mesurés,
-  re-resolution à chaud.
+  ne nomme jamais le langage. **Re-resolution à chaud par coût
+  mesuré** : chaque `call_cap` choisit — round-robin tant qu'une
+  impl n'a pas 2 échantillons, puis argmin du coût moyen réel
+  (ns CPU par appel — la localité est capturée : dll in-process ≫
+  subprocess ; e2e : `c:pf.cg.dll:juv_sq` vs `python:math.factorial`
+  → RR 25/120/25/120 puis converge `25`). Reste : coûts persistés
+  dans `.gspdb` entre runs, re-pick périodique post-convergence
+  (dérive), poids par localité explicite.
 - [x] **I-6 suite — cristallisation complète** — fait : traces,
   `.gspdb`, codegen, déopt **+ `refondre(f)`** (décristallisation
   explicite : traces + registre natif effacés, re-trace possible)
