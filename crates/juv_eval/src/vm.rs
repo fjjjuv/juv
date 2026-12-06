@@ -9,7 +9,6 @@
 //! dessus ; `Call` vers une fn compilée chaîne une frame en place,
 //! `TCall` la réutilise (TCO réelle). Cache = `Vec<OnceLock>`.
 
-use crate::binop::apply_binop;
 use crate::env::Env;
 use crate::error::EvalError;
 use crate::eval_expr::Ctx;
@@ -90,17 +89,14 @@ pub(crate) fn run_at(
             Instr::LoadG(n) => {
                 crate::vmg::loadg(ctx, &cenv, &cur, *n as usize, &mut fr, line)?;
             }
-            Instr::Bin(op) => {
-                let (r, l) = (fr.pop(), fr.pop());
-                fr.push(apply_binop(*op, l, r, line)?);
-            }
+            Instr::Bin(op) => crate::nump::stk_bin(*op, &mut fr, line)?,
             Instr::SBinK(s, k, op) => {
-                let r = apply_binop(*op, fr.get(*s), Value::Int(*k), line)?;
+                let r = crate::nump::slot_bin_i(*op, &fr, *s, *k, line)?;
                 fr.push(r);
             }
             Instr::SBin2(a, b, op) => {
-                let (x, y) = (fr.get(*a), fr.get(*b));
-                fr.push(apply_binop(*op, x, y, line)?);
+                let r = crate::nump::slot_bin(*op, &fr, *a, *b, line)?;
+                fr.push(r);
             }
             Instr::Neg => {
                 let x = match fr.pop() {

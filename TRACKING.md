@@ -231,7 +231,16 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   `nslots` — sinon `fr.set` déborde). Parité : valeur
   finale publiée (`print(i)` → 4), `break`→7, `else`
   inchangé, dict `k,v`/`continue` identiques no-vm.
-  Reste : registres spécialisés int/float, flatten call.
+  **Chemins numériques sans matérialisation** (`nump.rs`)
+  : les 8 instrs chaudes (`Bin`, `SBinK`, `SBin2`,
+  `SBin2St`, `SBinKSt`, `CmpJ`, `CmpJK`) lisent les
+  opérandes PAR RÉFÉRENCE et sautent `apply_binop` quand
+  les deux côtés sont int/float — plus de clone `Value`
+  (32 B) ni d'`Arc` atomic ++ par op ; `None` → chemin
+  général. Boucle arithmétique dense mesurée : 1417 →
+  1058 ms (−25 %). Parité : mixte int/float, concat
+  str/list (fallback), erreurs div-0/débordement
+  identiques. Reste : flatten call.
 - [x] **Lazy `for x in range(...)`** — un appel `range` inline
   dans un `for` itère PARESSEUX (start/stop/step évalués, i
   courant borné, `checked_add` anti-débordement) : la liste

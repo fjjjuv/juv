@@ -28,22 +28,21 @@ pub(super) fn misc(
         // Fusions peephole (vmx.rs, passe 2) — même sémantique que
         // binop+saut ou binop+store, en un seul dispatch.
         Instr::CmpJ(a, b, o, t) => {
-            let (x, y) = (fr.get(*a), fr.get(*b));
-            if !crate::binop::apply_binop(*o, x, y, line)?.truthy() {
+            if !crate::nump::slot_bin(*o, fr, *a, *b, line)?.truthy() {
                 return Ok(Some(*t as usize));
             }
         }
         Instr::CmpJK(a, k, o, t) => {
-            if !crate::binop::apply_binop(*o, fr.get(*a), Value::Int(*k), line)?.truthy() {
+            if !crate::nump::slot_bin_i(*o, fr, *a, *k, line)?.truthy() {
                 return Ok(Some(*t as usize));
             }
         }
         Instr::SBin2St(a, b, o, d) => {
-            let (x, y) = (fr.get(*a), fr.get(*b));
-            fr.set(*d, crate::binop::apply_binop(*o, x, y, line)?);
+            let r = crate::nump::slot_bin(*o, fr, *a, *b, line)?;
+            fr.set(*d, r);
         }
         Instr::SBinKSt(a, k, o, d) => {
-            let r = crate::binop::apply_binop(*o, fr.get(*a), Value::Int(*k), line)?;
+            let r = crate::nump::slot_bin_i(*o, fr, *a, *k, line)?;
             fr.set(*d, r);
         }
         Instr::MCall(n, a) => {

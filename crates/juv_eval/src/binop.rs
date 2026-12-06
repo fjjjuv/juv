@@ -67,7 +67,7 @@ pub fn apply_binop(op: BinOp, l: Value, r: Value, line: u32) -> Result<Value, Ev
     }
 }
 
-fn int_op(op: BinOp, a: i64, b: i64, line: u32) -> Result<Value, EvalError> {
+pub(crate) fn int_op(op: BinOp, a: i64, b: i64, line: u32) -> Result<Value, EvalError> {
     use juv_rt::RtValue::*;
     // Débordement → erreur propre, jamais de wrap silencieux.
     let ovf = |what: &str| EvalError::new(format!("débordement i64 ({what})"), line);
@@ -118,7 +118,7 @@ fn int_op(op: BinOp, a: i64, b: i64, line: u32) -> Result<Value, EvalError> {
     })
 }
 
-fn float_op(op: BinOp, a: f64, b: f64, line: u32) -> Result<Value, EvalError> {
+pub(crate) fn float_op(op: BinOp, a: f64, b: f64, line: u32) -> Result<Value, EvalError> {
     use juv_rt::RtValue::*;
     Ok(match op {
         BinOp::Add => Float(a + b),

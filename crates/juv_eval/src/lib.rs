@@ -33,6 +33,7 @@ mod jsbridge;
 mod jsworker;
 mod json;
 pub mod json_parse;
+mod nump;
 mod pybridge;
 mod pyconv;
 mod pyworker;
