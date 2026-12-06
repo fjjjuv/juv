@@ -492,9 +492,15 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   **+ walrus `x := v`** → `__walrus("x", v)` : runtime lie `x`
   dans le scope courant et retourne `v` — paresse correcte (le
   walrus d'une branche non évaluée ne lie pas — e2e `0 and
-  (z:=5)` → `z` inconnu). Reste : front-ends
-  JS/Lua…, ingestion sans `python` installé (parseur maison —
-  fin de la dépendance au frontend externe).
+  (z:=5)` → `z` inconnu). **+ parseur Python maison** (X1 —
+  fin de la dépendance au frontend externe) : lexer
+  indent-aware (`ingest/pytok*.rs` : Ind/Ded, escapes,
+  f-strings re-lexées) → Pratt (`pypexpr*.rs`) → stmts +
+  patterns match (`pypstmt*.rs`/`pypat*.rs`) → `Json` au
+  format exact `pyast.rs` ; essayé d'abord, `python -c`
+  en secours (`JUV_INGEST_PY=1` force l'ancien chemin).
+  Golden-diff : toute la stdlib 3.14 top-level identique
+  (succès et refus). Reste : front-ends JS/Lua…
 - [ ] ~~X2. Tissu mémoire zéro-copie~~ → promu jalon **T1** (feuille
   de route interop — plus "impossible", c'est l'architecture).
 
