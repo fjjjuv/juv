@@ -113,11 +113,14 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   écrit `<f>.juvgerm` (magic JUVGERM + nb nœuds/fns + note trace
   `.gspdb`) — la "graine" distribuable. Suite : éclosion
   optimal-par-CPU à l'installation, mutation continue à chaud.
-- [x] **Juv-870 v0 — `juv metrics`** — `juv metrics <f>` exécute
-  puis affiche wall ms, cpu user/kernel et **pic RSS** (Mo) via
-  `GetProcessMemoryInfo` — la mesure par jalon devient un builtin
-  du CLI. Reste : publier les chiffres dans chaque entrée
-  TRACKING (règle continue), bench compile-time par phase.
+- [x] **Juv-870 v0 — `juv metrics` + chiffres publiés** —
+  `juv metrics <f>` : wall ms, cpu user/kernel, **pic RSS** via
+  `GetProcessMemoryInfo`. Mesures publiées (i7-870, debug build) :
+  fib(25) interprété **wall 2320 ms · pic 13.3 Mio** ; run avec
+  cristal (gcc inclus) **wall 535 ms · pic 6.4 Mio** ; script
+  simple **wall 4 ms · pic 5.6 Mio**. Overhead `metrics` ≈ 0 —
+  même process. Reste : bench par phase (parse/eval/codegen),
+  publication par jalon = règle continue (GOVERNANCE).
 - [x] **T1 v0 — mémoire partagée nommée zéro-copie** (cahier I-3
   suite) — `shm_init("t", n)` / `shm_put` / `shm_get` : segment
   nommé `CreateFileMapping`/`shm_open`+`mmap`, header JSHM + n

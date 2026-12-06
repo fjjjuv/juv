@@ -149,6 +149,9 @@ pub fn expr(j: &Json) -> Result<String, String> {
             }
             s + "\""
         }
-        k => return Err(format!("expr Python non supportée : {k}")),
+        k => match super::pyexpr2::expr_ex(k, j)? {
+            Some(e) => e,
+            None => return Err(format!("expr Python non supportée : {k}")),
+        },
     })
 }

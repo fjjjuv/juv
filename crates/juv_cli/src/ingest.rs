@@ -8,7 +8,9 @@ use std::process::Command;
 
 mod pyast;
 mod pyexpr;
+mod pyexpr2;
 mod stmt;
+mod stmt_extra;
 
 /// `juv ingest [--run] <f.py>` → `<f>.juv` (puis `run` si --run).
 pub fn ingest(path: Option<&String>, run: bool) -> i32 {

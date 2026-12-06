@@ -1,4 +1,5 @@
 //! Statements Python tagués → lignes Juv indentées (`juv ingest`).
+//! Bras rares (class/try/with/global/del) dans `stmt_extra.rs`.
 
 use super::pyexpr::{arr, binop, expr, get, s, tag};
 use juv_eval::json_parse::Json;
@@ -12,7 +13,7 @@ pub fn stmts(j: &Json, d: usize, out: &mut Vec<String>) -> Result<(), String> {
     Ok(())
 }
 
-fn body(j: &Json, d: usize, out: &mut Vec<String>) -> Result<(), String> {
+pub(super) fn body(j: &Json, d: usize, out: &mut Vec<String>) -> Result<(), String> {
     if arr(j, "body").is_empty() {
         out.push(format!("{}pass", IND.repeat(d + 1)));
         return Ok(());
@@ -20,7 +21,7 @@ fn body(j: &Json, d: usize, out: &mut Vec<String>) -> Result<(), String> {
     stmts(j, d + 1, out)
 }
 
-fn stmt(j: &Json, d: usize, out: &mut Vec<String>) -> Result<(), String> {
+pub(super) fn stmt(j: &Json, d: usize, out: &mut Vec<String>) -> Result<(), String> {
     let pad = IND.repeat(d);
     match tag(j) {
         "Fn" => {
@@ -40,7 +41,20 @@ fn stmt(j: &Json, d: usize, out: &mut Vec<String>) -> Result<(), String> {
                     })
                 })
                 .collect();
-            out.push(format!("{pad}def {}({}):", s(j, "name"), ps?.join(", ")));
+            let mut ps = ps?;
+            if let Json::Str(st) = get(j, "star").unwrap_or(&Json::Null) {
+                ps.push(format!("*{st}"));
+            }
+            if let Json::Str(kw) = get(j, "kw").unwrap_or(&Json::Null) {
+                ps.push(format!("**{kw}"));
+            }
+            // dunders Python → conventions Juv (`init`, `str`)
+            let nm = match s(j, "name") {
+                "__init__" => "init",
+                "__str__" | "__repr__" => "str",
+                n => n,
+            };
+            out.push(format!("{pad}def {nm}({}):", ps.join(", ")));
             body(j, d, out)?;
         }
         "Return" => match get(j, "v") {
@@ -110,7 +124,11 @@ fn stmt(j: &Json, d: usize, out: &mut Vec<String>) -> Result<(), String> {
             eprintln!("ingest : import ignoré");
             out.push(format!("{pad}# import ignoré (X1 v0)"));
         }
-        k => return Err(format!("statement Python non supporté : {k}")),
+        k => {
+            if !super::stmt_extra::extra(k, j, d, out)? {
+                return Err(format!("statement Python non supporté : {k}"));
+            }
+        }
     }
     Ok(())
 }

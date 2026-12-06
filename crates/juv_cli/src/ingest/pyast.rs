@@ -7,7 +7,7 @@ pub const PYAST: &str = r#"import ast,json,sys
 def cv(n):
     t=type(n).__name__
     if t=='Module':return{"t":"Module","body":[cv(x) for x in n.body]}
-    if t=='FunctionDef':return{"t":"Fn","name":n.name,"args":[a.arg for a in n.args.args],"defs":[cv(d) for d in n.args.defaults],"body":[cv(x) for x in n.body]}
+    if t=='FunctionDef':return{"t":"Fn","name":n.name,"args":[a.arg for a in n.args.args],"defs":[cv(d) for d in n.args.defaults],"star":n.args.vararg.arg if n.args.vararg else None,"kw":n.args.kwarg.arg if n.args.kwarg else None,"body":[cv(x) for x in n.body]}
     if t=='Return':return{"t":"Return","v":cv(n.value) if n.value else None}
     if t=='Assign':return{"t":"Assign","tg":[cv(x) for x in n.targets],"v":cv(n.value)}
     if t=='AugAssign':return{"t":"Aug","tg":cv(n.target),"op":type(n.op).__name__,"v":cv(n.value)}
@@ -35,5 +35,18 @@ def cv(n):
     if t=='IfExp':return{"t":"IfExp","test":cv(n.test),"b":cv(n.body),"o":cv(n.orelse)}
     if t=='JoinedStr':return{"t":"FStr","vals":[cv(x) for x in n.values]}
     if t=='FormattedValue':return{"t":"FV","v":cv(n.value)}
+    if t in('ListComp','SetComp','GeneratorExp'):
+        return{"t":"Comp","set":t!='ListComp',"e":cv(n.elt),"gs":[[cv(g.target),cv(g.iter),[cv(i) for i in g.ifs]] for g in n.generators]}
+    if t=='DictComp':
+        return{"t":"DComp","k":cv(n.key),"v":cv(n.value),"gs":[[cv(g.target),cv(g.iter),[cv(i) for i in g.ifs]] for g in n.generators]}
+    if t=='Lambda':return{"t":"Lambda","args":[a.arg for a in n.args.args],"v":cv(n.body)}
+    if t=='Try':
+        return{"t":"Try","body":[cv(x) for x in n.body],"hs":[[cv(h.type) if h.type else None,h.name,[cv(s) for s in h.body]] for h in n.handlers],"ore":[cv(x) for x in n.orelse],"fin":[cv(x) for x in n.finalbody]}
+    if t=='ClassDef':return{"t":"Class","name":n.name,"bases":[cv(b) for b in n.bases],"body":[cv(x) for x in n.body]}
+    if t in('Global','Nonlocal'):return{"t":"Global","names":n.names}
+    if t=='Delete':return{"t":"Del","tg":[cv(x) for x in n.targets]}
+    if t=='Starred':return{"t":"Star","v":cv(n.value)}
+    if t=='Set':return{"t":"SetLit","elts":[cv(x) for x in n.elts]}
+    if t=='With':return{"t":"With","items":[[cv(i.context_expr),cv(i.optional_vars) if i.optional_vars else None] for i in n.items],"body":[cv(x) for x in n.body]}
     return{"t":"?","k":t}
 print(json.dumps(cv(ast.parse(open(sys.argv[1],encoding='utf-8').read()))))"#;
