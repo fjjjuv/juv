@@ -1,0 +1,27 @@
+def fib(n):
+    if n <= 1:
+        return n
+    return fib(n - 1) + fib(n - 2)
+def sumto(n):
+    t = 0
+    for i in range(n + 1):
+        if i == 5:
+            continue
+        t += i
+    return t
+def whileloop(n):
+    t = 0
+    while n > 0:
+        n -= 2
+        t += 1
+    return t
+def counter():
+    state:
+        c = 0
+    c += 1
+    return c
+print(fib(20))
+print(sumto(10))
+print(whileloop(10))
+counter()
+print(counter())

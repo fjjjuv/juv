@@ -1,0 +1,9 @@
+def get(d, k):
+    return d[k]
+d = {1: 10, 2: 20}
+for i in range(9):
+    get(d, 1)
+if len(sys_args()) > 0:
+    print(get(d, 99))
+else:
+    print(get(d, 1))

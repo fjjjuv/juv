@@ -19,6 +19,8 @@ mod emit_expr;
 mod emit_for;
 mod emit_idx;
 mod emit_mut;
+mod emit_rcol;
+mod emit_ret;
 mod emit_stmt;
 mod emit_vars;
 mod gpu;

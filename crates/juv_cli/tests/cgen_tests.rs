@@ -230,6 +230,40 @@ fn dict_set_compile_native() {
     std::fs::remove_dir_all(&d).ok();
 }
 
+/// Retours de collections : `return {k: v}` / `{e}` littéraux
+/// (buffer `juv_rb` → dict/set Juv) + passthrough `return d`
+/// d'un param dict (ptr du buffer d'entrée → dict frais).
+#[test]
+fn ret_collections_native() {
+    if !have_cc() {
+        return;
+    }
+    let d = dir("retc");
+    std::fs::write(
+        d.join("f.juv"),
+        "def mk_d():\n    return {1: 10, 2: 20}\n\
+         def mk_df():\n    return {1: 1.5, 9: 9.5}\n\
+         def mk_ds():\n    return {\"a\": 7}\n\
+         def mk_s():\n    return {4, 5, 6}\n\
+         def mk_ss():\n    return {\"x\", \"y\"}\n\
+         def swap(d):\n    d[9] = 99\n    return d\n\
+         def mk_bad():\n    return {1: 10, \"a\": 2}\n\
+         for i in range(10):\n    a = mk_d()\n    b = mk_df()\n    c = mk_ds()\n    e = mk_s()\n    f = mk_ss()\n    h = swap({0: 1})\n    z = mk_bad()\n\
+         print(a[1], a[2], b[9], c[\"a\"])\n\
+         print(len(e), 5 in e, \"x\" in f, h[9], z[\"a\"])\n",
+    )
+    .unwrap();
+    let (i_out, _, i_ok) = run(&d, &["run", "f.juv"]);
+    assert!(i_ok);
+    run(&d, &["trace", "f.juv"]);
+    let (c_out, c_err, c_ok) = run(&d, &["run", "--crystal", "f.juv"]);
+    assert_eq!(c_out, i_out, "sortie native ≠ interprétée");
+    assert!(c_ok && c_err.contains("fn compilées"), "err: {c_err}");
+    assert!(c_out.contains("10 20 9.5 7"), "out: {c_out}");
+    assert!(c_out.contains("3 true true 99 2"), "out: {c_out}");
+    std::fs::remove_dir_all(&d).ok();
+}
+
 /// `xs[i]` hors limites en natif → err=1 → erreur FR propre. La
 /// trace est prise sur une version saine ; le `.gspdb` est copié
 /// vers une version dont l'appel déborde — la fn compilée tourne

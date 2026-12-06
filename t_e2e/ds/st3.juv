@@ -1,0 +1,4 @@
+@static
+def unused(x):
+    return x + 1
+print(1)

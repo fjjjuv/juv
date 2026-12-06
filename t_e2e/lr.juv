@@ -1,0 +1,6 @@
+def sumto(n):
+    mut s = 0
+    for i in range(n):
+        s = s + i
+    return s
+print(sumto(2000000))

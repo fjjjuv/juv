@@ -1,0 +1,10 @@
+# ingesté depuis wl.py (X1 v0)
+def f(n):
+    mut_s = 0
+    while (__walrus("x", n) > 0):
+        mut_s = (mut_s + x)
+        n = (n - 1)
+    if (__walrus("y", (x + 10)) > 5):
+        return y
+    return (-1)
+print(f(3))

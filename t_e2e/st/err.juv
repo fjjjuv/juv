@@ -1,0 +1,4 @@
+foreign "t_e2e/st/slib.dll":
+    struct Point(x: int, y: float)
+    sum_xy(p) -> int
+print(sum_xy({"a": 1, "b": 2}))

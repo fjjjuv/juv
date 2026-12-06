@@ -1,0 +1,2 @@
+foreign "t_e2e/st/slib.dll":
+    mk() -> Ghost

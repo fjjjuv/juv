@@ -28,74 +28,6 @@ fn unexpr(g: &Graph, id: NodeId) -> NodeId {
     }
 }
 
-/// `return [e0, e1, ..]` — éléments numériques, pas de spread,
-/// cap `juv_rb` 4096. Écrit `[err|len|cap|data]` puis rend le ptr.
-fn ret_list(
-    ctx: &mut Ctx,
-    items: &[NodeId],
-    w: &mut String,
-    ind: usize,
-) -> Option<()> {
-    if items.len() > 4096 {
-        return None;
-    }
-    let mut es = Vec::with_capacity(items.len());
-    let mut et: Option<Ty> = None;
-    for i in items {
-        let (s, t) = expr(ctx, *i)?;
-        if !crate::ty::is_num(t) && t != Ty::CStr {
-            return None; // spread/autres → refus
-        }
-        et = Some(match et {
-            None => t,
-            Some(a) => crate::ty::join(a, t),
-        });
-        es.push((s, t));
-    }
-    // Liste homogène seulement : un CStr parmi des num = refus.
-    if es.iter().any(|(_, t)| *t == Ty::CStr) && et != Some(Ty::CStr) {
-        return None;
-    }
-    // `list<str>` littéral : les `char*` des littéraux/statiques sont
-    // valides pendant le décodage (copy côté Juv avant drop cstrs).
-    let rt = match et.unwrap_or(Ty::Int) {
-        Ty::Float => Ty::ListF,
-        Ty::Bool => Ty::ListB,
-        Ty::CStr => Ty::ListS,
-        _ => Ty::ListI,
-    };
-    match ctx.ret {
-        None => ctx.ret = Some(rt),
-        Some(r) if r == rt => {}
-        _ => return None,
-    }
-    pad(w, ind);
-    *w += &format!("juv_rb[0]=0;juv_rb[1]={0};juv_rb[2]={0};\n", items.len());
-    for (k, (s, t)) in es.iter().enumerate() {
-        pad(w, ind);
-        let v = match (rt, t) {
-            (Ty::ListF, Ty::Float) => format!("juv_d2i({s})"),
-            (Ty::ListF, _) => format!("juv_d2i(juv_i2d({s}))"),
-            _ => s.clone(),
-        };
-        *w += &format!("juv_rb[{}]={v};\n", k + 3);
-    }
-    // `ensures:` sur retour-liste : `result` = ptr du buffer.
-    if !ctx.ens.is_empty() {
-        pad(w, ind);
-        *w += "int64_t result = (int64_t)juv_rb;\n";
-        ctx.vars.insert("result".into(), rt);
-        for e in ctx.ens.clone() {
-            let (es, _) = expr(ctx, e)?;
-            pad(w, ind);
-            *w += &format!("if(!({es})){{juv_err=4;return 0;}}\n");
-        }
-    }
-    pad(w, ind);
-    *w += "return (int64_t)juv_rb;\n";
-    Some(())
-}
-
 pub(crate) fn stmts(
     ctx: &mut Ctx,
     id: NodeId,
@@ -119,13 +51,24 @@ pub(crate) fn stmts(
             .extend(b.iter().map(|e| unexpr(ctx.g, *e))),
         State(_) => return None,
         Return(e) => {
-            // `return [a, b, ..]` — littéral → buffer statique juv_rb.
-            if let List(items) = ctx.g.kind(*e) {
-                return ret_list(ctx, items, w, ind);
+            // `return [a, b, ..]` / `{k: v}` / `{e}` — littéraux →
+            // buffer statique juv_rb (paires entrelacées pour dict).
+            match ctx.g.kind(*e) {
+                List(items) => {
+                    return crate::emit_ret::ret_list(ctx, items, w, ind);
+                }
+                Dict(items) => {
+                    return crate::emit_rcol::ret_dict(ctx, items, w, ind);
+                }
+                Set(items) => {
+                    return crate::emit_rcol::ret_set(ctx, items, w, ind);
+                }
+                _ => {}
             }
             let (s, t) = expr(ctx, *e)?;
             if !crate::ty::is_num(t)
                 && crate::ty::elem(t).is_none()
+                && crate::ty::dkv(t).is_none()
                 && t != Ty::CStr
             {
                 return None;

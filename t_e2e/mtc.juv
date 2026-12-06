@@ -1,0 +1,18 @@
+def even(n):
+    if n == 0:
+        return true
+    return odd(n - 1)
+
+def odd(n):
+    if n == 0:
+        return false
+    return even(n - 1)
+
+def self_rec(n):
+    if n <= 0:
+        return 0
+    return self_rec(n - 1)
+
+print(even(200000))
+print(odd(99999))
+print(self_rec(20000))

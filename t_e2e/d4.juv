@@ -1,0 +1,5 @@
+def f():
+    for x in [1]:
+        t = 9
+    return t
+print(f())

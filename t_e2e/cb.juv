@@ -1,0 +1,10 @@
+foreign "t_e2e/cblib.dll": apply_n(cb, n) -> int
+foreign "t_e2e/cblib.dll": twice(cb, x) -> int
+def sq(x):
+    return x * x
+print(apply_n(sq, 5))
+print(twice(sq, 3))
+glob = 100
+def plus_g(x):
+    return x + glob
+print(apply_n(plus_g, 3))

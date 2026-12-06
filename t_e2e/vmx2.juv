@@ -1,0 +1,30 @@
+def ops(a, b):
+    return a and b, a or b, 1 if a else 2
+def coll():
+    l = [1, 2, 3]
+    l[1] = 9
+    d = {"x": 4}
+    d["y"] = l[0]
+    s = {1, 2}
+    a, b = [7, 8]
+    x = y = z = 11
+    return l, d, s, a, b, x, y, z
+def st():
+    assert 1 < 2, "bug"
+    xs = [3]
+    xs.push(4)
+    m = {"k": 1}
+    return xs, m, f"v={xs[1]}"
+def pr():
+    for a, b in [[1, 2], [3, 4]]:
+        t = a * b
+    return t
+ops(true, false)
+coll()
+st()
+print(pr())
+def chk(x):
+    if x and x > 0 or x == -1:
+        return f"ok{x}"
+    return "no"
+print(chk(2), chk(-1), chk(0))

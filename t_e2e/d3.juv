@@ -1,0 +1,5 @@
+def f():
+    if true:
+        t = 9
+    return t
+print(f())

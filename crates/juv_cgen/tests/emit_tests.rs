@@ -111,7 +111,8 @@ fn refuses_unsupported_constructs() {
     for src in [
         "def f(n):\n    print(n)\n",
         "def f(n):\n    try:\n        return n\n    except:\n        return 0\n",
-        "def f(n):\n    return {1: n}\n",
+        // dict hétérogène en retour → refus (les homogènes compilent).
+        "def f(n):\n    return {1: n, \"a\": 2}\n",
         "def f(n):\n    return n ** 2\n", // pow int → refusé (précision)
     ] {
         assert!(emit(src, &[Ty::Int]).is_none(), "{src} devrait être refusé");

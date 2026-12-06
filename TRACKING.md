@@ -64,7 +64,14 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   `cgen_prescan` : les `ForeignStruct` du graphe sont enregistrés
   avant le codegen (le cristal précède l'exécution des stmts).
   e2e : `sum_p`/`bump` compilées (mutation visible), `first_letter`
-  str → interprété. Reste : champs str en accès natif.
+  str → interprété. **Retours dict/set** : `return {k: v}`/`{e}`
+  littéraux homogènes → `juv_rb` (paires entrelacées dict, ≤2048) ;
+  passthrough `return d`/`return s` = ptr du buffer d'entrée →
+  collection Juv fraîche au décodage (`DII/DIF/DSI/DSF`/`SetI/SetS`).
+  `emit_ret.rs`+`emit_rcol.rs` (emit_stmt 251→194). e2e
+  `ret_collections_native` : 7 fns, sortie ≡ interprété, dict
+  hétérogène → interprété. Reste : champs str natif, valeurs
+  dict str/bool, `set` retour de comprehension.
 - [x] **C8 déclencheur v0.5** — `.gspdb` présent → `juv run` cristallise
   sans flag ; `--no-crystal` désactive **+ seuil de chaleur `HOT=8`** :
   une fn n'est compilée en C que si ses preuves `PRF` cumulées du

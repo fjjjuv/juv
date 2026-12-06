@@ -1,0 +1,30 @@
+def mk_d():
+    return {1: 10, 2: 20, 3: 30}
+def mk_df():
+    return {1: 1.5, 2: 2.5}
+def mk_ds():
+    return {"a": 7, "b": 8}
+def mk_s():
+    return {4, 5, 6}
+def mk_ss():
+    return {"x", "y"}
+def mk_l():
+    return [1, 2, 3]
+def swap(d):
+    d[9] = 99
+    return d
+for i in range(12):
+    a = mk_d()
+    b = mk_df()
+    c = mk_ds()
+    e = mk_s()
+    f = mk_ss()
+    g = mk_l()
+    h = swap({0: 1})
+print(a[1], a[3])
+print(b[1], b[2])
+print(c["a"], c["b"])
+print(len(e), 5 in e)
+print(len(f), "x" in f)
+print(g)
+print(h[9])

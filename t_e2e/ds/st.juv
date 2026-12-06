@@ -1,0 +1,7 @@
+@static
+def sq(x):
+    return x * x
+def cold(n):
+    return n + 1
+print(sq(7))
+print(cold(1))

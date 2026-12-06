@@ -1,0 +1,72 @@
+def sum_ii(d):
+    t = 0
+    for k, v in d:
+        t += v
+    return t
+def keys_ii(d):
+    t = 0
+    for k in d:
+        t += k
+    return t
+def get_ii(d, k):
+    return d[k]
+def inc_ii(d, k):
+    if k in d:
+        d[k] = d[k] + 1
+    else:
+        d[k] = 1
+    return d[k]
+def sum_si(d):
+    t = 0
+    for k, v in d:
+        t += v
+    return t
+def get_si(d, k):
+    return d[k]
+def sum_sf(d):
+    t = 0.0
+    for k, v in d:
+        t += v
+    return t
+def has_i(s, x):
+    return x in s
+def has_s(s, x):
+    return x in s
+def sum_i(s):
+    t = 0
+    for x in s:
+        t += x
+    return t
+def fill(d, n):
+    for i in range(n):
+        d[i] = i * 2
+    return len(d)
+d1 = {3: 30, 1: 10, 2: 20}
+d2 = {"b": 2, "a": 1}
+d3 = {"x": 1.5, "y": 2.5}
+s1 = {3, 1, 2}
+s2 = {"p", "q"}
+d4 = {}
+for i in range(9):
+    sum_ii(d1)
+    keys_ii(d1)
+    get_ii(d1, 2)
+    inc_ii(d1, 5)
+    sum_si(d2)
+    get_si(d2, "a")
+    sum_sf(d3)
+    has_i(s1, 2)
+    has_i(s1, 9)
+    has_s(s2, "p")
+    has_s(s2, "z")
+    sum_i(s1)
+    fill(d4, 200)
+print(sum_ii(d1))
+print(keys_ii(d1))
+print(inc_ii(d1, 5))
+print(sum_si(d2), get_si(d2, "b"))
+print(sum_sf(d3))
+print(has_i(s1, 2), has_i(s1, 9))
+print(has_s(s2, "p"), has_s(s2, "z"))
+print(sum_i(s1))
+print(len(d4), d4[199])

@@ -1,0 +1,8 @@
+xs = [3, 1, 2]
+print(len(xs))
+print(sorted(xs))
+print(sorted(xs, str))
+def len(x):
+    return 99
+print(len(xs))
+print(str(42) + "|" + str(1.5))

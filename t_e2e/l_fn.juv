@@ -1,0 +1,4 @@
+def m():
+    for _ in range(1000000):
+        pass
+m()

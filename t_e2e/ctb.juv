@@ -1,0 +1,5 @@
+def moitie(n):
+    requires:
+        n > 0
+    return n // 2
+print(moitie(4))

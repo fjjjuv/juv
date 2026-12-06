@@ -2045,6 +2045,87 @@ fn frame(
                                 .collect(),
                         )
                     }
+                    // Retour dict : `r` = ptr `[err|len|cap|k0,v0,…]`
+                    // (cap en paires) → `BTreeMap` frais.
+                    t @ (Ty::DII | Ty::DIF | Ty::DSI | Ty::DSF) => {
+                        let b = r as *const i64;
+                        let (err, len, cap) =
+                            unsafe { (*b, *b.add(1), *b.add(2)) };
+                        if err != 0 {
+                            return Err(EvalError::new(
+                                "clé absente (code natif)",
+                                line,
+                            ));
+                        }
+                        let len =
+                            (len.clamp(0, cap.max(0)) as usize).min(2048);
+                        let (ks, vf) = (
+                            matches!(t, Ty::DSI | Ty::DSF),
+                            matches!(t, Ty::DIF | Ty::DSF),
+                        );
+                        let mut m = std::collections::BTreeMap::new();
+                        for j in 0..len {
+                            let (k, v) = unsafe {
+                                (*b.add(3 + 2 * j), *b.add(4 + 2 * j))
+                            };
+                            let key = if ks {
+                                juv_rt::RtKey::Str(unsafe {
+                                    std::ffi::CStr::from_ptr(
+                                        k as *const _,
+                                    )
+                                }
+                                .to_string_lossy()
+                                .into_owned())
+                            } else {
+                                juv_rt::RtKey::Int(k)
+                            };
+                            m.insert(
+                                key,
+                                if vf {
+                                    Value::Float(f64::from_bits(
+                                        v as u64,
+                                    ))
+                                } else {
+                                    Value::Int(v)
+                                },
+                            );
+                        }
+                        Value::dict(m)
+                    }
+                    // Retour set : `r` = ptr `[err|len|cap|data]`.
+                    t @ (Ty::SetI | Ty::SetS) => {
+                        let b = r as *const i64;
+                        let (err, len, cap) =
+                            unsafe { (*b, *b.add(1), *b.add(2)) };
+                        if err != 0 {
+                            return Err(EvalError::new(
+                                "index hors limites (code natif)",
+                                line,
+                            ));
+                        }
+                        let len =
+                            (len.clamp(0, cap.max(0)) as usize).min(4096);
+                        let s = unsafe {
+                            std::slice::from_raw_parts(b.add(3), len)
+                        };
+                        Value::set(
+                            s.iter()
+                                .map(|&v| {
+                                    if t == Ty::SetS {
+                                        juv_rt::RtKey::Str(unsafe {
+                                            std::ffi::CStr::from_ptr(
+                                                v as *const _,
+                                            )
+                                        }
+                                        .to_string_lossy()
+                                        .into_owned())
+                                    } else {
+                                        juv_rt::RtKey::Int(v)
+                                    }
+                                })
+                                .collect(),
+                        )
+                    }
                     // `-> str` : `r` = `char*` → copie en String Juv.
                     Ty::CStr => unsafe {
                         Value::Str(

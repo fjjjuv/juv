@@ -1,0 +1,12 @@
+def down(n):
+    mut s = 0
+    for i in range(n, 0, -1):
+        s = s + i
+    return s
+print(down(5))
+def half():
+    mut s = 0
+    for i in range(2, 10, 3):
+        s = s + i
+    return s
+print(half())

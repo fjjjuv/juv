@@ -1,0 +1,4 @@
+for _ in range(1000000):
+    nop(0)
+def nop(x):
+    return x

@@ -1,0 +1,14 @@
+foreign "t_e2e/st/slib.dll":
+    struct Point(x: int, y: float)
+    struct Person(name: str, age: int)
+    sum_xy(p) -> int
+    who(p) -> int
+    mk_point() -> Point
+    mk_person() -> Person
+
+print(sum_xy({"x": 5, "y": 2.5}))
+print(who({"name": "bob", "age": 30}))
+p = mk_point()
+print(p["x"], " ", p["y"])
+q = mk_person()
+print(q["name"], " ", q["age"])

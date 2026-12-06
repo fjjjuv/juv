@@ -1,0 +1,22 @@
+def f(x):
+    if x > 0: x * 2
+    else: 0 - x
+
+def g(n):
+    mut s = 0
+    for i in range(n):
+        s = s + i
+    s
+
+def h():
+    42
+    7
+
+def k(x):
+    x = x + 1
+
+print(f(5))
+print(f(-3))
+print(g(10))
+print(h())
+print(k(9))
