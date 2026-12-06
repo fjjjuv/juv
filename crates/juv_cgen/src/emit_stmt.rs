@@ -63,6 +63,11 @@ pub(crate) fn stmts(
                 Set(items) => {
                     return crate::emit_rcol::ret_set(ctx, items, w, ind);
                 }
+                SComp { expr, vars, iter, cond } => {
+                    return crate::emit_rcomp::ret_scomp(
+                        ctx, *expr, vars, *iter, *cond, w, ind,
+                    );
+                }
                 _ => {}
             }
             let (s, t) = expr(ctx, *e)?;

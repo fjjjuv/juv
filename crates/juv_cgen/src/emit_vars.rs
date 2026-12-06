@@ -71,6 +71,41 @@ pub(crate) fn collect_vars(ctx: &mut Ctx, id: NodeId) -> Option<()> {
                 collect_vars(ctx, *b)?;
             }
         }
+        SComp { expr: e, vars, iter, cond } => {
+            // `{x for x in it}` — la var de compréhension reçoit le
+            // type de l'élément itéré (range→Int, collection→elem,
+            // dict→clé) ; corps visité pour les assigns imbriqués.
+            if vars.len() != 1 {
+                return None;
+            }
+            let et = match ctx.g.kind(*iter) {
+                Ident(n) => match ctx.vars.get(n) {
+                    Some(t) if crate::ty::dkv(*t).is_some() => {
+                        crate::ty::dkv(*t).unwrap().0
+                    }
+                    Some(t) => elem(*t)?,
+                    _ => return None,
+                },
+                Call { func, args }
+                    if matches!(ctx.g.kind(*func), Ident(n) if n == "range")
+                        && args.len() <= 3 =>
+                {
+                    Ty::Int
+                }
+                _ => return None,
+            };
+            match ctx.vars.get(&vars[0]) {
+                None => {
+                    ctx.vars.insert(vars[0].clone(), et);
+                }
+                Some(x) if *x == et => {}
+                _ => return None,
+            }
+            collect_vars(ctx, *e)?;
+            if let Some(c) = cond {
+                collect_vars(ctx, *c)?;
+            }
+        }
         _ => {
             let mut out = Some(());
             juv_gsp::children::map_children(ctx.g.kind(id), &mut |c| {
