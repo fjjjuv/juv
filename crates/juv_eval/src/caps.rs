@@ -21,7 +21,11 @@ const PROBE: u64 = 2;
 const REPROBE: u64 = 64;
 
 struct Cap {
-    impls: Vec<String>,
+    /// (nom_impl, localité explicite) — la classe du spec (`c:`=1,
+    /// `wasm:`=2, managé=3, script=4) pèse le coût fenêtré : une
+    /// impl lointaine ne gagne que si son coût mesuré bat le
+    /// facteur de localité.
+    impls: Vec<(String, u64)>,
     rr: usize,
     /// picks convergés d'affilée — à `REPROBE` on force une
     /// re-sonde (dérive : subprocess qui chauffe, dll qui
@@ -31,14 +35,15 @@ struct Cap {
 
 /// `cap` → impls liées + curseur RR ; `impl` → coût fenêtré.
 #[derive(Default)]
-struct Caps {
+pub(crate) struct Caps {
     map: HashMap<String, Cap>,
-    cost: HashMap<String, crate::capsw::Cw>,
+    /// impl → coût fenêtré (pub(crate) : `capsw` lit/seme).
+    pub cost: HashMap<String, crate::capsw::Cw>,
 }
 
 static CAPS: OnceLock<Mutex<Caps>> = OnceLock::new();
 
-fn caps() -> MutexGuard<'static, Caps> {
+pub(crate) fn caps() -> MutexGuard<'static, Caps> {
     CAPS.get_or_init(|| Mutex::new(Caps::default()))
         .lock()
         .unwrap()
@@ -97,39 +102,14 @@ pub fn call_cap(
     r
 }
 
-/// impl → (ns cumulés, n) — `juv trace`/`run` les merge dans
-/// `.gspdb` (records `CPC` : la mesure survit entre runs).
-pub fn capcost_snapshot() -> std::collections::BTreeMap<String, (u64, u64)> {
-    caps()
-        .cost
-        .iter()
-        .map(|(k, v)| (k.clone(), (v.tot, v.n)))
-        .collect()
-}
-
-/// Sème les coûts mesurés d'un `.gspdb` chargé — `pick` repart
-/// informé (les impls déjà échantillonnées skip le RR). Le cumul
-/// sème aussi la fenêtre (décision initiale = historique récent).
-pub fn capcost_load(m: &std::collections::BTreeMap<String, (u64, u64)>) {
-    let mut s = caps();
-    for (imp, (ns, n)) in m {
-        let e = s.cost.entry(imp.clone()).or_default();
-        e.tot += ns;
-        e.n += n;
-        // La fenêtre reçoit la moyenne historique comme point de
-        // départ — les mesures réelles la déplaceront ensuite.
-        e.seed(*ns / (*n).max(1), *n as usize);
-    }
-}
-
 /// Impl à essayer : RR tant qu'une n'a pas `PROBE` mesures, sinon
 /// l'argmin du coût **fenêtré** (les `W` derniers appels — une
 /// impl qui dérive glisse, la moyenne à vie ne fige pas).
 fn pick(s: &mut Caps, name: &str) -> Option<String> {
     let n_of = |i: &String| s.cost.get(i).map(|c| c.n).unwrap_or(0);
     let c = s.map.get_mut(name)?;
-    if !c.impls.iter().all(|i| n_of(i) >= PROBE) {
-        let i = c.impls[c.rr % c.impls.len()].clone();
+    if !c.impls.iter().all(|(i, _)| n_of(i) >= PROBE) {
+        let i = c.impls[c.rr % c.impls.len()].0.clone();
         c.rr += 1;
         c.calm = 0;
         return Some(i);
@@ -139,12 +119,17 @@ fn pick(s: &mut Caps, name: &str) -> Option<String> {
     c.calm += 1;
     if c.calm >= REPROBE && c.impls.len() > 1 {
         c.calm = 0;
-        let i = c.impls[c.rr % c.impls.len()].clone();
+        let i = c.impls[c.rr % c.impls.len()].0.clone();
         c.rr += 1;
         return Some(i);
     }
     c.impls
         .iter()
-        .min_by_key(|i| s.cost.get(*i).map(|c| c.wavg()).unwrap_or(u64::MAX))
-        .cloned()
+        .min_by_key(|(i, loc)| {
+            s.cost
+                .get(i)
+                .map(|c| c.wavg().saturating_mul(*loc))
+                .unwrap_or(u64::MAX)
+        })
+        .map(|(i, _)| i.clone())
 }

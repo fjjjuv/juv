@@ -44,3 +44,28 @@ impl Cw {
         self.filled = n.min(W);
     }
 }
+
+/// impl → (ns cumulés, n) — `juv trace`/`run` les merge dans
+/// `.gspdb` (records `CPC` : la mesure survit entre runs).
+pub fn capcost_snapshot() -> std::collections::BTreeMap<String, (u64, u64)> {
+    crate::caps::caps()
+        .cost
+        .iter()
+        .map(|(k, v)| (k.clone(), (v.tot, v.n)))
+        .collect()
+}
+
+/// Sème les coûts mesurés d'un `.gspdb` chargé — `pick` repart
+/// informé (les impls déjà échantillonnées skip le RR). Le cumul
+/// sème aussi la fenêtre (décision initiale = historique récent).
+pub fn capcost_load(m: &std::collections::BTreeMap<String, (u64, u64)>) {
+    let mut s = crate::caps::caps();
+    for (imp, (ns, n)) in m {
+        let e = s.cost.entry(imp.clone()).or_default();
+        e.tot += ns;
+        e.n += n;
+        // La fenêtre reçoit la moyenne historique comme point de
+        // départ — les mesures réelles la déplaceront ensuite.
+        e.seed(*ns / (*n).max(1), *n as usize);
+    }
+}

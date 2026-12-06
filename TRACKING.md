@@ -337,7 +337,12 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   des 8 derniers échantillons (`capsw.rs`) — l'argmin `pick` juge
   `wavg()` (récent), `capcost_load` seede la fenêtre (n_ants)
   → une impl qui dérive est rattrapée sans attendre la re-sonde
-  1/64. Reste : poids par localité explicite.
+  1/64 **+ poids par localité explicite** : chaque spec liée porte
+  sa classe (`c:`=1, `wasm:`=2, `java:`/`dotnet:`=3, scripts=4)
+  et `pick` juge `wavg × loc` — une impl lointaine ne gagne que
+  si son coût mesuré bat le facteur (e2e : dll vs worker ×4)
+  **+ specs `java:`/`dotnet:` dans `capable`** (T3 utilisable).
+  Reste : rien.
 - [x] **I-6 suite — cristallisation complète** — fait : traces,
   `.gspdb`, codegen, déopt **+ `refondre(f)`** (décristallisation
   explicite : traces + registre natif effacés, re-trace possible)

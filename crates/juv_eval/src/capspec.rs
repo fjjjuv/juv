@@ -4,18 +4,22 @@ use crate::env::Env;
 use crate::error::EvalError;
 use crate::value::Value;
 
-/// Tente une spec → `Some(nom_impl)` si enregistrée et liée.
+/// Tente une spec → `Some((nom_impl, localité))` si enregistrée
+/// et liée. Localité explicite (I-4) : 1 = dll in-process `c:`,
+/// 2 = `wasm:` sandboxé, 3 = runtimes managés via worker
+/// (`java:`/`dotnet:`), 4 = scripts via worker (`python:`/`node:`/
+/// `ruby:`/`php:`) — `pick` pèse le coût mesuré par cette classe.
 pub(super) fn try_spec(
     env: &Env,
     spec: &str,
     params: &[String],
     line: u32,
-) -> Result<Option<String>, EvalError> {
+) -> Result<Option<(String, u64)>, EvalError> {
     let any = Some("any".to_string());
-    let bind = |env: &Env, imp: &str| {
+    let bind = |env: &Env, imp: &str, loc: u64| {
         let l: &'static str = Box::leak(imp.to_string().into_boxed_str());
         env.set(imp, Value::Builtin(l));
-        Some(imp.to_string())
+        Some((imp.to_string(), loc))
     };
     crate::foreign::ext_mark();
     // `python:mod.f` / `node:mod.f` / `ruby:Mod.f` : dernier segment
@@ -40,8 +44,25 @@ pub(super) fn try_spec(
                 ),
             };
             return match r {
-                Ok(()) => Ok(bind(env, f)),
+                Ok(()) => Ok(bind(env, f, 4)),
                 Err(_) => Ok(None), // indisponible → spec suivante
+            };
+        }
+    }
+    // `java:Mod.f` / `dotnet:Mod.f` — worker managé (localité 3).
+    for lang in ["java", "dotnet"] {
+        if let Some(mf) = spec.strip_prefix(&format!("{lang}:")) {
+            let Some((m, f)) = mf.rsplit_once('.') else {
+                return Err(EvalError::new(
+                    format!("capable : spec {lang} = « {lang}:Mod.f »"),
+                    line,
+                ));
+            };
+            return match crate::langbridge::register_lang(
+                env, lang, m, f, params, &any, line,
+            ) {
+                Ok(()) => Ok(bind(env, f, 3)),
+                Err(_) => Ok(None),
             };
         }
     }
@@ -49,7 +70,7 @@ pub(super) fn try_spec(
         return match crate::langbridge::register_lang(
             env, "php", "", f, params, &any, line,
         ) {
-            Ok(()) => Ok(bind(env, f)),
+            Ok(()) => Ok(bind(env, f, 4)),
             Err(_) => Ok(None),
         };
     }
@@ -60,7 +81,7 @@ pub(super) fn try_spec(
         return match crate::jsbridge::register_wasm(
             env, path, f, params, &any, line,
         ) {
-            Ok(()) => Ok(bind(env, f)),
+            Ok(()) => Ok(bind(env, f, 2)),
             Err(_) => Ok(None),
         };
     }
@@ -83,7 +104,7 @@ pub(super) fn try_spec(
             std::path::Path::new(lib),
             &decl,
         ) {
-            Ok(miss) if miss.is_empty() => Ok(bind(env, sym)),
+            Ok(miss) if miss.is_empty() => Ok(bind(env, sym, 1)),
             _ => Ok(None),
         };
     }
