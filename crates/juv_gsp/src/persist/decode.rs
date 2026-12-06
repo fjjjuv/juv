@@ -37,6 +37,17 @@ pub fn load(r: &mut impl BufRead) -> std::io::Result<Graph> {
             *g.proofs.entry((f, s)).or_insert(0) += n;
             continue;
         }
+        // Fenêtres de preuves (I-2) : `PRW|fn|sig|n|masque` — les
+        // événements récents décalent les anciens à la merge.
+        if let Some(rest) = line.strip_prefix("PRW|") {
+            let mut it = rest.splitn(4, '|');
+            let f = unesc(it.next().unwrap_or(""));
+            let s = unesc(it.next().unwrap_or(""));
+            let n: u64 = it.next().unwrap_or("0").parse().unwrap_or(0);
+            let m: u64 = it.next().unwrap_or("0").parse().unwrap_or(0);
+            g.pwins.insert((f, s), (n, m));
+            continue;
+        }
         // Erreurs causales (M6) : `ERR|fn|sig|genre|n`.
         if let Some(rest) = line.strip_prefix("ERR|") {
             let mut it = rest.splitn(4, '|');

@@ -53,6 +53,14 @@ pub fn save_bin(g: &Graph, w: &mut impl Write) -> std::io::Result<()> {
         out.u64le(*ns);
         out.u64le(*n);
     }
+    // Fenêtres de preuves I-2 — section optionnelle finale.
+    out.u64le(g.pwins.len() as u64);
+    for ((f, s), (n, m)) in &g.pwins {
+        out.str(f);
+        out.str(s);
+        out.u64le(*n);
+        out.u64le(*m);
+    }
     w.write_all(&out.buf)
 }
 

@@ -70,7 +70,9 @@ mod session;
 mod traces;
 mod value;
 
+mod pwin;
 pub use caps::{capcost_load, capcost_snapshot};
+pub use pwin::snapshot_pwin;
 pub use cgen::crystal_codegen;
 pub use env::Env;
 pub use error::EvalError;

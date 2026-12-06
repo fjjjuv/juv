@@ -23,6 +23,7 @@ pub fn set_tracing(on: bool) {
     *PROOFS.lock().unwrap() = if on { Some(BTreeMap::new()) } else { None };
     *ERRS.lock().unwrap() = if on { Some(BTreeMap::new()) } else { None };
     *KEV.lock().unwrap() = if on { Some(BTreeMap::new()) } else { None };
+    crate::pwin::reset(on);
     PON.store(on, Ordering::Relaxed);
 }
 
@@ -153,6 +154,7 @@ pub fn record_proof(name: &str, sig: &str) {
                     .insert(sig.to_string(), 1);
             }
         }
+        crate::pwin::push(name, sig, true);
         // Croisement du seuil (borné : on ne teste qu'en approche).
         let n: u64 = m.get(name).map(|s| s.values().sum()).unwrap_or(0);
         if n <= crate::cgen::hot()
@@ -183,6 +185,7 @@ pub fn record_err(name: &str, sig: &str, kind: String) {
                     .insert((sig.to_string(), kind), 1);
             }
         }
+        crate::pwin::push(name, sig, false);
     }
 }
 

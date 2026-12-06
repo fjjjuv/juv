@@ -212,7 +212,8 @@ fn merge_pf_run(gp: &Path) {
     let Some(mut og) = og else { return };
     let (pf, ef) = juv_eval::snapshot_pf();
     let cc = juv_eval::capcost_snapshot();
-    if pf.is_empty() && ef.is_empty() && cc.is_empty() {
+    let pw = juv_eval::snapshot_pwin();
+    if pf.is_empty() && ef.is_empty() && cc.is_empty() && pw.is_empty() {
         return;
     }
     for (k, n) in pf {
@@ -221,6 +222,8 @@ fn merge_pf_run(gp: &Path) {
     for (k, n) in ef {
         *og.errs.entry(k).or_insert(0) += n;
     }
+    // Fenêtres : les événements du run viennent APRÈS ceux gardés.
+    og.merge_pwin(&pw);
     for (imp, (ns, n)) in cc {
         let e = og.capcosts.entry(imp).or_insert((0, 0));
         e.0 += ns;
@@ -251,6 +254,7 @@ fn load_costs(file: &str, g: &mut Graph) {
         g.costs = o.costs;
         g.proofs = o.proofs;
         g.errs = o.errs;
+        g.pwins = o.pwins;
     }
 }
 
@@ -319,6 +323,9 @@ pub fn trace(path: Option<&String>, text: bool, vm: bool) -> i32 {
                             e.0 += ns;
                             e.1 += n;
                         }
+                        // Fenêtres : l'historique d'abord — le run
+                        // s'append après (ordre des événements).
+                        g.merge_pwin(&o.pwins);
                     }
                 }
             }
@@ -329,6 +336,9 @@ pub fn trace(path: Option<&String>, text: bool, vm: bool) -> i32 {
             for (k, n) in ef {
                 *g.errs.entry(k).or_insert(0) += n;
             }
+            // I-2 : fenêtres de preuves — le run s'appuie sur les
+            // événements déjà gardés (ordre préservé).
+            g.merge_pwin(&juv_eval::snapshot_pwin());
             // I-2 : coût appris — évaluations par kind, cumulées
             // avec le `.gspdb` existant (chargé juste au-dessus).
             for (t, n) in juv_eval::snapshot_costs() {

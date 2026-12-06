@@ -84,6 +84,19 @@ pub fn load_bin(r: &mut impl Read) -> std::io::Result<Graph> {
             e.1 += n;
         }
     }
+    // Fenêtres de preuves I-2 — section optionnelle finale.
+    if !s.eof() && !s.bad {
+        for _ in 0..s.u64le() {
+            if s.bad {
+                break;
+            }
+            let f = s.str();
+            let sg = s.str();
+            let n = s.u64le();
+            let m = s.u64le();
+            g.pwins.insert((f, sg), (n, m));
+        }
+    }
     if s.bad {
         return Err(std::io::Error::new(
             std::io::ErrorKind::InvalidData,

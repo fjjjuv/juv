@@ -37,6 +37,10 @@ pub struct Graph {
     /// La sélection `capable` repart informée entre runs — les
     /// sondes round-robin ne recommencent pas à chaque process.
     pub capcosts: std::collections::BTreeMap<String, (u64, u64)>,
+    /// Fenêtre glissante des preuves (I-2) : (fn, sig) →
+    /// (nb d'événements, masque des 64 derniers — bit=1 succès).
+    /// `escore` la préfère aux compteurs à vie quand elle existe.
+    pub pwins: std::collections::BTreeMap<(String, String), (u64, u64)>,
 }
 
 impl Graph {
@@ -81,6 +85,25 @@ impl Graph {
             1.0
         } else {
             inserted as f64 / self.nodes.len() as f64
+        }
+    }
+
+    /// Anneaux de preuves : `src` (plus récent) concaténé APRÈS les
+    /// événements déjà gardés — le masque garde les 64 derniers
+    /// dans l'ordre (les nouveaux chassent les anciens).
+    pub fn merge_pwin(
+        &mut self,
+        src: &std::collections::BTreeMap<(String, String), (u64, u64)>,
+    ) {
+        for (k, &(nn, nm)) in src {
+            let e = self.pwins.entry(k.clone()).or_default();
+            let keep = nn.min(64);
+            e.1 = if keep >= 64 {
+                nm
+            } else {
+                (e.1 << keep) | (nm & ((1u64 << keep) - 1))
+            };
+            e.0 = e.0.saturating_add(nn);
         }
     }
 

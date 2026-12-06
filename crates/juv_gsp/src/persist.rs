@@ -38,6 +38,11 @@ pub fn save(g: &Graph, w: &mut impl Write) -> std::io::Result<()> {
     for ((f, s), n) in &g.proofs {
         writeln!(w, "PRF|{}|{}|{}", esc(f), esc(s), n)?;
     }
+    // Fenêtres de preuves (I-2) : `PRW|fn|sig|n|masque` — les 64
+    // derniers appels (bit=1 succès) bornés par fenêtre glissante.
+    for ((f, s), (n, m)) in &g.pwins {
+        writeln!(w, "PRW|{}|{}|{}|{}", esc(f), esc(s), n, m)?;
+    }
     for ((f, s, k), n) in &g.errs {
         writeln!(w, "ERR|{}|{}|{}|{}", esc(f), esc(s), esc(k), n)?;
     }

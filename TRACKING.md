@@ -358,7 +358,12 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   `PRF|sq|int|1` → `|3` après 2 runs) — **exploitées par
   l'extraction I-2** : `load_costs` charge `proofs`/`errs` et
   `escore::score` module `coût × (1+PRF)/(1+ERR)` par cible
-  `Call`. Reste : fenêtre glissante sur les preuves (I-2).
+  `Call`
+  **+ fenêtre glissante `Pw`** : les 64 derniers appels par
+  `(fn,sig)` en masque binaire (`pwin.rs`, bit=1 succès) —
+  persistés `PRW` (texte+binaire), fusion ordonnée inter-runs
+  (les récents chassent les anciens) — `escore` les préfère aux
+  compteurs à vie : une cible qui déraille bascule en ≤64 appels.
 - [x] **I-7 Germe v1 — binaire auto-adaptatif** — `juv germe`
   écrit `<f>.juvgerm` (manifeste JUVGERM : ts, cpu, nœuds, fns +
   blob `.gspdb` complet) **+ `juv eclore`** : restaure le `.gspdb`
