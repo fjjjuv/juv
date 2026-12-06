@@ -1923,8 +1923,8 @@ fn frame(
                         std::slice::from_raw_parts(b.as_ptr(), cap)
                     };
                     // `struct:Nom` — buffer `[err | champs…]` :
-                    // réécrit chaque champ numérique dans le dict
-                    // (str opaque : le natif ne l'écrit pas, v0).
+                    // réécrit chaque champ dans le dict (`char*`
+                    // str décodé avant le drop de `cstrs`).
                     if let (Value::Dict(d), juv_cgen::Ty::Struct(sn)) =
                         (&args[ai], kinds[ai])
                     {
@@ -1939,7 +1939,20 @@ fn frame(
                                     juv_cgen::Ty::Bool => {
                                         Value::Bool(slot != 0)
                                     }
-                                    juv_cgen::Ty::CStr => continue,
+                                    // `char*` écrit par le natif —
+                                    // décodé tant que `cstrs` vit.
+                                    juv_cgen::Ty::CStr => unsafe {
+                                        if slot == 0 {
+                                            continue;
+                                        }
+                                        Value::Str(
+                                            std::ffi::CStr::from_ptr(
+                                                slot as *const _,
+                                            )
+                                            .to_string_lossy()
+                                            .into_owned(),
+                                        )
+                                    },
                                     _ => Value::Int(slot),
                                 };
                                 it.insert(juv_rt::RtKey::Str(f.clone()), v);

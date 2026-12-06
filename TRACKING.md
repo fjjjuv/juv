@@ -70,8 +70,12 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   collection Juv fraîche au décodage (`DII/DIF/DSI/DSF`/`SetI/SetS`).
   `emit_ret.rs`+`emit_rcol.rs` (emit_stmt 251→194). e2e
   `ret_collections_native` : 7 fns, sortie ≡ interprété, dict
-  hétérogène → interprété. Reste : champs str natif, valeurs
-  dict str/bool, `set` retour de comprehension.
+  hétérogène → interprété — + **champs `str` natifs** : lecture
+  `p["nom"]` → `char*` (comparaison `==`, retour `-> str`),
+  écriture `p["nom"] = s` → pointeur stocké, write-back décodé
+  avant drop des `cstrs` (e2e : `est_vieux`/`tag` cristallisés,
+  sortie ≡ interprété). Reste : valeurs dict str/bool, `set`
+  retour de compréhension.
 - [x] **C8 déclencheur v0.5** — `.gspdb` présent → `juv run` cristallise
   sans flag ; `--no-crystal` désactive **+ seuil de chaleur `HOT=8`** :
   une fn n'est compilée en C que si ses preuves `PRF` cumulées du

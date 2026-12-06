@@ -57,9 +57,6 @@ pub(crate) fn index_assign(
         let fs = crate::structs::struct_fields(sn)?;
         let ix = fs.iter().position(|(nm, _)| nm == f)?;
         let ft = fs[ix].1;
-        if ft == Ty::CStr {
-            return None;
-        }
         let (v, vt) = expr(ctx, value)?;
         let v = match (ft, vt) {
             (Ty::Float, Ty::Float) => format!("juv_d2i({v})"),
@@ -68,6 +65,9 @@ pub(crate) fn index_assign(
             }
             (Ty::Int, Ty::Int) | (Ty::Int, Ty::Bool) => v,
             (Ty::Bool, Ty::Bool) => format!("({v})!=0"),
+            // `char*` — pointeur vers littéral/param CStr (vivant
+            // jusqu'au write-back, avant drop des `cstrs`).
+            (Ty::CStr, Ty::CStr) => format!("(int64_t)({v})"),
             _ => return None,
         };
         *w += &format!(
