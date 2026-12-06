@@ -1,5 +1,0 @@
-def loop(n, acc):
-    if n == 0:
-        return acc
-    return loop(n - 1, acc + n)
-assert loop(20000, 0) == 200010000

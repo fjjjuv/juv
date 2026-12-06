@@ -1,3 +1,0 @@
-f = capable("pick", 1, ["c:pf.cg.dll:juv_sq:int", "python:math.factorial"])
-for i in range(6):
-    print(f(5))

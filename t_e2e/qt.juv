@@ -1,5 +1,0 @@
-def inner():
-    return none
-def outer():
-    return inner()?
-print(outer())

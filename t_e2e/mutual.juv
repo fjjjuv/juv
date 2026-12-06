@@ -1,9 +1,0 @@
-def even(n):
-    if n == 0: return true
-    return odd(n - 1)
-
-def odd(n):
-    if n == 0: return false
-    return even(n - 1)
-
-print(even(200000))

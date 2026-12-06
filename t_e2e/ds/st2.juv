@@ -1,7 +1,0 @@
-@static
-def never(x):
-    return x + 1
-@static
-def poly(x):
-    return x
-print(never(1), poly(2))

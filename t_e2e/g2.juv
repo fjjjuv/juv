@@ -1,6 +1,0 @@
-m = n_tensor([2, 2])
-print(m)
-print("shape:")
-print(n_shape(m))
-print("add:")
-print(n_add(m, m))

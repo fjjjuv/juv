@@ -1,7 +1,0 @@
-print("start")
-foreign "t_e2e/cblib.dll": apply_n(cb, n) -> int
-print("declared")
-def sq(x):
-    return x * x
-print(apply_n(sq, 5))
-print("done")

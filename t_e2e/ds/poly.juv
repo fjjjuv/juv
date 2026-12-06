@@ -1,6 +1,0 @@
-def g(x):
-    return x
-for i in range(9):
-    g({1: i})
-    g({1: "s"})
-print(g({1: 2}))

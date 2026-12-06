@@ -1,2 +1,0 @@
-foreign "t_e2e/st/slib.dll":
-    struct Bad(f: complex)

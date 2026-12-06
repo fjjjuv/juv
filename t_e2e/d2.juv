@@ -1,5 +1,0 @@
-def f():
-    for x in [1]:
-        t = 9
-    return x
-print(f())

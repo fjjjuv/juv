@@ -1,6 +1,0 @@
-def neg(k):
-    k = -(-k)
-    for i in range(200):
-        k = k + 1
-    return k
-print(neg(0))

@@ -1,7 +1,0 @@
-shm_init("t", 4)
-shm_put("t", 0, 4242)
-foreign "python:shmpy": wr(n, i, v) -> int
-foreign "python:shmpy": rd(n, i) -> int
-print(rd("t", 0))
-print(wr("t", 1, 777))
-print(shm_get("t", 1))

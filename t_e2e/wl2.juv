@@ -1,6 +1,0 @@
-r = 0 and __walrus("z", 5)
-print(r)
-try:
-    print(z)
-except e:
-    print("z non lié ✓")

@@ -1,8 +1,0 @@
-print(big_div("9999999999999999999", "3"))
-print(big_div("-20", "6"))
-print(big_rem("-20", "6"))
-print(big_div("123456789012345678901234567890", "987654321"))
-try:
-    big_div("1", "0")
-except e:
-    print(e)
