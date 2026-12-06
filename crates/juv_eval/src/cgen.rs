@@ -13,8 +13,17 @@ use std::path::Path;
 
 /// Seuil de chaleur : preuves d'appels cumulées requises pour
 /// compiler une fn en C (garanties graduées — le JIT ne se
-/// déclenche que sur les chemins prouvés chauds).
-const HOT: u64 = 8;
+/// déclenche que sur les chemins prouvés chauds). Configurable
+/// via `JUV_CRYSTAL_HOT` (défaut 8).
+fn hot() -> u64 {
+    static H: std::sync::OnceLock<u64> = std::sync::OnceLock::new();
+    *H.get_or_init(|| {
+        std::env::var("JUV_CRYSTAL_HOT")
+            .ok()
+            .and_then(|s| s.parse().ok())
+            .unwrap_or(8)
+    })
+}
 
 /// Compile les fns cristallisables de `g` → `lib_path`. Retourne le
 /// nombre de fns natives enregistrées (0 = tout reste interprété).
@@ -32,8 +41,9 @@ pub fn crystal_codegen(g: &Graph, lib_path: &Path) -> usize {
             && f.star.is_none()
             && f.kw.is_none()
             && f.defaults.iter().all(|d| d.is_none())
-            && crate::traces::cs_proofs(&f.name)
-                .is_none_or(|n| n >= HOT);
+            && (f.static_
+                || crate::traces::cs_proofs(&f.name)
+                    .is_none_or(|n| n >= hot()));
         // arité >8 → signature tableau `f(int64_t* a)` côté emit
         let sig_num = crystal
             .get(&f.name)
@@ -42,6 +52,11 @@ pub fn crystal_codegen(g: &Graph, lib_path: &Path) -> usize {
         if ok {
             if let Some(t) = sig_num.filter(|t| t.len() == f.params.len()) {
                 ptys.insert(f.name.clone(), t);
+            } else if f.static_ {
+                eprintln!(
+                    "[@static] '{}' : pas de signature monomorphe tracée",
+                    f.name
+                );
             }
         }
     }

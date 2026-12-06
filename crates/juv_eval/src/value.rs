@@ -26,4 +26,9 @@ pub struct FnDef {
     pub body: Arc<[NodeId]>,
     /// Contient un `yield` → générateur eager (retourne la liste).
     pub gen: bool,
+    /// Décorateur `@static` : cristallisation explicite — la fn est
+    /// candidate au codegen C même sous le seuil de chaleur `HOT`
+    /// (le dev déclare le chemin chaud ; sig monomorphe toujours
+    /// requise).
+    pub static_: bool,
 }

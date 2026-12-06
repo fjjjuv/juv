@@ -174,7 +174,7 @@ fn collect_fns(g: &Graph) -> Vec<FnDef> {
 pub(crate) fn collect_fns_pub(g: &Graph) -> Vec<FnDef> {
     let mut fns = Vec::new();
     for i in 0..g.len() {
-        if let NodeKind::FnDef { name, params, defaults, star, kw, body, .. } =
+        if let NodeKind::FnDef { name, params, defaults, star, kw, decorators, body } =
             g.kind(i as NodeId)
         {
             fns.push(FnDef {
@@ -186,6 +186,9 @@ pub(crate) fn collect_fns_pub(g: &Graph) -> Vec<FnDef> {
                 kw: kw.clone(),
                 body: Arc::from(body.as_slice()),
                 gen: contains_yield(g, body),
+                static_: decorators.iter().any(|d| {
+                    matches!(g.kind(*d), NodeKind::Ident(n) if n == "static")
+                }),
             });
         }
     }
@@ -278,6 +281,11 @@ fn apply_decorators(
     line: u32,
 ) -> Result<Value, EvalError> {
     for d in decs.iter().rev() {
+        // `@static` = marqueur compile-time (cristallisation
+        // explicite) — pas une transformation à l'exécution.
+        if matches!(ctx.g.kind(*d), NodeKind::Ident(n) if n == "static") {
+            continue;
+        }
         let f = eval_expr(ctx, env, *d)?;
         v = call_fn(ctx, env, f, vec![v], line)?;
     }

@@ -62,8 +62,14 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   `.gspdb` atteignent 8 (le JIT ne paie gcc que pour les chemins
   prouvés chauds — e2e : `sq` tracée 1× → 8 ms interprété sans
   gcc, `fib` 242K preuves → `[cristal]` natif). `.gspdb` pré-I-6
-  sans `PRF` → pas de seuil (comportement historique). Reste :
-  seuil relatif/configurable, `@static` explicite.
+  sans `PRF` → pas de seuil (comportement historique).
+  **`@static` + seuil configurable** : `@static` = décorateur
+  contextuel compile-time (sauté à l'application, comme
+  `requires`) — la fn devient candidate au cristal même sous
+  `HOT` (sig monomorphe tracée toujours requise ; absente →
+  warning `[@static]`) ; `JUV_CRYSTAL_HOT=N` ajuste le seuil
+  (défaut 8). e2e : `sq` tracée 1× → compilée sous `@static`,
+  `JUV_CRYSTAL_HOT=1` compile la fn froide.
 - [x] **B8 `foreign` v0 + bloc multi-décl** — `foreign "lib":`
   suivi d'un bloc indenté de `f(a) -> ty` (Seq de Foreign). — `foreign "lib.dll": f(a, b) -> int`
   (une décl par ligne) : charge la lib, résout le symbole, lie le
@@ -540,8 +546,8 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   `run|graph|lex|test|repl|opt|trace`, tests unitaires + golden + stress
 - [x] **H** — mémoire RAII Rust, `int` = i64 wrapping, str = chars
   Unicode, binaire `juv` unique
-- [ ] **C8 restants** — voir "À FAIRE" : seuil de traces fin /
-  `@static` explicite, callbacks Juv→C.
+- [x] **C8 restants soldés** — seuil configurable `JUV_CRYSTAL_HOT`,
+  `@static` explicite, callbacks Juv→C livrés (voir "À FAIRE").
 
 ## Nouveautés syntaxiques codées depuis M1
 
