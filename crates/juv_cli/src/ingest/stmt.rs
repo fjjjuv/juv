@@ -54,6 +54,9 @@ pub(super) fn stmt(j: &Json, d: usize, out: &mut Vec<String>) -> Result<(), Stri
                 "__str__" | "__repr__" => "str",
                 n => n,
             };
+            for dc in arr(j, "decs") {
+                out.push(format!("{pad}@{}", expr(dc)?));
+            }
             out.push(format!("{pad}def {nm}({}):", ps.join(", ")));
             body(j, d, out)?;
         }
@@ -75,7 +78,19 @@ pub(super) fn stmt(j: &Json, d: usize, out: &mut Vec<String>) -> Result<(), Stri
             binop(s(j, "op"))?,
             expr(get(j, "v").unwrap())?
         )),
-        "ExprStmt" => out.push(format!("{pad}{}", expr(get(j, "v").unwrap())?)),
+        "ExprStmt" => {
+            let v = get(j, "v").unwrap();
+            match tag(v) {
+                "Yield" => {
+                    out.push(format!("{pad}yield {}", expr(get(v, "v").unwrap())?))
+                }
+                "YieldFrom" => {
+                    out.push(format!("{pad}for _y in {}:", expr(get(v, "v").unwrap())?));
+                    out.push(format!("{pad}{IND}yield _y"));
+                }
+                _ => out.push(format!("{pad}{}", expr(v)?)),
+            }
+        }
         "If" => {
             out.push(format!("{pad}if {}:", expr(get(j, "test").unwrap())?));
             body(j, d, out)?;

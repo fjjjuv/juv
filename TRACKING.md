@@ -194,12 +194,18 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   (`ingest/stmt.rs`+`pyexpr.rs`) → même lexer/parser → même GSP →
   **même cristallisation C** (une fn Python-ingérée devient native
   Juv, prouvé : `sq` python → `[cristal → 1 fn compilées en C]`).
-  Sous-ensemble v0 : def/return/if-elif-else/while/for, ops arith+
+  Sous-ensemble : def/return/if-elif-else/while/for, ops arith+
   comp+bool+unaires, appels+kwargs, listes/dicts/slices/f-strings/
-  ternaire, break/continue/pass/raise/assert ; `import` → warn +
-  commentaire. Reste : classes/try/with/comprehensions/générateurs,
-  front-ends JS/Lua…, ingestion sans `python` installé (parseur
-  maison — fin de la dépendance au frontend externe).
+  ternaire, break/continue/pass/raise/assert, **classes** (héritage,
+  `init`/`str` mappés), **try/except/finally**, **with**, compréhensions
+  list/set/dict, lambdas, `*args`/`**kw`, global/nonlocal, del,
+  **décorateurs** (`@d`), **yield + yield from** (→ `for _y in v:
+  yield _y`), **match** (littéraux/captures/listes/gardes/`or` →
+  `case a, b`), **async def + await** (→ sync — les ponts workers
+  sont synchrones). `import` → warn + commentaire. Reste :
+  patterns `MatchClass`/`*rest`, walrus, front-ends JS/Lua…,
+  ingestion sans `python` installé (parseur maison — fin de la
+  dépendance au frontend externe).
 - [ ] ~~X2. Tissu mémoire zéro-copie~~ → promu jalon **T1** (feuille
   de route interop — plus "impossible", c'est l'architecture).
 

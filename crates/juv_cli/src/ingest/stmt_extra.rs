@@ -21,6 +21,9 @@ pub(super) fn extra(
     };
     match k {
         "Class" => {
+            for dc in arr(j, "decs") {
+                out.push(format!("{pad}@{}", expr(dc)?));
+            }
             let bs: Result<Vec<String>, String> = arr(j, "bases").iter().map(expr).collect();
             let bs = bs?;
             if bs.is_empty() {
@@ -81,8 +84,42 @@ pub(super) fn extra(
                 }
             }
         }
+        "Match" => {
+            out.push(format!("{pad}match {}:", expr(get(j, "subj").unwrap())?));
+            for c in arr(j, "cs") {
+                let Json::Arr(c) = c else { continue };
+                let g = match &c[1] {
+                    Json::Null => String::new(),
+                    g => format!(" if {}", expr(g)?),
+                };
+                out.push(format!("{pad}{IND}case {}{g}:", pat(&c[0])?));
+                body(&fake(&c[2]), d + 1, out)?;
+            }
+        }
         _ => return Ok(false),
     }
     let _ = tag(j);
     Ok(true)
+}
+
+/// Pattern Python tagué → pattern Juv (`case`).
+fn pat(j: &Json) -> Result<String, String> {
+    Ok(match tag(j) {
+        "PV" => expr(get(j, "e").unwrap())?,
+        "PA" => s(j, "n").to_string(),
+        "PS" => format!(
+            "[{}]",
+            arr(j, "ps")
+                .iter()
+                .map(pat)
+                .collect::<Result<Vec<_>, _>>()?
+                .join(", ")
+        ),
+        "PO" => arr(j, "ps")
+            .iter()
+            .map(pat)
+            .collect::<Result<Vec<_>, _>>()?
+            .join(", "),
+        k => return Err(format!("pattern Python non supporté : {k}")),
+    })
 }
