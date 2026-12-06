@@ -207,9 +207,15 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   suite) — `shm_init("t", n)` / `shm_put` / `shm_get` : segment
   nommé `CreateFileMapping`/`shm_open`+`mmap`, header JSHM + n
   cellules i64 — **prouvé inter-processus** (writer + 2 readers :
-  écrits/lus dans la même page, écriture croisée visible). Reste :
-  layout Arrow/TMAD complet, compteurs de référence, shm avec les
-  workers Python/Node.
+  écrits/lus dans la même page, écriture croisée visible).
+  **+ shm avec le worker Python** : module `juvshm` injecté dans
+  `PYSCRIPT` (`mmap.mmap(-1, n, tagname)` = même objet OS que
+  `CreateFileMappingW` ; POSIX `/dev/shm/<nom>`) — le code Python
+  `import juvshm` lit/écrit LES MÊMES pages que Juv, zéro
+  sérialisation (e2e : Juv écrit 4242 → Python le lit, Python
+  écrit 777 → Juv le relit). Node : impossible sans addon natif
+  (pas de mmap en stdlib — honnêtement hors portée). Reste :
+  layout Arrow/TMAD complet, compteurs de référence.
 - [x] **T2 v0 — `foreign "wasm:mod.wasm"`** — instantiate via le
   worker Node (`WebAssembly.Instance` côté JS, instances cachées,
   args i32/f64 JSON) : couvre Rust/C/C++/Go/C#/Kotlin compilés

@@ -28,7 +28,34 @@ fn py_exe() -> Option<String> {
     }
 }
 
-const PYSCRIPT: &str = r#"import sys,json
+const PYSCRIPT: &str = r#"import sys,json,mmap,struct,types
+# juvshm — même segment nommé que le shm Juv (mmap tagname =
+# CreateFileMappingW ; POSIX : /dev/shm/<nom>) → zéro-copie
+# inter-langage réel entre le worker Python et le processus Juv.
+_S={}
+def _op(n):
+    if n in _S:return _S[n]
+    if sys.platform=="win32":
+        h=mmap.mmap(-1,64,tagname=n)
+        c=struct.unpack_from("<Q",h,8)[0];h.close()
+        m=mmap.mmap(-1,64+8*c,tagname=n)
+    else:
+        import os;fd=os.open("/dev/shm/"+n,os.O_RDWR)
+        c=struct.unpack_from("<Q",os.pread(fd,8,8))[0]
+        m=mmap.mmap(fd,64+8*c);os.close(fd)
+    if struct.unpack_from("<I",m,0)[0]!=0x4D48534A:
+        raise RuntimeError("segment '"+n+"' invalide")
+    _S[n]=(m,c);return m,c
+def shm_get(n,i):
+    m,c=_op(n)
+    if i<0 or i>=c:raise IndexError("shm_get hors limites")
+    return struct.unpack_from("<q",m,64+8*i)[0]
+def shm_put(n,i,v):
+    m,c=_op(n)
+    if i<0 or i>=c:raise IndexError("shm_put hors limites")
+    struct.pack_into("<q",m,64+8*i,int(v))
+_j=types.ModuleType("juvshm");_j.shm_get=shm_get;_j.shm_put=shm_put
+sys.modules["juvshm"]=_j
 OBJS=[]
 JSONT=(int,float,str,bool,list,tuple,dict,type(None))
 def enc(v):
