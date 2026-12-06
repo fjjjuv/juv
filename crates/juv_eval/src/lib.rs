@@ -35,6 +35,7 @@ mod pyconv;
 mod pyworker;
 mod vm;
 mod vmf;
+mod vmg;
 mod vmi;
 mod vmt;
 mod vmc;

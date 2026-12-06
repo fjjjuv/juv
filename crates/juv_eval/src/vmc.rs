@@ -60,11 +60,14 @@ pub fn compile(ctx: &Ctx, i: u32, home: &Env) -> Option<Compiled> {
         return None;
     }
     C::peephole(&mut c.ops);
+    let n_names = c.names.len();
     Some(Compiled {
         ops: c.ops,
         nslots: c.slots.len() as u16,
         names: c.names,
         home: home.clone(),
+        ic_gen: (0..n_names).map(|_| std::sync::atomic::AtomicU64::new(0)).collect(),
+        ic_val: (0..n_names).map(|_| std::sync::atomic::AtomicU64::new(0)).collect(),
     })
 }
 

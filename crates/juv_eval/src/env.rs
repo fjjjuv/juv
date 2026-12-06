@@ -7,7 +7,20 @@
 
 use crate::value::Value;
 use std::collections::{HashMap, HashSet};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, RwLock};
+
+/// Génération globale des liaisons — bumpée à CHAQUE écriture de
+/// variable (`set`/`assign`, tout scope) ; les inline-caches
+/// `LoadG` de la VM la comparent pour invalider. 64 bits : ne
+/// déborde jamais en pratique.
+static VGEN: AtomicU64 = AtomicU64::new(1);
+pub(crate) fn vgen() -> u64 {
+    VGEN.load(Ordering::Relaxed)
+}
+fn vgen_bump() {
+    VGEN.fetch_add(1, Ordering::Relaxed);
+}
 
 /// Frame de scope : variables locales + lien vers le parent.
 /// `globals` = noms déclarés `global x` dans ce scope (écriture →
@@ -64,6 +77,13 @@ impl Env {
     /// Lie un nom dans la frame courante.
     pub fn set(&self, name: &str, v: Value) {
         self.frame.vars.write().unwrap().insert(name.to_string(), v);
+        vgen_bump();
+    }
+
+    /// Même frame sous-jacente ? (pointeur — inline cache VM :
+    /// le cache `LoadG` n'est valable que sous `Compiled.home`.)
+    pub(crate) fn same_env(&self, other: &Env) -> bool {
+        Arc::ptr_eq(&self.frame, &other.frame)
     }
 
     /// Recherche dans la frame courante UNIQUEMENT (chemin rapide :
@@ -92,6 +112,7 @@ impl Env {
         }
         if self.frame.vars.read().unwrap().contains_key(name) {
             self.frame.vars.write().unwrap().insert(name.to_string(), v);
+            vgen_bump();
         } else if let Some(p) = &self.frame.parent {
             if p.get(name).is_some() {
                 p.assign(name, v);

@@ -15,7 +15,7 @@ use crate::error::EvalError;
 use crate::eval_expr::Ctx;
 use crate::value::Value;
 use juv_syntax::BinOp;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Arc;
 
 pub(crate) use crate::vmf::{call_vm, compiled, run_compiled};
@@ -42,6 +42,12 @@ pub struct Compiled {
     /// Env de définition (`home_of` résolu à la compile) — env des
     /// globales pour les frames chaînées quand rien n'est capturé.
     pub home: Env,
+    /// Inline cache `LoadG` (par index de `names`) : `ic_val` =
+    /// `kind<<32|idx` (1=Func, 2=Closure) ; `ic_gen` = génération
+    /// `VGEN` au remplissage — invalide dès qu'une variable est
+    /// réécrite, et non armé hors `home` (caps différents).
+    pub ic_gen: Vec<AtomicU64>,
+    pub ic_val: Vec<AtomicU64>,
 }
 
 static VM: AtomicBool = AtomicBool::new(false);
@@ -81,12 +87,7 @@ pub(crate) fn run_at(
             Instr::Load(s) => { let x = fr.get(*s); fr.push(x); }
             Instr::Store(s) => { let x = fr.pop(); fr.set(*s, x); }
             Instr::LoadG(n) => {
-                let nm = &cur.names[*n as usize];
-                let x = cenv
-                    .get(nm)
-                    .or_else(|| ctx.resolve.get(nm).cloned())
-                    .ok_or_else(|| err(format!("nom inconnu '{nm}'"), line))?;
-                fr.push(x);
+                crate::vmg::loadg(ctx, &cenv, &cur, *n as usize, &mut fr, line)?;
             }
             Instr::Bin(op) => {
                 let (r, l) = (fr.pop(), fr.pop());
