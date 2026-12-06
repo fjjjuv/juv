@@ -1,10 +1,11 @@
-//! Compilateur NodeKind → `Vec<Instr>` pour la VM (`vm.rs`) — v0 :
-//! consts, locals/LoadG, opérateurs, if/elif/else, while/for+else,
-//! break/continue, appels positionnels, return + retour implicite.
-//! Tout le reste → `None` = fn laissée à l'interpréteur.
+//! Compilateur NodeKind → `Vec<Instr>` pour la VM — v0 : consts,
+//! locals/LoadG, ops, if/elif/else, while/for+else, break/continue,
+//! appels positionnels, return + retour implicite. Le reste →
+//! `None` = fn laissée à l'interpréteur.
 
 use crate::env::Env;
 use crate::eval_expr::Ctx;
+use crate::value::Value;
 use crate::vm::{Compiled, Instr};
 use juv_gsp::{Graph, NodeId, NodeKind};
 use std::collections::HashMap;
@@ -36,8 +37,8 @@ pub fn compile(ctx: &Ctx, i: u32, home: &Env) -> Option<Compiled> {
     for (k, s) in fd.body.iter().enumerate() {
         c.stmt(ctx.g, *s, home, k + 1 == n)?;
     }
-    // Retour implicite : dernière ExprStmt/Return déjà émise ;
-    // sinon la fn rend none.
+    // Retour implicite : la dernière ExprStmt/Return a déjà émis
+    // `Ret` ; sinon la fn rend none.
     match fd.body.last().map(|s| ctx.g.kind(*s)) {
         Some(NodeKind::ExprStmt(_)) | Some(NodeKind::Return(_)) => {}
         _ => {
@@ -48,6 +49,7 @@ pub fn compile(ctx: &Ctx, i: u32, home: &Env) -> Option<Compiled> {
     if c.slots.len() > u16::MAX as usize {
         return None;
     }
+    C::peephole(&mut c.ops);
     Some(Compiled {
         ops: c.ops,
         nslots: c.slots.len() as u16,
@@ -55,7 +57,6 @@ pub fn compile(ctx: &Ctx, i: u32, home: &Env) -> Option<Compiled> {
     })
 }
 
-use crate::value::Value;
 
 impl C {
     pub fn emit(&mut self, i: Instr) -> u32 {
@@ -107,6 +108,23 @@ impl C {
                 self.emit(Instr::Store(s));
             }
             NodeKind::Return(e) => {
+                // `return f(args)` positionnel → `TCall` : la frame
+                // courante est réutilisée — TCO réelle en VM.
+                if let NodeKind::Call { func, args } = g.kind(e) {
+                    if args.iter().all(|a| {
+                        !matches!(
+                            g.kind(*a),
+                            NodeKind::Spread(_) | NodeKind::Kwarg { .. } | NodeKind::KwSpread(_)
+                        )
+                    }) {
+                        self.expr(g, *func, home)?;
+                        for a in args {
+                            self.expr(g, *a, home)?;
+                        }
+                        self.emit(Instr::TCall(args.len() as u8));
+                        return Some(());
+                    }
+                }
                 self.expr(g, e, home)?;
                 self.emit(Instr::Ret);
             }
@@ -124,8 +142,7 @@ impl C {
                     return None;
                 }
             }
-            // Bras étendus (index/attributs/unpack/assert/raise/
-            // yield/seq/multi-assign) — `vmw.rs`.
+            // Bras étendus (index/unpack/assert/raise/seq…) — vmw.
             _ => self.stmt2(g, id, home, last)?,
         }
         Some(())

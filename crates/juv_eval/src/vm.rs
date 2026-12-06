@@ -1,28 +1,35 @@
 //! VM bytecode (E2 suite v0) — fn `Func` → `Vec<Instr>` (vmc.rs),
 //! machine à pile ; activée par `juv run --vm`. Hors sous-ensemble
-//! → `None` → la fn reste interprétée. `Call`/`MCall` délèguent à
-//! `call_fn`/`method_val` (récursion VM→VM native). Bras
-//! « conteneurs/objets/effets » de la boucle : `vmr.rs`.
+//! → `None` → la fn reste interprétée. Bras « conteneurs/objets »
+//! : `vmr.rs` ; appels (chaînage + TCO) : `vmt.rs` ; infra
+//! (frames/pile/cache) : `vmf.rs`.
+//!
+//! Performance : **une seule pile d'opérandes partagée par thread**
+//! — les `locals` d'une frame sont une fenêtre `[base, base+nslots)`
+//! dessus ; `Call` vers une fn compilée chaîne une frame en place,
+//! `TCall` la réutilise (TCO réelle). Cache = `Vec<OnceLock>`.
 
 use crate::binop::apply_binop;
 use crate::env::Env;
 use crate::error::EvalError;
 use crate::eval_expr::Ctx;
-use crate::eval_stmt::call_fn;
 use crate::value::Value;
 use juv_syntax::BinOp;
-use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::Arc;
+
+pub(crate) use crate::vmf::{call_vm, compiled, Fr};
 
 pub enum Instr {
     Push(Value), Load(u16), Store(u16), LoadG(u16), Bin(BinOp),
+    SBinK(u16, i64, BinOp), SBin2(u16, u16, BinOp), // peephole vmc
+    TCall(u8), // `return f(args)` → réutilise CETTE frame
     Neg, Not, ToBool, Dup,
     Jmp(u32), JmpIfF(u32),
     Call(u8), MCall(u16, u8), Idx, IdxSet, List(u16), Dict(u16),
     SetLit(u16), ToItems(u8), AttrGet(u16), AttrSet(u16),
     AssertChk(bool), RaiseOp, YieldOp, Prop, FStrN(u16),
-    Ret, Pop, Iter, Next(u16, u32), PopIter,
+    Ret, Pop, Iter, Next(u16, u32), PopIter, Nop,
 }
 
 pub struct Compiled {
@@ -32,113 +39,102 @@ pub struct Compiled {
 }
 
 static VM: AtomicBool = AtomicBool::new(false);
-static CACHE: OnceLock<Mutex<HashMap<u32, Option<Arc<Compiled>>>>> = OnceLock::new();
+/// Garde récursion VM→VM (même seuil que l'interpréteur).
+pub(crate) const MAXD: u32 = 5000;
 
 pub fn set_vm(on: bool) { VM.store(on, Ordering::Relaxed); }
 pub fn enabled() -> bool { VM.load(Ordering::Relaxed) }
 
-/// `Func i` via la VM : compilée une fois (cache par index fn),
-/// `None` = hors sous-ensemble → l'appelant garde l'interpréteur.
-pub fn call_vm(
-    ctx: &Ctx,
-    i: u32,
-    args: &[Value],
-    env: &Env,
-    line: u32,
-) -> Option<Result<Value, EvalError>> {
-    let cache = CACHE.get_or_init(|| Mutex::new(HashMap::new()));
-    let c = cache
-        .lock()
-        .unwrap()
-        .entry(i)
-        .or_insert_with(|| crate::vmc::compile(ctx, i, env).map(Arc::new))
-        .clone()?;
-    if args.len() as usize > c.nslots as usize {
-        return None;
-    }
-    Some(run(ctx, env, &c, args, line))
-}
-
-pub(super) fn err(msg: impl Into<String>, line: u32) -> EvalError {
+pub(crate) fn err(msg: impl Into<String>, line: u32) -> EvalError {
     EvalError::new(msg.into(), line)
 }
 
-fn run(ctx: &Ctx, env: &Env, c: &Compiled, args: &[Value], line: u32) -> Result<Value, EvalError> {
-    let mut locals = vec![Value::None; c.nslots as usize];
-    locals[..args.len()].clone_from_slice(args);
-    let mut st: Vec<Value> = Vec::with_capacity(32);
+/// Boucle d'une frame sur la pile partagée `v` (locals =
+/// `v[base..base+nslots]`).
+pub(crate) fn run_at(
+    ctx: &Ctx,
+    env: &Env,
+    c: &Arc<Compiled>,
+    base: usize,
+    v: &mut Vec<Value>,
+    depth: u32,
+    line: u32,
+) -> Result<Value, EvalError> {
     let mut iters: Vec<(Vec<Value>, usize)> = Vec::new();
+    let mut fr = Fr { v, base, top: base + c.nslots as usize, iters: &mut iters };
+    // Frame courante mutable — `TCall` la remplace (code + env).
+    let mut cur: Arc<Compiled> = c.clone();
+    let mut cenv: Env = env.clone();
     let mut pc = 0usize;
     loop {
         let mut jmp: Option<usize> = None;
-        match &c.ops[pc] {
-            Instr::Push(v) => st.push(v.clone()),
-            Instr::Load(s) => st.push(locals[*s as usize].clone()),
-            Instr::Store(s) => locals[*s as usize] = st.pop().unwrap_or(Value::None),
+        let mut tail: Option<(Arc<Compiled>, Env)> = None;
+        match &cur.ops[pc] {
+            Instr::Push(x) => fr.push(x.clone()),
+            Instr::Load(s) => { let x = fr.get(*s); fr.push(x); }
+            Instr::Store(s) => { let x = fr.pop(); fr.set(*s, x); }
             Instr::LoadG(n) => {
-                let nm = &c.names[*n as usize];
-                let v = env
+                let nm = &cur.names[*n as usize];
+                let x = cenv
                     .get(nm)
                     .or_else(|| ctx.resolve.get(nm).cloned())
                     .ok_or_else(|| err(format!("nom inconnu '{nm}'"), line))?;
-                st.push(v);
+                fr.push(x);
             }
             Instr::Bin(op) => {
-                let (r, l) = (st.pop().unwrap_or(Value::None), st.pop().unwrap_or(Value::None));
-                st.push(apply_binop(*op, l, r, line)?);
+                let (r, l) = (fr.pop(), fr.pop());
+                fr.push(apply_binop(*op, l, r, line)?);
+            }
+            Instr::SBinK(s, k, op) => {
+                let r = apply_binop(*op, fr.get(*s), Value::Int(*k), line)?;
+                fr.push(r);
+            }
+            Instr::SBin2(a, b, op) => {
+                let (x, y) = (fr.get(*a), fr.get(*b));
+                fr.push(apply_binop(*op, x, y, line)?);
             }
             Instr::Neg => {
-                let r = match st.pop().unwrap_or(Value::None) {
+                let x = match fr.pop() {
                     Value::Int(i) => Value::Int(i.wrapping_neg()),
                     Value::Float(f) => Value::Float(-f),
                     o => return Err(err(format!("-'x' impossible sur {}", o.type_name()), line)),
                 };
-                st.push(r);
+                fr.push(x);
             }
-            Instr::Not => { let v = st.pop().unwrap_or(Value::None); st.push(Value::Bool(!v.truthy())); }
-            Instr::ToBool => { let v = st.pop().unwrap_or(Value::None); st.push(Value::Bool(v.truthy())); }
-            Instr::Dup => st.push(st.last().cloned().unwrap_or(Value::None)),
+            Instr::Not => { let x = fr.pop(); fr.push(Value::Bool(!x.truthy())); }
+            Instr::ToBool => { let x = fr.pop(); fr.push(Value::Bool(x.truthy())); }
+            Instr::Dup => {
+                let x = fr.v.last().cloned().unwrap_or(Value::None);
+                fr.push(x);
+            }
             Instr::Jmp(t) => jmp = Some(*t as usize),
             Instr::JmpIfF(t) => {
-                if !st.pop().unwrap_or(Value::None).truthy() {
-                    jmp = Some(*t as usize);
-                }
+                if !fr.pop().truthy() { jmp = Some(*t as usize); }
             }
             Instr::Call(n) => {
-                let argv: Vec<Value> = st.drain(st.len() - *n as usize..).collect();
-                let f = st.pop().unwrap_or(Value::None);
-                st.push(call_fn(ctx, env, f, argv, line)?);
+                crate::vmt::call(ctx, &cenv, &mut fr, *n as usize, depth, line, run_at)?;
             }
-            Instr::Ret => return Ok(st.pop().unwrap_or(Value::None)),
+            Instr::TCall(n) => match crate::vmt::tcall(
+                ctx, &cenv, &mut fr, *n as usize, base, line,
+            )? {
+                crate::vmt::Tc::Ret(x) => return Ok(x),
+                crate::vmt::Tc::Tail(c2, fe) => tail = Some((c2, fe)),
+            },
+            Instr::Ret => return Ok(fr.pop()),
             Instr::Pop => {
-                st.pop();
+                fr.pop();
             }
-            Instr::Iter => {
-                let items = match st.pop().unwrap_or(Value::None) {
-                    Value::List(l) => l.lock().unwrap().clone(),
-                    Value::Str(s) => s.chars().map(|c| Value::Str(c.to_string())).collect(),
-                    o => return Err(err(format!("{} n'est pas itérable", o.type_name()), line)),
-                };
-                iters.push((items, 0));
-            }
-            Instr::Next(slot, end) => {
-                let Some((items, ix)) = iters.last_mut() else {
-                    return Err(err("itérateur manquant", line));
-                };
-                if *ix >= items.len() {
-                    iters.pop();
-                    jmp = Some(*end as usize);
-                } else {
-                    locals[*slot as usize] = items[*ix].clone();
-                    *ix += 1;
-                }
-            }
-            Instr::PopIter => {
-                iters.pop();
-            }
+            Instr::Nop => {}
+            // Iter/Next/PopIter + conteneurs/objets/effets → vmr.rs
             op => {
-                jmp = crate::vmr::misc(ctx, env, c, op, &mut st, &mut locals, line)?;
+                jmp = crate::vmr::misc(ctx, &cenv, &cur, op, &mut fr, line)?;
             }
+        }
+        if let Some((c2, fe)) = tail {
+            cur = c2;
+            cenv = fe;
+            pc = 0;
+            continue;
         }
         pc = jmp.unwrap_or(pc + 1);
     }

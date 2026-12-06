@@ -1,66 +1,90 @@
-//! Bras « conteneurs/objets/effets » de la boucle VM (`vm.rs`) :
-//! MCall/Idx/IdxSet/List/Dict/SetLit/ToItems/AttrGet/AttrSet/
-//! AssertChk/RaiseOp/YieldOp/Prop/FStrN — retourne `Some(saut)`
-//! (jamais ici) ou `None` = `pc += 1`. Mêmes sémantiques que
-//! l'interpréteur : helpers value-level partagés (`index_val`,
-//! `method_val`, `attr_val`, `index_set`, `attr_set`).
+//! Bras de la boucle VM (`vm.rs`) : Iter/Next/PopIter + conteneurs
+//! /objets/effets — retourne `Some(saut)` ou `None` = `pc += 1`.
+//! Mêmes sémantiques que l'interpréteur (helpers partagés).
 
 use crate::env::Env;
 use crate::error::EvalError;
 use crate::eval_expr::{attr_val, index_val, method_val, Ctx};
 use crate::eval_stmt::{attr_set, display_value, index_set};
 use crate::value::Value;
-use crate::vm::{err, Compiled, Instr};
+use crate::vm::{err, Compiled, Fr, Instr};
 
 pub(super) fn misc(
     ctx: &Ctx,
     env: &Env,
     c: &Compiled,
     op: &Instr,
-    st: &mut Vec<Value>,
-    locals: &mut [Value],
+    fr: &mut Fr,
     line: u32,
 ) -> Result<Option<usize>, EvalError> {
-    let _ = locals; // pas de bras local ici (Store/Next dans vm.rs)
     match op {
+        Instr::Iter => {
+            let items = match fr.pop() {
+                Value::List(l) => l.lock().unwrap().clone(),
+                Value::Str(s) => s.chars().map(|c| Value::Str(c.to_string())).collect(),
+                o => return Err(err(format!("{} n'est pas itérable", o.type_name()), line)),
+            };
+            fr.iters.push((items, 0));
+        }
+        Instr::PopIter => {
+            fr.iters.pop();
+        }
+        Instr::Next(s, end) => {
+            let (done, x) = {
+                let Some((items, ix)) = fr.iters.last_mut() else {
+                    return Err(err("itérateur manquant", line));
+                };
+                if *ix >= items.len() {
+                    (true, Value::None)
+                } else {
+                    let x = items[*ix].clone();
+                    *ix += 1;
+                    (false, x)
+                }
+            };
+            if done {
+                fr.iters.pop();
+                return Ok(Some(*end as usize));
+            }
+            fr.set(*s, x);
+        }
         Instr::MCall(n, a) => {
-            let av: Vec<Value> = st.drain(st.len() - *a as usize..).collect();
-            let o = st.pop().unwrap_or(Value::None);
-            let v = method_val(ctx, env, o, &c.names[*n as usize], av, Vec::new(), line)?;
-            st.push(v);
+            let av = fr.drain(*a as usize);
+            let o = fr.pop();
+            fr.push(method_val(ctx, env, o, &c.names[*n as usize], av, Vec::new(), line)?);
         }
         Instr::Idx => {
-            let (i, o) = (st.pop().unwrap_or(Value::None), st.pop().unwrap_or(Value::None));
-            st.push(index_val(o, i, line)?);
+            let (i, o) = (fr.pop(), fr.pop());
+            fr.push(index_val(o, i, line)?);
         }
         Instr::IdxSet => {
-            let (v, i) = (st.pop().unwrap_or(Value::None), st.pop().unwrap_or(Value::None));
-            let t = st.pop().unwrap_or(Value::None);
+            let (v, i) = (fr.pop(), fr.pop());
+            let t = fr.pop();
             index_set(t, i, v, line)?;
         }
         Instr::List(n) => {
-            let v: Vec<Value> = st.drain(st.len() - *n as usize..).collect();
-            st.push(Value::list(v));
+            let v = fr.drain(*n as usize);
+            fr.push(Value::list(v));
         }
         Instr::Dict(n) => {
-            let v: Vec<Value> = st.drain(st.len() - 2 * *n as usize..).collect();
+            let v = fr.drain(2 * *n as usize);
             let mut m = std::collections::BTreeMap::new();
             for p in v.chunks_exact(2) {
                 let k = juv_rt::RtKey::of(&p[0]).map_err(|e| err(&e, line))?;
                 m.insert(k, p[1].clone());
             }
-            st.push(Value::dict(m));
+            fr.push(Value::dict(m));
         }
         Instr::SetLit(n) => {
-            let v: Vec<Value> = st.drain(st.len() - *n as usize..).collect();
+            let v = fr.drain(*n as usize);
             let mut s = std::collections::BTreeSet::new();
             for x in v {
                 s.insert(juv_rt::RtKey::of(&x).map_err(|e| err(&e, line))?);
             }
-            st.push(Value::set(s));
+            fr.push(Value::set(s));
         }
         Instr::ToItems(n) => {
-            let Value::List(l) = st.pop().unwrap_or(Value::None) else {
+            let Value::List(l) = fr.pop() else {
                 return Err(err("dépaquetage sur non-liste", line));
             };
             let items = l.lock().unwrap();
@@ -70,28 +94,28 @@ pub(super) fn misc(
                     line,
                 ));
             }
-            st.extend(items.iter().cloned());
+            fr.v.extend(items.iter().cloned());
         }
         Instr::AttrGet(n) => {
-            let o = st.pop().unwrap_or(Value::None);
-            st.push(attr_val(ctx, o, &c.names[*n as usize], line)?);
+            let o = fr.pop();
+            fr.push(attr_val(ctx, o, &c.names[*n as usize], line)?);
         }
         Instr::AttrSet(n) => {
-            let (v, o) = (st.pop().unwrap_or(Value::None), st.pop().unwrap_or(Value::None));
+            let (v, o) = (fr.pop(), fr.pop());
             attr_set(ctx, o, &c.names[*n as usize], v, line)?;
         }
         Instr::AssertChk(m) => {
             let d = if *m {
-                format!(" : {}", st.pop().unwrap_or(Value::None))
+                format!(" : {}", fr.pop())
             } else {
                 String::new()
             };
-            if !st.pop().unwrap_or(Value::None).truthy() {
+            if !fr.pop().truthy() {
                 return Err(err(format!("assertion échouée{d}"), line));
             }
         }
         Instr::RaiseOp => {
-            let v = st.pop().unwrap_or(Value::None);
+            let v = fr.pop();
             let mut e = EvalError::raised(v.clone(), line);
             if matches!(v, Value::Object(_)) {
                 e.msg = display_value(ctx, env, &v, line)
@@ -100,17 +124,17 @@ pub(super) fn misc(
             return Err(e);
         }
         Instr::YieldOp => {
-            ctx.rt.push_yield(st.pop().unwrap_or(Value::None));
+            ctx.rt.push_yield(fr.pop());
         }
         Instr::Prop => {
-            let v = st.pop().unwrap_or(Value::None);
+            let v = fr.pop();
             if matches!(v, Value::None) {
                 return Err(EvalError::propagate_none(line));
             }
-            st.push(v);
+            fr.push(v);
         }
         Instr::FStrN(n) => {
-            let v: Vec<Value> = st.drain(st.len() - *n as usize..).collect();
+            let v = fr.drain(*n as usize);
             let mut s = String::new();
             for p in v {
                 match p {
@@ -118,7 +142,7 @@ pub(super) fn misc(
                     o => s.push_str(&display_value(ctx, env, &o, line)?),
                 }
             }
-            st.push(Value::Str(s));
+            fr.push(Value::Str(s));
         }
         _ => return Err(err("instruction VM inconnue", line)),
     }

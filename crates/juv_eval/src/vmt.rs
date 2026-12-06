@@ -1,0 +1,106 @@
+//! Bras `Call`/`TCall` de la boucle VM (`vm.rs`) — résolution de
+//! la cible (`Func`/`Closure(BoundFn)` → fn compilée + son home)
+//! puis chaînage de frame sur la pile partagée (zéro alloc) ou
+//! réutilisation en place pour l'appel terminal (TCO réelle).
+
+use crate::closures::ClosureBody;
+use crate::env::Env;
+use crate::error::EvalError;
+use crate::eval_expr::Ctx;
+use crate::eval_stmt::call_fn;
+use crate::value::Value;
+use crate::vm::{compiled, err, Compiled, Fr, MAXD};
+use std::sync::Arc;
+
+/// `Func(i)`/`Closure(BoundFn i)` → (index fn, env capturé éventuel).
+fn tgt(ctx: &Ctx, v: &[Value], fpos: usize) -> Option<(u32, Option<Env>)> {
+    match v.get(fpos) {
+        Some(&Value::Func(i)) => Some((i, None)),
+        Some(&Value::Closure(ci)) => match ctx.rt.closure_get(ci) {
+            Some((_, ClosureBody::BoundFn(j), cap)) => Some((j, Some(cap))),
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
+/// `Call(n)` — chemin chaud : cible compilée → frame chaînée sur la
+/// même pile ; sinon `call_fn` (machinerie complète interpréteur).
+pub(super) fn call(
+    ctx: &Ctx,
+    env: &Env,
+    fr: &mut Fr,
+    n: usize,
+    depth: u32,
+    line: u32,
+    run: impl Fn(&Ctx, &Env, &Arc<Compiled>, usize, &mut Vec<Value>, u32, u32) -> Result<Value, EvalError>,
+) -> Result<(), EvalError> {
+    let fpos = fr.v.len() - n - 1;
+    if let Some((i, cap)) = tgt(ctx, fr.v, fpos) {
+        if depth >= MAXD {
+            return Err(err(
+                format!("récursion trop profonde (max {MAXD})"),
+                line,
+            ));
+        }
+        let fenv = cap.or_else(|| ctx.rt.home_of(i)).unwrap_or_else(|| env.clone());
+        if let Some(c2) = compiled(ctx, i, &fenv).filter(|c2| n <= c2.nslots as usize) {
+            fr.v.remove(fpos);
+            let b2 = fr.v.len() - n;
+            fr.v.resize(b2 + c2.nslots as usize, Value::None);
+            match run(ctx, &fenv, &c2, b2, fr.v, depth + 1, line) {
+                Ok(x) => {
+                    fr.v.truncate(b2);
+                    fr.push(x);
+                }
+                Err(e) => {
+                    fr.v.truncate(b2);
+                    return Err(e);
+                }
+            }
+            return Ok(());
+        }
+    }
+    let argv = fr.drain(n);
+    let f = fr.pop();
+    fr.push(call_fn(ctx, env, f, argv, line)?);
+    Ok(())
+}
+
+/// Issue de `TCall` : `Tail` = la frame a été réutilisée (code +
+/// env à substituer), `Ret` = chemin lent — `v` est la valeur de
+/// retour de la fn courante.
+pub(super) enum Tc {
+    Tail(Arc<Compiled>, Env),
+    Ret(Value),
+}
+
+/// `TCall(n)` — appel terminal : la frame est RÉUTILISÉE (args →
+/// nouvelles locals ; `cur`/`cenv` échangés par l'appelant après
+/// le match — le scrutinee emprunte `cur`).
+pub(super) fn tcall(
+    ctx: &Ctx,
+    env: &Env,
+    fr: &mut Fr,
+    n: usize,
+    base: usize,
+    line: u32,
+) -> Result<Tc, EvalError> {
+    let fpos = fr.v.len() - n - 1;
+    if let Some((i, cap)) = tgt(ctx, fr.v, fpos) {
+        let fenv = cap.or_else(|| ctx.rt.home_of(i)).unwrap_or_else(|| env.clone());
+        if let Some(c2) = compiled(ctx, i, &fenv).filter(|c2| n <= c2.nslots as usize) {
+            let argv = fr.drain(n);
+            fr.pop(); // la cible
+            fr.v.truncate(base);
+            fr.v.extend(argv);
+            fr.v.resize(base + c2.nslots as usize, Value::None);
+            fr.top = base + c2.nslots as usize;
+            fr.iters.clear();
+            return Ok(Tc::Tail(c2, fenv)); // frame réutilisée
+        }
+    }
+    let argv = fr.drain(n);
+    let f = fr.pop();
+    call_fn(ctx, env, f, argv, line).map(Tc::Ret)
+}

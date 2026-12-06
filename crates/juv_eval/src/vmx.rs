@@ -101,3 +101,31 @@ impl C {
         Some(())
     }
 }
+
+impl C {
+    /// Peephole : `[Load s, Push k, Bin op]` → `SBinK`,
+    /// `[Load a, Load b, Bin op]` → `SBin2` — positions préservées
+    /// (`Nop` comble) pour ne pas casser les sauts.
+    pub(crate) fn peephole(ops: &mut [Instr]) {
+        let mut k = 0usize;
+        while k + 2 < ops.len() {
+            let repl = match (&ops[k], &ops[k + 1], &ops[k + 2]) {
+                (Instr::Load(s), Instr::Push(Value::Int(v)), Instr::Bin(op)) => {
+                    Some(Instr::SBinK(*s, *v, *op))
+                }
+                (Instr::Load(a), Instr::Load(b), Instr::Bin(op)) => {
+                    Some(Instr::SBin2(*a, *b, *op))
+                }
+                _ => None,
+            };
+            if let Some(i) = repl {
+                ops[k] = i;
+                ops[k + 1] = Instr::Nop;
+                ops[k + 2] = Instr::Nop;
+                k += 3;
+            } else {
+                k += 1;
+            }
+        }
+    }
+}

@@ -1751,11 +1751,10 @@ fn frame(
     let cur_args = &cur.args;
     // E2 suite : `juv run --vm` + fn compilable + appel simple →
     // machine à pile ; sinon chemin normal (interpréteur/TCO).
-    if crate::vm::enabled()
-        && skey >> 32 == 0
-        && cur_named.is_empty()
-        && stas.is_empty()
-    {
+    // Les fns arrivent comme `Closure(BoundFn)` (chaque `def` lie
+    // son home) — pas de filtre sur skey : la VM compile par index
+    // fn et reçoit `home` (= env capturé) pour les globales.
+    if crate::vm::enabled() && cur_named.is_empty() && stas.is_empty() {
         if let Some(r) = crate::vm::call_vm(
             ctx,
             i,

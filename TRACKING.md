@@ -103,12 +103,24 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   e2e `--vm` ≡ interprété (ops paress./coll./chk/12/ok) **+
   `juv trace --vm`** : les traces de cristallisation passent
   par la VM (mêmes signatures — `call_func` les enregistre).
-  Reste : registres spécialisés int/float (perf — actuel ≈
-  interpréteur). **Fix scope interpréteur** (exposé par le débug
-  VM) : corps `if`/`while`/`for`/`try`/`finally`/`with`
-  exécutés dans l'env englobant — `t = 9` frais dans une boucle
-  persiste désormais (famille Python) ; `except`/`match`
-  gardent leur scope fils (`e` supprimé, captures jetées).
+  **Fix scope interpréteur** (exposé par le débug VM) : corps
+  `if`/`while`/`for`/`try`/`finally`/`with` exécutés dans l'env
+  englobant — `t = 9` frais dans une boucle persiste désormais
+  (famille Python) ; `except`/`match` gardent leur scope fils
+  (`e` supprimé, captures jetées). **+ vague perf v1** (bug
+  majeur corrigé : le hook excluait `skey>>32≠0` = TOUTES les
+  fns — chaque `def` lie un `Closure(BoundFn)` → la VM ne
+  tournait jamais, repli interpréteur silencieux) : **pile
+  d'opérandes partagée thread-locale** (locals = fenêtre, zéro
+  alloc/frame, `vmf.rs`), **appels VM→VM chaînés** (`Func` et
+  `Closure(BoundFn)` — env capturé = home, `vmt.rs`), **`TCall`
+  = TCO réelle** (frame réutilisée : `even(200000)↔odd` à pile
+  constante), **peephole** `Load+Push+Bin`→`SBinK` /
+  `Load+Load+Bin`→`SBin2` (`Nop` préserve les sauts), cache
+  compilé `Vec<OnceLock>`. Mesuré fib(25)×8 release :
+  interpréteur ~4.8s → VM **~2.1-2.5s** (≈2× ; debug : 17.8 →
+  ~6s ≈ 3×). Reste : registres spécialisés int/float, inline
+  caches globales, JIT/native via le cristal.
 - [x] **Lazy `for x in range(...)`** — un appel `range` inline
   dans un `for` itère PARESSEUX (start/stop/step évalués, i
   courant borné, `checked_add` anti-débordement) : la liste

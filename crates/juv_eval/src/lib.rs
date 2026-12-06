@@ -34,6 +34,8 @@ mod pybridge;
 mod pyconv;
 mod pyworker;
 mod vm;
+mod vmf;
+mod vmt;
 mod vmc;
 mod vmr;
 mod vms;
