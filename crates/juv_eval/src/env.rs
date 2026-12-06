@@ -76,7 +76,15 @@ impl Env {
 
     /// Lie un nom dans la frame courante.
     pub fn set(&self, name: &str, v: Value) {
-        self.frame.vars.write().unwrap().insert(name.to_string(), v);
+        // `get_mut` d'abord : une réécriture ne re-alloue pas la clé.
+        let mut m = self.frame.vars.write().unwrap();
+        match m.get_mut(name) {
+            Some(s) => *s = v,
+            None => {
+                m.insert(name.to_string(), v);
+            }
+        }
+        drop(m);
         vgen_bump();
     }
 
@@ -110,10 +118,18 @@ impl Env {
             self.root_env().set(name, v);
             return;
         }
-        if self.frame.vars.read().unwrap().contains_key(name) {
-            self.frame.vars.write().unwrap().insert(name.to_string(), v);
-            vgen_bump();
-        } else if let Some(p) = &self.frame.parent {
+        // Chemin chaud fusionné : un seul write-lock (au lieu de
+        // read contains_key + write insert) et zéro alloc.
+        {
+            let mut m = self.frame.vars.write().unwrap();
+            if let Some(s) = m.get_mut(name) {
+                *s = v;
+                drop(m);
+                vgen_bump();
+                return;
+            }
+        }
+        if let Some(p) = &self.frame.parent {
             if p.get(name).is_some() {
                 p.assign(name, v);
             } else {

@@ -72,6 +72,7 @@ pub fn capable(
         ));
     }
     caps().map.insert(cap.to_string(), Cap { impls, rr: 0, calm: 0 });
+    crate::foreign::ext_mark();
     let leaked: &'static str = Box::leak(cap.to_string().into_boxed_str());
     env.set(cap, Value::Builtin(leaked));
     Ok(Value::Builtin(leaked))
@@ -87,7 +88,7 @@ pub fn call_cap(
 ) -> Option<Result<Value, EvalError>> {
     let imp = pick(&mut caps(), name)?;
     let t0 = std::time::Instant::now();
-    let r = crate::foreign::call_foreign(&imp, args, line);
+    let r = crate::ffcall::call_foreign(&imp, args, line);
     let ns = t0.elapsed().as_nanos() as u64;
     let mut s = caps();
     let e = s.cost.entry(imp).or_insert((0, 0));

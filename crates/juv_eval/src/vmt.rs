@@ -38,6 +38,17 @@ pub(super) fn call(
     run: impl Fn(&Ctx, &Env, &Arc<Compiled>, usize, &mut Vec<Value>, u32, u32) -> Result<Value, EvalError>,
 ) -> Result<(), EvalError> {
     let fpos = fr.v.len() - n - 1;
+    // Builtin pur : args en place (slice — zéro alloc), chaîne de
+    // nom-interceptions sautée (foreign/hof/capable/shm/…).
+    if let Some(&Value::Builtin(nm)) = fr.v.get(fpos) {
+        if crate::vmg::fast_builtin(nm, n, &fr.v[fpos + 1..]) {
+            let x = juv_rt::call_builtin(nm, &fr.v[fpos + 1..])
+                .map_err(|m| err(m, line))?;
+            fr.v.truncate(fpos);
+            fr.push(x);
+            return Ok(());
+        }
+    }
     if let Some((i, cap)) = tgt(ctx, fr.v, fpos) {
         if depth >= MAXD {
             return Err(err(

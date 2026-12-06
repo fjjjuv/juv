@@ -84,6 +84,27 @@ pub(super) fn interp(
     }
 }
 
+/// `Builtin` pur → dispatch `juv_rt` direct ? Les noms interceptés
+/// par `call_fn` (HOF/caps/shm/getattr…) et tout programme ayant
+/// des externes (`any_ext`) gardent le chemin complet — la chaîne
+/// d'interception y est honorée.
+pub(crate) fn fast_builtin(nm: &str, n: usize, args: &[Value]) -> bool {
+    if crate::foreign::any_ext() {
+        return false;
+    }
+    match nm {
+        "capable" | "shm_init" | "shm_put" | "shm_get" | "refondre"
+        | "getattr" | "setattr" | "hasattr" | "isinstance" | "type"
+        | "map" | "filter" | "reduce" => false,
+        "sorted" => n != 2, // `sorted(l, key)` à 2 args = HOF
+        "str" | "print" => {
+            // dunder quand un arg est un Object
+            !args.iter().any(|a| matches!(a, Value::Object(_)))
+        }
+        _ => true,
+    }
+}
+
 /// `LoadG(n)` : cache chaud (2 loads atomiques + ptr_eq) quand la
 /// globale est une fn — sinon lookup chaîné puis armement.
 pub(super) fn loadg(

@@ -17,6 +17,7 @@ pub(super) fn try_spec(
         env.set(imp, Value::Builtin(l));
         Some(imp.to_string())
     };
+    crate::foreign::ext_mark();
     // `python:mod.f` / `node:mod.f` / `ruby:Mod.f` : dernier segment
     // = symbole ; `php:f` : fonction globale (module "").
     for lang in ["python", "node", "ruby"] {

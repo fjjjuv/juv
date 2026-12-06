@@ -154,6 +154,20 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   liste/str seuls → `iter_items` partagé + `IterP`
   (dict→paires, set) ; `ToItems` parité `bind_vars`
   (listes seules). modcall nop(1M) : 2.28 → **1.23s**.
+  **Écritures globales sans alloc** : `Env::set`/`assign`
+  font `get_mut` d'abord (clé réallouée qu'au 1er set ;
+  `assign` fusionne contains_key+insert en 1 write-lock)
+  — boucle top-level 225→~170ns/iter. **Fast path
+  `Builtin`** (`vmt::call` + `vmg::fast_builtin`) : un
+  `Builtin(nm)` non intercepté (hors HOF/capable/shm/
+  getattr/isinstance/type ; `sorted`≠2 args ; `str`/`print`
+  sans arg Object) dispatche `juv_rt::call_builtin` sur la
+  SLICE d'args en place — zéro drain/alloc, chaîne
+  foreign/hof/caps sautée sous le flag `EXTN` (marqué à
+  chaque enregistrement foreign/cap/bridge — `ffcall.rs`
+  scindé de `foreign.rs` ≤150). Appel builtin en boucle
+  ~430→~325ns. Rebind `def len` correct (Closure →
+  chemin normal), `sorted(l, key)` → HOF.
   Reste : registres spécialisés int/float, flatten call.
 - [x] **Lazy `for x in range(...)`** — un appel `range` inline
   dans un `for` itère PARESSEUX (start/stop/step évalués, i

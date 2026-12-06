@@ -24,6 +24,7 @@ mod fobj;
 mod shm;
 mod langbridge;
 mod langworker;
+mod ffcall;
 mod foreign;
 mod hofs;
 mod jsbridge;
