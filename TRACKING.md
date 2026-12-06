@@ -384,8 +384,12 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
 - [x] **T3 v0 — ponts managés génériques** — `langworker`/`langbridge`
   = patron worker généralisé : `foreign &quot;ruby:Mod.f&quot;` / `foreign
   &quot;php:f&quot;` (process persistant lignes-JSON, objets distants `h.m`,
-  `h[k]`, `h.attr` inclus). Reste : JVM (JNI/FFM), .NET, BEAM, Lua
-  (pas de JSON stdlib — parseur maison), R, Julia.
+  `h[k]`, `h.attr` inclus). **JVM** livré : `foreign "java:Classe"`
+  (worker Java `java` single-file source, javac auto, classpath
+  script, overloads par score, handles aller-retour).
+  **.NET** livré : `foreign "dotnet:Type"` (worker C# compilé
+  `csc.exe`, `Assembly.LoadFrom` pour les DLLs utilisateur, C#5).
+  Reste : BEAM, Lua (pas de JSON stdlib — parseur maison), R, Julia.
 - [x] **T4 v0 — Vulkan compute** (`juv_cgen` vk*/spv/gpu) — probe
   `vulkan-1`/`libvulkan` via `sysdl` (zéro crate), physdev avec
   file compute + `shaderFloat64` requis, chaîne complète :

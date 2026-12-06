@@ -38,7 +38,7 @@ pub fn run_foreign(
         return crate::jsbridge::register_js(env, module, name, params, ret, line);
     }
     // T3 — runtimes managés : `ruby:Mod`, `php:Classe|""` (fonctions).
-    for lang in ["ruby", "php"] {
+    for lang in ["ruby", "php", "java", "dotnet"] {
         if let Some(module) = lib.strip_prefix(&format!("{lang}:")) {
             return crate::langbridge::register_lang(
                 env, lang, module, name, params, ret, line,
