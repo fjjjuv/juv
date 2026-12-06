@@ -6,6 +6,7 @@
 use juv_eval::json_parse::from_json;
 use std::process::Command;
 
+mod pat;
 mod pyast;
 mod pyexpr;
 mod pyexpr2;

@@ -88,11 +88,17 @@ pub(super) fn extra(
             out.push(format!("{pad}match {}:", expr(get(j, "subj").unwrap())?));
             for c in arr(j, "cs") {
                 let Json::Arr(c) = c else { continue };
-                let g = match &c[1] {
-                    Json::Null => String::new(),
-                    g => format!(" if {}", expr(g)?),
+                let (p, xg) = super::pat::pat(&c[0])?;
+                // La garde d'un pattern de classe se fusionne avec
+                // la garde du case (`and` — l'ordre est préservé :
+                // checks du pattern d'abord).
+                let g = match (&c[1], xg) {
+                    (Json::Null, None) => String::new(),
+                    (Json::Null, Some(x)) => format!(" if {x}"),
+                    (g, None) => format!(" if {}", expr(g)?),
+                    (g, Some(x)) => format!(" if ({x}) and ({})", expr(g)?),
                 };
-                out.push(format!("{pad}{IND}case {}{g}:", pat(&c[0])?));
+                out.push(format!("{pad}{IND}case {p}{g}:"));
                 body(&fake(&c[2]), d + 1, out)?;
             }
         }
@@ -100,35 +106,4 @@ pub(super) fn extra(
     }
     let _ = tag(j);
     Ok(true)
-}
-
-/// Pattern Python tagué → pattern Juv (`case`).
-fn pat(j: &Json) -> Result<String, String> {
-    Ok(match tag(j) {
-        "PV" => expr(get(j, "e").unwrap())?,
-        "PA" => s(j, "n").to_string(),
-        "PS" => format!(
-            "[{}]",
-            arr(j, "ps")
-                .iter()
-                .map(pat)
-                .collect::<Result<Vec<_>, _>>()?
-                .join(", ")
-        ),
-        "PO" => arr(j, "ps")
-            .iter()
-            .map(pat)
-            .collect::<Result<Vec<_>, _>>()?
-            .join(", "),
-        // `[a, *rest]` (MatchStar) / `{"k": p}` (MatchMapping)
-        "PStar" => format!("*{}", s(j, "n")),
-        "PM" => {
-            let mut ps = Vec::new();
-            for (i, v) in arr(j, "ps").iter().enumerate() {
-                ps.push(format!("{}: {}", expr(&arr(j, "ks")[i])?, pat(v)?));
-            }
-            format!("{{{}}}", ps.join(", "))
-        }
-        k => return Err(format!("pattern Python non supporté : {k}")),
-    })
 }

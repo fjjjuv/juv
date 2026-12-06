@@ -467,7 +467,10 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   list/set/dict, lambdas, `*args`/`**kw`, global/nonlocal, del,
   **décorateurs** (`@d`), **yield + yield from** (→ `for _y in v:
   yield _y`), **match** (littéraux/captures/listes/gardes/`or` →
-  `case a, b`), **async def + await** (→ sync — les ponts workers
+  `case a, b`, **`MatchClass` kwd** : `Point(x=0, y=y)` désucré en
+  capture `_mcls` + garde `isinstance`/`==`/`__walrus` — fusion
+  `and` avec la garde du case, e2e 4 bras ; positionnels =
+  `__match_args__` refusés proprement v0), **async def + await** (→ sync — les ponts workers
   sont synchrones). `import` → warn + commentaire. **+ patterns
   `*rest` et mapping** (Juv étendu : `[a, *rest, z]` capture la
   tranche du milieu — `*e` splice aussi en littéral liste —
@@ -475,7 +478,7 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   **+ walrus `x := v`** → `__walrus("x", v)` : runtime lie `x`
   dans le scope courant et retourne `v` — paresse correcte (le
   walrus d'une branche non évaluée ne lie pas — e2e `0 and
-  (z:=5)` → `z` inconnu). Reste : `MatchClass`, front-ends
+  (z:=5)` → `z` inconnu). Reste : front-ends
   JS/Lua…, ingestion sans `python` installé (parseur maison —
   fin de la dépendance au frontend externe).
 - [ ] ~~X2. Tissu mémoire zéro-copie~~ → promu jalon **T1** (feuille
