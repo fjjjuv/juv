@@ -15,7 +15,7 @@ use std::path::Path;
 /// compiler une fn en C (garanties graduées — le JIT ne se
 /// déclenche que sur les chemins prouvés chauds). Configurable
 /// via `JUV_CRYSTAL_HOT` (défaut 8).
-fn hot() -> u64 {
+pub(crate) fn hot() -> u64 {
     static H: std::sync::OnceLock<u64> = std::sync::OnceLock::new();
     *H.get_or_init(|| {
         std::env::var("JUV_CRYSTAL_HOT")
@@ -44,6 +44,9 @@ pub fn crystal_codegen(g: &Graph, lib_path: &Path) -> usize {
             && f.defaults.iter().all(|d| d.is_none())
             && (f.static_
                 || crate::traces::cs_proofs(&f.name)
+                    // Baseline `.gspdb` + preuves de CE run —
+                    // le re-cristal à chaud voit la chaleur réelle.
+                    .map(|b| b + crate::traces::rt_proofs(&f.name))
                     .is_none_or(|n| n >= hot()));
         // arité >8 → signature tableau `f(int64_t* a)` côté emit
         let sig_num = crystal

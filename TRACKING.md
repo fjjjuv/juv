@@ -362,8 +362,16 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   (C8 auto — la spécialisation voyage dans la graine, la
   compilation se refait sur la machine cible ; warn si cpu du
   germe ≠ cpu local). e2e : trace→germe→eclore→run →
-  `[cristal → 1 fn compilées en C]`. Reste : mutation continue
-  à chaud (re-cristal périodique en tâche de fond).
+  `[cristal → 1 fn compilées en C]` — **+ mutation continue à
+  chaud** : watcher scoped (`cgen_hot`) armé quand `.gspdb`
+  existe ; `record_proof` pousse la fn dans `HOTPEND` au
+  croisement de `hot()` (baseline + preuves du run — `cgen`
+  juge désormais `cs+rt`, pas la baseline seule) ; le watcher
+  régénère cristal en tâche de fond, dll nouvelle par
+  génération (`_hN` — Windows verrouille les dll chargées),
+  `native_sig` la voit à l'appel suivant. e2e : fn PRF=3<8 non
+  compilée au départ, croise 8 au run → `[recristal à chaud →
+  1 fn]`, sortie ≡ interprété.
 - [x] **Juv-870 v0 — `juv metrics` + chiffres publiés** —
   `juv metrics <f>` : wall ms, cpu user/kernel, **pic RSS** via
   `GetProcessMemoryInfo`. Mesures publiées (i7-870, debug build) :

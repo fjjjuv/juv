@@ -63,14 +63,25 @@ pub fn run_module_at(
     let rt = &rt;
     let g = &*g;
     std::thread::scope(|s| {
-        std::thread::Builder::new()
+        // Watcher de re-cristal à chaud (I-7) — fns croisant HOT
+        // pendant ce run compilées en tâche de fond (`g` lu seul,
+        // registres natifs sous Mutex). Armé seulement si `.gspdb`.
+        if crate::traces::proofs_on() && crate::cgen_hot::armed() {
+            std::thread::Builder::new()
+                .stack_size(64 * 1024 * 1024)
+                .spawn_scoped(s, || crate::cgen_hot::watch(g))
+                .expect("spawn watcher cristal");
+        }
+        let r = std::thread::Builder::new()
             .stack_size(128 * 1024 * 1024)
             .spawn_scoped(s, || run_module_inner(g, root, rt))
             .expect("spawn évaluateur")
             .join()
             .unwrap_or_else(|_| {
                 Err(EvalError::new("panique interne de l'évaluateur", 0))
-            })
+            });
+        crate::cgen_hot::stop();
+        r
     })
 }
 

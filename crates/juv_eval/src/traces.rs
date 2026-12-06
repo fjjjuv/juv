@@ -125,8 +125,20 @@ pub fn snapshot_costs() -> BTreeMap<u32, u64> {
     KEV.lock().unwrap().clone().unwrap_or_default()
 }
 
+/// Fns dont les preuves croisent `hot()` pendant CE run — lues
+/// par le watcher de re-cristal à chaud (`cgen_hot`, I-7).
+static HOTPEND: Mutex<BTreeSet<String>> = Mutex::new(BTreeSet::new());
+
+/// Snapshot+purge des fns devenues chaudes (watcher périodique).
+pub(crate) fn take_hotpend() -> Vec<String> {
+    let mut p = HOTPEND.lock().unwrap();
+    std::mem::take(&mut *p).into_iter().collect()
+}
+
 /// Appel `name(sig)` terminé avec succès → la preuve se renforce.
-/// Hot path : un load atomique `PON` ; hit path sans alloc ensuite.
+/// Si le cumul `.gspdb`+runtime croise `hot()`, la fn devient
+/// candidate au re-cristal à chaud. Hot path : un load atomique
+/// `PON` ; hit path sans alloc ensuite.
 #[inline]
 pub fn record_proof(name: &str, sig: &str) {
     if !PON.load(Ordering::Relaxed) {
@@ -140,6 +152,15 @@ pub fn record_proof(name: &str, sig: &str) {
                     .or_default()
                     .insert(sig.to_string(), 1);
             }
+        }
+        // Croisement du seuil (borné : on ne teste qu'en approche).
+        let n: u64 = m.get(name).map(|s| s.values().sum()).unwrap_or(0);
+        if n <= crate::cgen::hot()
+            && cs_proofs(name)
+                .is_none_or(|b| b + n >= crate::cgen::hot())
+            && juv_cgen::native_sig(name).is_none()
+        {
+            HOTPEND.lock().unwrap().insert(name.to_string());
         }
     }
 }
@@ -327,6 +348,18 @@ static CSPROOFS: Mutex<Option<BTreeMap<(String, String), u64>>> =
 
 pub fn set_cs_proofs(m: BTreeMap<(String, String), u64>) {
     *CSPROOFS.lock().unwrap() = Some(m);
+}
+
+/// Preuves accumulées pendant CE run (compteur `PROOFS`) —
+/// croisées avec `cs_proofs` pour le seuil de chaleur (le
+/// re-cristal à chaud juge baseline + runtime, pas baseline seule).
+pub(crate) fn rt_proofs(name: &str) -> u64 {
+    PROOFS
+        .lock()
+        .unwrap()
+        .as_ref()
+        .and_then(|m| m.get(name).map(|s| s.values().sum()))
+        .unwrap_or(0)
 }
 
 /// `(fn, sig)` → preuves cumulées du `.gspdb`. `None` = carte

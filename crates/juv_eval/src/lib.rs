@@ -12,6 +12,7 @@ mod binop;
 mod env;
 mod error;
 mod cgen;
+pub mod cgen_hot;
 mod cgen_preamble;
 mod cgen_prescan;
 mod closures;

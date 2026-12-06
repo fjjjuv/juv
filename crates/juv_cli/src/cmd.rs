@@ -159,6 +159,9 @@ pub fn run(args: &[String]) -> i32 {
             if n > 0 {
                 eprintln!("[cristal → {n} fn compilées en C]");
             }
+            // I-7 : watcher de re-cristal à chaud — une fn croisant
+            // HOT pendant ce run est compilée en tâche de fond.
+            juv_eval::cgen_hot::arm(libp);
         }
         if f.opt {
             // Réécriture du GSP : pliage constant + code mort (M3-v0)
