@@ -26,7 +26,9 @@ pub fn osub(recv: Json, k: Json) -> Json {
 pub fn callee(f: Json, a: Vec<Json>) -> Json {
     if super::pyexpr::tag(&f) == "Name" {
         match super::pyexpr::s(&f, "id") {
-            "parseInt" => return ncall("int", a),
+            // `parseInt(s, base)` → `jpint` : préfixe de
+            // chiffres dans la base, NaN si aucun.
+            "parseInt" => return ncall("jpint", a),
             // `Number`/`parseFloat` → `jnum` : invalide → nan,
             // pas d'erreur (contrairement à `float`).
             "parseFloat" | "Number" => return ncall("jnum", a),
@@ -92,9 +94,13 @@ pub fn inst(
         "charCodeAt" => {
             ncall("ord", vec![obj("Sub", &[("v", recv), ("s", one(a, m)?)])])
         }
-        "toString" => ncall("str", vec![recv]),
-        "toFixed" => ncall("str", vec![ncall("round", args2(recv, a))]),
-        "map" => ncall("map", vec![one(a, m)?, recv]),
+        "toString" => {
+            // `v.toString(base)` → `jradix` ; nu → `str`.
+            if a.is_empty() { ncall("str", vec![recv]) }
+            else { ncall("jradix", vec![recv, a[0].clone()]) }
+        }
+        "toFixed" => ncall("jfixed", args2(recv, a)),
+        "map" => super::jsm3::map(recv, one(a, m)?),
         "filter" => ncall("filter", vec![one(a, m)?, recv]),
         "reduce" => {
             let mut v = vec![one(a, m)?, recv];
@@ -109,8 +115,20 @@ pub fn inst(
         // Désucrages composés → `jsm3`.
         "sort" => super::jsm3::sort(recv),
         "reverse" => super::jsm3::reverse(recv),
-        "slice" => super::jsm3::slice(recv, a),
+        "slice" | "substring" => super::jsm3::slice(recv, a),
         "find" | "findIndex" => super::jsm3::find(recv, m, one(a, m)?),
+        "padStart" => super::jsm3::pad(recv, a, false),
+        "padEnd" => super::jsm3::pad(recv, a, true),
+        // Map/Set : `set`→update-wrap, `add`→add-wrap, `delete`
+        //→`del` bool, `get`→get(d,k[,d]), `has`→`in`.
+        "set" | "add" | "delete" => return super::jsm3::mset(recv, a, m),
+        // `m.get(k[,d])` — dict → `get`, autre → `m.get(…)`
+        // (méthode de classe — la garde de type tranche).
+        "get" => super::jsm4::dual(recv.clone(), m, a, &["dict"],
+            ncall("get", args2(recv.clone(), a))),
+        "has" => super::jsm4::dual(recv.clone(), m, a,
+            &["dict", "set", "list", "str"], cmp(one(a, m)?, "In", recv.clone())),
+        "flat" => super::jsm3::flat(recv),
         "concat" => bin(recv, "Add", one(a, m)?),
         "keys" => ncall("keys", vec![recv]),
         "values" => ncall("values", vec![recv]),

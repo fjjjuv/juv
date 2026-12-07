@@ -652,6 +652,22 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   (rebind), `a.find(f)` → `(lambda _fl: …)(filter(f,a))`,
   `findIndex` → `index`/`-1` sur `map`. **+ spread `o.m(…a)`**
   — `jsm::args` manquait `...` (fix aussi `f(0, …a)`).
+  **+ `() =>` zéro-param** (`arrow_params` sautait `()`) ;
+  **+ `padStart`/`padEnd`** → `f * max(0, n-len)` ± `s` ;
+  **`substring`** → slice ; **`flat`** → `reduce` (pas de
+  compréhension multi-for Juv) ; **`map((v,i)=>e)`** →
+  `[e for i, v in enumerate]` (cible `for a, b` — fix
+  `Comp`/`tgt` partagé : le strip `List` manquait) ;
+  **`parseInt(s,b)`** → `jpint` (préfixe, base 2..36, NaN) ;
+  **`toString(b)`** → `jradix` ; **`toFixed(n)`** → `jfixed`
+  (décimales fixes, pas `str(round)`) ; **`Array.from/of`** →
+  `list`/`[…]`. **+ `Map`/`Set`** : `new Map()` → `{}`,
+  `new Map(pairs)` → DComp, `new Set(l)` → `set(l)` ;
+  `m.set`→update-wrap, `m.get`→`get`, `m.has`→`in`,
+  `m.add`→`add`, `m.delete`→`del`/`discard`, `.size`→`len` —
+  **gardés par `type(recv)`** (`jsm4::dual`) : dict/set →
+  builtin, sinon appel d'attribut (une méthode de classe
+  portant le même nom marche — `p.get()` e2e).
   Écart connu : `typeof null` → "undefined" (`none` couvre
   null **et** undefined). Refus propres v0 (static/get/set,
   labels, fallthrough, `function`/`class` en expression).

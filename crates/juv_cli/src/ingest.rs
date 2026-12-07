@@ -18,6 +18,7 @@ mod jls;
 mod jsm;
 mod jsm2;
 mod jsm3;
+mod jsm4;
 mod jsp;
 mod jsp2;
 mod jsp3;

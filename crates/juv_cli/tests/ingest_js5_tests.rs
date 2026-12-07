@@ -107,3 +107,45 @@ fn js_v4_methods() {
     );
 }
 
+/// Map/Set → dict/set, `() => {}` zéro-param, `padStart`→repeat,
+/// `flat`→reduce, `map((v,i)=>)`→enumerate-comp, `parseInt` base,
+/// `toString(base)`→`jradix`, `toFixed`→`jfixed`, `.size`→`len`.
+#[test]
+fn js_v4_colls() {
+    let d = dir("coll");
+    let (code, out, j) = ingest(
+        &d,
+        "const m = new Map()\n\
+         m.set(\"a\", 1)\n\
+         console.log(m.get(\"a\"), m.has(\"b\"), m.size)\n\
+         const st = new Set([1, 2, 2])\n\
+         st.add(4)\n\
+         console.log(st.size, st.has(4))\n\
+         const inc = () => { n0 = 1 }\n\
+         inc()\n\
+         console.log(\"abc\".padStart(6, \"*\"), [1, [2, 3]].flat())\n\
+         console.log(parseInt(\"ff\", 16), (255).toString(16), (3.14159).toFixed(2))\n\
+         console.log([1, 2, 3].map((v, i) => v + i))\n",
+    );
+    assert_eq!(code, 0, "ingest échoue : {out}");
+    for want in [
+        "m = {}",
+        "update(m, {\"a\": 1}) is none",
+        "set([1, 2, 2])",
+        "jpint(\"ff\", 16)",
+        "jradix(255, 16)",
+        "jfixed(3.14159, 2)",
+        "for i, v in enumerate([1, 2, 3])",
+    ] {
+        assert!(out.contains(want), "manque `{want}` dans :\n{out}");
+    }
+    let r = Command::new(juv()).args(["run", j.to_str().unwrap()]).output().unwrap();
+    assert!(r.status.success(), "run : {}", String::from_utf8_lossy(&r.stderr));
+    assert_eq!(
+        String::from_utf8_lossy(&r.stdout),
+        "1 false 1\n3 true\n***abc [1, 2, 3]\n255 ff 3.14\n[1, 3, 5]\n",
+        "sortie inattendue"
+    );
+}
+
+

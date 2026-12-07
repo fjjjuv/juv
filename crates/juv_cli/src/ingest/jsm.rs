@@ -4,7 +4,7 @@
 //! callees (`parseInt` → `int`, `console.log` → `print`, `Math.*`).
 
 use super::jse::expr;
-use super::jsj::{bin, call, cmp, jn, js, name, obj, P};
+use super::jsj::{bin, call, jn, js, name, obj, P};
 use juv_eval::json_parse::Json;
 
 fn con(x: f64) -> Json {
@@ -60,9 +60,9 @@ pub fn prop(recv: Json, nm: &str) -> Json {
     if is_name(&recv, "self") {
         return obj("Attr", &[("v", recv), ("a", js(nm))]);
     }
-    if nm == "length" {
-        return ncall("len", vec![recv]);
-    }
+    // `.size` (Map/Set) → `len` gardé (`jsm4::sizep`).
+    if nm == "size" { return super::jsm4::sizep(recv, nm); }
+    if nm == "length" { return ncall("len", vec![recv]); }
     sub(recv, nm)
 }
 
@@ -105,11 +105,8 @@ pub fn method(
             _ => return Err(format!("Object.{m} v0")),
         });
     }
-    if is_name(&recv, "Array") && m == "isArray" {
-        // `list` n'est pas une classe Juv → `type(x) == "list"`.
-        let ty = call(name("type"), vec![one(&a, m)?]);
-        let lit = obj("Const", &[("v", Json::Str("list".into()))]);
-        return Ok(cmp(ty, "Eq", lit));
+    if is_name(&recv, "Array") {
+        return super::jsm3::array(m, a);
     }
     if is_name(&recv, "JSON") {
         // `str` Juv ne rend pas du JSON (espaces/quotes) → builtins.

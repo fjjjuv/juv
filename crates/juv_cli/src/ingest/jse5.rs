@@ -18,31 +18,34 @@ pub fn arrow_params(p: &P) -> Option<(Vec<String>, Vec<Json>, Option<String>, us
     q.p(b'(').ok()?;
     q.nl();
     let (mut args, mut defs, mut star) = (vec![], vec![], None);
-    loop {
-        if q.at_op("...") {
+    // `() =>` — zéro paramètre : saute la boucle directement.
+    if !q.at_p(b')') {
+        loop {
+            if q.at_op("...") {
+                q.i += 1;
+                let T::Id(n) = q.bump() else { return None };
+                star = Some(n);
+                q.nl();
+                break;
+            }
+            let T::Id(n) = q.peek().clone() else { return None };
             q.i += 1;
-            let T::Id(n) = q.bump() else { return None };
-            star = Some(n);
+            args.push(n);
             q.nl();
+            if q.at_op("=") {
+                q.i += 1;
+                q.nl();
+                let Ok(d) = expr(&mut q) else { return None };
+                defs.push(d);
+                q.nl();
+            }
+            if q.at_op(",") {
+                q.i += 1;
+                q.nl();
+                continue;
+            }
             break;
         }
-        let T::Id(n) = q.peek().clone() else { return None };
-        q.i += 1;
-        args.push(n);
-        q.nl();
-        if q.at_op("=") {
-            q.i += 1;
-            q.nl();
-            let Ok(d) = expr(&mut q) else { return None };
-            defs.push(d);
-            q.nl();
-        }
-        if q.at_op(",") {
-            q.i += 1;
-            q.nl();
-            continue;
-        }
-        break;
     }
     if !q.at_p(b')') || !matches!(q.at(1), T::Op("=>")) {
         return None;
@@ -100,16 +103,35 @@ pub fn new_(p: &mut P) -> Result<Json, String> {
             p.nl();
         }
         p.close(b')')?;
-        if super::pyexpr::tag(&c) == "Name" && super::pyexpr::s(&c, "id") == "Array" {
-            return Ok(match a.len() {
-                0 => obj("List", &[("elts", Json::Arr(vec![]))]),
-                1 => {
-                    let z = obj("Const", &[("v", jn(0.0))]);
-                    let l = obj("List", &[("elts", Json::Arr(vec![z]))]);
-                    bin(l, "Mult", a.pop().unwrap())
+        if super::pyexpr::tag(&c) == "Name" {
+            match super::pyexpr::s(&c, "id") {
+                "Array" => return Ok(match a.len() {
+                    0 => obj("List", &[("elts", Json::Arr(vec![]))]),
+                    1 => {
+                        let z = obj("Const", &[("v", jn(0.0))]);
+                        let l = obj("List", &[("elts", Json::Arr(vec![z]))]);
+                        bin(l, "Mult", a.pop().unwrap())
+                    }
+                    _ => obj("List", &[("elts", Json::Arr(a))]),
+                }),
+                // `new Map()` → `{}` ; `new Map([[k,v],…])` →
+                // `{p[0]: p[1] for p in …}` (DComp).
+                "Map" if a.is_empty() => return Ok(obj("Dict",
+                    &[("ks", Json::Arr(vec![])), ("vs", Json::Arr(vec![]))])),
+                "Map" => {
+                    let kv = |i: usize| obj("Sub",
+                        &[("v", super::jsj::name("_mp")),
+                            ("s", obj("Const", &[("v", jn(i as f64))]))]);
+                    let g = Json::Arr(vec![super::jsj::name("_mp"),
+                        a[0].clone(), Json::Arr(vec![])]);
+                    return Ok(obj("DComp", &[("k", kv(0)), ("v", kv(1)),
+                        ("gs", Json::Arr(vec![g]))]));
                 }
-                _ => obj("List", &[("elts", Json::Arr(a))]),
-            });
+                // `new Set(l)` → `set(l)` ; nu → `set()`.
+                "Set" => return Ok(super::jsj::call(
+                    super::jsj::name("set"), a)),
+                _ => {}
+            }
         }
         return Ok(call(c, a));
     }

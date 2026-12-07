@@ -32,6 +32,18 @@ pub fn atom(j: &Json) -> Result<String, String> {
     })
 }
 
+/// Cible de `for` : une `List` s'émet sans crochets — Juv veut
+/// `for a, b in`, pas `for [a, b] in` (for + compréhension).
+pub fn tgt(j: &Json) -> Result<String, String> {
+    if tag(j) == "List" {
+        let ps: Result<Vec<String>, String> =
+            arr(j, "elts").iter().map(expr).collect();
+        ps.map(|v| v.join(", "))
+    } else {
+        expr(j)
+    }
+}
+
 /// `Some(e)` = émis ; `None` = tag inconnu (l'appelant erre).
 pub(super) fn expr_ex(k: &str, j: &Json) -> Result<Option<String>, String> {
     Ok(Some(match k {
@@ -41,7 +53,7 @@ pub(super) fn expr_ex(k: &str, j: &Json) -> Result<Option<String>, String> {
                 return Err("compréhension multi-for non supportée".into());
             }
             let Json::Arr(g) = &gs[0] else { return Err("gen".into()) };
-            let (tg, it) = (expr(&g[0])?, expr(&g[1])?);
+            let (tg, it) = (tgt(&g[0])?, expr(&g[1])?);
             let ifs: Result<Vec<String>, String> = match &g[2] {
                 Json::Arr(v) => v.iter().map(expr).collect(),
                 _ => Ok(Vec::new()),

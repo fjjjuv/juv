@@ -109,16 +109,8 @@ pub(super) fn stmt(j: &Json, d: usize, out: &mut Vec<String>) -> Result<(), Stri
             }
         }
         "For" => {
-            // `for a, b in` : Juv refuse les crochets de cible —
-            // une `List` s'émet nue (Python `for [a,b]` idem).
-            let tg = get(j, "tg").unwrap();
-            let tgs = if tag(tg) == "List" {
-                let ps: Result<Vec<String>, String> =
-                    arr(tg, "elts").iter().map(expr).collect();
-                ps?.join(", ")
-            } else {
-                expr(tg)?
-            };
+            // `for a, b in` : Juv refuse les crochets (`pyexpr2::tgt`).
+            let tgs = super::pyexpr2::tgt(get(j, "tg").unwrap())?;
             out.push(format!("{pad}for {tgs} in {}:", expr(get(j, "it").unwrap())?));
             body(j, d, out)?;
             if !arr(j, "ore").is_empty() {
