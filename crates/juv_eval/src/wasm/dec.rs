@@ -18,7 +18,7 @@ pub enum Op {
     Br(u32), BrIf(u32), BrTab(Vec<u32>, u32), Return, Call(u32), CallI(u32),
     /// `return_call` / `_indirect` — appel terminal (= call+ret).
     CallR(u32), CallRI(u32),
-    Drop, Nop, Unr,
+    Drop, Nop, Unr, Sel,
     LGet(u32), LSet(u32), LTee(u32), GGet(u32), GSet(u32),
     /// offset immédiat (align ignoré — natif peu aligné toléré).
     I32Load(u32), I64Load(u32), F32Load(u32), F64Load(u32),
@@ -32,7 +32,7 @@ pub enum Op {
     /// Tables/réfs — funcref = `I32(index fonction)`, -1 = null.
     TabGet, TabSet, TabInit(u32), TabDrop(u32), TabSize,
     TabGrow, TabFill, RefNull, RefIsNull, RefFunc(u32),
-    MemInit(u32), DataDrop(u32), MemCopy, MemFill,
+    MemInit(u32), DataDrop(u32), MemCopy, MemFill, TabCopy,
     I32C(i32), I64C(i64), F32C(f32), F64C(f64),
     /// Numérique groupé par type : opcode brut 0x45..=0xa6.
     I32(u8), I64(u8), F32(u8), F64(u8),
@@ -127,6 +127,14 @@ pub fn ops(r: &mut R) -> Result<Vec<Op>, String> {
             0x12 => Op::CallR(r.u32()?),
             0x13 => Op::CallRI({ let t = r.u32()?; r.u8()?; t }),
             0x1a => Op::Drop,
+            0x1b => Op::Sel,
+            0x1c => {
+                let n = r.u32()?;
+                for _ in 0..n {
+                    r.u8()?;
+                }
+                Op::Sel
+            }
             _ => super::dec2::op(r, op)?,
         };
         out.push(o);

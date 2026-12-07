@@ -95,27 +95,37 @@ fn wasi_lite2() {
 /// Post-MVP LLVM : sign-extension (0xc0-c4), `trunc_sat` (0xfc
 /// 0-7), `return_call`/`_indirect` (0x12/0x13).
 /// fns : 0=sext, 1=sext64, 2=sat, 3=f(→7), 4=g(return_call f),
-/// 5=gind(return_call_indirect tab[0]=f).
+/// 5=gind(return_call_indirect tab[0]=f), 6=sel, 7=selt,
+/// 8=tcopy (tab[1]→tab[0]), 9=disp(call_indirect tab[0]),
+/// 10=h(→9). Table min2 = [f, h].
 fn post_wasm() -> Vec<u8> {
     let mut m = H.to_vec();
-    m.extend(sec(1, b"\x02\x60\x00\x01\x7f\x60\x00\x01\x7e"));
-    m.extend(sec(3, b"\x06\x00\x01\x00\x00\x00\x00"));
-    m.extend(sec(4, b"\x01\x70\x00\x01"));
-    let mut e = vec![5];
+    m.extend(sec(1, b"\x03\x60\x00\x01\x7f\x60\x00\x01\x7e\
+        \x60\x03\x7f\x7f\x7f\x01\x7f"));
+    m.extend(sec(3,
+        b"\x0b\x00\x01\x00\x00\x00\x00\x02\x02\x00\x00\x00"));
+    m.extend(sec(4, b"\x01\x70\x00\x02"));
+    let mut e = vec![8];
     for (nm, fx) in [("sext", 0u8), ("sext64", 1), ("sat", 2),
-        ("g", 4), ("gind", 5)] {
+        ("g", 4), ("gind", 5), ("sel", 6), ("tcopy", 8),
+        ("disp", 9)] {
         e.extend(name(nm));
         e.extend([0, fx]);
     }
     m.extend(sec(7, &e));
-    m.extend(sec(9, b"\x01\x00\x41\x00\x0b\x01\x03"));
-    m.extend(sec(10, b"\x06\
+    m.extend(sec(9, b"\x01\x00\x41\x00\x0b\x02\x03\x0a"));
+    m.extend(sec(10, b"\x0b\
         \x07\x00\x41\xff\xff\x03\xc1\x0b\
         \x06\x00\x42\xff\x03\xc2\x0b\
         \x0d\x00\x44\xea\x8c\xa0\x39\x59\x3e\x29\x46\xfc\x02\x0b\
         \x04\x00\x41\x07\x0b\
         \x04\x00\x12\x03\x0b\
-        \x07\x00\x41\x00\x13\x00\x00\x0b"));
+        \x07\x00\x41\x00\x13\x00\x00\x0b\
+        \x09\x00\x20\x00\x20\x01\x20\x02\x1b\x0b\
+        \x0b\x00\x20\x00\x20\x01\x20\x02\x1c\x01\x7f\x0b\
+        \x0e\x00\x41\x00\x41\x01\x41\x01\xfc\x0e\x00\x00\x41\x00\x0b\
+        \x07\x00\x41\x00\x11\x00\x00\x0b\
+        \x04\x00\x41\x09\x0b"));
     m
 }
 
@@ -135,4 +145,13 @@ fn post_mvp_ops() {
     // return_call + return_call_indirect → 7
     assert_eq!(call(ps, "g", &[]), 7.0);
     assert_eq!(call(ps, "gind", &[]), 7.0);
+    // select(v1,v2,c) : c≠0 → v1
+    let sel = |x, y, c| call(ps, "sel", &[Value::Int(x),
+        Value::Int(y), Value::Int(c)]);
+    assert_eq!(sel(1, 2, 1), 1.0);
+    assert_eq!(sel(1, 2, 0), 2.0);
+    // table.copy tab[1]=h → tab[0] ; disp() = 9 au lieu de 7
+    assert_eq!(call(ps, "disp", &[]), 7.0);
+    assert_eq!(call(ps, "tcopy", &[]), 0.0);
+    assert_eq!(call(ps, "disp", &[]), 9.0);
 }

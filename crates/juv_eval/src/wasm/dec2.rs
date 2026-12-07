@@ -91,6 +91,11 @@ pub fn tab(r: &mut R) -> Result<Op, String> {
             Op::TabInit(e)
         }
         0x0d => Op::TabDrop(r.u32()?),
+        0x0e => {
+            r.u8()?; // tables dst/src (0 MVP)
+            r.u8()?;
+            Op::TabCopy
+        }
         0x0f => {
             r.u8()?;
             Op::TabGrow

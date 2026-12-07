@@ -70,6 +70,17 @@ pub fn tab(st: &mut Inst, op: &Op, vs: &mut Vec<V>)
             }
             st.tab[i..i + n].fill(v as u32);
         }
+        Op::TabCopy => {
+            let n = pop_i32(vs)? as usize;
+            let s = pop_i32(vs)? as usize;
+            let d = pop_i32(vs)? as usize;
+            if s.checked_add(n).is_none_or(|e| e > st.tab.len())
+                || d.checked_add(n).is_none_or(|e| e > st.tab.len())
+            {
+                return Err("wasm : table.copy hors limites".into());
+            }
+            st.tab.copy_within(s..s + n, d);
+        }
         Op::RefNull => vs.push(rf(-1)),
         Op::RefIsNull => {
             let v = vs.pop().ok_or("wasm : pile vide")?;

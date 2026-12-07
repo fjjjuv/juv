@@ -477,7 +477,8 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   **+ ops post-MVP LLVM** : `return_call`/`_indirect`
   (0x12/0x13 = call+ret), sign-extension `extend8/16/32_s`
   (0xc0-c4), `trunc_sat_*` `0xfc 0..7` (NaN→0, bornes —
-  `num3.rs`, comptage i128 pour u64).
+  `num3.rs`, comptage i128 pour u64). **+ `select`/typé**
+  (0x1b/0x1c) et **`table.copy`** (0xfc 0x0e) — trous MVP.
   Reste : multi-mémoire, exceptions, Component Model.
 - [x] **T3 v0 — ponts managés génériques** — `langworker`/`langbridge`
   = patron worker généralisé : `foreign &quot;ruby:Mod.f&quot;` / `foreign

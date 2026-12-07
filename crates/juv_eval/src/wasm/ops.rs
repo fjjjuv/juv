@@ -29,6 +29,12 @@ pub fn step(st: &mut Inst, op: &Op, vs: &mut Vec<V>, loc: &mut Vec<V>)
         Op::Drop => {
             vs.pop();
         }
+        Op::Sel => {
+            let c = pop_i32(vs)?;
+            let b = vs.pop().ok_or("wasm : pile vide")?;
+            let a = vs.pop().ok_or("wasm : pile vide")?;
+            vs.push(if c != 0 { a } else { b });
+        }
         Op::I32(_) | Op::I64(_) | Op::F32(_) | Op::F64(_) => {
             super::num::num(op, vs)?
         }

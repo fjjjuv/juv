@@ -104,7 +104,8 @@ pub fn exec(st: &mut Inst, fidx: usize, args: Vec<V>, depth: u32)
                 }
             }
             Op::TabGet | Op::TabSet | Op::TabInit(_) | Op::TabDrop(_)
-            | Op::TabSize | Op::TabGrow | Op::TabFill | Op::RefNull
+            | Op::TabSize | Op::TabGrow | Op::TabFill | Op::TabCopy
+            | Op::RefNull
             | Op::RefIsNull | Op::RefFunc(_) | Op::MemInit(_)
             | Op::DataDrop(_) | Op::MemCopy | Op::MemFill => {
                 super::ops3::tab(st, &ops[pc], &mut vs)?
@@ -112,6 +113,9 @@ pub fn exec(st: &mut Inst, fidx: usize, args: Vec<V>, depth: u32)
             _ => super::ops::step(st, &ops[pc], &mut vs, &mut loc)?,
         }
         pc += 1;
+    }
+    if vs.len() < nres {
+        return Err("wasm : pile courte en retour".into());
     }
     Ok(vs.split_off(vs.len() - nres))
 }
