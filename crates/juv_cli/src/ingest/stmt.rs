@@ -61,8 +61,10 @@ pub(super) fn stmt(j: &Json, d: usize, out: &mut Vec<String>) -> Result<(), Stri
             body(j, d, out)?;
         }
         "Return" => match get(j, "v") {
-            Some(v) => out.push(format!("{pad}return {}", expr(v)?)),
-            None => out.push(format!("{pad}return")),
+            Some(v) if !matches!(v, Json::Null) => {
+                out.push(format!("{pad}return {}", expr(v)?))
+            }
+            _ => out.push(format!("{pad}return")),
         },
         "Assign" => {
             let tgs: Result<Vec<String>, String> = arr(j, "tg").iter().map(expr).collect();
@@ -92,19 +94,25 @@ pub(super) fn stmt(j: &Json, d: usize, out: &mut Vec<String>) -> Result<(), Stri
             }
         }
         "If" => {
-            out.push(format!("{pad}if {}:", expr(get(j, "test").unwrap())?));
-            body(j, d, out)?;
-            let ore = arr(j, "ore");
-            if ore.len() == 1 && tag(&ore[0]) == "If" {
-                out.push(format!(
-                    "{pad}elif {}:",
-                    expr(get(&ore[0], "test").unwrap())?
-                ));
-                body(&ore[0], d, out)?;
-            } else if !ore.is_empty() {
-                out.push(format!("{pad}else:"));
-                for st in ore {
-                    stmt(st, d + 1, out)?;
+            // Chaîne if/elif…/else : l'`ore` d'un elif peut être un
+            // autre elif (récurse) ou le else final.
+            let mut cur = j;
+            let mut kw = "if";
+            loop {
+                out.push(format!("{pad}{kw} {}:", expr(get(cur, "test").unwrap())?));
+                body(cur, d, out)?;
+                let ore = arr(cur, "ore");
+                if ore.len() == 1 && tag(&ore[0]) == "If" {
+                    cur = &ore[0];
+                    kw = "elif";
+                } else {
+                    if !ore.is_empty() {
+                        out.push(format!("{pad}else:"));
+                        for st in ore {
+                            stmt(st, d + 1, out)?;
+                        }
+                    }
+                    break;
                 }
             }
         }
