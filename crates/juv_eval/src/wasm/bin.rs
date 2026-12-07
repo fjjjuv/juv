@@ -32,24 +32,23 @@ pub struct Mod {
     pub exps: BTreeMap<String, (u8, u32)>,
     pub mem_min: u32,
     pub mem_max: Option<u32>,
-    /// (octet type, valeur initiale) — init `const` seul.
+    /// (octet type, valeur init) — globales locales.
     pub globs: Vec<(u8, V)>,
-    /// Segments data : `Some(off)` = actif (réutilisable par
-    /// `memory.init`), `None` = passif (jusqu'à `data.drop`).
+    /// Data : `Some(off)` = actif (réutilisable `memory.init`),
+    /// `None` = passif (jusqu'à `data.drop`).
     pub dsegs: Vec<(Option<u32>, Vec<u8>)>,
-    /// (module, nom, index type) — fns importées : indices
-    /// `0..fimps.len()` précèdent les `fns` locales.
+    /// (module, nom, ty) — fns importées avant `fns` locales.
     pub fimps: Vec<(String, String, u32)>,
-    /// (module, nom, octet type, mutable) — globales importées,
-    /// indices `0..gimps.len()` avant les `globs` locales.
+    /// (module, nom, ty, mut) — globales avant `globs`.
     pub gimps: Vec<(String, String, u8, bool)>,
     /// Table 0 funcref : taille min/max (`u32::MAX` = réf. nulle).
     pub tab_min: u32,
     pub tab_max: Option<u32>,
-    /// Segments elem par index : `Some(off)` = actif appliqué à
-    /// l'instanciation (réutilisable par `table.init`),
-    /// `None` = passif/déclaré (vivant jusqu'à `elem.drop`).
+    /// Elems : `Some(off)` = actif (réutilisable `table.init`),
+    /// `None` = passif/déclaré (jusqu'à `elem.drop`).
     pub segs: Vec<(Option<u32>, Vec<u32>)>,
+    /// Section `start` : `()->()` lancée à l'instanciation.
+    pub start: Option<u32>,
 }
 
 /// `type` de la fonction `idx` (importée ou locale).
@@ -127,7 +126,7 @@ pub fn parse(b: &[u8]) -> Result<Mod, String> {
     let mut m = Mod { tys: vec![], fns: vec![], exps: BTreeMap::new(),
         mem_min: 0, mem_max: None, globs: vec![], dsegs: vec![],
         fimps: vec![], gimps: vec![],
-        tab_min: 0, tab_max: None, segs: vec![] };
+        tab_min: 0, tab_max: None, segs: vec![], start: None };
     let mut r = R::new(&b[8..]);
     while !r.done() {
         let (id, pay) = r.section()?;
@@ -140,10 +139,11 @@ pub fn parse(b: &[u8]) -> Result<Mod, String> {
             5 => mems(&mut s, &mut m)?,
             6 => super::bin2::globals(&mut s, &mut m)?,
             7 => exports(&mut s, &mut m)?,
+            8 => m.start = Some(s.u32()?),
             9 => super::bin2::elems(&mut s, &mut m)?,
             10 => code(&mut s, &mut m)?,
             11 => super::bin2::data(&mut s, &mut m)?,
-            _ => {} // custom/start… ignorés
+            _ => {} // custom/datacount… ignorés
         }
     }
     Ok(m)

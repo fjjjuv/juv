@@ -74,6 +74,32 @@ fn multi_value_results() {
         if xs.len() == 2));
 }
 
+/// f0=`init` (section start) : `i32.store8 [0]='A'` ;
+/// f1=`g` : `i32.load8_u 0` — l'init a tourné à l'instanciation.
+fn start_wasm() -> Vec<u8> {
+    let mut m = H.to_vec();
+    m.extend(sec(1, b"\x02\x60\x00\x00\x60\x00\x01\x7f"));
+    m.extend(sec(3, b"\x02\x00\x01"));
+    m.extend(sec(5, b"\x01\x00\x01"));
+    let mut e = vec![1];
+    e.extend(name("g"));
+    e.extend(b"\x00\x01");
+    m.extend(sec(7, &e));
+    m.extend(sec(8, b"\x00"));
+    m.extend(sec(10, b"\x02\x0a\x00\x41\x00\x41\xc1\x00\x3a\x00\x00\x0b\
+        \x07\x00\x41\x00\x2d\x00\x00\x0b"));
+    m
+}
+
+#[test]
+fn start_section_runs_init() {
+    let d = dir("st");
+    let p = d.join("s.wasm");
+    std::fs::write(&p, start_wasm()).unwrap();
+    let j = wasm::call(p.to_str().unwrap(), "g", &[], false).unwrap();
+    assert!(matches!(j, juv_eval::json_parse::Json::Num(n) if n == 65.0));
+}
+
 #[test]
 fn imported_globals() {
     // `wasm_setg` avant instanciation → valeur au premier appel.

@@ -68,7 +68,17 @@ pub fn inst(path: &str) -> Result<Inst, EvalError> {
     }
     drop(gmap);
     globs.extend(m.globs.iter().map(|g| g.1));
-    Ok(Inst { globs, m, mem, tab, pelems, pdata })
+    let mut st = Inst { globs, m, mem, tab, pelems, pdata };
+    // Section `start` : `()->()` lancée après init (mémoire,
+    // tables, globales prêtes — comme `Instance` Node).
+    if let Some(s) = st.m.start {
+        let Some(l) = st.m.local(s as usize) else {
+            return Err(EvalError::new("wasm : start importé", 0));
+        };
+        super::run::exec(&mut st, l, vec![], 0)
+            .map_err(|e| EvalError::new(e, 0))?;
+    }
+    Ok(st)
 }
 
 /// Label de contrôle : br → `end` (bloc/if) ou `st` (loop).
