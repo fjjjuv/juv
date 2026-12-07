@@ -1,7 +1,7 @@
 //! Expressions rares de `juv ingest` : compréhensions, lambda,
 //! `*args`, littéral set.
 
-use super::pyexpr::{arr, expr, get, tag};
+use super::pyexpr::{arr, expr, get, s, tag};
 use juv_eval::json_parse::Json;
 
 pub fn binop(op: &str) -> Result<&'static str, String> {
@@ -33,6 +33,23 @@ pub fn atom(j: &Json) -> Result<String, String> {
 }
 
 /// `Some(e)` = émis ; `None` = tag inconnu (l'appelant erre).
+/// `or`/`and` Juv → bool ; Python/JS → valeur. `a or b` ≡
+/// `(a if a else b)`, `a and b` ≡ `(b if a else a)` — replié à droite.
+pub fn boolop(j: &Json) -> Result<String, String> {
+    let or = s(j, "op") == "Or";
+    let ps: Result<Vec<String>, String> = arr(j, "vals").iter().map(expr).collect();
+    let mut it = ps?.into_iter().rev();
+    let Some(mut acc) = it.next() else { return Err("BoolOp vide".into()) };
+    for v in it {
+        acc = if or {
+            format!("({v} if {v} else {acc})")
+        } else {
+            format!("({acc} if {v} else {v})")
+        };
+    }
+    Ok(acc)
+}
+
 pub(super) fn expr_ex(k: &str, j: &Json) -> Result<Option<String>, String> {
     Ok(Some(match k {
         "Comp" | "DComp" => {

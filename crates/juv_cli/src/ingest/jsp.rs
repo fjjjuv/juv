@@ -66,6 +66,17 @@ pub(super) fn stmt(p: &mut P) -> Result<Vec<Json>, String> {
                 Err("async hors function v0".into())
             }
         }
+        _ if p.kw("yield") => {
+            p.i += 1;
+            p.nl();
+            let v = if p.at_op("*") {
+                p.i += 1; // `yield* e` → YieldFrom (→ for/yield)
+                obj("YieldFrom", &[("v", expr(p)?)])
+            } else {
+                obj("Yield", &[("v", expr(p)?)])
+            };
+            Ok(vec![obj("ExprStmt", &[("v", v)])])
+        }
         _ if p.kw("class") => Ok(vec![super::jsp2::class(p)?]),
         _ if p.kw("if") => Ok(vec![super::jsp3::if_(p)?]),
         _ if p.kw("while") => Ok(vec![super::jsp3::while_(p)?]),

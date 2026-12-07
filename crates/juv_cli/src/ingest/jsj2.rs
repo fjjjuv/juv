@@ -2,7 +2,7 @@
 //! frontières de statements (ASI simplifié) et queue
 //! d'affectation `x = e`/`x op= e`/`x++`.
 
-use super::jsj::{assign, aug, jn, obj, P};
+use super::jsj::{assign, aug, cmp, jn, js, obj, P};
 use super::jsl::T;
 use juv_eval::json_parse::Json;
 
@@ -37,6 +37,24 @@ impl P {
         if let Some(py) = py {
             self.i += 1;
             return Ok(Some(aug(tg, py, super::jse::expr(self)?)));
+        }
+        // `x ||= e`/`x &&= e` → `x = x or/and e` (paresse natif) ;
+        // `x ??= e` → `x = (x if x is not none else e)`.
+        if self.at_op("||=") || self.at_op("&&=") {
+            let py = if self.at_op("||=") { "Or" } else { "And" };
+            self.i += 1;
+            let v = super::jse::expr(self)?;
+            let b = obj("BoolOp", &[("op", js(py)),
+                ("vals", Json::Arr(vec![tg.clone(), v]))]);
+            return Ok(Some(assign(tg, b)));
+        }
+        if self.at_op("??=") {
+            self.i += 1;
+            let v = super::jse::expr(self)?;
+            let n = obj("Const", &[("v", Json::Null)]);
+            let t = cmp(tg.clone(), "IsNot", n);
+            let i = obj("IfExp", &[("test", t), ("b", tg.clone()), ("o", v)]);
+            return Ok(Some(assign(tg, i)));
         }
         if self.at_op("++") || self.at_op("--") {
             let py = if self.at_op("++") { "Add" } else { "Sub" };

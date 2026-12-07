@@ -61,11 +61,7 @@ pub fn expr(j: &Json) -> Result<String, String> {
                 op => format!("({l} {} {r})", binop(op)?),
             }
         }
-        "BoolOp" => {
-            let op = if s(j, "op") == "And" { " and " } else { " or " };
-            let ps: Result<Vec<String>, String> = arr(j, "vals").iter().map(expr).collect();
-            format!("({})", ps?.join(op))
-        }
+        "BoolOp" => super::pyexpr2::boolop(j)?,
         "UnOp" => match s(j, "op") {
             "USub" => format!("(-{})", expr(get(j, "v").unwrap())?),
             "UAdd" => expr(get(j, "v").unwrap())?,

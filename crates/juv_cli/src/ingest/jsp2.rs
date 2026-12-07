@@ -1,18 +1,17 @@
 //! Fonctions et classes JS (`jsp`) : `function f(a, b=1, ...r) {}`
-//! → `Fn` (défauts non-terminaux refusés — l'AST-Python aligne à
-//! la fin), `let f = (a)=>{…}` → `Fn` via `fn_named` ; `class C
-//! [extends B] { constructor(){} m(){} }` → `Class` (`init`/`self`
-//! injectés, `static`/get/set refusés v0).
+//! → `Fn` (défauts non-terminaux refusés), `let f = (a)=>{…}` → `Fn`
+//! via `fn_named` ; `class C [extends B] { ctor(){} m(){} }` → `Class`
+//! (`init`/`self` injectés, `static`/get/set refusés v0).
 
-use super::jse::expr;
-use super::jsj::{js, name, obj, P};
-use super::jsp::suite;
-use super::jsl::T;
+use super::{jse::expr, jsj::{js, name, obj, P}, jsp::suite, jsl::T};
 use juv_eval::json_parse::Json;
 
 /// `function f(a, b=1, ...r) { … }` — `name` fourni par `fn_named`.
 pub fn func(p: &mut P, name_: Option<String>) -> Result<Json, String> {
     p.i += 1; // `function`
+    if p.at_op("*") {
+        p.i += 1; // `function*` → `def` (le `yield` fait le générateur)
+    }
     let nm = match name_ {
         Some(n) => n,
         None => match p.bump() {
@@ -56,8 +55,8 @@ fn fn_obj(
     )
 }
 
-/// `(a, b=1, ...r)` — retourne (args, defs, star) ; un défaut suivi
-/// d'un paramètre nu → refus (l'AST-Python aligne `defs` à la fin).
+/// `(a, b=1, ...r)` → (args, defs, star) ; défaut suivi d'un paramètre
+/// nu → refus (l'AST-Python aligne `defs` à la fin).
 pub fn params(p: &mut P) -> Result<(Vec<String>, Vec<Json>, Option<String>), String> {
     p.open(b'(')?;
     let (mut args, mut defs, mut star) = (vec![], vec![], None);
@@ -67,7 +66,7 @@ pub fn params(p: &mut P) -> Result<(Vec<String>, Vec<Json>, Option<String>), Str
             let T::Id(n) = p.bump() else { return Err("rest : ident attendu".into()) };
             star = Some(n);
             p.nl();
-            break;
+            break; // `...r` est terminal
         }
         let T::Id(n) = p.bump() else { return Err("paramètre attendu".into()) };
         args.push(n);
@@ -96,7 +95,7 @@ pub fn class(p: &mut P) -> Result<Json, String> {
     p.i += 1; // `class`
     let T::Id(nm) = p.bump() else { return Err("nom de classe attendu".into()) };
     let mut bases = vec![];
-    p.nl();
+    p.nl(); // `extends`/membres
     if p.kw("extends") {
         p.i += 1;
         p.nl();

@@ -75,7 +75,7 @@ pub(super) fn pattern_list(p: &mut P) -> Result<Json, String> {
 }
 
 /// `{a, b: c}` → paires (name, clé-const) — chacune `n = o["k"]`.
-fn pattern_obj(p: &mut P) -> Result<Vec<(String, Json)>, String> {
+pub(super) fn pattern_obj(p: &mut P) -> Result<Vec<(String, Json)>, String> {
     p.open(b'{')?;
     let mut v = vec![];
     while !p.at_p(b'}') {

@@ -87,7 +87,7 @@ fn js_corpus_e2e() {
 }
 
 /// Refus propres v0 : fallthrough, getter, label, flèche à
-/// bloc hors `let f =`, `||=`, `function`/`class` en expression.
+/// bloc hors `let f =`, `for..of` objet imbriqué.
 #[test]
 fn js_refus() {
     let d = dir("err");
@@ -96,7 +96,7 @@ fn js_refus() {
         "class C { get v() { return 1 } }",
         "lbl: for (;;) {}",
         "f = (a) => { return a }",
-        "x ||= 5",
+        "for (const {a: {b}} of os) {}",
     ] {
         let (code, out, _) = ingest(&d, src);
         assert_eq!(code, 2, "devrait refuser `{src}` → {out}");

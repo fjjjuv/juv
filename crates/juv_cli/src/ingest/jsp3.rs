@@ -99,6 +99,33 @@ pub fn for_(p: &mut P) -> Result<Vec<Json>, String> {
             )]);
         }
     }
+    // `for ({a, b: c} of os)` — chaque élément déstructuré :
+    // `for _e in os: a = _e["a"]; c = _e["b"]; …`.
+    if p.at_p(b'{') {
+        let pairs = super::jspd::pattern_obj(p)?;
+        p.nl();
+        if !p.kw("of") {
+            return Err("for destructuré : 'of' attendu".into());
+        }
+        p.i += 1;
+        let it = expr(p)?;
+        p.close(b')')?;
+        let mut body: Vec<Json> = pairs
+            .into_iter()
+            .map(|(nm, key)| {
+                super::jsj::assign(
+                    name(&nm),
+                    obj("Sub", &[("v", name("_e")), ("s", key)]),
+                )
+            })
+            .collect();
+        body.extend(suite(p)?);
+        return Ok(vec![obj(
+            "For",
+            &[("tg", name("_e")), ("it", it),
+              ("body", Json::Arr(body)), ("ore", Json::Arr(vec![]))],
+        )]);
+    }
     // `for ([a, b] of pairs)` — cible destructurée.
     if p.at_p(b'[') {
         let tg = super::jspd::pattern_list(p)?;

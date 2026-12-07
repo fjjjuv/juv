@@ -607,13 +607,21 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   `await`** (→ none, `type()`, strip — ponts synchrones). **+
   `export` réel** (`jspi`) : `export <decl>` → déclaration,
   `export default e` → `default = e` (relu par `import d`),
-  `export {a}`/`export *` → commentaire. Refus propres v0
-  (static/get/set, labels, fallthrough, `function`/`class` en
-  expression, `||=`/`??=`). Corpus e2e node-vs-juv vert
-  (`tests/ingest_js_tests.rs`, `ingest_js2_tests.rs` —
-  `?.`/for-of/import/`++`/bitwise/export).
-  Reste : front-end Lua, template `${}` avancé, générateurs
-  (`function*`), `export *` réel, getters/setters/static.
+  `export {a}`/`export *` → commentaire. **+ `||=`/`&&=`/`??=`**
+  (`x ||= v` → `x = x or v` paresse natif ; `??=` → `IfExp`
+  `is not none`) **+ `function*`/`yield`/`yield*`** → `def` +
+  `yield` (`yield* v` → `for _y in v: yield _y` — émission
+  existante) **+ `for ({k, j: n} of os)`** → `for _e in os:
+  n = _e["j"] …`. **Correction partagée `BoolOp`** : `or`/`and`
+  Juv → bool, Python/JS → valeur — l'émetteur replie en
+  `IfExp` (`a or b` ≡ `a if a else b`) : répare `x = a or b`
+  du côté Python aussi. Refus propres v0 (static/get/set,
+  labels, fallthrough, `function`/`class` en expression).
+  Corpus e2e node-vs-juv vert (`tests/ingest_js_tests.rs`,
+  `ingest_js2_tests.rs`, `ingest_js3_tests.rs`).
+  Reste : front-end Lua, template `${}` avancé, `export *`
+  réel, getters/setters/static, protocole itérateur `.next()`
+  (les générateurs Juv sont eager — pas de `next` pas-à-pas).
 - [ ] ~~X2. Tissu mémoire zéro-copie~~ → promu jalon **T1** (feuille
   de route interop — plus "impossible", c'est l'architecture).
 
