@@ -33,6 +33,35 @@ pub fn atom(j: &Json) -> Result<String, String> {
 }
 
 /// `Some(e)` = émis ; `None` = tag inconnu (l'appelant erre).
+/// `{k: v}` ; une clé `null` = spread `{...o}` (JS/Python `**o`) →
+/// morceaux `dmerge({litt}, o, {litt}, …)` — dict frais fusionné.
+pub fn dict(j: &Json) -> Result<String, String> {
+    let (ks, vs) = (arr(j, "ks"), arr(j, "vs"));
+    if !ks.iter().any(|k| matches!(k, Json::Null)) {
+        let mut ps = Vec::new();
+        for (k, v) in ks.iter().zip(vs) {
+            ps.push(format!("{}: {}", expr(k)?, expr(v)?));
+        }
+        return Ok(format!("{{{}}}", ps.join(", ")));
+    }
+    let (mut chunks, mut lit) = (vec![], vec![]);
+    for (k, v) in ks.iter().zip(vs) {
+        if matches!(k, Json::Null) {
+            if !lit.is_empty() {
+                chunks.push(format!("{{{}}}", lit.join(", ")));
+                lit.clear();
+            }
+            chunks.push(expr(v)?);
+        } else {
+            lit.push(format!("{}: {}", expr(k)?, expr(v)?));
+        }
+    }
+    if !lit.is_empty() {
+        chunks.push(format!("{{{}}}", lit.join(", ")));
+    }
+    Ok(format!("dmerge({})", chunks.join(", ")))
+}
+
 /// `or`/`and` Juv → bool ; Python/JS → valeur. `a or b` ≡
 /// `(a if a else b)`, `a and b` ≡ `(b if a else a)` — replié à droite.
 pub fn boolop(j: &Json) -> Result<String, String> {

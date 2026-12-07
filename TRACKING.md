@@ -615,13 +615,19 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   n = _e["j"] …`. **Correction partagée `BoolOp`** : `or`/`and`
   Juv → bool, Python/JS → valeur — l'émetteur replie en
   `IfExp` (`a or b` ≡ `a if a else b`) : répare `x = a or b`
-  du côté Python aussi. Refus propres v0 (static/get/set,
-  labels, fallthrough, `function`/`class` en expression).
+  du côté Python aussi. **+ spread `{...o}`** → nouveau builtin
+  `dmerge(d1, d2, …)` (dict frais fusionné gauche→droite —
+  répare aussi `{**o}` Python, refusé avant) ; `[...a]`/
+  `f(...a)`/`(...ns)` → `*` (déjà émis). **+ `catch {}` nu**
+  (binding optionnel) **+ ASI post-`}`** : `if(x){y} stmt` sur
+  une ligne est du JS valide (`boundary` accepte un `}` déjà
+  consommé). Refus propres v0 (static/get/set, labels,
+  fallthrough, `function`/`class` en expression).
   Corpus e2e node-vs-juv vert (`tests/ingest_js_tests.rs`,
   `ingest_js2_tests.rs`, `ingest_js3_tests.rs`).
   Reste : front-end Lua, template `${}` avancé, `export *`
-  réel, getters/setters/static, protocole itérateur `.next()`
-  (les générateurs Juv sont eager — pas de `next` pas-à-pas).
+  réel, getters/setters/static, itérateur `.next()` pas-à-pas
+  (générateurs Juv eager), `Object.assign` en place.
 - [ ] ~~X2. Tissu mémoire zéro-copie~~ → promu jalon **T1** (feuille
   de route interop — plus "impossible", c'est l'architecture).
 

@@ -1,10 +1,13 @@
-//! Builtins collections mutables : insert/remove/extend/sort/update.
+//! Builtins collections mutables : insert/remove/extend/sort/update,
+//! `dmerge` (dict frais fusionné — spread `{...o}` des front-ends).
 
-use crate::RtValue;
+use crate::{rt_value::RtKey, RtValue};
 use std::cmp::Ordering;
+use std::collections::BTreeMap;
+use std::sync::{Arc, Mutex};
 
 pub const COLL_FNS: &[&str] =
-    &["insert", "remove", "extend", "sort", "setdefault", "update"];
+    &["insert", "remove", "extend", "sort", "setdefault", "update", "dmerge"];
 
 pub fn call_coll(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
     match name {
@@ -105,6 +108,18 @@ pub fn call_coll(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
             [v, _] => Err(format!("update sur {}, pas dict", v.type_name())),
             _ => Err(format!("update attend 2 args, reçu {}", args.len())),
         },
+        // `dmerge(d1, d2, …)` → **nouveau** dict fusionné gauche→droite
+        // (spread `{...a, ...b}` — `update` mute, lui).
+        "dmerge" => {
+            let mut out: BTreeMap<RtKey, RtValue> = BTreeMap::new();
+            for d in args {
+                let RtValue::Dict(d) = d else {
+                    return Err(format!("dmerge sur {}, pas dict", d.type_name()))
+                };
+                out.extend(d.lock().unwrap().clone());
+            }
+            Ok(RtValue::Dict(Arc::new(Mutex::new(out))))
+        }
         _ => Err(format!("coll inconnu: {name}")),
     }
 }

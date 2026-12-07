@@ -88,7 +88,8 @@ pub fn primary(p: &mut P) -> Result<Json, String> {
 }
 
 /// `{k: v, "k": v, x, ...o}` → Dict ; shorthand `x` → `{"x": x}` ;
-/// `...o` → clé `null` (merge — l'aval refuse `dict **` comme X1).
+/// `...o` → clé `null` (l'émetteur replie en `dmerge(…)` — Python
+/// `{**o}` passe par là aussi).
 fn object(p: &mut P) -> Result<Json, String> {
     p.open(b'{')?;
     let (mut ks, mut vs) = (vec![], vec![]);

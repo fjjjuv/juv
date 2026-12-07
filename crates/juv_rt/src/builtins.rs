@@ -21,7 +21,7 @@ pub const BUILTINS: &[&str] = &[
     "band", "bor", "bxor", "bnot", "shl", "shr", "ushr",
     "index", "title", "zfill", "ljust", "rjust", "center",
     "isdigit", "isalpha", "isspace", "isalnum", "swapcase", "capitalize",
-    "insert", "remove", "extend", "sort", "setdefault", "update",
+    "insert", "remove", "extend", "sort", "setdefault", "update", "dmerge",
     "now", "clock", "sleep",
     "set", "add", "discard", "union", "inter", "diff",
     "buf_write", "buf_read", "buf_info",

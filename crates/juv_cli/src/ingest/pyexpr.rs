@@ -95,16 +95,7 @@ pub fn expr(j: &Json) -> Result<String, String> {
             let ps: Result<Vec<String>, String> = arr(j, "elts").iter().map(expr).collect();
             format!("[{}]", ps?.join(", "))
         }
-        "Dict" => {
-            let mut ps = Vec::new();
-            for (i, v) in arr(j, "vs").iter().enumerate() {
-                match &arr(j, "ks")[i] {
-                    Json::Null => return Err("dict ** non supporté".into()),
-                    k => ps.push(format!("{}: {}", expr(k)?, expr(v)?)),
-                }
-            }
-            format!("{{{}}}", ps.join(", "))
-        }
+        "Dict" => super::pyexpr2::dict(j)?,
         "Sub" => format!("{}[{}]", atom(get(j, "v").unwrap())?, expr(get(j, "s").unwrap())?),
         "Slice" => {
             let f = |k| match get(j, k) {

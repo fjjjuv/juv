@@ -76,6 +76,42 @@ fn js_v2_gen() {
     );
 }
 
+/// Spread `{...o}` → `dmerge` (dict frais), `[...a]`/`f(...a)` →
+/// `*`, `catch {}` nu, `if(x){y} stmt` sur une ligne (ASI post-`}`).
+#[test]
+fn js_v2_spread() {
+    let d = dir("spread");
+    let (code, out, j) = ingest(
+        &d,
+        "const ext = {...{a: 1, b: 2}, b: 9, c: 3}\n\
+         const solo = {...{x: 5}}\n\
+         console.log(ext.a, ext.b, ext.c, solo.x)\n\
+         const arr = [1, ...[2, 3], 4]\n\
+         console.log(arr.length)\n\
+         function sum(...ns) { let t = 0; for (const n of ns) { t += n } return t }\n\
+         console.log(sum(1, 2, 3), sum(...[4, 5, 6]))\n\
+         try { null.x } catch { console.log(\"caught\") }\n",
+    );
+    assert_eq!(code, 0, "ingest échoue : {out}");
+    for want in [
+        "ext = dmerge({\"a\": 1, \"b\": 2}, {\"b\": 9, \"c\": 3})",
+        "solo = dmerge({\"x\": 5})",
+        "arr = [1, *[2, 3], 4]",
+        "def sum(*ns):",
+        "sum(*[4, 5, 6])",
+        "except:",
+    ] {
+        assert!(out.contains(want), "manque `{want}` dans :\n{out}");
+    }
+    let r = Command::new(juv()).args(["run", j.to_str().unwrap()]).output().unwrap();
+    assert!(r.status.success(), "run : {}", String::from_utf8_lossy(&r.stderr));
+    assert_eq!(
+        String::from_utf8_lossy(&r.stdout),
+        "1 9 3 5\n4\n6 15\ncaught\n",
+        "sortie inattendue"
+    );
+}
+
 /// `a || b`/`a && b` en valeur → `IfExp` (répare aussi le chemin
 /// Python : `x = a or b` gardait un bool).
 #[test]

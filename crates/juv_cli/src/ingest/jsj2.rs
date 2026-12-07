@@ -85,7 +85,11 @@ pub fn semi(p: &mut P) {
 /// chaque `stmt`) — accepte aussi un `Nl` mangé en surface par
 /// `nl()` (`saw_nl`), puis le consomme.
 pub fn boundary(p: &mut P) -> Result<(), String> {
-    let ok = p.saw_nl
+    // `}` en arrière : un composé (if/for/fn) se termine seul,
+    // `} stmt` sur la même ligne est du JS valide (ASI).
+    let closed = p.i > 0 && matches!(p.t.get(p.i - 1), Some(T::P(b'}')));
+    let ok = closed
+        || p.saw_nl
         || matches!(p.peek(), T::Nl | T::Eof | T::P(b'}') | T::Op(";"));
     p.saw_nl = false;
     if ok {
