@@ -633,11 +633,20 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   — le `}` après quote était sauté → « gabarit non fermé » ou
   panique slice), chaînes/gabarits dans `${}` (relexé récursif),
   multiligne (`\n` réel rééchappé), quotes `f"`/`f'` alternées
-  par profondeur (`fstr`/`dict`/`boolop` → `pyexpr3`). Refus
+  par profondeur (`fstr`/`dict`/`boolop` → `pyexpr3`).
+  **+ sémantique JS** (`jsfns.rs` rt) : `typeof` → `jstype`
+  (noms JS number/string/boolean/object/function/undefined,
+  pas les noms Juv de `type()`), `Number`/`parseFloat` →
+  `jnum` (str→float, ""→0, bool→1/0, invalide→NaN — jamais
+  d'erreur contrairement à `float`), `Boolean(x)` →
+  `(true if x else false)` truthy, `String` → `str`,
+  `Array.isArray(x)` → `type(x) == "list"` (`isinstance`
+  exigeait une classe). Écart connu : `typeof null` →
+  "undefined" (`none` couvre null **et** undefined). Refus
   propres v0 (static/get/set, labels, fallthrough,
   `function`/`class` en expression).
   Corpus e2e node-vs-juv vert (`tests/ingest_js_tests.rs`,
-  `ingest_js2/3/4_tests.rs`).
+  `ingest_js2/3/4/5_tests.rs`).
   Reste : front-end Lua, ré-export par nom de `export *` (sans
   introspection des membres), getters/setters/static, itérateur
   `.next()` pas-à-pas (générateurs Juv eager), `delete a[i]`

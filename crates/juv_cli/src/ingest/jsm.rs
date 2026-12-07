@@ -102,7 +102,10 @@ pub fn method(
         });
     }
     if is_name(&recv, "Array") && m == "isArray" {
-        return Ok(ncall("isinstance", vec![one(&a, m)?, name("list")]));
+        // `list` n'est pas une classe Juv → `type(x) == "list"`.
+        let ty = call(name("type"), vec![one(&a, m)?]);
+        let lit = obj("Const", &[("v", Json::Str("list".into()))]);
+        return Ok(cmp(ty, "Eq", lit));
     }
     if is_name(&recv, "JSON") && m == "stringify" {
         return Ok(ncall("str", a));
@@ -127,22 +130,7 @@ fn args(p: &mut P) -> Result<Vec<Json>, String> {
     Ok(a)
 }
 
-/// Callee nu (`f(a)` où f est un Name) — renommages de fonctions
-/// globales JS ; inconnu → `f(a)` brut (erreur Juv naturelle).
+/// Callee nu (`f(a)` où f est un Name) — voir `jsm2::callee`.
 pub fn callee(f: Json, a: Vec<Json>) -> Json {
-    if super::pyexpr::tag(&f) == "Name" {
-        match super::pyexpr::s(&f, "id") {
-            "parseInt" => return ncall("int", a),
-            "parseFloat" | "Number" => return ncall("float", a),
-            "String" => return ncall("str", a),
-            "Boolean" => return a.into_iter().next().unwrap_or(Json::Null),
-            "isNaN" => {
-                let x = a.into_iter().next().unwrap_or(Json::Null);
-                return cmp(x.clone(), "NotEq", x);
-            }
-            "Array" => return ncall("list", a),
-            _ => {}
-        }
-    }
-    call(f, a)
+    super::jsm2::callee(f, a)
 }

@@ -21,6 +21,34 @@ pub fn osub(recv: Json, k: Json) -> Json {
     call(obj("Attr", &[("v", recv), ("a", js("get"))]), vec![k])
 }
 
+/// Callee nu (`f(a)` où f est un Name) — renommages de fonctions
+/// globales JS ; inconnu → `f(a)` brut (erreur Juv naturelle).
+pub fn callee(f: Json, a: Vec<Json>) -> Json {
+    if super::pyexpr::tag(&f) == "Name" {
+        match super::pyexpr::s(&f, "id") {
+            "parseInt" => return ncall("int", a),
+            // `Number`/`parseFloat` → `jnum` : invalide → nan,
+            // pas d'erreur (contrairement à `float`).
+            "parseFloat" | "Number" => return ncall("jnum", a),
+            "String" => return ncall("str", a),
+            // `Boolean(x)` → `(true if x else false)` — truthy JS.
+            "Boolean" => {
+                let x = a.into_iter().next().unwrap_or(Json::Null);
+                let (t, f) = (obj("Const", &[("v", Json::Bool(true))]),
+                    obj("Const", &[("v", Json::Bool(false))]));
+                return obj("IfExp", &[("test", x), ("b", t), ("o", f)]);
+            }
+            "isNaN" => {
+                let x = a.into_iter().next().unwrap_or(Json::Null);
+                return cmp(x.clone(), "NotEq", x);
+            }
+            "Array" => return ncall("list", a),
+            _ => {}
+        }
+    }
+    call(f, a)
+}
+
 /// `Object.assign(t, s…)` — `update` mute et rend none, JS rend t
 /// → `(t if update(t, dmerge(s…)) is none else t)`.
 pub fn oassign(a: &[Json]) -> Result<Json, String> {

@@ -115,7 +115,9 @@ fn unary(p: &mut P) -> Result<Json, String> {
     }
     if p.kw("typeof") {
         p.i += 1;
-        return Ok(call(name("type"), vec![unary(p)?]));
+        // `typeof e` → `jstype(e)` — noms JS ("number"/"object"…)
+        // pas les noms Juv (`type()` rend "int"/"dict").
+        return Ok(call(name("jstype"), vec![unary(p)?]));
     }
     if p.kw("await") || p.kw("async") {
         p.i += 1;

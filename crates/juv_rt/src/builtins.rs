@@ -6,6 +6,7 @@ use crate::RtValue;
 /// Noms des builtins, liés dans le scope global par juv_eval.
 pub const BUILTINS: &[&str] = &[
     "print", "len", "range", "str", "int", "float", "type", "push", "pop", "abs",
+    "jstype", "jnum",
     "sum", "min", "max", "reverse", "join", "upper", "lower",
     "split", "strip", "lstrip", "rstrip", "replace", "startswith", "endswith",
     "find", "count",

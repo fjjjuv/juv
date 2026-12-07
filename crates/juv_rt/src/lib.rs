@@ -19,6 +19,7 @@ mod collfns;
 mod corefns;
 mod dictfns;
 mod iofns;
+mod jsfns;
 mod listfns;
 mod numfns;
 mod rt_fmt;
