@@ -1,0 +1,125 @@
+//! X1-JS — front-end JavaScript de `juv ingest` : `jsp::file`
+//! produit le même Json AST-Python que `pyp::file` → même
+//! émetteur `stmt::stmts`. Couvre fonctions/classes, for C-style
+//! (→ `range` si canonique, → while désucré sinon), for-of,
+//! switch → match, try/catch/finally, flèches → Lambda/Fn,
+//! `.forEach` → boucle, renommages de builtins — et les refus v0.
+
+use std::process::Command;
+
+fn juv() -> &'static str {
+    env!("CARGO_BIN_EXE_juv")
+}
+
+fn dir(tag: &str) -> std::path::PathBuf {
+    let d = std::env::temp_dir()
+        .join(format!("juv_ingjs_{}_{}", std::process::id(), tag));
+    std::fs::create_dir_all(&d).unwrap();
+    d
+}
+
+/// `ingest t.js` → contenu de `t.juv` (ou stderr si échec).
+fn ingest(dir: &std::path::Path, src: &str) -> (i32, String, std::path::PathBuf) {
+    let f = dir.join("t.js");
+    std::fs::write(&f, src).unwrap();
+    let o = Command::new(juv())
+        .args(["ingest", f.to_str().unwrap()])
+        .output()
+        .unwrap();
+    let j = f.with_extension("juv");
+    let body = if j.exists() {
+        std::fs::read_to_string(&j).unwrap()
+    } else {
+        String::from_utf8_lossy(&o.stderr).into_owned()
+    };
+    (o.status.code().unwrap_or(-1), body, j)
+}
+
+/// Sortie attendue de `juv run t.juv` — référence : même corpus
+/// sous `node` (format de liste Juv `[a, b]` ≈ `[ a, b ]` node).
+#[test]
+fn js_corpus_e2e() {
+    let d = dir("e2e");
+    let (code, out, j) = ingest(
+        &d,
+        "function fib(n) { if (n < 2) return n; return fib(n-1) + fib(n-2) }\n\
+         console.log(\"fib(15)=\", fib(15))\n\
+         for (let i = 0; i < 4; i++) { console.log(\"i\", i) }\n\
+         let arr = [1, 2, 3]; arr.push(4)\n\
+         console.log(arr.length, arr.join(\"-\"), arr.map(v => v * 3))\n\
+         let s = 0\n\
+         for (const v of arr) { s += v }\n\
+         console.log(\"sum\", s)\n\
+         const o = {a: 1, b: 2}\n\
+         console.log(o.a + o[\"b\"])\n\
+         arr.forEach(v => console.log(\"fe\", v))\n\
+         let x = 10\n\
+         if (x > 5) { console.log(\"big\") } else if (x > 2) { console.log(\"mid\") } else { console.log(\"tiny\") }\n\
+         switch (x) { case 1: console.log(\"one\"); break; case 10:\n\
+         \x20   console.log(\"ten\"); break; default: console.log(\"other\") }\n\
+         try { throw \"e1\" } catch (e) { console.log(\"caught\", e) }\n\
+         \x20   finally { console.log(\"fin\") }\n\
+         const f = (a, b) => a * b\n\
+         console.log(\"lam\", f(6, 7))\n\
+         class P { constructor(n) { this.n = n } get() { return this.n } }\n\
+         let p = new P(9)\n\
+         console.log(p.get(), 1 ? \"yes\" : \"no\", 7 % 3, 2 ** 8, \"ab\" + \"cd\", true && false)\n",
+    );
+    assert_eq!(code, 0, "ingest échoue : {out}");
+    for want in [
+        "def fib(n):", "for i in range(0, 4):", "push(arr, 4)",
+        "for v in arr:", "match x:", "case _:", "except e:",
+        "finally:", "class P:", "def init(self, n):", "p = P(9)",
+        "o[\"b\"]", "elif (x > 2):",
+    ] {
+        assert!(out.contains(want), "manque `{want}` dans :\n{out}");
+    }
+    let r = Command::new(juv()).args(["run", j.to_str().unwrap()]).output().unwrap();
+    assert!(r.status.success(), "run : {}", String::from_utf8_lossy(&r.stderr));
+    let got = String::from_utf8_lossy(&r.stdout);
+    assert_eq!(
+        got,
+        "fib(15)= 610\ni 0\ni 1\ni 2\ni 3\n4 1-2-3-4 [3, 6, 9, 12]\n\
+         sum 10\n3\nfe 1\nfe 2\nfe 3\nfe 4\nbig\nten\ncaught e1\nfin\n\
+         lam 42\n9 yes 1 256 abcd false\n",
+        "sortie inattendue"
+    );
+}
+
+/// Refus propres v0 : fallthrough, getter, label, `>>>`, flèche à
+/// bloc hors `let f =`, `||=`, `void`.
+#[test]
+fn js_refus() {
+    let d = dir("err");
+    for src in [
+        "switch (x) { case 1: f(); case 2: g(); break }",
+        "class C { get v() { return 1 } }",
+        "lbl: for (;;) {}",
+        "x = a >>> 2",
+        "f = (a) => { return a }",
+        "x ||= 5",
+        "y = void 0",
+    ] {
+        let (code, out, _) = ingest(&d, src);
+        assert_eq!(code, 2, "devrait refuser `{src}` → {out}");
+    }
+}
+
+/// `while`/`do…while`/`for(;;)` non-canonique → désucrages.
+#[test]
+fn js_while_desugar() {
+    let d = dir("w");
+    let (code, out, j) = ingest(
+        &d,
+        "let i = 0\n\
+         while (i < 3) { i += 1 }\n\
+         do { i -= 1 } while (i > 0)\n\
+         for (i = 3; i > 0; i = i - 1) { console.log(i) }\n\
+         console.log(\"done\", i)\n",
+    );
+    assert_eq!(code, 0, "ingest échoue : {out}");
+    assert!(out.contains("while true:"), "do→while : {out}");
+    assert!(out.contains("while (i > 0):"), "for→while : {out}");
+    let r = Command::new(juv()).args(["run", j.to_str().unwrap()]).output().unwrap();
+    assert_eq!(String::from_utf8_lossy(&r.stdout), "3\n2\n1\ndone 0\n");
+}

@@ -6,6 +6,23 @@
 use juv_eval::json_parse::{from_json, Json};
 use std::process::Command;
 
+mod jse;
+mod jse2;
+mod jse3;
+mod jse4;
+mod jse5;
+mod jsj;
+mod jsj2;
+mod jsl;
+mod jls;
+mod jsm;
+mod jsm2;
+mod jsp;
+mod jsp2;
+mod jsp3;
+mod jsp4;
+mod jspd;
+mod jspf;
 mod pat;
 mod pyast;
 mod pyexpr;
@@ -29,13 +46,13 @@ mod pytoks;
 mod stmt;
 mod stmt_extra;
 
-/// `juv ingest [--run] <f.py>` → `<f>.juv` (puis `run` si --run).
+/// `juv ingest [--run] <f.py|f.js>` → `<f>.juv` (puis `run`).
 pub fn ingest(path: Option<&String>, run: bool) -> i32 {
     let Some(path) = path else {
-        eprintln!("fichier .py manquant");
+        eprintln!("fichier .py/.js manquant");
         return 2;
     };
-    let j = match ast(path) {
+    let j = match if path.ends_with(".js") { ast_js(path) } else { ast(path) } {
         Ok(j) => j,
         Err(m) => {
             eprintln!("{m}");
@@ -47,7 +64,7 @@ pub fn ingest(path: Option<&String>, run: bool) -> i32 {
         eprintln!("ingest : {e}");
         return 2;
     }
-    let jp = path.replace(".py", "") + ".juv";
+    let jp = format!("{}.juv", path.rsplit_once('.').map(|(s, _)| s).unwrap_or(path));
     if std::fs::write(&jp, out.join("\n") + "\n").is_err() {
         eprintln!("ingest : écriture de {jp} impossible");
         return 2;
@@ -75,6 +92,14 @@ fn ast(path: &str) -> Result<Json, String> {
         Err(em) => py_path(path)
             .map_err(|e2| format!("ingest : {em} ({e2})")),
     }
+}
+
+/// `.js` : parseur maison `jsp::file` — même forme Json AST-Python
+/// → même émetteur `stmt::stmts`. Zéro dépendance (pas de node).
+fn ast_js(path: &str) -> Result<Json, String> {
+    let src = std::fs::read_to_string(path)
+        .map_err(|_| format!("ingest : {path} illisible"))?;
+    jsp::file(&src)
 }
 
 /// Secours historique : `python -c` (`ast` → JSON via `pyast`).

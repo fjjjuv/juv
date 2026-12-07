@@ -1,0 +1,123 @@
+//! Constructeurs du Json AST-Python émis par le parseur JS
+//! (`jsp`/`jse`) — la forme suit `pyast.rs` : `{"t":…, champs…}`.
+
+use super::jsl::T;
+use juv_eval::json_parse::Json;
+
+/// `{"t":t, champs…}` — les champs sont ordonnés (BTreeMap).
+pub fn obj(t: &str, fs: &[(&str, Json)]) -> Json {
+    let mut m = std::collections::BTreeMap::new();
+    m.insert("t".into(), Json::Str(t.into()));
+    for (k, v) in fs {
+        m.insert(k.to_string(), v.clone());
+    }
+    Json::Obj(m)
+}
+
+pub fn js(x: &str) -> Json { Json::Str(x.into()) }
+pub fn jn(x: f64) -> Json { Json::Num(x) }
+pub fn name(id: &str) -> Json { obj("Name", &[("id", js(id))]) }
+pub fn call(f: Json, a: Vec<Json>) -> Json {
+    obj("Call", &[("f", f), ("a", Json::Arr(a)), ("k", Json::Arr(vec![]))])
+}
+/// `x op r` — comparaison à un opérande.
+pub fn cmp(l: Json, op: &str, r: Json) -> Json {
+    obj("Compare", &[("l", l), ("ops", Json::Arr(vec![js(op)])),
+                    ("cs", Json::Arr(vec![r]))])
+}
+pub fn bin(l: Json, op: &str, r: Json) -> Json {
+    obj("BinOp", &[("op", js(op)), ("l", l), ("r", r)])
+}
+/// `tg = v` (Assign) / `tg op= v` (Aug — `op` sans le `=`).
+pub fn assign(tg: Json, v: Json) -> Json {
+    obj("Assign", &[("tg", Json::Arr(vec![tg])), ("v", v)])
+}
+pub fn aug(tg: Json, op: &str, v: Json) -> Json {
+    obj("Aug", &[("tg", tg), ("op", js(op)), ("v", v)])
+}
+/// Compteur de profondeur d'imbrication `([{` → `Nl` visible seulement
+/// en surface (ASI simplifié). `saw_nl` : un `nl()` en surface a
+/// croisé une fin de ligne → `boundary` l'accepte même si le `Nl`
+/// a été mangé par une continuation (`let a=1,\n b=2`).
+#[derive(Clone)]
+pub struct P {
+    pub t: Vec<T>,
+    pub i: usize,
+    pub dp: usize,
+    pub saw_nl: bool,
+}
+
+impl P {
+    pub fn peek(&self) -> &T {
+        &self.t[self.i]
+    }
+    /// Regarde `n` tokens plus loin (en sautant les `Nl`).
+    pub fn at(&self, n: usize) -> &T {
+        let (mut j, mut k) = (self.i, n);
+        loop {
+            while matches!(self.t.get(j), Some(T::Nl)) {
+                j += 1;
+            }
+            if k == 0 {
+                return self.t.get(j).unwrap_or(&T::Eof);
+            }
+            k -= 1;
+            j += 1;
+        }
+    }
+    pub fn bump(&mut self) -> T {
+        let x = self.t[self.i].clone();
+        self.i += 1;
+        x
+    }
+    /// Saute tous les `Nl` (appelé quand la grammaire l'autorise) —
+    /// mémorise le passage hors `([{` pour `boundary`.
+    pub fn nl(&mut self) {
+        let mut seen = false;
+        while matches!(self.peek(), T::Nl) {
+            self.i += 1;
+            seen = true;
+        }
+        if seen && self.dp == 0 {
+            self.saw_nl = true;
+        }
+    }
+    pub fn kw(&self, s: &str) -> bool {
+        matches!(self.peek(), T::Id(x) if x == s)
+    }
+    pub fn at_op(&self, s: &str) -> bool {
+        matches!(self.peek(), T::Op(x) if *x == s)
+    }
+    pub fn op(&mut self, s: &str) -> Result<(), String> {
+        if self.at_op(s) {
+            self.i += 1;
+            Ok(())
+        } else {
+            Err(format!("'{s}' attendu (vu {:?})", self.peek()))
+        }
+    }
+    pub fn at_p(&self, c: u8) -> bool {
+        matches!(self.peek(), T::P(x) if *x == c)
+    }
+    pub fn p(&mut self, c: u8) -> Result<(), String> {
+        if self.at_p(c) {
+            self.i += 1;
+            Ok(())
+        } else {
+            Err(format!("'{}' attendu (vu {:?})", c as char, self.peek()))
+        }
+    }
+    /// `(` ou `[` en position d'expression : les `Nl` internes
+    /// deviennent invisibles jusqu'à la fermeture.
+    pub fn open(&mut self, c: u8) -> Result<(), String> {
+        self.p(c)?;
+        self.dp += 1;
+        self.nl();
+        Ok(())
+    }
+    pub fn close(&mut self, c: u8) -> Result<(), String> {
+        self.nl();
+        self.dp -= 1;
+        self.p(c)
+    }
+}

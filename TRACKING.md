@@ -569,7 +569,25 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   format exact `pyast.rs` ; essayé d'abord, `python -c`
   en secours (`JUV_INGEST_PY=1` force l'ancien chemin).
   Golden-diff : toute la stdlib 3.14 top-level identique
-  (succès et refus). Reste : front-ends JS/Lua…
+  (succès et refus). **+ front-end JS** (`juv ingest f.js` —
+  `ingest/js*.rs`/`jsp*.rs`, ~1900 lignes) : lexer `jsl`/`jls`
+  (ops `??`/`?.`/`=>`, gabarits, ASI simplifié via `saw_nl`) →
+  Pratt `jse*` (ternaire, `**` droit-assoc, postfixe) → stmts
+  `jsp*` produisant le **même Json pyast** → émetteur
+  `stmt::stmts` réutilisé tel quel. Couvre : `function`/classes
+  (`constructor`→`init`, `this`→`self`), `for` C-style →
+  `range` si canonique sinon while désucré, `for..of/in`,
+  `do..while`, `switch` → `match` (cases vides groupés en
+  `PO`, fallthrough refusé), `try/catch/finally`, flèches →
+  `Lambda`/`Fn`, déstructuration `[a,b]`/`{k,j:n}`,
+  `.forEach` → boucle, `new` → `C(…)`, renommages builtins
+  (`console.log`→`print`, `.length`→`len`, `.map`→`map`…
+  `jsm*`/`jsm2`), méthode inconnue → appel d'attribut.
+  `import`/`export` → commentaire ; refus propres v0
+  (static/get/set, labels, `>>>`, `void`, fallthrough).
+  Corpus e2e node-vs-juv vert (`tests/ingest_js_tests.rs`).
+  Reste : front-end Lua, `import` réel, async/await,
+  template `${}` avancé, `?.` chaîné, générateurs.
 - [ ] ~~X2. Tissu mémoire zéro-copie~~ → promu jalon **T1** (feuille
   de route interop — plus "impossible", c'est l'architecture).
 

@@ -1,0 +1,54 @@
+//! Méthodes d'instance JS → builtins Juv (`jsm::method`) :
+//! `a.push(v)` → `push(a, v)`, `s.toUpperCase()` → `upper(s)`,
+//! `o.m(…)` non mappée → `o.m(…)` (appel d'attribut).
+
+use super::jsj::{bin, call, cmp, js, obj};
+use super::jsm::{args2, ncall, one};
+use juv_eval::json_parse::Json;
+
+/// Table `o.m(…)` — `recv` = receveur, `a` = args déjà lus.
+pub fn inst(recv: Json, m: &str, a: &[Json]) -> Result<Json, String> {
+    Ok(match m {
+        "push" => ncall("push", vec![recv, one(a, m)?]),
+        "pop" => ncall("pop", vec![recv]),
+        "valueOf" => recv,
+        "includes" => cmp(one(a, m)?, "In", recv),
+        "indexOf" => ncall("index", vec![recv, one(a, m)?]),
+        "join" | "split" | "startsWith" | "endsWith" | "replace" => {
+            ncall(&m.to_lowercase(), args2(recv, a))
+        }
+        "toUpperCase" => ncall("upper", vec![recv]),
+        "toLowerCase" => ncall("lower", vec![recv]),
+        "trim" => ncall("strip", vec![recv]),
+        "trimStart" | "trimLeft" => ncall("lstrip", vec![recv]),
+        "trimEnd" | "trimRight" => ncall("rstrip", vec![recv]),
+        "repeat" => bin(recv, "Mult", one(a, m)?),
+        "charAt" | "at" => obj("Sub", &[("v", recv), ("s", one(a, m)?)]),
+        "charCodeAt" => {
+            ncall("ord", vec![obj("Sub", &[("v", recv), ("s", one(a, m)?)])])
+        }
+        "toString" => ncall("str", vec![recv]),
+        "toFixed" => ncall("str", vec![ncall("round", args2(recv, a))]),
+        "map" => ncall("map", vec![one(a, m)?, recv]),
+        "filter" => ncall("filter", vec![one(a, m)?, recv]),
+        "reduce" => {
+            let mut v = vec![one(a, m)?, recv];
+            if a.len() > 1 {
+                v.push(a[1].clone());
+            }
+            ncall("reduce", v)
+        }
+        "forEach" => return Ok(ncall("__forEach", vec![recv, one(a, m)?])),
+        "some" => ncall("any", vec![ncall("map", vec![one(a, m)?, recv])]),
+        "every" => ncall("all", vec![ncall("map", vec![one(a, m)?, recv])]),
+        "reverse" => ncall("reverse", vec![recv]),
+        "sort" => ncall("sorted", vec![recv]),
+        "concat" => bin(recv, "Add", one(a, m)?),
+        "keys" => ncall("keys", vec![recv]),
+        "values" => ncall("values", vec![recv]),
+        "entries" => ncall("items", vec![recv]),
+        "hasOwnProperty" => cmp(one(a, m)?, "In", recv),
+        // Méthode utilisateur non mappée → appel d'attribut.
+        _ => call(obj("Attr", &[("v", recv), ("a", js(m))]), a.to_vec()),
+    })
+}

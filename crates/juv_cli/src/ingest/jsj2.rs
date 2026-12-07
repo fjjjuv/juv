@@ -1,0 +1,70 @@
+//! Curseur JS, partie 2 (`jsj::P`) : continuations de ligne,
+//! frontières de statements (ASI simplifié) et queue
+//! d'affectation `x = e`/`x op= e`/`x++`.
+
+use super::jsj::{assign, aug, jn, obj, P};
+use super::jsl::T;
+use juv_eval::json_parse::Json;
+
+impl P {
+    /// Nl avant un opérateur qui ne peut pas commencer une
+    /// expression → la saute (continuation de ligne explicite).
+    pub fn nl_before_cont(&mut self) {
+        if matches!(self.peek(), T::Nl) {
+            match self.at(1) {
+                T::Op("?") | T::Op(":") | T::Op(".") | T::Op("=>") | T::Op(",")
+                | T::Op("&&") | T::Op("||") | T::Op("??") => self.nl(),
+                _ => {}
+            }
+        }
+    }
+    /// `x = e` / `x op= e` / `x++` / `x--` après une expression
+    /// en tête de statement — `None` = simple ExprStmt.
+    pub fn tail_of(&mut self, tg: Json) -> Result<Option<Json>, String> {
+        if self.at_op("=") {
+            self.i += 1;
+            return Ok(Some(assign(tg, super::jse::expr(self)?)));
+        }
+        let py = [
+            ("+=", "Add"), ("-=", "Sub"), ("*=", "Mult"), ("/=", "Div"),
+            ("%=", "Mod"), ("**=", "Pow"), ("&=", "BitAnd"), ("|=", "BitOr"),
+            ("^=", "BitXor"), ("<<=", "LShift"), (">>=", "RShift"),
+        ]
+        .iter()
+        .find(|(o, _)| self.at_op(o))
+        .map(|(_, py)| *py);
+        if let Some(py) = py {
+            self.i += 1;
+            return Ok(Some(aug(tg, py, super::jse::expr(self)?)));
+        }
+        if self.at_op("++") || self.at_op("--") {
+            let py = if self.at_op("++") { "Add" } else { "Sub" };
+            self.i += 1;
+            return Ok(Some(aug(tg, py, obj("Const", &[("v", jn(1.0))]))));
+        }
+        Ok(None)
+    }
+}
+
+/// `Nl`/`;` vides entre statements (`file`/`suite`/corps de case).
+pub fn semi(p: &mut P) {
+    p.nl();
+    while p.at_op(";") {
+        p.i += 1;
+        p.nl();
+    }
+}
+
+/// `;` ou saut de ligne obligatoire entre statements (appelé après
+/// chaque `stmt`) — accepte aussi un `Nl` mangé en surface par
+/// `nl()` (`saw_nl`), puis le consomme.
+pub fn boundary(p: &mut P) -> Result<(), String> {
+    let ok = p.saw_nl
+        || matches!(p.peek(), T::Nl | T::Eof | T::P(b'}') | T::Op(";"));
+    p.saw_nl = false;
+    if ok {
+        Ok(())
+    } else {
+        Err(format!("fin de statement attendue, vu {:?}", p.peek()))
+    }
+}
