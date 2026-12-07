@@ -21,7 +21,11 @@ pub struct Inst {
 static INSTS: OnceLock<Mutex<BTreeMap<String, Inst>>> = OnceLock::new();
 
 /// Point d'entrée : export `f` du module `path` → `Json`.
-pub fn call(path: &str, f: &str, a: &[Value]) -> Result<Json, EvalError> {
+/// `wstr` : `-> str` — résultat i32 = pointeur NUL-terminé lu
+/// dans la mémoire de l'instance (convention C).
+pub fn call(path: &str, f: &str, a: &[Value], wstr: bool)
+    -> Result<Json, EvalError>
+{
     let insts = INSTS.get_or_init(|| Mutex::new(BTreeMap::new()));
     let mut map = insts.lock().unwrap();
     if !map.contains_key(path) {
@@ -47,6 +51,19 @@ pub fn call(path: &str, f: &str, a: &[Value]) -> Result<Json, EvalError> {
         }
     }
     .map_err(|e| EvalError::new(e, 0))?;
+    if wstr {
+        let Some(V::I32(p)) = out.first() else {
+            return Err(EvalError::new("wasm : -> str attend un i32 ptr", 0));
+        };
+        let p = *p as usize;
+        if p >= st.mem.len() {
+            return Err(EvalError::new("wasm : pointeur hors mémoire", 0));
+        }
+        let e = p + st.mem[p..].iter().position(|b| *b == 0).ok_or(
+            EvalError::new("wasm : chaîne sans NUL (mémoire)", 0))?;
+        return Ok(Json::Str(
+            String::from_utf8_lossy(&st.mem[p..e]).into_owned()));
+    }
     Ok(match out.first() {
         Some(V::I32(i)) => Json::Num(*i as f64),
         Some(V::I64(i)) => Json::Num(*i as f64),

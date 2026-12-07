@@ -443,8 +443,12 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   d'indices ; `wasi_snapshot_preview1.fd_write` écrit les
   iovecs mémoire vers stdout/stderr, `proc_exit` = arrêt
   propre ; `env.memory` accepté) : e2e `_start` → `fd_write`
-  « hello ». Reste : strings/API mémoire exposée, tables/
-  globales importées, Component Model.
+  « hello ». **+ `-> str` wasm** : résultat i32 = pointeur
+  NUL-terminé lu dans la mémoire de l'instance (convention
+  C — host maison seul, Node n'a pas la mémoire ; erreurs
+  propres ptr OOB / sans NUL). Reste : API mémoire exposée
+  (lecture/écriture depuis Juv), tables/globales importées,
+  Component Model.
 - [x] **T3 v0 — ponts managés génériques** — `langworker`/`langbridge`
   = patron worker généralisé : `foreign &quot;ruby:Mod.f&quot;` / `foreign
   &quot;php:f&quot;` (process persistant lignes-JSON, objets distants `h.m`,

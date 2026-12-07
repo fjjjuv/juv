@@ -89,9 +89,12 @@ pub fn register_wasm(
         ));
     }
     let rt = ret.clone().unwrap_or_else(|| "none".to_string());
-    if !matches!(rt.as_str(), "int" | "float" | "bool" | "none" | "any") {
+    if !matches!(
+        rt.as_str(),
+        "int" | "float" | "bool" | "str" | "none" | "any"
+    ) {
         return Err(EvalError::new(
-            format!("foreign wasm : retour inconnu « {rt} » (int/float/bool/none/any)"),
+            format!("foreign wasm : retour inconnu « {rt} » (int/float/bool/str/none/any)"),
             line,
         ));
     }
@@ -115,7 +118,7 @@ pub fn call_js(name: &str, args: &[Value], line: u32) -> Option<Result<Value, Ev
             ));
         }
         let j = if let Some(w) = module.strip_prefix("wasm://") {
-            crate::jsworker::call_wasm(w, name, args, line)?
+            crate::jsworker::call_wasm(w, name, args, ret == "str", line)?
         } else {
             crate::jsworker::call(&module, name, args, line)?
         };
