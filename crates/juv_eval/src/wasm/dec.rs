@@ -27,6 +27,9 @@ pub enum Op {
     I32Store8(u32), I32Store16(u32),
     I64Store8(u32), I64Store16(u32), I64Store32(u32),
     MemSize, MemGrow,
+    /// Tables/réfs — funcref = `I32(index fonction)`, -1 = null.
+    TabGet, TabSet, TabInit(u32), TabDrop(u32), TabSize,
+    TabGrow, TabFill, RefNull, RefIsNull, RefFunc(u32),
     I32C(i32), I64C(i64), F32C(f32), F64C(f64),
     /// Numérique groupé par type : opcode brut 0x45..=0xa6.
     I32(u8), I64(u8), F32(u8), F64(u8),
@@ -117,30 +120,7 @@ pub fn ops(r: &mut R) -> Result<Vec<Op>, String> {
             0x10 => Op::Call(r.u32()?),
             0x11 => Op::CallI({ let t = r.u32()?; r.u8()?; t }),
             0x1a => Op::Drop,
-            0x20 => Op::LGet(r.u32()?),
-            0x21 => Op::LSet(r.u32()?),
-            0x22 => Op::LTee(r.u32()?),
-            0x23 => Op::GGet(r.u32()?),
-            0x24 => Op::GSet(r.u32()?),
-            0x28..=0x3e => super::dec2::mem(r, op)?,
-            0x3f => {
-                r.u8()?;
-                Op::MemSize
-            }
-            0x40 => {
-                r.u8()?;
-                Op::MemGrow
-            }
-            0x41 => Op::I32C(r.i32()?),
-            0x42 => Op::I64C(r.i64()?),
-            0x43 => Op::F32C(r.f32()?),
-            0x44 => Op::F64C(r.f64()?),
-            0x45..=0x4f | 0x67..=0x78 => Op::I32(op),
-            0x50..=0x5a | 0x79..=0x8a => Op::I64(op),
-            0x5b..=0x60 | 0x8b..=0x98 => Op::F32(op),
-            0x61..=0x66 | 0x99..=0xa6 => Op::F64(op),
-            0xa7..=0xbf => Op::Cv(op),
-            _ => return Err(format!("wasm : opcode 0x{op:02x} non supporté")),
+            _ => super::dec2::op(r, op)?,
         };
         out.push(o);
     }

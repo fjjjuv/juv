@@ -15,6 +15,9 @@ pub struct Inst {
     pub globs: Vec<V>,
     /// Table 0 funcref — `u32::MAX` = référence nulle.
     pub tab: Vec<u32>,
+    /// Segments elem vivants (`table.init` source) — `None` après
+    /// `elem.drop` ; les actifs restent lisibles jusqu'au drop.
+    pub pelems: Vec<Option<Vec<u32>>>,
 }
 
 pub(crate) static INSTS: OnceLock<Mutex<BTreeMap<String, Inst>>> =
@@ -89,6 +92,11 @@ pub fn exec(st: &mut Inst, fidx: usize, args: Vec<V>, depth: u32)
                     return Err("wasm : call_indirect signature".into());
                 }
                 super::call::icall(st, g as usize, &mut vs, depth)?;
+            }
+            Op::TabGet | Op::TabSet | Op::TabInit(_) | Op::TabDrop(_)
+            | Op::TabSize | Op::TabGrow | Op::TabFill | Op::RefNull
+            | Op::RefIsNull | Op::RefFunc(_) => {
+                super::ops3::tab(st, &ops[pc], &mut vs)?
             }
             _ => super::ops::step(st, &ops[pc], &mut vs, &mut loc)?,
         }

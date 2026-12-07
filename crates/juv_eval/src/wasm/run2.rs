@@ -28,14 +28,20 @@ pub fn inst(path: &str) -> Result<Inst, EvalError> {
         mem[o..e].copy_from_slice(seg);
     }
     let mut tab = vec![u32::MAX; m.tab_min as usize];
-    for (off, fs) in &m.elems {
-        let (o, e) = (*off as usize, *off as usize + fs.len());
-        if e > tab.len() {
-            return Err(EvalError::new("wasm : segment elem hors table", 0));
+    let mut pelems = Vec::with_capacity(m.segs.len());
+    for (off, fs) in &m.segs {
+        if let Some(off) = off {
+            let (o, e) = (*off as usize, *off as usize + fs.len());
+            if e > tab.len() {
+                return Err(EvalError::new(
+                    "wasm : segment elem hors table", 0));
+            }
+            tab[o..e].copy_from_slice(fs);
         }
-        tab[o..e].copy_from_slice(fs);
+        pelems.push(Some(fs.clone()));
     }
-    Ok(Inst { globs: m.globs.iter().map(|g| g.1).collect(), m, mem, tab })
+    Ok(Inst { globs: m.globs.iter().map(|g| g.1).collect(), m, mem,
+        tab, pelems })
 }
 
 /// Label de contrôle : br → `end` (bloc/if) ou `st` (loop).

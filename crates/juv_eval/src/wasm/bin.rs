@@ -39,10 +39,13 @@ pub struct Mod {
     /// (module, nom, index type) — fonctions importées : indices
     /// `0..fimps.len()` précèdent les `fns` locales.
     pub fimps: Vec<(String, String, u32)>,
-    /// Table 0 funcref : taille min (éléments `u32::MAX` = null).
+    /// Table 0 funcref : taille min/max (`u32::MAX` = réf. nulle).
     pub tab_min: u32,
-    /// Segments elem actifs : (offset, index fonctions).
-    pub elems: Vec<(u32, Vec<u32>)>,
+    pub tab_max: Option<u32>,
+    /// Segments elem par index : `Some(off)` = actif appliqué à
+    /// l'instanciation (réutilisable par `table.init`),
+    /// `None` = passif/déclaré (vivant jusqu'à `elem.drop`).
+    pub segs: Vec<(Option<u32>, Vec<u32>)>,
 }
 
 /// `type` de la fonction `idx` (importée ou locale).
@@ -119,7 +122,7 @@ pub fn parse(b: &[u8]) -> Result<Mod, String> {
     }
     let mut m = Mod { tys: vec![], fns: vec![], exps: BTreeMap::new(),
         mem_min: 0, mem_max: None, globs: vec![], data: vec![],
-        fimps: vec![], tab_min: 0, elems: vec![] };
+        fimps: vec![], tab_min: 0, tab_max: None, segs: vec![] };
     let mut r = R::new(&b[8..]);
     while !r.done() {
         let (id, pay) = r.section()?;

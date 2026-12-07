@@ -452,8 +452,11 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   cachée — l'écriture Juv est visible de l'appel suivant.
   **+ table funcref + `call_indirect`** : sections 4/9,
   sentinelles nulles, signature vérifiée — pointeurs de
-  fonction wasm. Reste : globales/tables importées,
-  elem passifs, Component Model.
+  fonction wasm. **+ elems passifs/déclarés** : `table.init`,
+  `elem.drop`, `table.get/set/size/grow/fill`, `ref.null/
+  is_null/func` — la table se peuple à l'exécution
+  (modules Emscripten/LLVM). Reste : globales/tables
+  importées, memory.init, Component Model.
 - [x] **T3 v0 — ponts managés génériques** — `langworker`/`langbridge`
   = patron worker généralisé : `foreign &quot;ruby:Mod.f&quot;` / `foreign
   &quot;php:f&quot;` (process persistant lignes-JSON, objets distants `h.m`,

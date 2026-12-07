@@ -13,6 +13,7 @@ pub mod num;
 pub mod num2;
 pub mod ops;
 pub mod ops2;
+pub mod ops3;
 pub mod rd;
 pub mod run;
 pub mod run2;

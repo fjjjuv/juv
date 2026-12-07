@@ -38,3 +38,70 @@ pub fn mem(r: &mut R, op: u8) -> Result<Op, String> {
         _ => unreachable!(),
     })
 }
+
+/// Décode un op simple (≥0x20) : locals/globals, tables/réfs,
+/// mémoire, constantes, groupes numériques et conversions.
+pub fn op(r: &mut R, op: u8) -> Result<Op, String> {
+    Ok(match op {
+        0x20 => Op::LGet(r.u32()?),
+        0x21 => Op::LSet(r.u32()?),
+        0x22 => Op::LTee(r.u32()?),
+        0x23 => Op::GGet(r.u32()?),
+        0x24 => Op::GSet(r.u32()?),
+        0x25 => Op::TabGet,
+        0x26 => Op::TabSet,
+        0x28..=0x3e => mem(r, op)?,
+        0x3f => {
+            r.u8()?;
+            Op::MemSize
+        }
+        0x40 => {
+            r.u8()?;
+            Op::MemGrow
+        }
+        0x41 => Op::I32C(r.i32()?),
+        0x42 => Op::I64C(r.i64()?),
+        0x43 => Op::F32C(r.f32()?),
+        0x44 => Op::F64C(r.f64()?),
+        0x45..=0x4f | 0x67..=0x78 => Op::I32(op),
+        0x50..=0x5a | 0x79..=0x8a => Op::I64(op),
+        0x5b..=0x60 | 0x8b..=0x98 => Op::F32(op),
+        0x61..=0x66 | 0x99..=0xa6 => Op::F64(op),
+        0xa7..=0xbf => Op::Cv(op),
+        0xd0 => {
+            r.u8()?; // heaptype (0x70 funcref)
+            Op::RefNull
+        }
+        0xd1 => Op::RefIsNull,
+        0xd2 => Op::RefFunc(r.u32()?),
+        0xfc => tab(r)?,
+        _ => return Err(format!("wasm : opcode 0x{op:02x} non supporté")),
+    })
+}
+
+/// `r` positionné après le préfixe `0xfc` — sous-opcode LEB :
+/// table.init/drop/size/grow/fill (les mémoire `0x08..0x0b`
+/// sont refusées v0 → repli Node).
+pub fn tab(r: &mut R) -> Result<Op, String> {
+    Ok(match r.u32()? {
+        0x0c => {
+            let e = r.u32()?;
+            r.u8()?; // index table (0 MVP)
+            Op::TabInit(e)
+        }
+        0x0d => Op::TabDrop(r.u32()?),
+        0x0f => {
+            r.u8()?;
+            Op::TabGrow
+        }
+        0x10 => {
+            r.u8()?;
+            Op::TabSize
+        }
+        0x11 => {
+            r.u8()?;
+            Op::TabFill
+        }
+        s => return Err(format!("wasm : op 0xfc {s} non supporté")),
+    })
+}

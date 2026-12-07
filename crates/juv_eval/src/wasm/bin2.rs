@@ -29,30 +29,45 @@ pub fn tables(r: &mut R, m: &mut Mod) -> Result<(), String> {
         }
         let fl = r.u8()?;
         m.tab_min = r.u32()?;
-        if fl == 1 {
-            r.u32()?;
-        }
+        m.tab_max = if fl == 1 { Some(r.u32()?) } else { None };
     }
     Ok(())
 }
 
-/// Elem actifs flag 0 (table 0, offset `i32.const`, vec fidx) —
-/// les autres formes (passives/exprs) sont refusées v0.
+/// Elems : flag 0 actif table 0 (offset expr), 1 passif,
+/// 2 actif table explicite, 3 déclaré — formes `kind 0` fidx
+/// seules (les formes à expressions sont refusées v0).
 pub fn elems(r: &mut R, m: &mut Mod) -> Result<(), String> {
     for _ in 0..r.u32()? {
-        if r.u32()? == 0 {
-            let V::I32(off) = init_expr(r, m)? else {
-                return Err("wasm : elem offset non-i32".into());
-            };
-            let n = r.u32()? as usize;
-            let mut fs = Vec::with_capacity(n);
-            for _ in 0..n {
-                fs.push(r.u32()?);
+        let off = match r.u32()? {
+            0 => {
+                let V::I32(o) = init_expr(r, m)? else {
+                    return Err("wasm : elem offset non-i32".into());
+                };
+                Some(o as u32)
             }
-            m.elems.push((off as u32, fs));
-        } else {
-            return Err("wasm : elem passif/déclaré non supporté".into());
+            1 | 3 => {
+                r.u8()?;
+                None
+            }
+            2 => {
+                if r.u32()? != 0 {
+                    return Err("wasm : elem table ≠ 0".into());
+                }
+                let V::I32(o) = init_expr(r, m)? else {
+                    return Err("wasm : elem offset non-i32".into());
+                };
+                r.u8()?;
+                Some(o as u32)
+            }
+            f => return Err(format!("wasm : elem flag {f} (exprs)")),
+        };
+        let n = r.u32()? as usize;
+        let mut fs = Vec::with_capacity(n);
+        for _ in 0..n {
+            fs.push(r.u32()?);
         }
+        m.segs.push((off, fs));
     }
     Ok(())
 }
