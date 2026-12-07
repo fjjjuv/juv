@@ -12,12 +12,12 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
 
 ## État de session
 
-- **Dernier commit** : JS v17 — champs privés `#x` (mangle
-  `_p_x`), `Symbol()`/`Symbol.for`/`keyFor` (`jsym*`), fix
-  `m.set(k)` 1 arg (`undefined` → `none`) (57 commits).
-- **En cours** : descente de la liste « À faire ».
-- **Prochaine étape** : `export *` par nom ou les chantiers
-  non-JS (front Lua, ingest C/Rust).
+- **Dernier commit** : JS v18 — `export *` par nom (module `.js`
+  relu, `n = _im.n`), `export * as ns`, `export {a as b}` local
+  lie `b = a` (58 commits).
+- **En cours** : front-ends restants.
+- **Prochaine étape** : chantiers non-JS (front Lua, ingest
+  C/Rust) — la liste JS est terminée.
 
 ## En un coup d'œil (tout livré)
 
@@ -36,15 +36,13 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
 - [x] **I-2** coût appris · **I-4** `capable` coût+localité ·
   **I-6** preuves persistées · **I-7** germe + recristal à chaud
 - [x] **X1** `juv ingest` : **Python** parité stdlib totale (parseur
-  maison) ; **JS** v1→v17 (~97% idiomes, corpus node-vs-juv vert)
+  maison) ; **JS** v1→v18 (~97% idiomes, corpus node-vs-juv vert)
 - [x] **F6** grammaire TextMate · **H6** site + gouvernance ·
   **Juv-870** `juv metrics` par phase
 
 ## À FAIRE — le vrai reste
 
 ### Front-ends (X1)
-- [ ] JS : `export *` par nom (introspection des membres du
-  module — limite v0 documentée)
 - [ ] X1 : front-end **Lua** ; front-ends C/Rust (non commencés)
 
 ### Interop & runtime
@@ -95,13 +93,13 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   auto-validation CPU au 1er dispatch, fallback transparent
 - [x] **X1 Python** : `python -c ast` → Json → .juv puis parseur
   maison (parité stdlib 3.14 top-level, succès et refus)
-- [x] **X1 JS v1→v17** : lexer/Pratt/stmts → Json pyast partagé ;
+- [x] **X1 JS v1→v18** : lexer/Pratt/stmts → Json pyast partagé ;
   functions/classes/for/switch+fallthrough/try/flèches/destructuring/
   spread/`?.`/`??`/bitwise/gabarits/import-export/`arguments`/virgule/
   `1_000`/`o.k` agnostique (`jget`/`jdel`/`jtype`) ; builtins
   `jstype`/`jnum`/`jparse`/`jstr`/`jmath`/`jpint`/`jradix`/`jfixed`/
   `jseq`/`jrest`/`jrep1` + mutations `jsmut` ; `#x` privé +
-  `Symbol` (`jsym*`) ; **regex maison**
+  `Symbol` (`jsym*`) ; `export *` par nom (module relu) ; **regex maison**
   (`/…/` lexer-disambigué, backtracking, `$1`/`$&`/classes/lazy/
   `^`/`$`/`\b`, `g`/`i`/`m`/`s`) ; 7 fichiers de tests
 - [x] **Juv-870** : wall/cpu/RSS + phases load/cgen/eval

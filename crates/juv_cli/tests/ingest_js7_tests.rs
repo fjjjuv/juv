@@ -294,3 +294,20 @@ fn js_v8_priv_symbol() {
         "sortie inattendue"
     );
 }
+
+/// v17b : `export * from 'm'` résolu par nom (relecture du module
+/// `.js` → `n = _im.n`) ; `export {a as b}` local lie `b = a`.
+#[test]
+fn js_v8_export_star() {
+    let d = dir("exs");
+    let dep = d.join("dep.js");
+    std::fs::write(&dep, "export function add(a, b) { return a + b; }\nexport const K = 10;\nexport { add as plus };\nexport class Pt { constructor() { this.z = 1 } }").unwrap();
+    Command::new(juv()).args(["ingest", dep.to_str().unwrap()])
+        .output().unwrap();
+    let (_, _, j) = ingest(&d, "export * from './dep.js';\nconsole.log(add(2, 3), K, plus(1, 1));\nconsole.log(new Pt().z);");
+    let r = Command::new(juv()).args(["run", j.to_str().unwrap()])
+        .output().unwrap();
+    assert!(r.status.success(), "run échoué : {:?}", r);
+    assert_eq!(String::from_utf8_lossy(&r.stdout), "5 10 2\n1\n",
+        "sortie inattendue");
+}

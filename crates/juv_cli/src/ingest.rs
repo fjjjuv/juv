@@ -13,6 +13,7 @@ mod jse4;
 mod jse5;
 mod jse6;
 mod jse7;
+mod jsex;
 mod jsarg;
 mod jsj;
 mod jsj2;
@@ -115,7 +116,9 @@ fn ast(path: &str) -> Result<Json, String> {
 fn ast_js(path: &str) -> Result<Json, String> {
     let src = std::fs::read_to_string(path)
         .map_err(|_| format!("ingest : {path} illisible"))?;
-    jsp::file(&src)
+    let dir = std::path::Path::new(path).parent()
+        .unwrap_or(std::path::Path::new("."));
+    jsp::file(&src, dir)
 }
 
 /// Secours historique : `python -c` (`ast` → JSON via `pyast`).

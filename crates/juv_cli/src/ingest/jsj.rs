@@ -61,6 +61,14 @@ pub struct P {
     /// Noms des `function*` déclarées — `f()` → `jgen(f())`
     /// (itérateur `{_it, _i}` pour `.next()`).
     pub gens: Vec<String>,
+    /// Dossier du fichier source — résolution `export * from`
+    /// (relecture du module cible pour lister ses exports).
+    pub dir: std::path::PathBuf,
+    /// Noms exportés du module en cours (`export …` les pousse) —
+    /// lus par le module parent pour `export *` par nom.
+    pub exports: Vec<String>,
+    /// Profondeur de résolution `export *` (anti-cycle, borne 8).
+    pub depth: u8,
 }
 
 impl P {

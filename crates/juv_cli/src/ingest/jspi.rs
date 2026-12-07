@@ -5,7 +5,6 @@
 use super::jsj::{js, obj, P};
 use super::jsl::T;
 use juv_eval::json_parse::Json;
-
 /// `'mod'` ou `'./a/b'` → `a/b.juv` (extension ajoutée ; `.js`
 /// devient `.juv`, `.juv` déjà présent est conservé).
 fn mod_path(p: &mut P) -> Result<String, String> {
@@ -17,8 +16,8 @@ fn mod_path(p: &mut P) -> Result<String, String> {
     Ok(if m.ends_with(".juv") { m.into() } else { format!("{m}.juv") })
 }
 
-/// `jimport{ m, as, names:[[src, dst]] }` → stmt Json.
-fn jimp(m: &str, alias: &str, names: Vec<(String, String)>) -> Json {
+/// `JImport{ m, as, names:[[src, dst]] }` → stmt Json.
+pub(super) fn jimp(m: &str, alias: &str, names: Vec<(String, String)>) -> Json {
     obj("JImport", &[
         ("m", js(m)),
         ("as", js(alias)),
@@ -38,9 +37,7 @@ pub fn import_(p: &mut P) -> Result<Json, String> {
     if p.at_op("*") {
         p.i += 1;
         p.nl();
-        if !p.kw("as") {
-            return Err("'as' attendu après '*'".into());
-        }
+        if !p.kw("as") { return Err("'as' attendu".into()); }
         p.i += 1;
         let T::Id(ns) = p.bump() else { return Err("alias attendu".into()) };
         p.im.push(ns.clone()); // `M.k` → Attr (module, pas dict)
@@ -68,7 +65,7 @@ pub fn import_(p: &mut P) -> Result<Json, String> {
     Ok(jimp(&from(p)?, &alias, names))
 }
 
-/// `{a, b as c}` — paires (src, dst) import/export.
+/// `{a, b as c}` → paires (src, dst) import/export.
 fn names_brace(p: &mut P) -> Result<Vec<(String, String)>, String> {
     p.open(b'{')?;
     let mut names = vec![];
@@ -92,8 +89,8 @@ fn names_brace(p: &mut P) -> Result<Vec<(String, String)>, String> {
     Ok(names)
 }
 
-/// `from 'm'` obligatoire.
-fn from(p: &mut P) -> Result<String, String> {
+/// `from 'm'` obligatoire → chemin `.juv`.
+pub(super) fn from(p: &mut P) -> Result<String, String> {
     p.nl();
     if !p.kw("from") {
         return Err("'from' attendu".into());
@@ -102,8 +99,8 @@ fn from(p: &mut P) -> Result<String, String> {
     mod_path(p)
 }
 
-/// `export …` — `export <decl>` émet la déclaration (le top-level
-/// Juv est déjà importable) ; `export default e` → `default = e`.
+/// `export …` — `export <decl>` émet la déclaration (top-level
+/// importable) ; `export default e` → `default = e`.
 pub fn export_(p: &mut P) -> Result<Vec<Json>, String> {
     p.i += 1; // `export`
     p.nl();
@@ -113,6 +110,7 @@ pub fn export_(p: &mut P) -> Result<Vec<Json>, String> {
         .iter().any(|k| p.kw(k))
     {
         let mut v = super::jsp::stmt(p)?;
+        p.exports.extend(super::jsex::decl_names(&v));
         if dflt {
             // `export default function f` → `default = f`.
             let nm = super::pyexpr::s(&v[0], "name").to_string();
@@ -122,28 +120,30 @@ pub fn export_(p: &mut P) -> Result<Vec<Json>, String> {
                     super::jsj::name(&nm),
                 ));
             }
+            p.exports.push("default".into());
         }
         return Ok(v);
     }
     if dflt {
+        p.exports.push("default".into());
         return Ok(vec![super::jsj::assign(
             super::jsj::name("default"), super::jse::expr(p)?)]);
     }
-    // `export * from 'm'` → `import "m.juv" as _im` (namespace
-    // accessible ; ré-export par nom impossible — v0).
-    if p.at_op("*") {
-        p.i += 1;
-        p.im.push("_im".into()); // namespace module → `_im.x` = Attr
-        return Ok(vec![jimp(&from(p)?, "_im", vec![])]);
-    }
-    // `export {a, b as c} from 'm'` → ré-export = mêmes liaisons
-    // qu'un `import {…}` ; `export {a}` local → déjà lié.
+    // `export * [as ns] from 'm'` → jsex::star (par nom).
+    if p.at_op("*") { return super::jsex::star(p); }
+    // `export {a,b as c} from 'm'` → jimp ; local → `dst = src`
+    // (alias lié pour `_im.dst`).
     if p.at_p(b'{') {
         let names = names_brace(p)?;
+        p.exports.extend(names.iter().map(|(_, d)| d.clone()));
         if p.kw("from") {
             p.im.push("_im".into());
             return Ok(vec![jimp(&from(p)?, "_im", names)]);
         }
+        return Ok(names.iter().filter(|(s, d)| s != d)
+            .map(|(s, d)| super::jsj::assign(
+                super::jsj::name(d), super::jsj::name(s)))
+            .collect());
     }
     super::jsj2::skip_line(p);
     Ok(vec![obj("Import", &[])])

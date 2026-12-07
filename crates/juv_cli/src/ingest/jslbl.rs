@@ -68,3 +68,27 @@ pub fn named(p: &mut P, e: &Json) -> Result<Vec<Json>, String> {
         _ => Err("label : ident attendu".into()),
     }
 }
+
+/// `{…}` → stmts internes ; statement seul → vec d'un coup.
+pub(super) fn suite(p: &mut super::jsj::P)
+    -> Result<Vec<Json>, String>
+{
+    p.nl();
+    if p.at_p(b'{') {
+        p.i += 1;
+        let mut v = vec![];
+        loop {
+            super::jsj2::semi(p);
+            if p.at_p(b'}') {
+                p.i += 1;
+                return Ok(v);
+            }
+            if matches!(p.peek(), super::jsl::T::Eof) {
+                return Err("'}' manquant".into());
+            }
+            v.extend(super::jsp::stmt(p)?);
+            super::jsj2::boundary(p)?;
+        }
+    }
+    super::jsp::stmt(p)
+}

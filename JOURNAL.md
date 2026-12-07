@@ -19,6 +19,25 @@ Perf mesurée (i7-870) : fib(27) interprété 2.35s → parallèle **0.82s
 Rust stable-gnu, zéro dépendance externe, Apache-2.0.
 Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
 
+## JS v18 — `export *` par nom + `export * as ns`
+
+- `P` gagne `dir` (dossier source), `exports` (noms exportés),
+  `depth` (borne 8 anti-cycle) — `jsp::file(src, dir)` →
+  `parse(src, dir, depth)` interne renvoie `(Json, exports)`.
+- `export_` pousse les noms : déclarations via
+  `jsex::decl_names` (`Fn`/`Class`→name, `Assign`→cibles Name
+  récursif), `default`, `{a,b as c}` (dst).
+- `jsex.rs` : `export * from 'm'` → `child_exports` relit
+  `dir/m.js` (parse récursif depth+1) → `jimp(m,_im,names)`
+  → `n = _im.n` ; `export * as ns` → namespace `ns`. Échec de
+  lecture/parse → namespace seul (repli v0). Noms dédupliqués
+  (cycles).
+- Fix : `export {a as b}` local émet `b = a` (sinon `b` absent
+  du module → `_im.b` casse au ré-export).
+- `suite` déplacé `jsp` → `jslbl` (ré-exporté) pour la règle
+  ≤150 ; `mod_path` `p.nl()` dupliqué retiré.
+- Test `js_v8_export_star` (dep.js + t.js) ; suite workspace verte.
+
 ## JS v17 — champs privés `#x`, `Symbol`, fix `m.set(k)` 1 arg
 
 - `#x` : lexer `jsl.rs` — `#ident` fusionné au bras ident →

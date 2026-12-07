@@ -1,17 +1,26 @@
-//! Statements JS → Json AST-Python — `jsp::file(src)` consommé par
-//! `stmt::stmts` (même émetteur X1/Python). ASI simplifié ; `Nl`
-//! internes à `([{` invisibles (`P::open/close`). Dispatch ici ;
-//! déclarations `jspd`, fns/classes `jsp2`, contrôle `jsp3`, try
-//! `jsp4`, switch `jsp5`, labels `jslbl`/`jscnt`.
+//! Statements JS → Json AST-Python — `jsp::file(src,dir)`
+//! consommé par `stmt::stmts`. `jspd` déclarations, `jsp2` fns/
+//! classes, `jsp3` contrôle, `jsp4` try, `jsp5` switch, `jslbl`/
+//! `jscnt` labels, `jsex` `export *`.
 
 use super::jse::expr;
 use super::jsj::{aug, jn, obj, P};
 use super::jsl::{lex, T};
 use juv_eval::json_parse::Json;
 
-pub fn file(src: &str) -> Result<Json, String> {
+pub fn file(src: &str, dir: &std::path::Path) -> Result<Json, String> {
+    parse(src, dir, 0).map(|(j, _)| j)
+}
+
+/// Parse + noms exportés — `depth` borne `export *` (jsex).
+pub(super) fn parse(
+    src: &str,
+    dir: &std::path::Path,
+    depth: u8,
+) -> Result<(Json, Vec<String>), String> {
     let t = lex(src)?;
-    let mut p = P { t, i: 0, dp: 0, saw_nl: false, oc: 0, im: vec![], gens: vec![] };
+    let mut p = P { t, i: 0, dp: 0, saw_nl: false, oc: 0, im: vec![],
+        gens: vec![], dir: dir.into(), exports: vec![], depth };
     let mut body = vec![];
     loop {
         semi(&mut p);
@@ -21,41 +30,18 @@ pub fn file(src: &str) -> Result<Json, String> {
         body.extend(stmt(&mut p)?);
         boundary(&mut p)?;
     }
-    // `continue` dans un case de switch → `raise _Lc_JCnt()` : chaque
-    // vraie boucle enrobée `try … except _Lc_JCnt: pass` (itération
-    // suivante). Classe émise en tête si utilisée.
+    // `continue` en case → `raise _Lc_JCnt` : boucles enrobées
+    // try/except (jscnt::wrap_loops).
     let mut body = body;
     if super::jscnt::wrap_loops(&mut body) {
         body.insert(0, super::jscnt::jcnt_class());
     }
-    Ok(obj("Module", &[("body", Json::Arr(body))]))
+    let ex = p.exports.clone();
+    Ok((obj("Module", &[("body", Json::Arr(body))]), ex))
 }
 
-/// `{…}` → stmts internes ; statement seul → vec d'un coup.
-pub(super) fn suite(p: &mut P) -> Result<Vec<Json>, String> {
-    p.nl();
-    if p.at_p(b'{') {
-        p.i += 1;
-        let mut v = vec![];
-        loop {
-            semi(p);
-            if p.at_p(b'}') {
-                p.i += 1;
-                return Ok(v);
-            }
-            if matches!(p.peek(), T::Eof) {
-                return Err("'}' manquant".into());
-            }
-            v.extend(stmt(p)?);
-            boundary(p)?;
-        }
-    }
-    stmt(p)
-}
-
-/// `Nl`/`;` vides entre statements.
 use super::jsj2::{boundary, semi};
-
+pub(super) use super::jslbl::suite;
 
 pub(super) fn stmt(p: &mut P) -> Result<Vec<Json>, String> {
     match () {
