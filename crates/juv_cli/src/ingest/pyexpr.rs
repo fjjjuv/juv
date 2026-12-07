@@ -23,34 +23,7 @@ fn item(j: &Json) -> &str {
     if let Json::Str(s) = j { s } else { "" }
 }
 
-pub fn binop(op: &str) -> Result<&'static str, String> {
-    Ok(match op {
-        "Add" => "+", "Sub" => "-", "Mult" => "*", "Div" => "/",
-        "FloorDiv" => "//", "Mod" => "%", "Pow" => "**",
-        "LShift" => "<<", "RShift" => ">>",
-        "BitOr" => "|", "BitAnd" => "&", "BitXor" => "^",
-        other => return Err(format!("op Python non supporté : {other}")),
-    })
-}
-
-fn cmp(op: &str) -> Result<&'static str, String> {
-    Ok(match op {
-        "Eq" => "==", "NotEq" => "!=", "Lt" => "<", "LtE" => "<=",
-        "Gt" => ">", "GtE" => ">=", "In" => "in", "NotIn" => "not in",
-        "Is" => "is", "IsNot" => "is not",
-        other => return Err(format!("comparateur non supporté : {other}")),
-    })
-}
-
-/// Protège un opérande de postfixe (`.attr`, `[i]`) par des parens
-/// si ce n'est pas déjà un atome sûr.
-fn atom(j: &Json) -> Result<String, String> {
-    let e = expr(j)?;
-    Ok(match tag(j) {
-        "Name" | "Const" | "Attr" | "Sub" | "Call" | "List" | "Dict" | "FStr" => e,
-        _ => format!("({e})"),
-    })
-}
+use super::pyexpr2::{atom, binop, cmp};
 
 pub fn expr(j: &Json) -> Result<String, String> {
     Ok(match tag(j) {

@@ -99,5 +99,21 @@ pub fn for_(p: &mut P) -> Result<Vec<Json>, String> {
             )]);
         }
     }
+    // `for ([a, b] of pairs)` — cible destructurée.
+    if p.at_p(b'[') {
+        let tg = super::jspd::pattern_list(p)?;
+        p.nl();
+        if !p.kw("of") {
+            return Err("for destructuré : 'of' attendu".into());
+        }
+        p.i += 1;
+        let it = expr(p)?;
+        p.close(b')')?;
+        return Ok(vec![obj(
+            "For",
+            &[("tg", tg), ("it", it),
+              ("body", Json::Arr(suite(p)?)), ("ore", Json::Arr(vec![]))],
+        )]);
+    }
     super::jspf::cfor(p)
 }

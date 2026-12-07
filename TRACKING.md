@@ -582,12 +582,24 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   `Lambda`/`Fn`, déstructuration `[a,b]`/`{k,j:n}`,
   `.forEach` → boucle, `new` → `C(…)`, renommages builtins
   (`console.log`→`print`, `.length`→`len`, `.map`→`map`…
-  `jsm*`/`jsm2`), méthode inconnue → appel d'attribut.
-  `import`/`export` → commentaire ; refus propres v0
-  (static/get/set, labels, `>>>`, `void`, fallthrough).
-  Corpus e2e node-vs-juv vert (`tests/ingest_js_tests.rs`).
-  Reste : front-end Lua, `import` réel, async/await,
-  template `${}` avancé, `?.` chaîné, générateurs.
+  `jsm*`/`jsm2`), méthode inconnue → `Attr` (hors-chaîne,
+  classes) ou `Sub` (en chaîne `?.`, dicts). **+ `?.`
+  chaînage** : temporaires `_ocN` via `__walrus` + `IfExp`
+  (nouvelle instr VM `Walrus` — bind `env` sans dépiler), accès
+  lenient `o.get("k")` en chaîne (clé absente → `none` ≈
+  `undefined`), `length`→`len` conservé. **+ `import` ES
+  réel** (`jspi`) : `{a}`→`a=_im.a`, `* as M`→`import as M`
+  (namespace suivi → `M.x` = `Attr`), `d`→`d=_im.default` —
+  émis `import "m.juv"` + liaisons (`JImport`). **+ `for..of`
+  destructuré `[k,v]`** → `for k, v` (l'émetteur `For` strippe
+  les crochets `List` — répare aussi la sortie Python, `for
+  [i,j]` était du .juv illisible). `export` → commentaire ;
+  refus propres v0 (static/get/set, labels, `>>>`, `void`,
+  fallthrough, `function`/`class` en expression). Corpus e2e
+  node-vs-juv vert (`tests/ingest_js_tests.rs`,
+  `ingest_js2_tests.rs` — `?.`/for-of/import réel).
+  Reste : front-end Lua, async/await, template `${}` avancé,
+  générateurs, `export` réel.
 - [ ] ~~X2. Tissu mémoire zéro-copie~~ → promu jalon **T1** (feuille
   de route interop — plus "impossible", c'est l'architecture).
 

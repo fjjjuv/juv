@@ -18,7 +18,7 @@ pub enum Instr {
     SetLit(u16), ToItems(u8), AttrGet(u16), AttrSet(u16),
     AssertChk(bool), RaiseOp, YieldOp, Prop, FStrN(u16),
     // Module top : vars = globales (env) ; Interp = stmt → interp.
-    StoreG(u16), NextG(u16, u32), Interp(u32),
+    StoreG(u16), NextG(u16, u32), Interp(u32), Walrus(u16),
     Ret, Pop, Iter, IterP, IterRange(u8), Next(u16, u32), PopIter, Nop,
 }
 

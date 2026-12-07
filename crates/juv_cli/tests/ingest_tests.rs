@@ -61,7 +61,7 @@ fn maison_exprs_stmts() {
         "def f(a, b=2, *r, **k):",
         "if (x > 0):",
         "elif (x == 0):",
-        "for [i, j] in items:",
+        "for i, j in items:",
         "with open(\"f\") as fh:",
     ] {
         assert!(out.contains(want), "manque `{want}` dans :\n{out}");

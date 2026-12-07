@@ -33,6 +33,8 @@ impl Fr<'_> {
     pub fn pop(&mut self) -> Value {
         if self.v.len() > self.top { self.v.pop().unwrap() } else { Value::None }
     }
+    #[inline]
+    pub fn peek(&self) -> Value { self.v.last().cloned().unwrap_or(Value::None) }
     /// Draine les `n` valeurs du haut (ordre conservé).
     #[inline]
     pub fn drain(&mut self, n: usize) -> Vec<Value> {

@@ -12,7 +12,7 @@ use juv_eval::json_parse::Json;
 
 pub fn file(src: &str) -> Result<Json, String> {
     let t = lex(src)?;
-    let mut p = P { t, i: 0, dp: 0, saw_nl: false };
+    let mut p = P { t, i: 0, dp: 0, saw_nl: false, oc: 0, im: vec![] };
     let mut body = vec![];
     loop {
         semi(&mut p);
@@ -48,14 +48,8 @@ pub(super) fn suite(p: &mut P) -> Result<Vec<Json>, String> {
 }
 
 /// `Nl`/`;` vides entre statements.
-use super::jsj2::{boundary, semi};
+use super::jsj2::{boundary, semi, skip_line};
 
-/// Saute jusqu'à la fin de ligne (import/export non-déclaration).
-fn skip_line(p: &mut P) {
-    while !matches!(p.peek(), T::Nl | T::Eof | T::P(b'}')) {
-        p.i += 1;
-    }
-}
 
 fn stmt(p: &mut P) -> Result<Vec<Json>, String> {
     match () {
@@ -95,21 +89,27 @@ fn stmt(p: &mut P) -> Result<Vec<Json>, String> {
         }
         _ if p.kw("try") => Ok(vec![super::jsp4::try_(p)?]),
         _ if p.kw("switch") => Ok(vec![super::jsp4::switch_(p)?]),
-        _ if p.kw("import") => {
-            skip_line(p);
-            Ok(vec![obj("Import", &[])])
-        }
+        _ if p.kw("import") => Ok(vec![super::jspi::import_(p)?]),
         _ if p.kw("export") => {
             p.i += 1;
             p.nl();
-            if p.kw("default") {
+            let dflt = if p.kw("default") {
                 p.i += 1;
-            }
+                true
+            } else {
+                false
+            };
             if ["function", "class", "async", "let", "const", "var"]
                 .iter()
                 .any(|k| p.kw(k))
             {
                 stmt(p) // `export const f = …` → déclaration
+            } else if dflt {
+                // `export default e` → `_default = e` (ré-importable).
+                Ok(vec![super::jsj::assign(
+                    super::jsj::name("_default"),
+                    expr(p)?,
+                )])
             } else {
                 skip_line(p);
                 Ok(vec![obj("Import", &[])])

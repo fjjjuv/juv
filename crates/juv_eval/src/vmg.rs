@@ -1,9 +1,7 @@
-//! Inline cache de `LoadG` (bras de la boucle `vm.rs`) — les
-//! résolutions de globales vers `Func`/`Closure` sont mémoïsées
-//! par nom dans `Compiled.ic_*`, validées par la génération
-//! `VGEN` (bumpée à chaque écriture de variable — `env.rs`) et
-//! armées uniquement quand `cenv` EST `Compiled.home` (les
-//! closures appelées sous un `cap` différent restent exactes).
+//! Inline cache de `LoadG` (bras `vm.rs`) — les résolutions de
+//! globales vers `Func`/`Closure` sont mémoïsées par nom dans
+//! `Compiled.ic_*`, validées par `VGEN` (bump à chaque écriture)
+//! et armées seulement quand `cenv` EST `Compiled.home`.
 
 use crate::env::{vgen, Env};
 use crate::error::EvalError;
@@ -14,11 +12,10 @@ use juv_gsp::NodeId;
 use std::collections::HashMap;
 use std::sync::atomic::Ordering;
 
-/// Compile le corps d'un MODULE (top-level) — variables = globales
-/// (`StoreG`/`NextG`). Granularité stmt : hors sous-ensemble →
-/// `Interp(node)` (l'interpréteur exécute juste ce stmt) ; ainsi un
+/// Compile un corps de MODULE (top-level, vars = globales).
+/// Granularité stmt : hors sous-ensemble → `Interp(node)` (un
 /// `import`/`class`/`try` ne renvoie pas tout le module à
-/// l'interpréteur. `None` seulement si `names` déborde u16.
+/// l'interpréteur). `None` seulement si `names` déborde u16.
 pub(crate) fn compile_module(
     ctx: &Ctx,
     home: &Env,
@@ -58,16 +55,20 @@ pub(crate) fn compile_module(
     })
 }
 
-/// `StoreG(n)` — variable de module → `env.set` (bump VGEN →
-/// invalide les inline-caches, cohérent avec `set` interpréteur).
+/// `StoreG(n)` — var de module → `env.set` (bump VGEN = ic invalide).
 pub(super) fn storeg(cenv: &Env, c: &Compiled, n: u16, fr: &mut Fr) {
     let x = fr.pop();
     cenv.set(&c.names[n as usize], x);
 }
 
-/// `Interp(id)` — stmt de module hors sous-ensemble : l'interpré-
-/// teur l'exécute (import/class/try/match…) ; flow de surface
-/// interdit (mêmes erreurs que `run_module_inner`).
+/// `Walrus(n)` — `__walrus("x", v)` (X1) : lie `names[n]` et
+/// LAISSE `v` au sommet.
+pub(super) fn walrus(cenv: &Env, c: &Compiled, n: u16, fr: &mut Fr) {
+    cenv.set(&c.names[n as usize], fr.peek());
+}
+
+/// `Interp(id)` — stmt de module hors sous-ensemble : interpréteur
+/// (import/class/try/match…) ; flow de surface interdit.
 pub(super) fn interp(
     ctx: &Ctx,
     env: &Env,
@@ -85,9 +86,9 @@ pub(super) fn interp(
     }
 }
 
-/// `Builtin` pur → dispatch `juv_rt` direct ? Les noms interceptés par
-/// `call_fn` (HOF/caps/shm/imports wasm…) et tout programme ayant des
-/// externes (`any_ext`) gardent le chemin complet.
+/// `Builtin` pur → dispatch `juv_rt` direct ? Les noms interceptés
+/// par `call_fn` (HOF/caps/shm/wasm…) et `any_ext` gardent le
+/// chemin complet.
 pub(crate) fn fast_builtin(nm: &str, n: usize, args: &[Value]) -> bool {
     if crate::foreign::any_ext() {
         return false;

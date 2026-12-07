@@ -98,22 +98,28 @@ impl C {
                 }
             }
             NodeKind::Call { func, args } => {
-                for a in &args {
-                    match g.kind(*a) {
-                        NodeKind::Spread(_)
-                        | NodeKind::Kwarg { .. }
-                        | NodeKind::KwSpread(_) => return None,
-                        _ => {}
+                if args.iter().any(|a| {
+                    matches!(g.kind(*a), NodeKind::Spread(_)
+                        | NodeKind::Kwarg { .. } | NodeKind::KwSpread(_))
+                }) {
+                    return None;
+                }
+                // `__walrus("x", v)` (X1) : lie `x`, laisse v.
+                if let (NodeKind::Ident(n), [s, v]) = (g.kind(func), args.as_slice()) {
+                    if n == "__walrus" {
+                        let NodeKind::Str(nm) = g.kind(*s) else { return None };
+                        self.expr(g, *v, home)?;
+                        let gi = self.glob(&nm);
+                        self.emit(Instr::Walrus(gi));
+                        return Some(());
                     }
                 }
-                self.expr(g, func, home)?;
-                for a in &args {
+                for a in std::iter::once(&func).chain(&args) {
                     self.expr(g, *a, home)?;
                 }
                 self.emit(Instr::Call(args.len() as u8));
             }
-            // Ternary/conteneurs/index/attr/mcall/propagate/fstr —
-            // `vmw.rs`.
+            // Ternary/conteneurs/index/attr/fstr — `vmw.rs`.
             _ => self.expr2(g, id, home)?,
         }
         Some(())
@@ -121,9 +127,8 @@ impl C {
 }
 
 impl C {
-    /// Peephole, 2 passes de `fuse`. Règle : la fusion est écrite
-    /// à la DERNIÈRE position du motif — un saut visant n'importe
-    /// quelle position du motif retombe juste (`Nop` ou fusion).
+    /// Peephole, 2 passes de `fuse` — la fusion va à la DERNIÈRE
+    /// position du motif (`Nop` comble, sauts préservés).
     pub(crate) fn peephole(ops: &mut [Instr]) {
         // `Load/Push/Bin` → SBinK ; `Load/Load/Bin` → SBin2.
         fuse(ops, 3, |w| match w {

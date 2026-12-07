@@ -1,7 +1,8 @@
 //! Statements Python tagués → lignes Juv indentées (`juv ingest`).
 //! Bras rares (class/try/with/global/del) dans `stmt_extra.rs`.
 
-use super::pyexpr::{arr, binop, expr, get, s, tag};
+use super::pyexpr::{arr, expr, get, s, tag};
+use super::pyexpr2::binop;
 use juv_eval::json_parse::Json;
 
 const IND: &str = "    ";
@@ -93,29 +94,6 @@ pub(super) fn stmt(j: &Json, d: usize, out: &mut Vec<String>) -> Result<(), Stri
                 _ => out.push(format!("{pad}{}", expr(v)?)),
             }
         }
-        "If" => {
-            // Chaîne if/elif…/else : l'`ore` d'un elif peut être un
-            // autre elif (récurse) ou le else final.
-            let mut cur = j;
-            let mut kw = "if";
-            loop {
-                out.push(format!("{pad}{kw} {}:", expr(get(cur, "test").unwrap())?));
-                body(cur, d, out)?;
-                let ore = arr(cur, "ore");
-                if ore.len() == 1 && tag(&ore[0]) == "If" {
-                    cur = &ore[0];
-                    kw = "elif";
-                } else {
-                    if !ore.is_empty() {
-                        out.push(format!("{pad}else:"));
-                        for st in ore {
-                            stmt(st, d + 1, out)?;
-                        }
-                    }
-                    break;
-                }
-            }
-        }
         "While" => {
             out.push(format!("{pad}while {}:", expr(get(j, "test").unwrap())?));
             body(j, d, out)?;
@@ -124,11 +102,17 @@ pub(super) fn stmt(j: &Json, d: usize, out: &mut Vec<String>) -> Result<(), Stri
             }
         }
         "For" => {
-            out.push(format!(
-                "{pad}for {} in {}:",
-                expr(get(j, "tg").unwrap())?,
-                expr(get(j, "it").unwrap())?
-            ));
+            // `for a, b in` : Juv refuse les crochets de cible —
+            // une `List` s'émet nue (Python `for [a,b]` idem).
+            let tg = get(j, "tg").unwrap();
+            let tgs = if tag(tg) == "List" {
+                let ps: Result<Vec<String>, String> =
+                    arr(tg, "elts").iter().map(expr).collect();
+                ps?.join(", ")
+            } else {
+                expr(tg)?
+            };
+            out.push(format!("{pad}for {tgs} in {}:", expr(get(j, "it").unwrap())?));
             body(j, d, out)?;
             if !arr(j, "ore").is_empty() {
                 eprintln!("ingest : for..else ignoré");
@@ -147,6 +131,7 @@ pub(super) fn stmt(j: &Json, d: usize, out: &mut Vec<String>) -> Result<(), Stri
             eprintln!("ingest : import ignoré");
             out.push(format!("{pad}# import ignoré (X1 v0)"));
         }
+
         k => {
             if !super::stmt_extra::extra(k, j, d, out)? {
                 return Err(format!("statement Python non supporté : {k}"));

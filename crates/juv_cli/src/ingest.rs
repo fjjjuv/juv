@@ -23,6 +23,7 @@ mod jsp3;
 mod jsp4;
 mod jspd;
 mod jspf;
+mod jspi;
 mod pat;
 mod pyast;
 mod pyexpr;

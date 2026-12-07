@@ -68,7 +68,12 @@ pub fn prop(recv: Json, nm: &str) -> Json {
 
 /// `o.m(a…)` — receveurs nommés d'abord (Math/console/Object/…),
 /// sinon table des méthodes d'instance.
-pub fn method(p: &mut P, recv: Json, m: &str) -> Result<Json, String> {
+pub fn method(
+    p: &mut P,
+    recv: Json,
+    m: &str,
+    oc: bool,
+) -> Result<Json, String> {
     let a = args(p)?;
     if is_name(&recv, "console") {
         let f = match m {
@@ -101,7 +106,7 @@ pub fn method(p: &mut P, recv: Json, m: &str) -> Result<Json, String> {
     if is_name(&recv, "JSON") && m == "stringify" {
         return Ok(ncall("str", a));
     }
-    super::jsm2::inst(recv, m, &a)
+    super::jsm2::inst(recv, m, &a, oc)
 }
 
 /// Lit `(...)` — args de l'appel `o.m(…)`.

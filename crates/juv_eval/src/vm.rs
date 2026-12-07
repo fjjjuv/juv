@@ -58,6 +58,7 @@ pub(crate) fn run_at(
             Instr::Load(s) => { let x = fr.get(*s); fr.push(x); }
             Instr::Store(s) => { let x = fr.pop(); fr.set(*s, x); }
             Instr::StoreG(n) => crate::vmg::storeg(&cenv, &cur, *n, &mut fr),
+            Instr::Walrus(n) => crate::vmg::walrus(&cenv, &cur, *n, &mut fr),
             Instr::LoadG(n) => {
                 crate::vmg::loadg(ctx, &cenv, &cur, *n as usize, &mut fr, line)?;
             }

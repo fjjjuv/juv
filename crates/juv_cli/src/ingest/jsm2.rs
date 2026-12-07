@@ -6,8 +6,29 @@ use super::jsj::{bin, call, cmp, js, obj};
 use super::jsm::{args2, ncall, one};
 use juv_eval::json_parse::Json;
 
+/// `o?.k` / membre en chaîne optionnelle : `length` → `len`,
+/// sinon `o.get("k")` (clé absente → `none` ≈ `undefined` JS).
+pub fn oprop(recv: Json, nm: &str) -> Json {
+    if nm == "length" {
+        return ncall("len", vec![recv]);
+    }
+    call(obj("Attr", &[("v", recv), ("a", js("get"))]),
+         vec![obj("Const", &[("v", js(nm))])])
+}
+
+/// `o?.[k]` — clé absente → `none` via `o.get(k)` (objets-dicts).
+pub fn osub(recv: Json, k: Json) -> Json {
+    call(obj("Attr", &[("v", recv), ("a", js("get"))]), vec![k])
+}
+
 /// Table `o.m(…)` — `recv` = receveur, `a` = args déjà lus.
-pub fn inst(recv: Json, m: &str, a: &[Json]) -> Result<Json, String> {
+/// `oc` : dans une chaîne `?.`, l'inconnu → `o["m"](…)` (dicts).
+pub fn inst(
+    recv: Json,
+    m: &str,
+    a: &[Json],
+    oc: bool,
+) -> Result<Json, String> {
     Ok(match m {
         "push" => ncall("push", vec![recv, one(a, m)?]),
         "pop" => ncall("pop", vec![recv]),
@@ -48,7 +69,15 @@ pub fn inst(recv: Json, m: &str, a: &[Json]) -> Result<Json, String> {
         "values" => ncall("values", vec![recv]),
         "entries" => ncall("items", vec![recv]),
         "hasOwnProperty" => cmp(one(a, m)?, "In", recv),
-        // Méthode utilisateur non mappée → appel d'attribut.
-        _ => call(obj("Attr", &[("v", recv), ("a", js(m))]), a.to_vec()),
+        // Méthode utilisateur : `Attr` (classes) ou `Sub` (dicts,
+        // en chaîne `?.` où le receveur vient d'un objet JS).
+        _ => call(
+            if oc {
+                obj("Sub", &[("v", recv), ("s", obj("Const", &[("v", js(m))]))])
+            } else {
+                obj("Attr", &[("v", recv), ("a", js(m))])
+            },
+            a.to_vec(),
+        ),
     })
 }

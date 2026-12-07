@@ -63,9 +63,49 @@ pub(super) fn extra(
                 }
             }
         }
+        "If" => {
+            // Chaîne if/elif…/else : l'`ore` d'un elif peut être un
+            // autre elif (récurse) ou le else final.
+            let mut cur = j;
+            let mut kw = "if";
+            loop {
+                out.push(format!("{pad}{kw} {}:", expr(get(cur, "test").unwrap())?));
+                super::stmt::body(cur, d, out)?;
+                let ore = arr(cur, "ore");
+                if ore.len() == 1 && tag(&ore[0]) == "If" {
+                    cur = &ore[0];
+                    kw = "elif";
+                } else {
+                    if !ore.is_empty() {
+                        out.push(format!("{pad}else:"));
+                        for st in ore {
+                            super::stmt::stmt(st, d + 1, out)?;
+                        }
+                    }
+                    break;
+                }
+            }
+        }
         "Del" => {
             for t in arr(j, "tg") {
                 out.push(format!("{pad}del {}", expr(t)?));
+            }
+        }
+        "JImport" => {
+            let (m, a) = (s(j, "m"), s(j, "as"));
+            if a.is_empty() {
+                out.push(format!("{pad}import \"{m}\""));
+            } else {
+                out.push(format!("{pad}import \"{m}\" as {a}"));
+            }
+            for nm in arr(j, "names") {
+                if let Json::Arr(p) = nm {
+                    if let (Some(Json::Str(src)), Some(Json::Str(dst))) =
+                        (p.first(), p.get(1))
+                    {
+                        out.push(format!("{pad}{dst} = {a}.{src}"));
+                    }
+                }
             }
         }
         "With" => {

@@ -27,7 +27,7 @@ pub fn primary(p: &mut P) -> Result<Json, String> {
                         String::from_utf8_lossy(&t).into_owned(),
                     ))])),
                     Pt::Ex(toks) => {
-                        let mut q = P { t: toks, i: 0, dp: 0, saw_nl: false };
+                        let mut q = P { t: toks, i: 0, dp: 0, saw_nl: false, oc: 0, im: vec![] };
                         vals.push(obj("FV", &[("v", expr(&mut q)?)]));
                     }
                 }
@@ -47,6 +47,9 @@ pub fn primary(p: &mut P) -> Result<Json, String> {
                 "Infinity" => Ok(call(name("float"), vec![obj("Const", &[("v", js("inf"))])])),
                 "this" => Ok(name("self")),
                 "new" => new_(p),
+                "function" => {
+                    Err("fonction anonyme v0 — 'let f = (a)=>{}'".into())
+                }
                 _ => Ok(name(&n)),
             }
         }

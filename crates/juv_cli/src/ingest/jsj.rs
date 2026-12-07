@@ -17,6 +17,10 @@ pub fn obj(t: &str, fs: &[(&str, Json)]) -> Json {
 pub fn js(x: &str) -> Json { Json::Str(x.into()) }
 pub fn jn(x: f64) -> Json { Json::Num(x) }
 pub fn name(id: &str) -> Json { obj("Name", &[("id", js(id))]) }
+/// `v.a` — Attr{ v, a }.
+pub fn attr(v: Json, a: &str) -> Json {
+    obj("Attr", &[("v", v), ("a", js(a))])
+}
 pub fn call(f: Json, a: Vec<Json>) -> Json {
     obj("Call", &[("f", f), ("a", Json::Arr(a)), ("k", Json::Arr(vec![]))])
 }
@@ -38,13 +42,18 @@ pub fn aug(tg: Json, op: &str, v: Json) -> Json {
 /// Compteur de profondeur d'imbrication `([{` → `Nl` visible seulement
 /// en surface (ASI simplifié). `saw_nl` : un `nl()` en surface a
 /// croisé une fin de ligne → `boundary` l'accepte même si le `Nl`
-/// a été mangé par une continuation (`let a=1,\n b=2`).
+/// a été mangé par une continuation (`let a=1,\n b=2`). `oc` :
+/// compteur de temporaries `_ocN` du chaînage optionnel.
 #[derive(Clone)]
 pub struct P {
     pub t: Vec<T>,
     pub i: usize,
     pub dp: usize,
     pub saw_nl: bool,
+    pub oc: usize,
+    /// Namespaces `import * as M` — `M.k` émet `Attr` (module),
+    /// pas `Sub` (dict).
+    pub im: Vec<String>,
 }
 
 impl P {

@@ -46,6 +46,13 @@ impl P {
     }
 }
 
+/// Saute jusqu'à la fin de ligne (import/export non-déclaration).
+pub fn skip_line(p: &mut P) {
+    while !matches!(p.peek(), T::Nl | T::Eof | T::P(b'}')) {
+        p.i += 1;
+    }
+}
+
 /// `Nl`/`;` vides entre statements (`file`/`suite`/corps de case).
 pub fn semi(p: &mut P) {
     p.nl();

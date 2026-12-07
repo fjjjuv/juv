@@ -52,7 +52,7 @@ pub fn decl(p: &mut P) -> Result<Vec<Json>, String> {
 }
 
 /// `[a, b, ...r]` → List de names (+Star).
-fn pattern_list(p: &mut P) -> Result<Json, String> {
+pub(super) fn pattern_list(p: &mut P) -> Result<Json, String> {
     p.open(b'[')?;
     let mut elts = vec![];
     while !p.at_p(b']') {
