@@ -12,6 +12,9 @@ pub fn call_it(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
         "jgen" => jgen(args),
         "jnext" => jnext(args),
         "jvalues" => jvalues(args),
+        "jsym" => jsym(args),
+        "jsym_for" => jsym_for(args),
+        "jsym_key" => jsym_key(args),
         _ => Err(format!("builtin js inconnu : {name}")),
     }
 }
@@ -75,5 +78,37 @@ fn jvalues(a: &[RtValue]) -> Result<RtValue, String> {
     match dget(v, "_it") {
         Some(l) => Ok(l),
         None => Ok(v.clone()),
+    }
+}
+
+use std::sync::atomic::{AtomicUsize, Ordering};
+static NSYM: AtomicUsize = AtomicUsize::new(0);
+
+/// `jsym(desc)` → symbole unique `_symN:desc` (jamais égal à un autre).
+fn jsym(a: &[RtValue]) -> Result<RtValue, String> {
+    let d = match a.first() {
+        Some(RtValue::Str(s)) => s.as_str(),
+        _ => "",
+    };
+    let n = NSYM.fetch_add(1, Ordering::Relaxed);
+    Ok(RtValue::Str(format!("_sym{n}:{d}")))
+}
+
+/// `jsym_for(k)` → registre : même symbole `_symf:k` pour la même clé.
+fn jsym_for(a: &[RtValue]) -> Result<RtValue, String> {
+    let Some(RtValue::Str(k)) = a.first() else {
+        return Err("Symbol.for attend une clé".into());
+    };
+    Ok(RtValue::Str(format!("_symf:{k}")))
+}
+
+/// `jsym_key(s)` → clé du registre si `s` vient de `Symbol.for`.
+fn jsym_key(a: &[RtValue]) -> Result<RtValue, String> {
+    match a.first() {
+        Some(RtValue::Str(s)) => Ok(s
+            .strip_prefix("_symf:")
+            .map(|k| RtValue::Str(k.to_string()))
+            .unwrap_or(RtValue::None)),
+        _ => Ok(RtValue::None),
     }
 }

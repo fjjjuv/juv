@@ -6,8 +6,7 @@ use super::jsj::{bin, call, cmp, js, obj};
 use super::jsm::{args2, ncall, one};
 use juv_eval::json_parse::Json;
 
-/// `o?.k` / membre en chaîne optionnelle : `length` → `len`,
-/// sinon `o.get("k")` (clé absente → `none` ≈ `undefined` JS).
+/// `o?.k` : `length` → `len`, sinon `o.get("k")` (`none` ≈ `undefined`).
 pub fn oprop(recv: Json, nm: &str) -> Json {
     if nm == "length" {
         return ncall("len", vec![recv]);
@@ -47,6 +46,7 @@ pub fn callee(f: Json, a: Vec<Json>) -> Json {
             "Array" => return super::jsm3::arr_lit(a),
             "Date" => return ncall("now", vec![]),
             "RegExp" => return ncall("jre_new", a),
+            "Symbol" => return ncall("jsym", a),
             _ => {}
         }
     }

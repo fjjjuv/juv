@@ -280,3 +280,17 @@ console.log(new C().next());";
         "sortie inattendue"
     );
 }
+
+#[test]
+fn js_v8_priv_symbol() {
+    let d = dir("priv");
+    let src = "let a = {}; a.set(9, 8); console.log(a);\nclass A { #n = 7; getN() { return this.#n; } setN(v) { this.#n = v; } }\nlet x = new A();\nx.setN(9);\nconsole.log(x.getN());\nlet s = Symbol('d');\nlet d2 = {};\nd2[s] = 5;\nconsole.log(d2[s]);\nlet k = Symbol.for('k');\nconsole.log(Symbol.for('k') === k, Symbol.keyFor(k));\nconsole.log(Symbol() === Symbol());";
+    let (_, _, j) = ingest(&d, src);
+    let r = Command::new(juv()).args(["run", j.to_str().unwrap()]).output().unwrap();
+    assert!(r.status.success(), "run échoué : {:?}", r);
+    assert_eq!(
+        String::from_utf8_lossy(&r.stdout),
+        "{9: 8}\n9\n5\ntrue k\nfalse\n",
+        "sortie inattendue"
+    );
+}

@@ -116,12 +116,19 @@ pub fn lex(src: &str) -> Result<Vec<T>, String> {
             v.push(T::Str(super::jls::quoted(b, &mut i, c)?));
         } else if c == b'`' {
             v.push(super::jls::tpl(b, &mut i)?);
-        } else if c.is_ascii_alphabetic() || c == b'_' || c == b'$' {
+        } else if c.is_ascii_alphabetic() || c == b'_' || c == b'$'
+            || (c == b'#' && b.get(i + 1).is_some_and(|d|
+                d.is_ascii_alphabetic() || *d == b'_'))
+        {
+            // `#x` privé de classe → `_p_x` (mangle).
+            let priv_ = c == b'#';
+            i += priv_ as usize;
             let st = i;
             while i < b.len() && (b[i].is_ascii_alphanumeric() || b[i] == b'_' || b[i] == b'$') {
                 i += 1;
             }
-            v.push(T::Id(std::str::from_utf8(&b[st..i]).unwrap().into()));
+            let n = std::str::from_utf8(&b[st..i]).unwrap();
+            v.push(T::Id(if priv_ { format!("_p_{n}") } else { n.into() }));
         } else if c.is_ascii_digit() || (c == b'.' && b.get(i + 1).is_some_and(|d| d.is_ascii_digit())) {
             v.push(num(b, &mut i)?);
         } else if let Some(op) = OPS.iter().find(|op| src[i..].starts_with(**op)) {

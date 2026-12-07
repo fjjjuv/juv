@@ -10,6 +10,7 @@ pub const CORE_FNS: &[&str] = &[
     "jrest", "jtype", "jseq", "jre_new", "jre_test",
     "jre_exec", "jre_all", "jmatch", "jmatchall", "jsearch",
     "jgen", "jnext", "jvalues",
+    "jsym", "jsym_for", "jsym_key",
     "jreplace", "jreplaceall", "jsplit",
 ];
 

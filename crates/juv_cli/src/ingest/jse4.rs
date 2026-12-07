@@ -27,7 +27,7 @@ pub fn primary(p: &mut P) -> Result<Json, String> {
                         String::from_utf8_lossy(&t).into_owned(),
                     ))])),
                     Pt::Ex(toks) => {
-                        let mut q = P { t: toks, i: 0, dp: 0, saw_nl: false, oc: 0, im: vec![] };
+                        let mut q = P { t: toks, i: 0, dp: 0, saw_nl: false, oc: 0, im: vec![], gens: vec![] };
                         vals.push(obj("FV", &[("v", expr(&mut q)?)]));
                     }
                 }

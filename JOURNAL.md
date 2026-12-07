@@ -19,6 +19,21 @@ Perf mesurée (i7-870) : fib(27) interprété 2.35s → parallèle **0.82s
 Rust stable-gnu, zéro dépendance externe, Apache-2.0.
 Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
 
+## JS v17 — champs privés `#x`, `Symbol`, fix `m.set(k)` 1 arg
+
+- `#x` : lexer `jsl.rs` — `#ident` fusionné au bras ident →
+  `T::Id("_p_x")` (mangle privé ; `this.#n` → `self._p_n`,
+  `#n = e` → champ `init` via `class_body` existant).
+- `Symbol()` → `jsym(desc)` ; `Symbol.for(k)` → `jsym_for(k)` ;
+  `Symbol.keyFor(s)` → `jsym_key(s)` — impl dans `jiter.rs`
+  (compteur `AtomicUsize` pour l'unicité ; `_symf:k` déterministe
+  pour le registre ; `keyFor` strippe le préfixe). Routing :
+  `jsm2` callee `"Symbol"` ; `jsm4::named` `Symbol.for/keyFor`.
+- Fix `m.set(k)` 1 arg : `mset` "set" émettait `vs:[Json::Null]`
+  brut (pas un nœud `Const`) → `expr Python non supportée : ?` ;
+  → `Const none` (JS `set(k, undefined)` ≈ `none`).
+- Test `js_v8_priv_symbol` ; suite workspace verte.
+
 ## En un coup d'œil
 
 - [x] **M1** — langage complet + interpréteur + parallélisme auto
