@@ -96,7 +96,8 @@ pub fn method(
     if is_name(&recv, "Object") {
         return Ok(match m {
             "keys" => ncall("keys", a), "values" => ncall("values", a),
-            "entries" => ncall("items", a), "assign" => ncall("update", a),
+            "entries" => ncall("items", a),
+            "assign" => return super::jsm2::oassign(&a),
             _ => return Err(format!("Object.{m} v0")),
         });
     }

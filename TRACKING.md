@@ -621,13 +621,23 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   `f(...a)`/`(...ns)` → `*` (déjà émis). **+ `catch {}` nu**
   (binding optionnel) **+ ASI post-`}`** : `if(x){y} stmt` sur
   une ligne est du JS valide (`boundary` accepte un `}` déjà
-  consommé). Refus propres v0 (static/get/set, labels,
-  fallthrough, `function`/`class` en expression).
+  consommé). **+ `delete`** (`jse3::delete_of`) : membre →
+  `(del(o, k) is none)` booléen, index littéral → `a[i] = none`
+  (trou JS — longueur préservée), `delete x` → `false`
+  (non-strict) ; le tag `Del` était un no-op sur `o[k]`.
+  **+ refus `?.x =`/`?.x op=`/`?.x++`** (SyntaxError chez node).
+  **+ `Object.assign(t, s…)`** → `(t if update(t, dmerge(s…))
+  is none else t)` — valeur JS correcte. **+ `export * from`**
+  → `import … as _im` (namespace enregistré → `_im.x` = Attr).
+  Refus propres v0 (static/get/set, labels, fallthrough,
+  `function`/`class` en expression).
   Corpus e2e node-vs-juv vert (`tests/ingest_js_tests.rs`,
-  `ingest_js2_tests.rs`, `ingest_js3_tests.rs`).
-  Reste : front-end Lua, template `${}` avancé, `export *`
-  réel, getters/setters/static, itérateur `.next()` pas-à-pas
-  (générateurs Juv eager), `Object.assign` en place.
+  `ingest_js2/3/4_tests.rs`).
+  Reste : front-end Lua, template `${}` avancé, ré-export par
+  nom de `export *` (sans introspection des membres),
+  getters/setters/static, itérateur `.next()` pas-à-pas
+  (générateurs Juv eager), `delete a[i]` var → trou (`del`
+  retire à la place).
 - [ ] ~~X2. Tissu mémoire zéro-copie~~ → promu jalon **T1** (feuille
   de route interop — plus "impossible", c'est l'architecture).
 

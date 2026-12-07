@@ -21,6 +21,22 @@ pub fn osub(recv: Json, k: Json) -> Json {
     call(obj("Attr", &[("v", recv), ("a", js("get"))]), vec![k])
 }
 
+/// `Object.assign(t, s…)` — `update` mute et rend none, JS rend t
+/// → `(t if update(t, dmerge(s…)) is none else t)`.
+pub fn oassign(a: &[Json]) -> Result<Json, String> {
+    let t = a.first().cloned()
+        .ok_or_else(|| "Object.assign : args".to_string())?;
+    let src = if a.len() > 2 {
+        ncall("dmerge", a[1..].to_vec())
+    } else {
+        one(&a[1..], "assign")?
+    };
+    let n = obj("Const", &[("v", Json::Null)]);
+    Ok(obj("IfExp", &[
+        ("test", cmp(ncall("update", vec![t.clone(), src]), "Is", n)),
+        ("b", t.clone()), ("o", t)]))
+}
+
 /// Table `o.m(…)` — `recv` = receveur, `a` = args déjà lus.
 /// `oc` : dans une chaîne `?.`, l'inconnu → `o["m"](…)` (dicts).
 pub fn inst(

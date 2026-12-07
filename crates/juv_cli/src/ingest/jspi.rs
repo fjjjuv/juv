@@ -1,7 +1,6 @@
 //! Imports JS (`jsp`) : `import 'm'` / `import d from 'm'` /
-//! `import * as ns from 'm'` / `import {a, b as c} from 'm'` →
-//! `JImport` (module + alias + liaisons nommées) émis
-//! `import "m.juv" as _im` puis `a = _im.a`. Chemins `./m`→`m.juv`.
+//! `import * as ns` / `import {a, b as c}` → `JImport` émis
+//! `import "m.juv" as _im` puis `a = _im.a`. `./m`→`m.juv`.
 
 use super::jsj::{js, obj, P};
 use super::jsl::T;
@@ -20,15 +19,11 @@ fn mod_path(p: &mut P) -> Result<String, String> {
 
 /// `jimport{ m, as, names:[[src, dst]] }` → stmt Json.
 fn jimp(m: &str, alias: &str, names: Vec<(String, String)>) -> Json {
-    obj(
-        "JImport",
-        &[("m", js(m)),
-          ("as", js(alias)),
-          ("names", Json::Arr(
-              names.iter().map(|(s, d)| {
-                  Json::Arr(vec![js(s), js(d)])
-              }).collect()))],
-    )
+    obj("JImport", &[
+        ("m", js(m)),
+        ("as", js(alias)),
+        ("names", Json::Arr(names.iter()
+            .map(|(s, d)| Json::Arr(vec![js(s), js(d)])).collect()))])
 }
 
 /// `import …` — toutes les formes ES sauf `assert/with`.
@@ -141,6 +136,14 @@ pub fn export_(p: &mut P) -> Result<Vec<Json>, String> {
             super::jsj::name("default"),
             super::jse::expr(p)?,
         )]);
+    }
+    // `export * from 'm'` → `import "m.juv" as _im` : le module
+    // est chargé et son namespace accessible (ré-export par nom
+    // impossible sans introspection des membres — v0).
+    if p.at_op("*") {
+        p.i += 1;
+        p.im.push("_im".into()); // namespace module → `_im.x` = Attr
+        return Ok(vec![jimp(&from(p)?, "_im", vec![])]);
     }
     super::jsj2::skip_line(p);
     Ok(vec![obj("Import", &[])])

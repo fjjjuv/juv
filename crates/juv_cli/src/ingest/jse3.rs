@@ -3,9 +3,28 @@
 //! suit) > unaire > postfixe (`jse2`).
 
 use super::jse2::postfix;
-use super::jsj::{bin, call, jn, js, name, obj, P};
+use super::jsj::{bin, call, cmp, jn, js, name, obj, P};
 use super::jsl::T;
 use juv_eval::json_parse::Json;
+
+/// `delete o.k`/`o[k]` → `(del(o, k) is none)` — `del` retourne
+/// none, JS un booléen. `delete x` (non-strict) → `false`.
+pub(super) fn delete_of(t: Json) -> Result<Json, String> {
+    let (v, k) = match super::pyexpr::tag(&t) {
+        "Attr" => (
+            super::pyexpr::get(&t, "v").cloned().unwrap_or(Json::Null),
+            obj("Const", &[("v", js(super::pyexpr::s(&t, "a")))]),
+        ),
+        "Sub" => (
+            super::pyexpr::get(&t, "v").cloned().unwrap_or(Json::Null),
+            super::pyexpr::get(&t, "s").cloned().unwrap_or(Json::Null),
+        ),
+        "Name" => return Ok(obj("Const", &[("v", Json::Bool(false))])),
+        _ => return Err("delete : membre attendu (o.k / o[k])".into()),
+    };
+    let n = obj("Const", &[("v", Json::Null)]);
+    Ok(cmp(call(name("del"), vec![v, k]), "Is", n))
+}
 
 /// `(x := x±1)` — walrus de pré-incrément `++x`/`x++` (`jse2`).
 pub(super) fn winc(e: Json, add: bool) -> Json {
@@ -104,7 +123,7 @@ fn unary(p: &mut P) -> Result<Json, String> {
     }
     if p.kw("delete") {
         p.i += 1;
-        return Ok(obj("Del", &[("tg", Json::Arr(vec![unary(p)?]))]));
+        return delete_of(unary(p)?);
     }
     if p.kw("void") {
         p.i += 1; // `void e` : évalue e, rend `none`.

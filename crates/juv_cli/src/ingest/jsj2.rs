@@ -19,13 +19,22 @@ impl P {
         }
     }
     /// `x = e` / `x op= e` / `x++` / `x--` après une expression
-    /// en tête de statement — `None` = simple ExprStmt.
+    /// en tête de statement — `None` = simple ExprStmt. Cible
+    /// `IfExp` (chaîne `?.`) → refus comme node (`?.x =` invalide).
     pub fn tail_of(&mut self, tg: Json) -> Result<Option<Json>, String> {
-        if self.at_op("=") {
-            self.i += 1;
-            return Ok(Some(assign(tg, super::jse::expr(self)?)));
+        if super::pyexpr::tag(&tg) == "IfExp"
+            && ["=", "+=", "-=", "*=", "/=", "%=", "**=", "&=", "|=",
+                "^=", "<<=", ">>=", ">>>=", "||=", "&&=", "??=",
+                "++", "--"]
+                .iter()
+                .any(|o| self.at_op(o))
+        {
+            return Err("assignation sur `?.` impossible (comme en JS)".into());
         }
-        let py = [
+        let st = if self.at_op("=") {
+            self.i += 1;
+            Some(assign(tg, super::jse::expr(self)?))
+        } else if let Some(py) = [
             ("+=", "Add"), ("-=", "Sub"), ("*=", "Mult"), ("/=", "Div"),
             ("%=", "Mod"), ("**=", "Pow"), ("&=", "BitAnd"), ("|=", "BitOr"),
             ("^=", "BitXor"), ("<<=", "LShift"), (">>=", "RShift"),
@@ -33,35 +42,34 @@ impl P {
         ]
         .iter()
         .find(|(o, _)| self.at_op(o))
-        .map(|(_, py)| *py);
-        if let Some(py) = py {
+        .map(|(_, py)| *py)
+        {
             self.i += 1;
-            return Ok(Some(aug(tg, py, super::jse::expr(self)?)));
-        }
-        // `x ||= e`/`x &&= e` → `x = x or/and e` (paresse natif) ;
-        // `x ??= e` → `x = (x if x is not none else e)`.
-        if self.at_op("||=") || self.at_op("&&=") {
+            Some(aug(tg, py, super::jse::expr(self)?))
+        } else if self.at_op("||=") || self.at_op("&&=") {
+            // `x ||= e`/`x &&= e` → `x = x or/and e` (paresse natif).
             let py = if self.at_op("||=") { "Or" } else { "And" };
             self.i += 1;
             let v = super::jse::expr(self)?;
             let b = obj("BoolOp", &[("op", js(py)),
                 ("vals", Json::Arr(vec![tg.clone(), v]))]);
-            return Ok(Some(assign(tg, b)));
-        }
-        if self.at_op("??=") {
+            Some(assign(tg, b))
+        } else if self.at_op("??=") {
+            // `x ??= e` → `x = (x if x is not none else e)`.
             self.i += 1;
             let v = super::jse::expr(self)?;
             let n = obj("Const", &[("v", Json::Null)]);
             let t = cmp(tg.clone(), "IsNot", n);
             let i = obj("IfExp", &[("test", t), ("b", tg.clone()), ("o", v)]);
-            return Ok(Some(assign(tg, i)));
-        }
-        if self.at_op("++") || self.at_op("--") {
+            Some(assign(tg, i))
+        } else if self.at_op("++") || self.at_op("--") {
             let py = if self.at_op("++") { "Add" } else { "Sub" };
             self.i += 1;
-            return Ok(Some(aug(tg, py, obj("Const", &[("v", jn(1.0))]))));
-        }
-        Ok(None)
+            Some(aug(tg, py, obj("Const", &[("v", jn(1.0))])))
+        } else {
+            None
+        };
+        Ok(st)
     }
 }
 

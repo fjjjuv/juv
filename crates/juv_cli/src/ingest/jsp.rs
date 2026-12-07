@@ -6,7 +6,7 @@
 //! `jspd`, fonctions/classes `jsp2`, contrôle `jsp3`, try `jsp4`.
 
 use super::jse::expr;
-use super::jsj::{aug, jn, obj, P};
+use super::jsj::{assign, aug, jn, obj, P};
 use super::jsl::{lex, T};
 use juv_eval::json_parse::Json;
 
@@ -108,7 +108,21 @@ pub(super) fn stmt(p: &mut P) -> Result<Vec<Json>, String> {
         }
         _ if p.kw("delete") => {
             p.i += 1;
-            Ok(vec![obj("Del", &[("tg", Json::Arr(vec![expr(p)?]))])])
+            // `delete o.k` → `del(o,"k")` via `jse3::delete_of` ;
+            // `delete a[0]` (index littéral) → `a[0] = none`
+            // (trou JS — longueur préservée, `del` décalerait).
+            let t = expr(p)?;
+            let s = super::pyexpr::get(&t, "s").cloned().unwrap_or(Json::Null);
+            let hole = super::pyexpr::tag(&t) == "Sub"
+                && super::pyexpr::tag(&s) == "Const"
+                && matches!(super::pyexpr::get(&s, "v"), Some(Json::Num(_)));
+            if hole {
+                let n = obj("Const", &[("v", Json::Null)]);
+                Ok(vec![assign(t, n)])
+            } else {
+                let v = super::jse3::delete_of(t)?;
+                Ok(vec![obj("ExprStmt", &[("v", v)])])
+            }
         }
         _ if p.at_op("++") || p.at_op("--") => {
             let py = if p.at_op("++") { "Add" } else { "Sub" };
