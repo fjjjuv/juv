@@ -67,7 +67,7 @@ pub fn op(r: &mut R, op: u8) -> Result<Op, String> {
         0x50..=0x5a | 0x79..=0x8a => Op::I64(op),
         0x5b..=0x60 | 0x8b..=0x98 => Op::F32(op),
         0x61..=0x66 | 0x99..=0xa6 => Op::F64(op),
-        0xa7..=0xbf => Op::Cv(op),
+        0xa7..=0xc4 => Op::Cv(op),
         0xd0 => {
             r.u8()?; // heaptype (0x70 funcref)
             Op::RefNull
@@ -84,6 +84,7 @@ pub fn op(r: &mut R, op: u8) -> Result<Op, String> {
 /// sont refusées v0 → repli Node).
 pub fn tab(r: &mut R) -> Result<Op, String> {
     Ok(match r.u32()? {
+        s @ 0x00..=0x07 => Op::Sat(s),
         0x0c => {
             let e = r.u32()?;
             r.u8()?; // index table (0 MVP)

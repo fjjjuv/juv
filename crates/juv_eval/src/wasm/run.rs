@@ -84,10 +84,13 @@ pub fn exec(st: &mut Inst, fidx: usize, args: Vec<V>, depth: u32)
                 pc = br(&mut ctl, &mut vs, *ls.get(i).unwrap_or(def))?;
             }
             Op::Return => break,
-            Op::Call(g) => {
-                super::call::icall(st, *g as usize, &mut vs, depth)?
+            Op::Call(g) | Op::CallR(g) => {
+                super::call::icall(st, *g as usize, &mut vs, depth)?;
+                if matches!(ops[pc], Op::CallR(_)) {
+                    break;
+                }
             }
-            Op::CallI(ty) => {
+            Op::CallI(ty) | Op::CallRI(ty) => {
                 let i = super::ops::pop_i32(&mut vs)? as usize;
                 let g = *st.tab.get(i)
                     .filter(|g| **g != u32::MAX)
@@ -96,6 +99,9 @@ pub fn exec(st: &mut Inst, fidx: usize, args: Vec<V>, depth: u32)
                     return Err("wasm : call_indirect signature".into());
                 }
                 super::call::icall(st, g as usize, &mut vs, depth)?;
+                if matches!(ops[pc], Op::CallRI(_)) {
+                    break;
+                }
             }
             Op::TabGet | Op::TabSet | Op::TabInit(_) | Op::TabDrop(_)
             | Op::TabSize | Op::TabGrow | Op::TabFill | Op::RefNull

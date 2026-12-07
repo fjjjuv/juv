@@ -91,3 +91,48 @@ fn wasi_lite2() {
     // fd_seek sur stdout → ESPIPE (29)
     assert_eq!(call(ps, "seek", &[]), 29.0);
 }
+
+/// Post-MVP LLVM : sign-extension (0xc0-c4), `trunc_sat` (0xfc
+/// 0-7), `return_call`/`_indirect` (0x12/0x13).
+/// fns : 0=sext, 1=sext64, 2=sat, 3=f(→7), 4=g(return_call f),
+/// 5=gind(return_call_indirect tab[0]=f).
+fn post_wasm() -> Vec<u8> {
+    let mut m = H.to_vec();
+    m.extend(sec(1, b"\x02\x60\x00\x01\x7f\x60\x00\x01\x7e"));
+    m.extend(sec(3, b"\x06\x00\x01\x00\x00\x00\x00"));
+    m.extend(sec(4, b"\x01\x70\x00\x01"));
+    let mut e = vec![5];
+    for (nm, fx) in [("sext", 0u8), ("sext64", 1), ("sat", 2),
+        ("g", 4), ("gind", 5)] {
+        e.extend(name(nm));
+        e.extend([0, fx]);
+    }
+    m.extend(sec(7, &e));
+    m.extend(sec(9, b"\x01\x00\x41\x00\x0b\x01\x03"));
+    m.extend(sec(10, b"\x06\
+        \x07\x00\x41\xff\xff\x03\xc1\x0b\
+        \x06\x00\x42\xff\x03\xc2\x0b\
+        \x0d\x00\x44\xea\x8c\xa0\x39\x59\x3e\x29\x46\xfc\x02\x0b\
+        \x04\x00\x41\x07\x0b\
+        \x04\x00\x12\x03\x0b\
+        \x07\x00\x41\x00\x13\x00\x00\x0b"));
+    m
+}
+
+#[test]
+fn post_mvp_ops() {
+    let d = std::env::temp_dir()
+        .join(format!("juv_wasm5_{}", std::process::id()));
+    std::fs::create_dir_all(&d).unwrap();
+    let p = d.join("p.wasm");
+    std::fs::write(&p, post_wasm()).unwrap();
+    let ps = p.to_str().unwrap();
+    // i32.extend16_s(0xFFFF) → -1 ; i64.extend8_s(255) → -1
+    assert_eq!(call(ps, "sext", &[]), -1.0);
+    assert_eq!(call(ps, "sext64", &[]), -1.0);
+    // i32.trunc_sat_f64_s(1e30) → sature i32::MAX
+    assert_eq!(call(ps, "sat", &[]), 2147483647.0);
+    // return_call + return_call_indirect → 7
+    assert_eq!(call(ps, "g", &[]), 7.0);
+    assert_eq!(call(ps, "gind", &[]), 7.0);
+}

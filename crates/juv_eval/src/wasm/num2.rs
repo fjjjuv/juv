@@ -116,6 +116,11 @@ pub fn cv(op: u8, vs: &mut Vec<V>) -> Result<(), String> {
         0xbd => V::I64(pi!(vs, F64).to_bits() as i64),
         0xbe => V::F32(f32::from_bits(pi!(vs, I32) as u32)),
         0xbf => V::F64(f64::from_bits(pi!(vs, I64) as u64)),
+        0xc0 => V::I32(pi!(vs, I32) as i8 as i32),
+        0xc1 => V::I32(pi!(vs, I32) as i16 as i32),
+        0xc2 => V::I64(pi!(vs, I64) as i8 as i64),
+        0xc3 => V::I64(pi!(vs, I64) as i16 as i64),
+        0xc4 => V::I64(pi!(vs, I64) as i32 as i64),
         _ => return Err(format!("wasm : conversion 0x{op:02x}")),
     };
     vs.push(v);

@@ -474,6 +474,10 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   `random_get` (RandomState+compteur), `environ`/`args`
   vides, `fd_fdstat_get`, `fd_seek`→ESPIPE, `fd_close`,
   `fd_prestat_*`→EBADF, `sched_yield` ; errno WASI).
+  **+ ops post-MVP LLVM** : `return_call`/`_indirect`
+  (0x12/0x13 = call+ret), sign-extension `extend8/16/32_s`
+  (0xc0-c4), `trunc_sat_*` `0xfc 0..7` (NaN→0, bornes —
+  `num3.rs`, comptage i128 pour u64).
   Reste : multi-mémoire, exceptions, Component Model.
 - [x] **T3 v0 — ponts managés génériques** — `langworker`/`langbridge`
   = patron worker généralisé : `foreign &quot;ruby:Mod.f&quot;` / `foreign

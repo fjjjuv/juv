@@ -33,6 +33,7 @@ pub fn step(st: &mut Inst, op: &Op, vs: &mut Vec<V>, loc: &mut Vec<V>)
             super::num::num(op, vs)?
         }
         Op::Cv(c) => super::num2::cv(*c, vs)?,
+        Op::Sat(s) => super::num3::sat(*s, vs)?,
         _ => super::ops2::mem(st, op, vs)?,
     }
     Ok(())
