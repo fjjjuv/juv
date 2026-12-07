@@ -86,5 +86,5 @@ pub fn call(st: &Inst, _md: &str, nm: &str, a: &[V], rt: u8)
     if rt == 0 {
         return Ok(Some(V::I32(0))); // résultat ignoré
     }
-    super::run2::arg_of(&out, rt).map(Some)
+    super::run3::arg_of(&out, rt).map(Some)
 }

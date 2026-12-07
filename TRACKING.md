@@ -479,7 +479,11 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   (0xc0-c4), `trunc_sat_*` `0xfc 0..7` (NaN→0, bornes —
   `num3.rs`, comptage i128 pour u64). **+ `select`/typé**
   (0x1b/0x1c) et **`table.copy`** (0xfc 0x0e) — trous MVP.
-  Reste : multi-mémoire, exceptions, Component Model.
+  **+ exceptions** (`try_table`/`throw`, section 13 tags :
+  clauses catch/catch_all, déroulement des cadres `Ctl.cs`,
+  charge utile = arité du tag, non rattrapée → erreur FR —
+  Emscripten C++).
+  Reste : multi-mémoire, Component Model.
 - [x] **T3 v0 — ponts managés génériques** — `langworker`/`langbridge`
   = patron worker généralisé : `foreign &quot;ruby:Mod.f&quot;` / `foreign
   &quot;php:f&quot;` (process persistant lignes-JSON, objets distants `h.m`,

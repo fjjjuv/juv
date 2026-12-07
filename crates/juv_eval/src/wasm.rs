@@ -5,6 +5,7 @@
 
 pub mod bin;
 pub mod bin2;
+pub mod bin3;
 pub mod call;
 pub mod dec;
 pub mod dec2;

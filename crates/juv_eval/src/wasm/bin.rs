@@ -1,7 +1,6 @@
-//! Module Wasm décodé (T2) — sections type/import/func/mem/global/
-//! export/code/data. `parse` produit `Mod` ; `Inst` = état mutable
-//! (mémoire+globales). Fonctions importées = `fimps` (indices 0..n
-//! avant les `fns` locales) — dispatch hôte dans `host.rs`.
+//! Module Wasm décodé (T2) — `parse` produit `Mod` ; `Inst` = état
+//! mutable (mémoire+globales). Fonctions importées = `fimps` (indices
+//! 0..n avant les `fns` locales) — dispatch hôte dans `host.rs`.
 
 use super::rd::R;
 use std::collections::BTreeMap;
@@ -9,10 +8,7 @@ use std::collections::BTreeMap;
 /// Valeur d'exécution typée.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum V {
-    I32(i32),
-    I64(i64),
-    F32(f32),
-    F64(f64),
+    I32(i32), I64(i64), F32(f32), F64(f64),
 }
 
 /// 0x7f=i32 0x7e=i64 0x7d=f32 0x7c=f64 — octet brut conservé.
@@ -34,8 +30,7 @@ pub struct Mod {
     pub mem_max: Option<u32>,
     /// (octet type, valeur init) — globales locales.
     pub globs: Vec<(u8, V)>,
-    /// Data : `Some(off)` = actif (réutilisable `memory.init`),
-    /// `None` = passif (jusqu'à `data.drop`).
+    /// Data : `Some(off)` = actif, `None` = passif (`data.drop`).
     pub dsegs: Vec<(Option<u32>, Vec<u8>)>,
     /// (module, nom, ty) — fns importées avant `fns` locales.
     pub fimps: Vec<(String, String, u32)>,
@@ -44,11 +39,12 @@ pub struct Mod {
     /// Table 0 funcref : taille min/max (`u32::MAX` = réf. nulle).
     pub tab_min: u32,
     pub tab_max: Option<u32>,
-    /// Elems : `Some(off)` = actif (réutilisable `table.init`),
-    /// `None` = passif/déclaré (jusqu'à `elem.drop`).
+    /// Elems : `Some(off)` = actif, `None` = passif/déclaré.
     pub segs: Vec<(Option<u32>, Vec<u32>)>,
     /// Section `start` : `()->()` lancée à l'instanciation.
     pub start: Option<u32>,
+    /// Tags d'exceptions (section 13) : typeidx.
+    pub tags: Vec<u32>,
 }
 
 /// `type` de la fonction `idx` (importée ou locale).
@@ -126,7 +122,8 @@ pub fn parse(b: &[u8]) -> Result<Mod, String> {
     let mut m = Mod { tys: vec![], fns: vec![], exps: BTreeMap::new(),
         mem_min: 0, mem_max: None, globs: vec![], dsegs: vec![],
         fimps: vec![], gimps: vec![],
-        tab_min: 0, tab_max: None, segs: vec![], start: None };
+        tab_min: 0, tab_max: None, segs: vec![], start: None,
+        tags: vec![] };
     let mut r = R::new(&b[8..]);
     while !r.done() {
         let (id, pay) = r.section()?;
@@ -137,12 +134,13 @@ pub fn parse(b: &[u8]) -> Result<Mod, String> {
             3 => funcs(&mut s, &mut m)?,
             4 => super::bin2::tables(&mut s, &mut m)?,
             5 => mems(&mut s, &mut m)?,
-            6 => super::bin2::globals(&mut s, &mut m)?,
+            6 => super::bin3::globals(&mut s, &mut m)?,
             7 => exports(&mut s, &mut m)?,
             8 => m.start = Some(s.u32()?),
+            13 => super::bin3::tags(&mut s, &mut m)?,
             9 => super::bin2::elems(&mut s, &mut m)?,
             10 => code(&mut s, &mut m)?,
-            11 => super::bin2::data(&mut s, &mut m)?,
+            11 => super::bin3::data(&mut s, &mut m)?,
             _ => {} // custom/datacount… ignorés
         }
     }

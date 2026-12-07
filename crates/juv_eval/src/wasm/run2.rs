@@ -3,7 +3,6 @@
 use super::bin::V;
 use super::run::Inst;
 use crate::error::EvalError;
-use crate::value::Value;
 use std::collections::BTreeMap;
 use std::sync::Mutex;
 
@@ -83,12 +82,14 @@ pub fn inst(path: &str) -> Result<Inst, EvalError> {
 }
 
 /// Label de contrôle : br → `end` (bloc/if) ou `st` (loop).
+/// `cs` = clauses `catch` du `try_table` (vide ailleurs).
 pub struct Ctl {
     pub lo: bool,
     pub st: usize,
     pub end: usize,
     pub res: usize,
     pub base: usize,
+    pub cs: Vec<(u8, u32, u32)>,
 }
 
 /// `br l` : dépile l(+1 pour bloc) labels, saute à la cible.
@@ -114,18 +115,27 @@ pub fn br(ctl: &mut Vec<Ctl>, vs: &mut Vec<V>, l: u32) -> Result<usize, String> 
     }
 }
 
-/// `Value` Juv → `V` wasm selon le type param attendu.
-pub fn arg_of(v: &Value, t: u8) -> Result<V, String> {
-    Ok(match (t, v) {
-        (0x7f, Value::Int(i)) => V::I32(*i as i32),
-        (0x7f, Value::Float(f)) => V::I32(*f as i32),
-        (0x7f, Value::Bool(b)) => V::I32(*b as i32),
-        (0x7e, Value::Int(i)) => V::I64(*i),
-        (0x7e, Value::Float(f)) => V::I64(*f as i64),
-        (0x7d, Value::Float(f)) => V::F32(*f as f32),
-        (0x7d, Value::Int(i)) => V::F32(*i as f32),
-        (0x7c, Value::Float(f)) => V::F64(*f),
-        (0x7c, Value::Int(i)) => V::F64(*i as f64),
-        _ => return Err("wasm : arg non numérique".into()),
-    })
+/// `throw t` — dépile la charge du tag, déroule vers la clause
+/// `catch` la plus profonde → `Some(pc)` ; `Err` non rattrapée.
+/// `l` est relatif au try — profondeur absolue `br` = (n-1)-k+l.
+pub fn throw(st: &Inst, ctl: &mut Vec<Ctl>, vs: &mut Vec<V>, t: u32)
+    -> Result<usize, String>
+{
+    let ty = st.m.tags[t as usize] as usize;
+    let (ps, _) = st.m.tys[ty].clone();
+    if vs.len() < ps.len() {
+        return Err("wasm : pile courte (throw)".into());
+    }
+    let pay: Vec<V> = vs.split_off(vs.len() - ps.len());
+    let n = ctl.len();
+    for (k, f) in ctl.iter().enumerate().rev() {
+        if let Some(l) = f.cs.iter()
+            .find(|(k, tg, _)| *tg == t || *k == 2)
+            .map(|(_, _, l)| *l)
+        {
+            vs.extend(pay);
+            return br(ctl, vs, (n - 1 - k) as u32 + l);
+        }
+    }
+    Err("wasm : exception non rattrapée".into())
 }

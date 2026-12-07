@@ -30,7 +30,7 @@ pub fn call(path: &str, f: &str, a: &[Value], wstr: bool)
         return Err(EvalError::new(
             format!("wasm : « {f} » attend {} args", ps.len()), 0));
     }
-    let args = ps.iter().zip(a).map(|(t, v)| super::run2::arg_of(v, *t))
+    let args = ps.iter().zip(a).map(|(t, v)| super::run3::arg_of(v, *t))
         .collect::<Result<Vec<_>, _>>().map_err(|e| EvalError::new(e, 0))?;
     let out = match st.m.local(idx as usize) {
         Some(l) => exec(st, l, args, 0),

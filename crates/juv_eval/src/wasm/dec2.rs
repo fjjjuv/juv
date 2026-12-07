@@ -79,6 +79,21 @@ pub fn op(r: &mut R, op: u8) -> Result<Op, String> {
     })
 }
 
+/// Clauses `try_table` : `(kind, tagidx, labelidx)` —
+/// `catch_ref`/`catch_all_ref` (exnref) refusés v0.
+pub fn tryt(r: &mut R) -> Result<Vec<(u8, u32, u32)>, String> {
+    let mut cs = Vec::new();
+    for _ in 0..r.u32()? {
+        let k = r.u8()?;
+        if k == 1 || k == 3 {
+            return Err("wasm : catch_ref non supporté".into());
+        }
+        let tg = if k == 0 { r.u32()? } else { 0 };
+        cs.push((k, tg, r.u32()?));
+    }
+    Ok(cs)
+}
+
 /// `r` positionné après le préfixe `0xfc` — sous-opcode LEB :
 /// table.init/drop/size/grow/fill (les mémoire `0x08..0x0b`
 /// sont refusées v0 → repli Node).

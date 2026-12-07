@@ -16,8 +16,11 @@ pub enum Op {
     Else { end: usize },
     End,
     Br(u32), BrIf(u32), BrTab(Vec<u32>, u32), Return, Call(u32), CallI(u32),
-    /// `return_call` / `_indirect` — appel terminal (= call+ret).
+    /// Appels terminaux `return_call`/`_indirect` (= call+ret).
     CallR(u32), CallRI(u32),
+    /// `try_table` : `cs` = (kind 0/2, tag, label). `throw` déroule.
+    TryT { end: usize, res: usize, cs: Vec<(u8, u32, u32)> },
+    Throw(u32),
     Drop, Nop, Unr, Sel,
     LGet(u32), LSet(u32), LTee(u32), GGet(u32), GSet(u32),
     /// offset immédiat (align ignoré — natif peu aligné toléré).
@@ -42,15 +45,13 @@ pub enum Op {
     Sat(u32),
 }
 
-/// blocktype signé : -64 vide, valtype négatif → 1 résultat,
-/// ≥0 = type index (multi-valeur — refusé v0).
+/// blocktype : -64 vide, valtype négatif → 1 rés., ≥0 index (refusé).
 fn btype(r: &mut R) -> Result<usize, String> {
-    let v = r.i64()?;
-    match v {
-        -64 => Ok(0),
-        -4..=-1 => Ok(1),
-        _ => Err("wasm : blocktype fonction non supporté".into()),
-    }
+    Ok(match r.i64()? {
+        -64 => 0,
+        -4..=-1 => 1,
+        _ => return Err("wasm : blocktype fonction non supporté".into()),
+    })
 }
 
 /// Décode un corps de fonction — dernier `end` (0x0b) inclus.
@@ -98,6 +99,7 @@ pub fn ops(r: &mut R) -> Result<Vec<Op>, String> {
                 let pos = out.len();
                 match &mut out[i] {
                     Op::Block { end, .. } => *end = pos,
+                    Op::TryT { end, .. } => *end = pos,
                     Op::If { els, end, .. } => {
                         *end = pos;
                         if *els == usize::MAX {
@@ -126,11 +128,17 @@ pub fn ops(r: &mut R) -> Result<Vec<Op>, String> {
             0x11 => Op::CallI({ let t = r.u32()?; r.u8()?; t }),
             0x12 => Op::CallR(r.u32()?),
             0x13 => Op::CallRI({ let t = r.u32()?; r.u8()?; t }),
+            0x08 => Op::Throw(r.u32()?),
+            0x1f => {
+                let res = btype(r)?;
+                open.push((out.len(), None));
+                Op::TryT { end: usize::MAX, res,
+                    cs: super::dec2::tryt(r)? }
+            }
             0x1a => Op::Drop,
             0x1b => Op::Sel,
             0x1c => {
-                let n = r.u32()?;
-                for _ in 0..n {
+                for _ in 0..r.u32()? {
                     r.u8()?;
                 }
                 Op::Sel

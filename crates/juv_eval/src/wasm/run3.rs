@@ -70,6 +70,22 @@ fn with(path: &str, line: u32,
     })
 }
 
+/// `Value` Juv → `V` wasm selon le type param attendu.
+pub fn arg_of(v: &Value, t: u8) -> Result<V, String> {
+    Ok(match (t, v) {
+        (0x7f, Value::Int(i)) => V::I32(*i as i32),
+        (0x7f, Value::Float(f)) => V::I32(*f as i32),
+        (0x7f, Value::Bool(b)) => V::I32(*b as i32),
+        (0x7e, Value::Int(i)) => V::I64(*i),
+        (0x7e, Value::Float(f)) => V::I64(*f as i64),
+        (0x7d, Value::Float(f)) => V::F32(*f as f32),
+        (0x7d, Value::Int(i)) => V::F32(*i as f32),
+        (0x7c, Value::Float(f)) => V::F64(*f),
+        (0x7c, Value::Int(i)) => V::F64(*i as f64),
+        _ => return Err("wasm : arg non numérique".into()),
+    })
+}
+
 /// `wasm_read("f.wasm", off, len)` → `str` (utf8 lossy).
 pub fn mem_read(path: &str, off: i64, len: i64, line: u32)
     -> Result<Value, EvalError>

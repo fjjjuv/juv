@@ -49,10 +49,10 @@ pub fn exec(st: &mut Inst, fidx: usize, args: Vec<V>, depth: u32)
     }
     let (mut vs, mut pc) = (Vec::<V>::new(), 0usize);
     let mut ctl = vec![Ctl { lo: false, st: 0,
-        end: ops.len(), res: nres, base: 0 }];
+        end: ops.len(), res: nres, base: 0, cs: vec![] }];
     while pc < ops.len() {
         let push = |ctl: &mut Vec<Ctl>, lo, end, res, base: usize| {
-            ctl.push(Ctl { lo, st: pc + 1, end, res, base });
+            ctl.push(Ctl { lo, st: pc + 1, end, res, base, cs: vec![] });
         };
         match &ops[pc] {
             Op::Block { end, res } => push(&mut ctl, false, *end, *res, vs.len()),
@@ -82,6 +82,14 @@ pub fn exec(st: &mut Inst, fidx: usize, args: Vec<V>, depth: u32)
             Op::BrTab(ls, def) => {
                 let i = super::ops::pop_i32(&mut vs)? as usize;
                 pc = br(&mut ctl, &mut vs, *ls.get(i).unwrap_or(def))?;
+            }
+            Op::TryT { end, res, cs } => {
+                push(&mut ctl, false, *end, *res, vs.len());
+                ctl.last_mut().unwrap().cs = cs.clone();
+            }
+            Op::Throw(t) => {
+                pc = super::run2::throw(st, &mut ctl, &mut vs, *t)?;
+                continue;
             }
             Op::Return => break,
             Op::Call(g) | Op::CallR(g) => {
