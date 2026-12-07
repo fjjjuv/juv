@@ -107,3 +107,39 @@ fn passive_elem_table_init() {
             if n == 15.0));
     }
 }
+
+/// Module qui IMPORTE sa table (`env.__indirect_function_table`,
+/// patron Emscripten) : l'hôte alloue, l'elem actif la peuple,
+/// `call_indirect` dispatch. fns : 0=add10, 1=mul2, 2=disp(x,i).
+#[test]
+fn imported_table() {
+    let mut m = b"\x00asm\x01\x00\x00\x00".to_vec();
+    m.extend(sec(1, b"\x02\x60\x01\x7f\x01\x7f\x60\x02\x7f\x7f\x01\x7f"));
+    let mut im = name("env");
+    im.extend(name("__indirect_function_table"));
+    im.extend(b"\x01\x70\x00\x02");
+    m.extend(sec(2, &{
+        let mut v = vec![1]; v.extend(im); v
+    }));
+    m.extend(sec(3, b"\x03\x00\x00\x01"));
+    m.extend(sec(9, b"\x01\x00\x41\x00\x0b\x02\x00\x01"));
+    let mut e = name("disp");
+    e.extend(b"\x00\x02");
+    m.extend(sec(7, &{ let mut v = vec![1]; v.extend(e); v }));
+    m.extend(sec(10, b"\x03\
+        \x07\x00\x20\x00\x41\x0a\x6a\x0b\
+        \x07\x00\x20\x00\x41\x02\x6c\x0b\
+        \x09\x00\x20\x00\x20\x01\x11\x00\x00\x0b"));
+    let d = std::env::temp_dir()
+        .join(format!("juv_wasm3_{}", std::process::id()));
+    std::fs::create_dir_all(&d).unwrap();
+    let p = d.join("it.wasm");
+    std::fs::write(&p, m).unwrap();
+    let ps = p.to_str().unwrap();
+    let j = wasm::call(ps, "disp", &[i(5), i(0)], false).unwrap();
+    assert!(matches!(j, juv_eval::json_parse::Json::Num(n)
+        if n == 15.0));
+    let j = wasm::call(ps, "disp", &[i(5), i(1)], false).unwrap();
+    assert!(matches!(j, juv_eval::json_parse::Json::Num(n)
+        if n == 10.0));
+}

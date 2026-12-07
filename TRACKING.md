@@ -468,8 +468,9 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   l'appelle via `call fidx` — interop bidirectionnelle
   (`imps.rs` : ctx/env en TLS pendant l'exécution wasm,
   réentrance `call_fn` ; e2e `run(21)→cb→double`→42).
-  Reste : tables importées, multi-mémoire, exceptions,
-  Component Model.
+  **+ tables importées** (`env.__indirect_function_table`
+  Emscripten : limites de l'import si pas de table locale).
+  Reste : multi-mémoire, exceptions, Component Model.
 - [x] **T3 v0 — ponts managés génériques** — `langworker`/`langbridge`
   = patron worker généralisé : `foreign &quot;ruby:Mod.f&quot;` / `foreign
   &quot;php:f&quot;` (process persistant lignes-JSON, objets distants `h.m`,
