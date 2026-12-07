@@ -424,8 +424,14 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   écrit `[len|data…]` en i64 bruts (memmove, pas de
   sérialisation), `shm_getlist("t", off)` relit — un 2ᵉ
   processus Juv voit le même bloc (e2e `shm_tests.rs` :
-  writer tient le segment, reader relit `[100,200]`).
-  Reste : layout Arrow/TMAD complet, compteurs de référence.
+  writer tient le segment, reader relit `[100,200]`)
+  **+ compteurs de référence** : u64 en header @16 —
+  `shm_init` pose 1, chaque attachement +1, `shm_close(n)`
+  détache (−1, unmap local, unlink si 0), `shm_refs(n)` lit
+  le compteur, `shm_free(n)` force la libération (e2e
+  cross-process : reader voit refs 2, son close laisse 1).
+  Reste : layout Arrow/TMAD complet ; un processus tué sans
+  `shm_close` laisse le compteur haut (limite connue).
 - [x] **T2 v0 — `foreign "wasm:mod.wasm"`** — instantiate via le
   worker Node (`WebAssembly.Instance` côté JS, instances cachées,
   args i32/f64 JSON) : couvre Rust/C/C++/Go/C#/Kotlin compilés

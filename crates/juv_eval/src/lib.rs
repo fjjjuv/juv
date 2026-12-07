@@ -28,6 +28,7 @@ mod cb;
 mod fobj;
 mod shm;
 mod shmblk;
+mod shmos;
 pub mod wasm;
 mod langbridge;
 mod langw_jvm;

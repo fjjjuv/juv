@@ -4,7 +4,13 @@
 
 use crate::error::EvalError;
 use crate::value::Value;
-use super::shm::{err, ptr_of};
+use super::shm::{err, os, ptr_of, table};
+use std::sync::atomic::{AtomicU64, Ordering};
+
+/// refs @16 — compteur d'attachements inter-processus.
+fn refcnt(p: usize) -> &'static AtomicU64 {
+    unsafe { &*((p + 16) as *const AtomicU64) }
+}
 
 /// `shm_put("t", off, [ints])` — bloc `[len | data…]` aux cellules
 /// `off..off+1+len` : un memmove d'i64 bruts, pas de sérialisation
@@ -76,4 +82,61 @@ pub fn get(name: &str, i: i64, line: u32) -> Result<Value, EvalError> {
     Ok(Value::Int(unsafe {
         *((p + 64 + 8 * i as usize) as *const i64)
     }))
+}
+
+/// `shm_close("t")` — détache ce processus : −1 ref atomique,
+/// unmap + fermeture du handle ; 0 restant → `shm_unlink` POSIX
+/// (Windows : l'objet meurt seul quand tous les handles ferment).
+/// Retourne le nombre d'attachements restants.
+pub fn close(name: &str, line: u32) -> Result<Value, EvalError> {
+    let Some((h, p, _c)) = table().remove(name) else {
+        return Err(err(format!("shm_close '{name}' : non attaché"), line));
+    };
+    let left = refcnt(p).fetch_sub(1, Ordering::Relaxed) - 1;
+    os::unmap(p);
+    os::closeh(h);
+    if left == 0 {
+        os::unlink(name);
+    }
+    Ok(Value::Int(left as i64))
+}
+
+/// `shm_refs("t")` → nb d'attachements vivants (tous processus) —
+/// lecture seule, n'attache pas.
+pub fn refs(name: &str, line: u32) -> Result<Value, EvalError> {
+    if let Some(&(_, p, _)) = table().get(name) {
+        return Ok(Value::Int(refcnt(p).load(Ordering::Relaxed) as i64));
+    }
+    let Some((_h, p1)) = os::map(name, 64, false) else {
+        return Err(err(format!("shm '{name}' : segment absent"), line));
+    };
+    let ok = unsafe { *(p1 as *const u32) } == 0x4D48534A;
+    let r = if ok { unsafe { *((p1 + 16) as *const i64) } } else { -1 };
+    os::unmap(p1);
+    os::closeh(_h);
+    if !ok {
+        return Err(err(format!("shm '{name}' : segment invalide"), line));
+    }
+    Ok(Value::Int(r))
+}
+
+/// `shm_free("t")` — libération forcée : détachement local s'il y
+/// a lieu + `shm_unlink` POSIX (Windows : fermeture de tous les
+/// handles locaux — l'objet meurt quand les autres processus
+/// ferment aussi). Le contenu des autres attaches devient caduc.
+pub fn free(name: &str, line: u32) -> Result<Value, EvalError> {
+    // Sonde d'abord : absent → erreur ; Windows : après le close
+    // local l'objet peut mourir — la sonde doit précéder.
+    let Some((_h, p1)) = os::map(name, 64, false) else {
+        return Err(err(format!("shm_free '{name}' : segment absent"), line));
+    };
+    os::unmap(p1);
+    os::closeh(_h);
+    if let Some((h, p, _c)) = table().remove(name) {
+        refcnt(p).store(0, Ordering::Relaxed);
+        os::unmap(p);
+        os::closeh(h);
+    }
+    os::unlink(name);
+    Ok(Value::Bool(true))
 }

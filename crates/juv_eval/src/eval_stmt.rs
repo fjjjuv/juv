@@ -1179,7 +1179,9 @@ pub(crate) fn call_fn_named(
             }
             // T1 — mémoire partagée nommée zéro-copie (segments
             // `shm_init/put/get` — visibles entre processus).
-            if matches!(name, "shm_init" | "shm_put" | "shm_get" | "shm_getlist") {
+            if matches!(name, "shm_init" | "shm_put" | "shm_get"
+                | "shm_getlist" | "shm_close" | "shm_refs" | "shm_free")
+            {
                 let Some(Value::Str(n)) = args.first() else {
                     return Err(EvalError::new(
                         format!("{name}(\"nom\", ..) attendu"),
@@ -1206,6 +1208,9 @@ pub(crate) fn call_fn_named(
                         )),
                     },
                     "shm_getlist" => crate::shmblk::get_blk(n, i, line),
+                    "shm_close" => crate::shmblk::close(n, line),
+                    "shm_refs" => crate::shmblk::refs(n, line),
+                    "shm_free" => crate::shmblk::free(n, line),
                     _ => crate::shmblk::get(n, i, line),
                 };
             }

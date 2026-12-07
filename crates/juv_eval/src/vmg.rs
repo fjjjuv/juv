@@ -85,15 +85,16 @@ pub(super) fn interp(
     }
 }
 
-/// `Builtin` pur → dispatch `juv_rt` direct ? Les noms interceptés
-/// par `call_fn` (HOF/caps/shm/imports wasm…) et tout programme
-/// ayant des externes (`any_ext`) gardent le chemin complet.
+/// `Builtin` pur → dispatch `juv_rt` direct ? Les noms interceptés par
+/// `call_fn` (HOF/caps/shm/imports wasm…) et tout programme ayant des
+/// externes (`any_ext`) gardent le chemin complet.
 pub(crate) fn fast_builtin(nm: &str, n: usize, args: &[Value]) -> bool {
     if crate::foreign::any_ext() {
         return false;
     }
     match nm {
         "capable" | "shm_init" | "shm_put" | "shm_get" | "shm_getlist"
+        | "shm_close" | "shm_refs" | "shm_free"
         | "wasm_read" | "wasm_write" | "wasm_setg" | "wasm_imp"
         | "refondre" | "getattr" | "setattr" | "hasattr" | "isinstance"
         | "type" | "map" | "filter" | "reduce" => false,
@@ -128,9 +129,7 @@ pub(super) fn loadg(
     }
     let nm = &c.names[i];
     let g0 = vgen();
-    let x = cenv
-        .get(nm)
-        .or_else(|| ctx.resolve.get(nm).cloned())
+    let x = cenv.get(nm).or_else(|| ctx.resolve.get(nm).cloned())
         .ok_or_else(|| err(format!("nom inconnu '{nm}'"), line))?;
     // Arme le cache sous `home` seulement ; `g0` relu AVANT le
     // lookup → une écriture concurrente invalide d'office.

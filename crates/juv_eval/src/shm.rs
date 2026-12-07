@@ -17,84 +17,14 @@ use std::sync::{Mutex, MutexGuard, OnceLock};
 static SHM: OnceLock<Mutex<HashMap<String, (usize, usize, usize)>>> =
     OnceLock::new();
 
-fn table() -> MutexGuard<'static, HashMap<String, (usize, usize, usize)>> {
+pub(super) fn table() -> MutexGuard<'static, HashMap<String, (usize, usize, usize)>> {
     SHM.get_or_init(|| Mutex::new(HashMap::new()))
         .lock()
         .unwrap()
 }
 
-#[cfg(windows)]
-mod os {
-    extern "system" {
-        fn CreateFileMappingW(f: isize, a: usize, p: u32, hi: u32, lo: u32, n: *const u16) -> isize;
-        fn OpenFileMappingW(acc: u32, inh: i32, n: *const u16) -> isize;
-        fn MapViewOfFile(h: isize, acc: u32, hi: u32, lo: u32, n: usize) -> *mut u8;
-        fn UnmapViewOfFile(p: *mut u8) -> i32;
-    }
-    pub fn unmap(p: usize) {
-        unsafe { UnmapViewOfFile(p as *mut u8) };
-    }
-    const RW: u32 = 0x4; // PAGE_READWRITE
-    const ACC: u32 = 0xF001F; // FILE_MAP_ALL_ACCESS
-    fn wide(n: &str) -> Vec<u16> {
-        n.encode_utf16().chain(std::iter::once(0)).collect()
-    }
-    /// `(handle, ptr)` — `create` sinon `open`.
-    pub fn map(name: &str, size: usize, create: bool) -> Option<(usize, usize)> {
-        let w = wide(name);
-        let h = unsafe {
-            if create {
-                CreateFileMappingW(-1, 0, RW, 0, size as u32, w.as_ptr())
-            } else {
-                OpenFileMappingW(ACC, 0, w.as_ptr())
-            }
-        };
-        if h == 0 || h == -1 {
-            return None;
-        }
-        let p = unsafe { MapViewOfFile(h, ACC, 0, 0, size) };
-        if p.is_null() {
-            return None;
-        }
-        Some((h as usize, p as usize))
-    }
-}
-
-#[cfg(unix)]
-mod os {
-    extern "C" {
-        fn shm_open(n: *const i8, f: i32, m: u32) -> i32;
-        fn ftruncate(fd: i32, l: i64) -> i32;
-        fn mmap(a: usize, l: usize, p: i32, f: i32, fd: i32, o: i64) -> *mut u8;
-        fn munmap(a: *mut u8, l: usize) -> i32;
-    }
-    pub fn unmap(p: usize) {
-        unsafe { munmap(p as *mut u8, 64) };
-    }
-    pub fn map(name: &str, size: usize, create: bool) -> Option<(usize, usize)> {
-        let c = std::ffi::CString::new(format!("/juv_{name}")).ok()?;
-        let fd = unsafe { shm_open(c.as_ptr(), 0o102, 0o600) }; // O_CREAT|O_RDWR
-        if fd < 0 {
-            return None;
-        }
-        if create {
-            unsafe { ftruncate(fd, size as i64) };
-        }
-        let p = unsafe { mmap(0, size, 3, 1, fd, 0) }; // RW, SHARED
-        if p.is_null() || p as isize == -1 {
-            return None;
-        }
-        Some((fd as usize, p as usize))
-    }
-}
-
-#[cfg(not(any(windows, unix)))]
-mod os {
-    pub fn map(_: &str, _: usize, _: bool) -> Option<(usize, usize)> {
-        None
-    }
-    pub fn unmap(_: usize) {}
-}
+/// Primitives OS (map/unmap/closeh/unlink) — `shmos.rs`.
+pub(super) use crate::shmos::imp as os;
 
 pub(super) fn err(msg: impl Into<String>, line: u32) -> EvalError {
     EvalError::new(msg.into(), line)
@@ -111,10 +41,12 @@ pub fn init(name: &str, n: i64, line: u32) -> Result<Value, EvalError> {
         return Err(err(format!("shm_init '{name}' : échec système"), line));
     };
     unsafe { std::ptr::write_bytes(p as *mut u8, 0, size) };
-    // Header : magic JSHM + nb cellules (pos 8) pour l'ouvreur.
+    // Header : magic JSHM, nb cellules (pos 8), refs (pos 16) —
+    // le créateur détient 1 attachement.
     unsafe {
         *(p as *mut u32) = 0x4D48534A; // "JSHM"
         *((p as usize + 8) as *mut u64) = cells as u64;
+        *((p as usize + 16) as *mut u64) = 1;
     }
     table().insert(name.to_string(), (h, p, cells));
     Ok(Value::Bool(true))
@@ -139,9 +71,15 @@ pub(super) fn ptr_of(name: &str, line: u32) -> Result<(usize, usize), EvalError>
     }
     let cells = unsafe { *((p1 as usize + 8) as *const u64) } as usize;
     os::unmap(p1);
+    os::closeh(_h1);
     let Some((h, p)) = os::map(name, 64 + 8 * cells, false) else {
         return Err(err(format!("shm '{name}' : remap impossible"), line));
     };
+    // Attachement réussi → +1 ref (atomique — partagé entre OS).
+    unsafe {
+        (*((p + 16) as *const std::sync::atomic::AtomicU64))
+            .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    }
     table().insert(name.to_string(), (h, p, cells));
     Ok((p, cells))
 }

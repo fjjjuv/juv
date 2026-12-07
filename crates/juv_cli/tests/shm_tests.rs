@@ -90,3 +90,68 @@ fn block_cross_process() {
     assert!(out.contains("200"), "stdout: {out}");
     std::fs::remove_dir_all(&d).ok();
 }
+
+/// Compteur de références (header @16) : créateur = 1, chaque
+/// attachement +1, `shm_close` −1 — observé entre processus.
+#[test]
+fn refcount_cross_process() {
+    let d = dir("rc");
+    std::fs::write(
+        d.join("w.juv"),
+        "shm_init(\"t_rc\", 32)\n\
+         shm_put(\"t_rc\", 0, [5])\n\
+         print(shm_refs(\"t_rc\"))\n\
+         sleep(2500)\n\
+         print(shm_refs(\"t_rc\"))\n\
+         print(shm_close(\"t_rc\"))\n",
+    )
+    .unwrap();
+    std::fs::write(
+        d.join("r.juv"),
+        "print(shm_getlist(\"t_rc\", 0))\n\
+         print(shm_refs(\"t_rc\"))\n\
+         print(shm_close(\"t_rc\"))\n",
+    )
+    .unwrap();
+    let mut w = Command::new(juv())
+        .args(["run", "w.juv"])
+        .current_dir(&d)
+        .spawn()
+        .unwrap();
+    std::thread::sleep(std::time::Duration::from_millis(700));
+    let o = Command::new(juv())
+        .args(["run", "r.juv"])
+        .current_dir(&d)
+        .output()
+        .unwrap();
+    let out = String::from_utf8_lossy(&o.stdout);
+    w.wait().ok();
+    // reader : attaché → refs 2 ; son close laisse 1 (writer).
+    assert!(out.contains("[5]\n2\n1"), "stdout: {out}");
+    std::fs::remove_dir_all(&d).ok();
+}
+
+/// `shm_free` : libération forcée — attachement local retiré,
+/// un `shm_*` ultérieur échoue « segment absent ».
+#[test]
+fn free_same_proc() {
+    let d = dir("free");
+    std::fs::write(
+        d.join("f.juv"),
+        "shm_init(\"t_fr\", 32)\n\
+         print(shm_refs(\"t_fr\"))\n\
+         print(shm_free(\"t_fr\"))\n\
+         try:\n    shm_get(\"t_fr\", 0)\n\
+         except e:\n    print(\"abs\", e)\n",
+    )
+    .unwrap();
+    let o = Command::new(juv())
+        .args(["run", "f.juv"])
+        .current_dir(&d)
+        .output()
+        .unwrap();
+    let out = String::from_utf8_lossy(&o.stdout);
+    assert!(o.status.success(), "out: {out}");
+    assert!(out.contains("1\ntrue\nabs"), "stdout: {out}");
+    std::fs::remove_dir_all(&d).ok();
+}
