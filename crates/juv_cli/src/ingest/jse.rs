@@ -104,17 +104,23 @@ fn rel(p: &mut P) -> Result<Json, String> {
         p.i += 1;
         p.nl();
         let r = bit(p)?;
-        // Types JS nommés → types Juv quand l'équivalent existe.
-        let r = match super::pyexpr::tag(&r) {
-            "Name" => match super::pyexpr::s(&r, "id") {
-                "Array" => name("list"),
-                "Object" => name("dict"),
-                "String" => name("str"),
-                _ => r,
-            },
-            _ => r,
-        };
-        return Ok(call(name("isinstance"), vec![l, r]));
+        // Types JS nommés → `type(x) == "…"` (`list`/`dict` ne
+        // sont pas des classes Juv — `isinstance` échouerait) ;
+        // primitives → faux (pas d'objets boxés) ; sinon classe.
+        let ty = || call(name("type"), vec![l.clone()]);
+        let s = |v: &str| obj("Const", &[("v", js(v))]);
+        return Ok(match (super::pyexpr::tag(&r), super::pyexpr::s(&r, "id")) {
+            ("Name", "Array") => cmp(ty(), "Eq", s("list")),
+            ("Name", "Map") => cmp(ty(), "Eq", s("dict")),
+            ("Name", "Set") => cmp(ty(), "Eq", s("set")),
+            ("Name", "Function") => cmp(ty(), "Eq", s("fn")),
+            ("Name", "Object") => cmp(ty(), "NotIn", obj("List",
+                &[("elts", Json::Arr(["int", "float", "str", "bool",
+                    "none", "fn"].iter().map(|v| s(v)).collect()))])),
+            ("Name", "Number" | "String" | "Boolean") =>
+                obj("Const", &[("v", Json::Bool(false))]),
+            _ => call(name("isinstance"), vec![l, r]),
+        });
     }
     if p.kw("in") {
         p.i += 1;

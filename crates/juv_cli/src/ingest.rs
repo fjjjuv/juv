@@ -24,6 +24,7 @@ mod jsp2;
 mod jsp3;
 mod jsp4;
 mod jspd;
+mod jspd2;
 mod jspf;
 mod jspf2;
 mod jspi;

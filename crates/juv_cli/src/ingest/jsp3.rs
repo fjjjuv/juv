@@ -102,10 +102,10 @@ pub fn for_(p: &mut P) -> Result<Vec<Json>, String> {
             )]);
         }
     }
-    // `for ({a, b: c} of os)` — chaque élément déstructuré :
-    // `for _e in os: a = _e["a"]; c = _e["b"]; …`.
+    // `for ({a, b: c, d = 1} of os)` — chaque élément
+    // déstructuré (`expand_obj` gère défauts et imbrication).
     if p.at_p(b'{') {
-        let pairs = super::jspd::pattern_obj(p)?;
+        let bs = super::jspd2::pattern_obj(p)?;
         p.nl();
         if !p.kw("of") {
             return Err("for destructuré : 'of' attendu".into());
@@ -113,15 +113,7 @@ pub fn for_(p: &mut P) -> Result<Vec<Json>, String> {
         p.i += 1;
         let it = expr(p)?;
         p.close(b')')?;
-        let mut body: Vec<Json> = pairs
-            .into_iter()
-            .map(|(nm, key)| {
-                super::jsj::assign(
-                    name(&nm),
-                    obj("Sub", &[("v", name("_e")), ("s", key)]),
-                )
-            })
-            .collect();
+        let mut body = super::jspd2::expand_obj(name("_e"), &bs);
         body.extend(suite(p)?);
         return Ok(vec![obj(
             "For",

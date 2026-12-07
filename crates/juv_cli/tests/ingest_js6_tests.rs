@@ -62,3 +62,35 @@ fn js_v5_bare_bodies() {
         "sortie inattendue"
     );
 }
+
+/// v6 : mutations de liste (`shift/splice/fill/lastIndexOf`),
+/// `Object.fromEntries/hasOwn`, `Math.trunc/hypot`, `replace`
+/// (1ʳᵉ) vs `replaceAll`, destructuring `{k = d}`, `{a: {b}}`,
+/// `{a: [x,y]}`, trou `[m, , n]`, `Array(n)` nu, `instanceof`.
+#[test]
+fn js_v6_mutations_destructure() {
+    let d = dir("mut");
+    let (code, out, j) = ingest(
+        &d,
+        "const o = Object.fromEntries([[\"a\", 1]])\n\
+         console.log(o.a, Object.hasOwn(o, \"a\"), o.b)\n\
+         const a = [5, 1, 4, 1]\n\
+         console.log(a.lastIndexOf(1), a.splice(1, 1), a, a.unshift(9), a.shift())\n\
+         a.fill(0, 1, 2)\n\
+         console.log(a, [3, 1].sort(), \"x-y\".replace(\"-\", \"+\"), \"x-y\".replaceAll(\"-\", \"+\"))\n\
+         console.log(Math.trunc(-4.9), Math.hypot(3, 4), Math.log2(8))\n\
+         const {x = 9, c: {d = 4} = {}} = {c: {}}\n\
+         console.log(x, d)\n\
+         const [m, , n] = [7, 8, 9]\n\
+         console.log(m, n, Array(2), [] instanceof Array, 2 instanceof Number)\n",
+    );
+    assert_eq!(code, 0, "ingest échoue : {out}");
+    let r = Command::new(juv()).args(["run", j.to_str().unwrap()]).output().unwrap();
+    assert!(r.status.success(), "run : {}", String::from_utf8_lossy(&r.stderr));
+    assert_eq!(
+        String::from_utf8_lossy(&r.stdout),
+        "1 true none\n3 [1] [5, 4, 1] 4 9\n[5, 0, 1] [1, 3] x+y x+y\n\
+         -4 5 3\n9 4\n7 9 [0, 0] true false\n",
+        "sortie inattendue"
+    );
+}

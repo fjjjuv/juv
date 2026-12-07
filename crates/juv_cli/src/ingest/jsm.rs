@@ -4,13 +4,13 @@
 //! callees (`parseInt` → `int`, `console.log` → `print`, `Math.*`).
 
 use super::jse::expr;
-use super::jsj::{bin, call, jn, js, name, obj, P};
+use super::jsj::{call, jn, js, name, obj, P};
 use juv_eval::json_parse::Json;
 
 fn con(x: f64) -> Json {
     obj("Const", &[("v", jn(x))])
 }
-fn is_name(j: &Json, n: &str) -> bool {
+pub(super) fn is_name(j: &Json, n: &str) -> bool {
     super::pyexpr::tag(j) == "Name" && super::pyexpr::s(j, "id") == n
 }
 pub(super) fn ncall(f: &str, a: Vec<Json>) -> Json {
@@ -63,7 +63,9 @@ pub fn prop(recv: Json, nm: &str) -> Json {
     // `.size` (Map/Set) → `len` gardé (`jsm4::sizep`).
     if nm == "size" { return super::jsm4::sizep(recv, nm); }
     if nm == "length" { return ncall("len", vec![recv]); }
-    sub(recv, nm)
+    // `o.k` → `get(o, "k")` : dict ET objet (champs) ; clé
+    // absente → `none` = `undefined` (JS ne jette pas).
+    ncall("get", vec![recv, obj("Const", &[("v", js(nm))])])
 }
 
 /// `o.m(a…)` — receveurs nommés d'abord (Math/console/Object/…),
@@ -75,46 +77,8 @@ pub fn method(
     oc: bool,
 ) -> Result<Json, String> {
     let a = args(p)?;
-    if is_name(&recv, "console") {
-        let f = match m {
-            "log" | "info" | "debug" => "print",
-            "warn" | "error" => "eprint",
-            _ => return Err(format!("console.{m} v0")),
-        };
-        return Ok(ncall(f, a));
-    }
-    if is_name(&recv, "Math") {
-        // JS n'a qu'un `number` — `jint` rend l'int si intégral
-        // (`Math.floor(4.7)` → `4` pas `4.0`).
-        let ji = |f: &str| ncall("jint", vec![ncall(f, a.clone())]);
-        return Ok(match m {
-            "floor" => ji("floor"), "ceil" => ji("ceil"),
-            "sqrt" => ji("sqrt"), "round" => ji("round"),
-            "abs" => ncall("abs", a),
-            "max" => ncall("max", a), "min" => ncall("min", a),
-            "sign" => ncall("sign", a),
-            "pow" => bin(a[0].clone(), "Pow", a[1].clone()),
-            _ => return Err(format!("Math.{m} v0")),
-        });
-    }
-    if is_name(&recv, "Object") {
-        return Ok(match m {
-            "keys" => ncall("keys", a), "values" => ncall("values", a),
-            "entries" => ncall("items", a),
-            "assign" => return super::jsm2::oassign(&a),
-            _ => return Err(format!("Object.{m} v0")),
-        });
-    }
-    if is_name(&recv, "Array") {
-        return super::jsm3::array(m, a);
-    }
-    if is_name(&recv, "JSON") {
-        // `str` Juv ne rend pas du JSON (espaces/quotes) → builtins.
-        return Ok(match m {
-            "parse" => ncall("jparse", a),
-            "stringify" => ncall("jstr", a),
-            _ => return Err(format!("JSON.{m} v0")),
-        });
+    if let Some(r) = super::jsm4::named(&recv, m, &a)? {
+        return Ok(r);
     }
     super::jsm2::inst(recv, m, &a, oc)
 }

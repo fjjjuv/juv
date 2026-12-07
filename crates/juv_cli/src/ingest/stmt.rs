@@ -2,7 +2,7 @@
 //! Bras rares (class/try/with/global/del) dans `stmt_extra.rs`.
 
 use super::pyexpr::{arr, expr, get, s, tag};
-use super::pyexpr2::binop;
+use super::pyexpr2::{binop, tgt};
 use juv_eval::json_parse::Json;
 
 const IND: &str = "    ";
@@ -68,7 +68,9 @@ pub(super) fn stmt(j: &Json, d: usize, out: &mut Vec<String>) -> Result<(), Stri
             _ => out.push(format!("{pad}return")),
         },
         "Assign" => {
-            let tgs: Result<Vec<String>, String> = arr(j, "tg").iter().map(expr).collect();
+            // `tgt` (pas `expr`) : les cibles `[a, b]` perdent
+            // leurs crochets — le parseur Juv veut `a, b = v`.
+            let tgs: Result<Vec<String>, String> = arr(j, "tg").iter().map(tgt).collect();
             out.push(format!("{pad}{} = {}", tgs?.join(", "), expr(get(j, "v").unwrap())?));
         }
         // Pas de `<<`/`>>`/`&`/`|`/`^` en Juv → `t = bf(t, v)`.

@@ -7,18 +7,25 @@ use super::jsj::{bin, call, cmp, jn, js, name, obj, P};
 use super::jsl::T;
 use juv_eval::json_parse::Json;
 
+/// `t` = le `get(o, "k")` émis par `prop` pour `o.k` ?
+fn is_get(t: &Json) -> bool {
+    let f = super::pyexpr::get(t, "f").cloned().unwrap_or(Json::Null);
+    super::pyexpr::tag(&f) == "Name" && super::pyexpr::s(&f, "id") == "get"
+}
+
 /// `delete o.k`/`o[k]` → `(del(o, k) is none)` — `del` retourne
 /// none, JS un booléen. `delete x` (non-strict) → `false`.
 pub(super) fn delete_of(t: Json) -> Result<Json, String> {
+    let g = |t: &Json, f: &str| super::pyexpr::get(t, f).cloned().unwrap_or(Json::Null);
     let (v, k) = match super::pyexpr::tag(&t) {
-        "Attr" => (
-            super::pyexpr::get(&t, "v").cloned().unwrap_or(Json::Null),
-            obj("Const", &[("v", js(super::pyexpr::s(&t, "a")))]),
-        ),
-        "Sub" => (
-            super::pyexpr::get(&t, "v").cloned().unwrap_or(Json::Null),
-            super::pyexpr::get(&t, "s").cloned().unwrap_or(Json::Null),
-        ),
+        "Attr" => (g(&t, "v"), obj("Const", &[("v", js(super::pyexpr::s(&t, "a")))])),
+        "Sub" => (g(&t, "v"), g(&t, "s")),
+        // `prop` émet `get(o, "k")` pour `o.k` — le déplie.
+        "Call" if is_get(&t) => {
+            let a = super::pyexpr::arr(&t, "a");
+            (a.first().cloned().unwrap_or(Json::Null),
+             a.get(1).cloned().unwrap_or(Json::Null))
+        }
         "Name" => return Ok(obj("Const", &[("v", Json::Bool(false))])),
         _ => return Err("delete : membre attendu (o.k / o[k])".into()),
     };
@@ -37,13 +44,9 @@ pub fn bit(p: &mut P) -> Result<Json, String> {
     let mut l = add(p)?;
     loop {
         p.nl_before_cont();
-        let py = [
-            ("|", "BitOr"), ("&", "BitAnd"), ("^", "BitXor"),
-            ("<<", "LShift"), (">>", "RShift"), (">>>", "!"),
-        ]
-        .iter()
-        .find(|(jsop, _)| p.at_op(jsop))
-        .map(|(_, py)| *py);
+        let py = [("|", "BitOr"), ("&", "BitAnd"), ("^", "BitXor"),
+            ("<<", "LShift"), (">>", "RShift"), (">>>", "!")]
+            .iter().find(|(jsop, _)| p.at_op(jsop)).map(|(_, py)| *py);
         let Some(py) = py else { return Ok(l) };
         p.i += 1;
         p.nl();

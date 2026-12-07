@@ -1,11 +1,83 @@
-//! Map/Set JS (`jsm2::inst`) : `m.set`/`get`/`has`/`add`/`delete`/
-//! `.size` — ces noms peuvent aussi être des méthodes de classe
-//! : chaque désucre est **gardé par `type(recv)`** (dict/set →
-//! builtin, sinon appel d'attribut ordinaire).
+//! Map/Set JS + receveurs-espaces (`named` : `console`/`Math`/
+//! `Object`/`Date`/`JSON`/`Array`). `m.set`/`get`/`has`/`size`
+//! peuvent aussi être des méthodes de classe : chaque désucre
+//! est **gardé par `type(recv)`** (dict/set → builtin, sinon
+//! appel d'attribut ordinaire).
 
-use super::jsj::{call, cmp, js, name, obj};
-use super::jsm::{ncall, one};
+use super::jsj::{bin, call, cmp, js, name, obj};
+use super::jsm::{is_name, ncall, one};
 use juv_eval::json_parse::Json;
+
+/// Receveurs nommés — `None` si `recv` n'en est pas un
+/// (→ repli `jsm2::inst`, méthode d'instance ordinaire).
+pub fn named(recv: &Json, m: &str, a: &[Json]) -> Result<Option<Json>, String> {
+    let v = || a.to_vec();
+    Ok(match () {
+        _ if is_name(recv, "console") => match m {
+            "log" | "info" | "debug" => ncall("print", v()),
+            "warn" | "error" => ncall("eprint", v()),
+            _ => return Err(format!("console.{m} v0")),
+        },
+        // `jint` : JS `number` unique — int si intégral (4 pas 4.0).
+        _ if is_name(recv, "Math") => {
+            let ji = |f: &str| ncall("jint", vec![ncall(f, v())]);
+            match m {
+                "floor" => ji("floor"), "ceil" => ji("ceil"),
+                "sqrt" => ji("sqrt"), "round" => ji("round"),
+                "abs" => ncall("abs", v()), "trunc" => ncall("int", v()),
+                "max" => ncall("max", v()), "min" => ncall("min", v()),
+                "sign" => ncall("sign", v()),
+                "pow" => bin(a[0].clone(), "Pow", a[1].clone()),
+                // Transcendantaux + random → `jint(jmath(op,…))`.
+                m2 @ ("log" | "log2" | "log10" | "exp" | "sin" | "cos" | "tan"
+                    | "asin" | "acos" | "atan" | "atan2" | "cbrt" | "hypot"
+                    | "expm1" | "log1p" | "random") => ncall("jint",
+                    vec![ncall("jmath",
+                    super::jsm::args2(obj("Const", &[("v", js(m2))]), a))]),
+                _ => return Err(format!("Math.{m} v0")),
+            }
+        }
+        _ if is_name(recv, "Object") => match m {
+            "keys" => ncall("keys", v()), "values" => ncall("values", v()),
+            "entries" => ncall("items", v()),
+            "fromEntries" => super::jsm3::dcomp(one(a, m)?),
+            "hasOwn" => cmp(one(&a[1..], m)?, "In", one(a, m)?),
+            "assign" => oassign(a)?,
+            // `freeze`/`seal` — pas d'immuabilité en Juv : pont
+            // identité (la mutation suivante reste silencieuse).
+            "freeze" | "seal" => one(a, m)?,
+            _ => return Err(format!("Object.{m} v0")),
+        },
+        _ if is_name(recv, "Date") => match m {
+            "now" => ncall("now", v()),
+            _ => return Err(format!("Date.{m} v0")),
+        },
+        _ if is_name(recv, "Array") => return super::jsm3::array(m, v()).map(Some),
+        // `str` Juv ne rend pas du JSON (espaces/quotes) → builtins.
+        _ if is_name(recv, "JSON") => match m {
+            "parse" | "stringify" => ncall(
+                if m == "parse" { "jparse" } else { "jstr" }, v()),
+            _ => return Err(format!("JSON.{m} v0")),
+        },
+        _ => return Ok(None),
+    })
+    .map(Some)
+}
+
+/// `Object.assign(t, s…)` — JS rend t : `(t if update(t, dmerge(s…)) is none else t)`.
+fn oassign(a: &[Json]) -> Result<Json, String> {
+    let t = a.first().cloned()
+        .ok_or_else(|| "Object.assign : args".to_string())?;
+    let src = if a.len() > 2 {
+        ncall("dmerge", a[1..].to_vec())
+    } else {
+        one(&a[1..], "assign")?
+    };
+    let n = obj("Const", &[("v", Json::Null)]);
+    Ok(obj("IfExp", &[
+        ("test", cmp(ncall("update", vec![t.clone(), src]), "Is", n)),
+        ("b", t.clone()), ("o", t)]))
+}
 
 /// `(builtin si type(recv) ∈ kinds sinon recv.m(args))` — garde
 /// de type à l'exécution, repli sur l'appel d'attribut.
@@ -35,8 +107,7 @@ pub fn sizep(recv: Json, nm: &str) -> Json {
     ])
 }
 
-/// `m.set(k, v)` (Map) → `(m if update(m, {k: v}) is none else m)`
-/// — mute ET rend m ; `add`/`delete` idem via `add`/`del`/`discard`.
+/// `m.set/add/delete` — mute ET rend : `(m if op(m,…) is none else m)`.
 pub fn mset(recv: Json, a: &[Json], m: &str) -> Result<Json, String> {
     let n = obj("Const", &[("v", Json::Null)]);
     let v = one(a, m)?;

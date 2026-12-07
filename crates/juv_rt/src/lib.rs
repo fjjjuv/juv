@@ -22,6 +22,8 @@ mod iofns;
 mod jsonfns;
 mod jsonlex;
 mod jsfns;
+mod jmath;
+mod jsmut;
 mod jstrfns;
 mod listfns;
 mod numfns;

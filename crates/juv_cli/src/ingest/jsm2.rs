@@ -44,27 +44,12 @@ pub fn callee(f: Json, a: Vec<Json>) -> Json {
                 let x = a.into_iter().next().unwrap_or(Json::Null);
                 return cmp(x.clone(), "NotEq", x);
             }
-            "Array" => return ncall("list", a),
+            "Array" => return super::jsm3::arr_lit(a),
+            "Date" => return ncall("now", vec![]),
             _ => {}
         }
     }
     call(f, a)
-}
-
-/// `Object.assign(t, s…)` — `update` mute et rend none, JS rend t
-/// → `(t if update(t, dmerge(s…)) is none else t)`.
-pub fn oassign(a: &[Json]) -> Result<Json, String> {
-    let t = a.first().cloned()
-        .ok_or_else(|| "Object.assign : args".to_string())?;
-    let src = if a.len() > 2 {
-        ncall("dmerge", a[1..].to_vec())
-    } else {
-        one(&a[1..], "assign")?
-    };
-    let n = obj("Const", &[("v", Json::Null)]);
-    Ok(obj("IfExp", &[
-        ("test", cmp(ncall("update", vec![t.clone(), src]), "Is", n)),
-        ("b", t.clone()), ("o", t)]))
 }
 
 /// Table `o.m(…)` — `recv` = receveur, `a` = args déjà lus.
@@ -81,9 +66,20 @@ pub fn inst(
         "valueOf" => recv,
         "includes" => cmp(one(a, m)?, "In", recv),
         "indexOf" => ncall("index", vec![recv, one(a, m)?]),
-        "join" | "split" | "startsWith" | "endsWith" | "replace" => {
+        "join" | "split" | "startsWith" | "endsWith" => {
             ncall(&m.to_lowercase(), args2(recv, a))
         }
+        // `replace` JS = 1ʳᵉ occurrence (`jrep1`) ; `replaceAll`
+        // = le `replace` Juv (toutes).
+        "replace" => ncall("jrep1", args2(recv, a)),
+        "replaceAll" => ncall("replace", args2(recv, a)),
+        // Mutations JS (en place + valeur de retour) → `j*`.
+        "shift" => ncall("jshift", vec![recv]),
+        "unshift" => ncall("junshift", args2(recv, a)),
+        "splice" => ncall("jsplice", args2(recv, a)),
+        "fill" => ncall("jfill", args2(recv, a)),
+        "lastIndexOf" => ncall("jlindex", args2(recv, a)),
+        "flatMap" => super::jsm3::flat(super::jsm3::map(recv, one(a, m)?)),
         "toUpperCase" => ncall("upper", vec![recv]),
         "toLowerCase" => ncall("lower", vec![recv]),
         "trim" => ncall("strip", vec![recv]),

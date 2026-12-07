@@ -673,6 +673,23 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   lookahead `P::clone`+`semi`, sinon `boundary` perd le
   terminateur), `do stmt; while`, `for(;;) stmt`,
   `for..of/in stmt`. `?.[` déjà couvert.
+  **+ mutations JS** (builtins `jsmut.rs`, en place + retour
+  JS) : `shift`/`unshift`/`splice`/`fill`/`lastIndexOf`/`flatMap` ;
+  `replace`→`jrep1` (1ʳᵉ occurrence, `replace` Juv = `replaceAll`) ;
+  `Math.*` transcendantaux + `random` → `jmath(op,…)` (`jint`-wrap) ;
+  `Math.trunc`→`int` ; `Object.fromEntries`→`dcomp`, `hasOwn`→`in`,
+  `freeze`/`seal`→identité ; `Date.now`/`new Date`→`now()` ;
+  `Array(n)` nu→`[0]*n` (`arr_lit` partagé avec `new`) ;
+  `instanceof` types JS → `type(x)` (`isinstance` cassait —
+  `list`/`dict` ne sont pas des classes ; primitives → faux).
+  **+ destructuring complet** (`jspd2.rs`) : `{x = d}` défauts
+  (`get`+`IfExp` sur `none`≈`undefined`), `{a: n}` renommage,
+  `{c: {…} = d}`/`{a: [x,y]}` imbriqués, `[m, , n]` trous→`_`,
+  `for ({k, v = d} of …)` idem via `expand_obj` ;
+  `o.k` → `get(o,"k")` (dict+objet, absent → `none` = `undefined`).
+  Fixes transversaux : cibles `Assign` `[a,b]` → `tgt` (strip
+  crochets — le parseur Juv refuse `[a,b] = v` ; répare aussi le
+  chemin Python), `delete o.k` déplie le `get` de `prop`.
   Écart connu : `typeof null` → "undefined" (`none` couvre
   null **et** undefined). Refus propres v0 (static/get/set,
   labels, fallthrough, `function`/`class` en expression).

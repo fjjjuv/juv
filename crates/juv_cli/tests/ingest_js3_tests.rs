@@ -61,8 +61,8 @@ fn js_v2_gen() {
         "yield 1",
         "for _y in [3, 4]:",
         "for _e in ",
-        "q = _e[\"q\"]",
-        "s = _e[\"r\"]",
+        "q = get(_e, \"q\")",
+        "s = get(_e, \"r\")",
         "z = ((z * 10) if z else z)",
     ] {
         assert!(out.contains(want), "manque `{want}` dans :\n{out}");

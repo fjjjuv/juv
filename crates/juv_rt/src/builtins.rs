@@ -7,7 +7,8 @@ use crate::RtValue;
 pub const BUILTINS: &[&str] = &[
     "print", "len", "range", "str", "int", "float", "type", "push", "pop", "abs",
     "jstype", "jnum", "jparse", "jstr", "jint",
-    "jpint", "jradix", "jfixed",
+    "jpint", "jradix", "jfixed", "jrep1", "jshift", "junshift",
+    "jsplice", "jfill", "jlindex", "jmath",
     "sum", "min", "max", "reverse", "join", "upper", "lower",
     "split", "strip", "lstrip", "rstrip", "replace", "startswith", "endswith",
     "find", "count",

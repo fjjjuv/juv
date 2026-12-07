@@ -2,7 +2,7 @@
 //! `slice`→`Sub`, `sort` in-place→IfExp, `reverse`→walrus,
 //! `find`/`findIndex`→lambda sur filter/map.
 
-use super::jsj::{call, cmp, jn, js, name, obj};
+use super::jsj::{bin, call, cmp, jn, js, name, obj};
 use super::jsm::{ncall, one};
 use juv_eval::json_parse::Json;
 
@@ -18,6 +18,24 @@ pub fn array(m: &str, a: Vec<Json>) -> Result<Json, String> {
         "of" => obj("List", &[("elts", Json::Arr(a))]),
         _ => return Err(format!("Array.{m} v0")),
     })
+}
+
+/// `Array(…)`/`new Array(…)` → littéral (`Array(n)` → `[0]*n`).
+pub fn arr_lit(mut a: Vec<Json>) -> Json {
+    if a.len() == 1 {
+        let z = obj("Const", &[("v", jn(0.0))]);
+        let l = obj("List", &[("elts", Json::Arr(vec![z]))]);
+        return bin(l, "Mult", a.pop().unwrap());
+    }
+    obj("List", &[("elts", Json::Arr(a))])
+}
+
+/// `{p[0]: p[1] for p in src}` — `Object.fromEntries`/`new Map`.
+pub fn dcomp(src: Json) -> Json {
+    let kv = |i: usize| obj("Sub",
+        &[("v", name("_mp")), ("s", obj("Const", &[("v", jn(i as f64))]))]);
+    let g = Json::Arr(vec![name("_mp"), src, Json::Arr(vec![])]);
+    obj("DComp", &[("k", kv(0)), ("v", kv(1)), ("gs", Json::Arr(vec![g]))])
 }
 
 /// `a.map(f)` — lambda à 2 params `(v, i)` → compréhension
@@ -39,15 +57,19 @@ pub fn slice(recv: Json, a: &[Json]) -> Json {
         &[("lo", g(0)), ("hi", g(1)), ("st", Json::Null)]))])
 }
 
-/// `a.sort()` mute ET rend a → `(a if sort(a) is none else a)`.
+/// `a.sort()` → `(a if sort(a) is none else a)` — receveur
+/// persistant (Name/Sub/Attr = même Arc) ; anonyme → `sorted`
+/// (un littéral réévalué par branche ne garderait pas le tri).
 pub fn sort(recv: Json) -> Json {
+    if !matches!(super::pyexpr::tag(&recv), "Name" | "Sub" | "Attr") {
+        return ncall("sorted", vec![recv]);
+    }
     let n = obj("Const", &[("v", Json::Null)]);
     obj("IfExp", &[("test", cmp(ncall("sort", vec![recv.clone()]), "Is", n)),
         ("b", recv.clone()), ("o", recv)])
 }
 
-/// `a.reverse()` — pas d'in-place : rebind du nom via walrus
-/// (`w(id, reverse(id))`), pur `reverse` sur un non-Name.
+/// `a.reverse()` — rebind du nom via walrus, pur `reverse` sinon.
 pub fn reverse(recv: Json) -> Json {
     if super::pyexpr::tag(&recv) == "Name" {
         let id = super::pyexpr::s(&recv, "id");
@@ -74,12 +96,11 @@ pub fn find(recv: Json, m: &str, f: Json) -> Json {
     };
     let lam = obj("Lambda",
         &[("args", Json::Arr(vec![js("_fl")])), ("v", body)]);
-    let op = if m == "find" { "filter" } else { "map" };
-    call(lam, vec![ncall(op, vec![f, recv])])
+    call(lam, vec![ncall(if m == "find" { "filter" } else { "map" },
+        vec![f, recv])])
 }
 
-/// `s.padStart(n, f)` → `(f * max(0, n - len(s))) + s` ;
-/// `padEnd` → `s + (f * …)`. `f` défaut `" "`.
+/// `s.padStart(n, f)` → `(f * max(0, n-len(s))) + s` ; `padEnd` → `s + (f*…)`.
 pub fn pad(recv: Json, a: &[Json], end: bool) -> Json {
     let n = a.first().cloned().unwrap_or(Json::Null);
     let f = a.get(1).cloned()
@@ -110,13 +131,12 @@ pub fn flat(recv: Json) -> Json {
         ("r", inner)]);
     let lam = obj("Lambda", &[("v", add),
         ("args", Json::Arr(vec![js("_fa"), js("_fs")]))]);
-    call(name("reduce"),
-        vec![lam, recv, obj("List", &[("elts", Json::Arr(vec![]))])])
+    call(name("reduce"), vec![lam, recv,
+        obj("List", &[("elts", Json::Arr(vec![]))])])
 }
 
-/// `a.map((v, i) => e)` — lambda à 2 params : JS passe
-/// (valeur, index). `enumerate` donne `[idx, val]` → cible
-/// `[i, v]` (lie i=idx, v=val — ordre lambda respecté).
+/// `a.map((v, i) => e)` — `enumerate` donne `[idx, val]` →
+/// cible `[i, v]` (lie i=idx, v=val — ordre lambda respecté).
 pub fn map_idx(recv: Json, lam: Json) -> Json {
     let (p0, p1) = match super::pyexpr::arr(&lam, "args") {
         [Json::Str(a), Json::Str(b)] => (a.clone(), b.clone()),

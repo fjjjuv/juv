@@ -10,7 +10,9 @@ pub fn call_js(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
         "jstype" => jstype(args), "jnum" => jnum(args),
         "jint" => jint(args), "jpint" => jpint(args),
         "jradix" => jradix(args), "jfixed" => jfixed(args),
-        _ => Err(format!("builtin js inconnu : {name}")),
+        "jrep1" => jrep1(args),
+        "jmath" => crate::jmath::jmath(args),
+        _ => crate::jsmut::call_mut(name, args),
     }
 }
 
@@ -124,4 +126,15 @@ fn jfixed(args: &[RtValue]) -> Result<RtValue, String> {
         _ => return Err("toFixed attend un nombre".into()),
     };
     Ok(RtValue::Str(format!("{x:.n$}")))
+}
+
+/// `jrep1(s, de, vers)` — `str.replace` JS : **1ʳᵉ** occurrence
+/// seulement (le `replace` Juv les remplace toutes = `replaceAll`).
+fn jrep1(args: &[RtValue]) -> Result<RtValue, String> {
+    match args {
+        [RtValue::Str(s), RtValue::Str(from), RtValue::Str(to)] => {
+            Ok(RtValue::Str(s.replacen(from.as_str(), to, 1)))
+        }
+        _ => Err("replace attend (str, de, vers)".into()),
+    }
 }

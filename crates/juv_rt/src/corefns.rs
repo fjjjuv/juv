@@ -6,6 +6,7 @@ pub const CORE_FNS: &[&str] = &[
     "print", "len", "range", "str", "int", "float", "type", "push",
     "pop", "abs", "at", "input", "list", "jstype", "jnum",
     "jparse", "jstr", "jint", "jpint", "jradix", "jfixed",
+    "jrep1", "jshift", "junshift", "jsplice", "jfill", "jlindex", "jmath",
 ];
 
 pub fn call_core(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
@@ -24,9 +25,7 @@ pub fn call_core(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
             _ => Err(format!("len attend 1 arg, reçu {}", args.len())),
         },
         "range" => range(args),
-        "str" => match args {
-            [v] => Ok(RtValue::Str(format!("{v}"))), _ => Err("str attend 1 arg".into()),
-        },
+        "str" => match args { [v] => Ok(RtValue::Str(format!("{v}"))), _ => Err("str attend 1 arg".into()) },
         "int" => match args {
             [RtValue::Int(v)] => Ok(RtValue::Int(*v)),
             [RtValue::Float(v)] => Ok(RtValue::Int(*v as i64)),
@@ -45,8 +44,8 @@ pub fn call_core(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
             _ => Err("float attend 1 arg".into()),
         },
         "type" => match args { [v] => Ok(RtValue::Str(v.type_name().into())), _ => Err("type attend 1 arg".into()) },
-        n @ ("jstype" | "jnum" | "jint" | "jpint" | "jradix" | "jfixed") => crate::jsfns::call_js(n, args),
         "jparse" => crate::jsonfns::jparse(args), "jstr" => crate::jstrfns::jstr(args),
+        n if n.starts_with('j') => crate::jsfns::call_js(n, args),
         "push" => match args {
             [RtValue::List(l), v] => {
                 l.lock().unwrap().push(v.clone());

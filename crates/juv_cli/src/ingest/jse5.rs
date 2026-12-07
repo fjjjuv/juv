@@ -6,7 +6,7 @@
 
 use super::jse::expr;
 use super::jse4::primary;
-use super::jsj::{bin, call, jn, js, obj, P};
+use super::jsj::{call, js, obj, P};
 use super::jsl::T;
 use juv_eval::json_parse::Json;
 
@@ -105,28 +105,16 @@ pub fn new_(p: &mut P) -> Result<Json, String> {
         p.close(b')')?;
         if super::pyexpr::tag(&c) == "Name" {
             match super::pyexpr::s(&c, "id") {
-                "Array" => return Ok(match a.len() {
-                    0 => obj("List", &[("elts", Json::Arr(vec![]))]),
-                    1 => {
-                        let z = obj("Const", &[("v", jn(0.0))]);
-                        let l = obj("List", &[("elts", Json::Arr(vec![z]))]);
-                        bin(l, "Mult", a.pop().unwrap())
-                    }
-                    _ => obj("List", &[("elts", Json::Arr(a))]),
-                }),
+                "Array" => return Ok(super::jsm3::arr_lit(a)),
                 // `new Map()` → `{}` ; `new Map([[k,v],…])` →
                 // `{p[0]: p[1] for p in …}` (DComp).
                 "Map" if a.is_empty() => return Ok(obj("Dict",
                     &[("ks", Json::Arr(vec![])), ("vs", Json::Arr(vec![]))])),
-                "Map" => {
-                    let kv = |i: usize| obj("Sub",
-                        &[("v", super::jsj::name("_mp")),
-                            ("s", obj("Const", &[("v", jn(i as f64))]))]);
-                    let g = Json::Arr(vec![super::jsj::name("_mp"),
-                        a[0].clone(), Json::Arr(vec![])]);
-                    return Ok(obj("DComp", &[("k", kv(0)), ("v", kv(1)),
-                        ("gs", Json::Arr(vec![g]))]));
-                }
+                "Map" => return Ok(super::jsm3::dcomp(a[0].clone())),
+                // `new Date(…)` → timestamp (pas de type date en
+                // Juv — pont raisonnable pour `Date.now()`).
+                "Date" => return Ok(super::jsj::call(
+                    super::jsj::name("now"), vec![])),
                 // `new Set(l)` → `set(l)` ; nu → `set()`.
                 "Set" => return Ok(super::jsj::call(
                     super::jsj::name("set"), a)),

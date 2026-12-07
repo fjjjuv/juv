@@ -32,14 +32,12 @@ pub fn decl(p: &mut P) -> Result<Vec<Json>, String> {
                 out.push(assign(tg, expr(p)?));
             }
             T::P(b'{') => {
-                let pairs = pattern_obj(p)?;
+                let bs = super::jspd2::pattern_obj(p)?;
                 p.nl();
                 p.op("=")?;
                 p.nl();
                 let v = expr(p)?;
-                for (nm, key) in pairs {
-                    out.push(assign(name(&nm), obj("Sub", &[("v", v.clone()), ("s", key)])));
-                }
+                out.extend(super::jspd2::expand_obj(v, &bs));
             }
             t => return Err(format!("cible de déclaration attendue, vu {t:?}")),
         }
@@ -51,7 +49,7 @@ pub fn decl(p: &mut P) -> Result<Vec<Json>, String> {
     }
 }
 
-/// `[a, b, ...r]` → List de names (+Star).
+/// `[a, , b, ...r]` → List de names (trou → `_`, +Star).
 pub(super) fn pattern_list(p: &mut P) -> Result<Json, String> {
     p.open(b'[')?;
     let mut elts = vec![];
@@ -60,6 +58,8 @@ pub(super) fn pattern_list(p: &mut P) -> Result<Json, String> {
             p.i += 1;
             let T::Id(n) = p.bump() else { return Err("ident attendu".into()) };
             elts.push(obj("Star", &[("v", name(&n))]));
+        } else if p.at_op(",") {
+            elts.push(name("_"));
         } else {
             let T::Id(n) = p.bump() else { return Err("ident attendu".into()) };
             elts.push(name(&n));
@@ -72,32 +72,6 @@ pub(super) fn pattern_list(p: &mut P) -> Result<Json, String> {
     }
     p.close(b']')?;
     Ok(obj("List", &[("elts", Json::Arr(elts))]))
-}
-
-/// `{a, b: c}` → paires (name, clé-const) — chacune `n = o["k"]`.
-pub(super) fn pattern_obj(p: &mut P) -> Result<Vec<(String, Json)>, String> {
-    p.open(b'{')?;
-    let mut v = vec![];
-    while !p.at_p(b'}') {
-        let T::Id(k) = p.bump() else { return Err("clé attendue".into()) };
-        p.nl();
-        let (key, nm) = if p.at_op(":") {
-            p.i += 1;
-            p.nl();
-            let T::Id(n) = p.bump() else { return Err("ident attendu".into()) };
-            (k, n)
-        } else {
-            (k.clone(), k)
-        };
-        v.push((nm, obj("Const", &[("v", Json::Str(key))])));
-        if !p.at_op(",") {
-            break;
-        }
-        p.i += 1;
-        p.nl();
-    }
-    p.close(b'}')?;
-    Ok(v)
 }
 
 /// `x = <flèche|expr>` en position `let` : flèche à bloc → `Fn` ;
