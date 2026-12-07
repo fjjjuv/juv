@@ -99,7 +99,7 @@ pub(super) fn stmt(p: &mut P) -> Result<Vec<Json>, String> {
             Ok(vec![obj("Raise", &[("v", expr(p)?)])])
         }
         _ if p.kw("try") => Ok(vec![super::jsp4::try_(p)?]),
-        _ if p.kw("switch") => Ok(vec![super::jsp4::switch_(p)?]),
+        _ if p.kw("switch") => Ok(vec![super::jsp5::switch_(p)?]),
         _ if p.kw("import") => Ok(vec![super::jspi::import_(p)?]),
         _ if p.kw("export") => super::jspi::export_(p),
         _ if p.kw("debugger") => {

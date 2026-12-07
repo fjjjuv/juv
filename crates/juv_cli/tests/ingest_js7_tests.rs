@@ -77,3 +77,43 @@ fn js_v7_seq_arguments() {
         "sortie inattendue"
     );
 }
+
+/// `switch` : `Match` sans fallthrough ; `for _swo` + drapeaux
+/// `_swf`/`_swm` avec fallthrough (break interne = sortie du
+/// `for`). `let f = function…`/`let C = class…` → `def`/`class`.
+#[test]
+fn js_v7_switch_fnexpr() {
+    let d = dir("sw");
+    let (code, out, j) = ingest(
+        &d,
+        "let x = 2\n\
+         switch (x) {\n\
+           case 1: console.log(\"one\"); break;\n\
+           case 2: console.log(\"two\");\n\
+           case 3: console.log(\"three\"); break;\n\
+           default: console.log(\"d\");\n\
+         }\n\
+         switch (x) { case 9: console.log(\"nine\"); break; default: console.log(\"def2\") }\n\
+         let f = function(n) { return n * 2 }\n\
+         console.log(f(21))\n\
+         let C = class { m() { return 9 } }\n\
+         console.log(new C().m())\n",
+    );
+    assert_eq!(code, 0, "ingest échoue : {out}");
+    for want in [
+        "for _swo in range(1):",
+        "_swf = true",
+        "match x:",
+        "def f(n):",
+        "class C:",
+    ] {
+        assert!(out.contains(want), "manque `{want}` dans :\n{out}");
+    }
+    let r = Command::new(juv()).args(["run", j.to_str().unwrap()]).output().unwrap();
+    assert!(r.status.success(), "run : {}", String::from_utf8_lossy(&r.stderr));
+    assert_eq!(
+        String::from_utf8_lossy(&r.stdout),
+        "two\nthree\ndef2\n42\n9\n",
+        "sortie inattendue"
+    );
+}

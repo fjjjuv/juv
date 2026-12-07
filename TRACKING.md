@@ -709,11 +709,20 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   (hors-limites/négatif → none = `undefined` ; list/str index,
   dict clé, objet champ), `delete arr[i]` → trou `none`
   (longueur conservée), `setattr` clé via `str(k)` (`o[0]`).
+  **+ JS v11** : `switch` **fallthrough exact** — `Match` gardé
+  sans fallthrough, sinon `for _swo in range(1):` + drapeaux
+  `_swf`/`_swm` (`jsp5` ; parse/Match déplacés `jsp4` ; le
+  `break` interne sort du `for` — limite : `continue` dans un
+  case frappe le `for` interne) ; `let f = function…` /
+  `let C = class [N]` → `def`/`class` nommés (`rhs_named` +
+  `class_body` factorisé — expressions nommées internes
+  consommées). Reste refusé : `function`/`class` en expression
+  hors `let` (IIFE), `o.m: function` membre d'objet.
   Écart connu : `typeof null` → "undefined" (`none` couvre
   null **et** undefined). Refus propres v0 (static/get/set,
-  labels, fallthrough, `function`/`class` en expression).
+  labels, `function`/`class` en expression hors `let`).
   Corpus e2e node-vs-juv vert (`tests/ingest_js_tests.rs`,
-  `ingest_js2/3/4/5/6_tests.rs`).
+  `ingest_js2/3/4/5/6/7_tests.rs`).
   Reste : front-end Lua, ré-export par nom de `export *` (sans
   introspection des membres), getters/setters/static, itérateur
   `.next()` pas-à-pas (générateurs Juv eager), `delete a[i]`

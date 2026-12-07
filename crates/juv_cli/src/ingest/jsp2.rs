@@ -6,7 +6,7 @@
 use super::{jse::expr, jsj::{js, name, obj, P}, jsp::suite, jsl::T};
 use juv_eval::json_parse::Json;
 
-/// `function f(a, b=1, ...r) { … }` — `name` fourni par `fn_named`.
+/// `function f(a, b=1, ...r) { … }` — `name` via `fn_named`.
 pub fn func(p: &mut P, name_: Option<String>) -> Result<Json, String> {
     p.i += 1; // `function`
     if p.at_op("*") {
@@ -32,13 +32,8 @@ pub fn fn_named(nm: &str, args: Vec<String>, defs: Vec<Json>,
 
 /// `{"t":"Fn",…}` — `star`/`kw` nuls si absents ; `arguments`
 /// → `*arguments` + prologue (`jsarg`).
-fn fn_obj(
-    nm: &str,
-    args: Vec<String>,
-    defs: Vec<Json>,
-    star: Option<String>,
-    body: Vec<Json>,
-) -> Json {
+fn fn_obj(nm: &str, args: Vec<String>, defs: Vec<Json>,
+    star: Option<String>, body: Vec<Json>) -> Json {
     let (args, defs, star, body) =
         super::jsarg::apply(args, defs, star, body);
     obj(
@@ -92,6 +87,11 @@ pub fn params(p: &mut P) -> Result<(Vec<String>, Vec<Json>, Option<String>), Str
 pub fn class(p: &mut P) -> Result<Json, String> {
     p.i += 1; // `class`
     let T::Id(nm) = p.bump() else { return Err("nom de classe attendu".into()) };
+    class_body(p, &nm)
+}
+
+/// Corps de classe après le nom — `let C = class [N] {…}`.
+pub fn class_body(p: &mut P, nm: &str) -> Result<Json, String> {
     let mut bases = vec![];
     p.nl(); // `extends`/membres
     if p.kw("extends") {

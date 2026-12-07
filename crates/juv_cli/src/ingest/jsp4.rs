@@ -1,6 +1,7 @@
-//! `try…catch…finally` → `Try` ; `switch` → `Match` (cases vides
-//! consécutifs regroupés en `PO`, `default` → `PA "_"`, corps sans
-//! `break`/`return`/`throw`/`continue` final → refus fallthrough).
+//! `try…catch…finally` → `Try` ; `switch` : parse des groupes
+//! + émission `Match` (cases vides groupées `PO`, `default`→`PA`,
+//! corps clos par break/return/raise/continue requis — sinon
+//! `jsp5` émet les drapeaux fallthrough).
 
 use super::jse::expr;
 use super::jsj::{js, obj, P};
@@ -8,6 +9,9 @@ use super::jsp::suite;
 use super::jsl::T;
 use super::pyexpr::tag;
 use juv_eval::json_parse::Json;
+
+/// Groupe de case `(valeurs, est_default, corps)`.
+pub type Groupe = (Vec<Json>, bool, Vec<Json>);
 
 /// `try {b} [catch (e) {h}] [finally {f}]` → Try ; le type de
 /// l'exception est ignoré (`except e:` attrape tout — v0).
@@ -27,11 +31,8 @@ pub fn try_(p: &mut P) -> Result<Json, String> {
         } else {
             Json::Null
         };
-        hs.push(Json::Arr(vec![
-            Json::Null,
-            nm,
-            Json::Arr(suite(p)?),
-        ]));
+        hs.push(Json::Arr(
+            vec![Json::Null, nm, Json::Arr(suite(p)?)]));
         p.nl();
     }
     let fin = if p.kw("finally") {
@@ -50,19 +51,12 @@ pub fn try_(p: &mut P) -> Result<Json, String> {
     ))
 }
 
-/// `switch (e) { case v: s… ; default: s… }` → Match. Les cases
-/// vides consécutifs fusionnent (`PO` or-pattern) ; un corps non
-/// vide doit finir par break/return/throw/continue (fallthrough
-/// refusé — le dernier `break` du corps est retiré).
-pub fn switch_(p: &mut P) -> Result<Json, String> {
-    p.i += 1;
-    p.open(b'(')?;
-    let subj = expr(p)?;
-    p.close(b')')?;
-    p.nl();
-    p.p(b'{')?;
-    let mut cs = vec![];
-    let mut pending: Vec<Json> = vec![]; // pats de cases vides en attente
+/// Corps `{…}` du switch → groupes (valeurs, default, stmts).
+/// Le sujet `e` est consommé par l'appelant (`jsp5::switch_`).
+pub fn parse_switch(p: &mut P) -> Result<Vec<Groupe>, String> {
+    let mut cs: Vec<Groupe> = vec![];
+    let mut pending: Vec<Json> = vec![];
+    let mut pend_def = false;
     loop {
         p.nl();
         if p.at_p(b'}') {
@@ -76,19 +70,18 @@ pub fn switch_(p: &mut P) -> Result<Json, String> {
             p.i += 1;
             let v = expr(p)?;
             p.op(":")?;
-            pending.push(obj("PV", &[("e", v)]));
+            pending.push(v);
             continue;
         }
         if p.kw("default") {
             p.i += 1;
             p.op(":")?;
-            pending.push(obj("PA", &[("n", js("_"))]));
+            pend_def = true;
             continue;
         }
-        if pending.is_empty() {
+        if pending.is_empty() && !pend_def {
             return Err("statement hors case/default".into());
         }
-        // Corps du case : statements jusqu'au prochain case/default/}
         let mut body = vec![];
         loop {
             p.nl();
@@ -101,30 +94,55 @@ pub fn switch_(p: &mut P) -> Result<Json, String> {
             {
                 break;
             }
-            body.extend(super::jsp::suite(p)?);
+            body.extend(suite(p)?);
             super::jsj2::boundary(p)?;
         }
-        // `break` final retiré ; fallthrough refusé sauf en fin de
-        // switch (le dernier case n'a pas besoin de `break`).
-        let last_case = !p.kw("case") && !p.kw("default");
-        if matches!(body.last(), Some(b) if tag(b) == "Break") {
-            body.pop();
-        } else if !body.is_empty() && !last_case {
-            match body.last() {
-                Some(b) if matches!(tag(b), "Return" | "Raise" | "Continue") => {}
-                _ => return Err("switch : fallthrough non supporté v0".into()),
-            }
-        }
-        let pat = if pending.len() == 1 {
-            pending.pop().unwrap()
-        } else {
-            obj("PO", &[("ps", Json::Arr(std::mem::take(&mut pending)))])
-        };
-        cs.push(Json::Arr(vec![pat, Json::Null, Json::Arr(body)]));
+        cs.push((std::mem::take(&mut pending), pend_def, body));
+        pend_def = false;
     }
-    if !pending.is_empty() {
+    if !pending.is_empty() || pend_def {
         return Err("case vide en fin de switch".into());
     }
-    Ok(obj("Match", &[("subj", subj), ("cs", Json::Arr(cs))]))
+    Ok(cs)
 }
 
+/// Chemin `Match` licite ? Chaque corps non vide se termine
+/// (dernier stmt = break/return/raise/continue — le dernier
+/// groupe est dispensé) et aucun `Break` ne traîne ailleurs.
+pub fn matchable(cs: &[Groupe]) -> bool {
+    cs.iter().enumerate().all(|(i, (_, _, b))| {
+        let closed = matches!(b.last().map(|x| tag(x)),
+            Some("Break" | "Return" | "Raise" | "Continue"));
+        (b.is_empty() || closed || i + 1 == cs.len())
+            && !b[..b.len().saturating_sub(1)]
+                .iter()
+                .any(|x| tag(x) == "Break")
+    })
+}
+
+/// `Match` — or-pattern `PO` pour cases vides groupés,
+/// `break` final retiré.
+pub fn emit_match(subj: Json, mut cs: Vec<Groupe>) -> Json {
+    let arms = cs
+        .iter_mut()
+        .map(|(pats, def, body)| {
+            let mut ps: Vec<Json> = pats
+                .drain(..)
+                .map(|v| obj("PV", &[("e", v)]))
+                .collect();
+            if *def {
+                ps.push(obj("PA", &[("n", js("_"))]));
+            }
+            if matches!(body.last().map(|x| tag(x)), Some("Break")) {
+                body.pop();
+            }
+            let pat = if ps.len() == 1 {
+                ps.pop().unwrap()
+            } else {
+                obj("PO", &[("ps", Json::Arr(ps))])
+            };
+            Json::Arr(vec![pat, Json::Null, Json::Arr(std::mem::take(body))])
+        })
+        .collect();
+    obj("Match", &[("subj", subj), ("cs", Json::Arr(arms))])
+}

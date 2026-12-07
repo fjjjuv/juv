@@ -86,16 +86,16 @@ fn js_corpus_e2e() {
     );
 }
 
-/// Refus propres v0 : fallthrough, getter, label, flèche à
-/// bloc hors `let f =`.
+/// Refus propres v0 : getter, label, flèche à bloc hors
+/// `let f =`, assign sur `?.`.
 #[test]
 fn js_refus() {
     let d = dir("err");
     for src in [
-        "switch (x) { case 1: f(); case 2: g(); break }",
         "class C { get v() { return 1 } }",
         "lbl: for (;;) {}",
         "f = (a) => { return a }",
+        "o?.x = 1",
     ] {
         let (code, out, _) = ingest(&d, src);
         assert_eq!(code, 2, "devrait refuser `{src}` → {out}");
@@ -103,14 +103,13 @@ fn js_refus() {
 }
 
 /// Refus v0 : `function`/`class` en position d'expression
-/// (méthode imbriquée dans un objet, IIFE).
+/// hors `let x =` (méthode d'objet, IIFE).
 #[test]
 fn js_refus_expr() {
     let d = dir("re");
     for src in [
         "let o = {m: function() { return 1 } }",
         "let x = (function() { return 1 })()",
-        "let y = class {}",
     ] {
         let (code, out, _) = ingest(&d, src);
         assert_eq!(code, 2, "devrait refuser `{src}` → {out}");

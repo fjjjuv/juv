@@ -75,8 +75,23 @@ pub(super) fn pattern_list(p: &mut P) -> Result<Json, String> {
 }
 
 /// `x = <flèche|expr>` en position `let` : flèche à bloc → `Fn` ;
-/// flèche expression → `Lambda` ; sinon expression ordinaire.
+/// flèche expression → `Lambda` ; `let f = function…`/`class…`
+/// → `def`/`class` nommés ; sinon expression ordinaire.
 fn rhs_named(p: &mut P, nm: &str) -> Result<Json, String> {
+    if p.kw("function") {
+        p.i += 1;
+        if p.at_op("*") { p.i += 1; }
+        if matches!(p.peek(), T::Id(_)) { p.i += 1; } // nom interne
+        let (args, defs, star) = super::jsp2::params(p)?;
+        p.nl();
+        return super::jsp2::fn_named(nm, args, defs, star, p);
+    }
+    if p.kw("class") {
+        p.i += 1;
+        if matches!(p.peek(), T::Id(_)) { p.i += 1; } // nom interne
+        p.nl();
+        return super::jsp2::class_body(p, nm);
+    }
     if p.at_p(b'(') {
         if let Some((args, defs, star, ni)) = super::jse5::arrow_params(p) {
             p.i = ni;
