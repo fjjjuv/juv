@@ -40,6 +40,7 @@ mod ffstruct;
 mod foreign;
 mod hofs;
 mod jsbridge;
+mod jsprop;
 mod jvsrc;
 mod cssrc;
 mod jsworker;

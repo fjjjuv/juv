@@ -13,6 +13,14 @@ pub fn call_mut(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
         "jsplice" => jsplice(args),
         "jfill" => jfill(args),
         "jlindex" => jlindex(args),
+        "jrest" => jrest(args),
+        "jtype" => match args {
+            // `type` natif rend la classe d'un objet — `jtype`
+            // rend le type brut ("object"/"dict") pour le test
+            // dict-vs-objet des assignations `o.k = v`.
+            [v] => Ok(RtValue::Str(v.type_name().into())),
+            _ => Err("jtype attend 1 arg".into()),
+        },
         _ => Err(format!("builtin js inconnu : {name}")),
     }
 }
@@ -113,4 +121,26 @@ fn jlindex(args: &[RtValue]) -> Result<RtValue, String> {
         }
     };
     Ok(RtValue::Int(i.unwrap_or(-1)))
+}
+
+/// `jrest(d, ks)` — copie de `d` sans les clés `ks` — rest
+/// `let {a, ...r} = o` (JS : r = les autres clés propres).
+fn jrest(args: &[RtValue]) -> Result<RtValue, String> {
+    let (d, ks) = match args {
+        [RtValue::Dict(d), RtValue::List(ks)] => (d, ks),
+        [a, ..] => {
+            return Err(format!("jrest : dict attendu, reçu {}", a.type_name()))
+        }
+        _ => return Err("jrest attend (dict, clés)".into()),
+    };
+    let skip: Vec<crate::RtKey> =
+        ks.lock().unwrap().iter().filter_map(|k| crate::RtKey::of(k).ok()).collect();
+    let out = d
+        .lock()
+        .unwrap()
+        .iter()
+        .filter(|(k, _)| !skip.contains(k))
+        .map(|(k, v)| (k.clone(), v.clone()))
+        .collect();
+    Ok(RtValue::dict(out))
 }

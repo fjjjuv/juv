@@ -690,11 +690,22 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   Fixes transversaux : cibles `Assign` `[a,b]` → `tgt` (strip
   crochets — le parseur Juv refuse `[a,b] = v` ; répare aussi le
   chemin Python), `delete o.k` déplie le `get` de `prop`.
+  **+ `o.k` agnostique dict/objet** (JS v9) : lecture `o.k` →
+  `jget(o,"k")` (builtin eval-side `jsprop.rs` — dict → `get`,
+  objet → champ local, primitif/none → défaut/none ; `null.x` →
+  TypeError attrapable). Écriture `o.k = v`/`op=`/`++`/`||=`/`??=`
+  → `If` gardé `jtype(o) == "object"` → `setattr` sinon `o["k"]`
+  (`jtype` = type brut — `type` natif rend la *classe* d'un
+  objet) ; lectures composées via `jget` (clé absente → none,
+  requis par `??=`). `delete o.k` → `jdel` (dict → `del`,
+  objet → champ = none). `{a, ...rest}` → `jrest` (dict moins
+  clés listées). Destructuring sur objet (`{x} = inst`) idem.
+  `jget`/`jdel` exclus du fast-path VM (`vmg::fast_builtin`).
   Écart connu : `typeof null` → "undefined" (`none` couvre
   null **et** undefined). Refus propres v0 (static/get/set,
   labels, fallthrough, `function`/`class` en expression).
   Corpus e2e node-vs-juv vert (`tests/ingest_js_tests.rs`,
-  `ingest_js2/3/4/5_tests.rs`).
+  `ingest_js2/3/4/5/6_tests.rs`).
   Reste : front-end Lua, ré-export par nom de `export *` (sans
   introspection des membres), getters/setters/static, itérateur
   `.next()` pas-à-pas (générateurs Juv eager), `delete a[i]`

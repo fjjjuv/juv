@@ -94,3 +94,51 @@ fn js_v6_mutations_destructure() {
         "sortie inattendue"
     );
 }
+
+/// `o.k` agnostique dict/objet (`jget`, assign gardé `jtype` →
+/// `setattr`/`o["k"]`, `jdel`) : `q.f = v`, `+=`, `??=`/`||=`,
+/// `++`, `delete`, `{a, ...rest}` → `jrest`, destructuring sur
+/// objet, `null.x` → TypeError (catch).
+#[test]
+fn js_v6_objets_assign() {
+    let d = dir("oassign");
+    let (code, out, j) = ingest(
+        &d,
+        "class P { constructor() { this.x = 1; } hi() { return \"yo\" } }\n\
+         let q = new P()\n\
+         q.f = 7\n\
+         q.x += 10\n\
+         console.log(q.f, q.x, q.hi())\n\
+         let d = {}\n\
+         d.a = 1\n\
+         d.a += 5\n\
+         d.c ??= 9\n\
+         d.a ||= 99\n\
+         console.log(d.a, d.b, d.c)\n\
+         let { a, ...rest } = { a: 1, b: 2, c: 3 }\n\
+         console.log(a, rest.b, rest.c)\n\
+         let { x } = q\n\
+         console.log(x, delete q.x, q.x)\n\
+         try { null.x } catch { console.log(\"caught\") }\n\
+         let o2 = { k: 1 }\n\
+         o2.k++\n\
+         console.log(o2.k, [1].nothing)\n",
+    );
+    assert_eq!(code, 0, "ingest échoue : {out}");
+    for want in [
+        "setattr(q, \"f\", 7)",
+        "jtype(q) == \"object\"",
+        "rest = jrest(",
+        "x = jget(q, \"x\")",
+        "jdel(q, \"x\") is none",
+    ] {
+        assert!(out.contains(want), "manque `{want}` dans :\n{out}");
+    }
+    let r = Command::new(juv()).args(["run", j.to_str().unwrap()]).output().unwrap();
+    assert!(r.status.success(), "run : {}", String::from_utf8_lossy(&r.stderr));
+    assert_eq!(
+        String::from_utf8_lossy(&r.stdout),
+        "7 11 yo\n6 none 9\n1 2 3\n11 true none\ncaught\n2 none\n",
+        "sortie inattendue"
+    );
+}

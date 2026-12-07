@@ -7,30 +7,35 @@ use super::jsj::{bin, call, cmp, jn, js, name, obj, P};
 use super::jsl::T;
 use juv_eval::json_parse::Json;
 
-/// `t` = le `get(o, "k")` émis par `prop` pour `o.k` ?
+/// `t` = le `jget(o, "k")` émis par `prop` pour `o.k` ?
 fn is_get(t: &Json) -> bool {
     let f = super::pyexpr::get(t, "f").cloned().unwrap_or(Json::Null);
-    super::pyexpr::tag(&f) == "Name" && super::pyexpr::s(&f, "id") == "get"
+    super::pyexpr::tag(&f) == "Name" && super::pyexpr::s(&f, "id") == "jget"
 }
 
-/// `delete o.k`/`o[k]` → `(del(o, k) is none)` — `del` retourne
-/// none, JS un booléen. `delete x` (non-strict) → `false`.
+/// `jget(o, "k")` (prop `o.k`) → `o["k"]` — position cible
+/// (`o.k = v`, `+=`, `delete` : on n'assigne pas un appel).
+pub(super) fn unget(t: Json) -> Json {
+    if super::pyexpr::tag(&t) != "Call" || !is_get(&t) { return t }
+    let a = super::pyexpr::arr(&t, "a");
+    obj("Sub", &[("v", a.first().cloned().unwrap_or(Json::Null)),
+        ("s", a.get(1).cloned().unwrap_or(Json::Null))])
+}
+
+/// `delete o.k`/`o[k]` → `(jdel(o, k) is none)` — `jdel` retourne
+/// none (dict : `del` ; objet : champ = none), JS un booléen.
+/// `delete x` (non-strict) → `false`.
 pub(super) fn delete_of(t: Json) -> Result<Json, String> {
-    let g = |t: &Json, f: &str| super::pyexpr::get(t, f).cloned().unwrap_or(Json::Null);
+    let t = unget(t);
+    let g = |f: &str| super::pyexpr::get(&t, f).cloned().unwrap_or(Json::Null);
     let (v, k) = match super::pyexpr::tag(&t) {
-        "Attr" => (g(&t, "v"), obj("Const", &[("v", js(super::pyexpr::s(&t, "a")))])),
-        "Sub" => (g(&t, "v"), g(&t, "s")),
-        // `prop` émet `get(o, "k")` pour `o.k` — le déplie.
-        "Call" if is_get(&t) => {
-            let a = super::pyexpr::arr(&t, "a");
-            (a.first().cloned().unwrap_or(Json::Null),
-             a.get(1).cloned().unwrap_or(Json::Null))
-        }
+        "Attr" => (g("v"), obj("Const", &[("v", js(super::pyexpr::s(&t, "a")))])),
+        "Sub" => (g("v"), g("s")),
         "Name" => return Ok(obj("Const", &[("v", Json::Bool(false))])),
         _ => return Err("delete : membre attendu (o.k / o[k])".into()),
     };
     let n = obj("Const", &[("v", Json::Null)]);
-    Ok(cmp(call(name("del"), vec![v, k]), "Is", n))
+    Ok(cmp(call(name("jdel"), vec![v, k]), "Is", n))
 }
 
 /// `(x := x±1)` — walrus de pré-incrément `++x`/`x++` (`jse2`).
@@ -112,14 +117,10 @@ fn unary(p: &mut P) -> Result<Json, String> {
             return Ok(obj("UnOp", &[("op", js(py)), ("v", unary(p)?)]));
         }
     }
-    if p.at_op("+") {
-        p.i += 1;
-        return unary(p);
-    }
+    if p.at_op("+") { p.i += 1; return unary(p); }
     if p.kw("typeof") {
         p.i += 1;
-        // `typeof e` → `jstype(e)` — noms JS ("number"/"object"…)
-        // pas les noms Juv (`type()` rend "int"/"dict").
+        // `jstype` : noms JS ("number"…), pas Juv ("int"…).
         return Ok(call(name("jstype"), vec![unary(p)?]));
     }
     if p.kw("await") || p.kw("async") {

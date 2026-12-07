@@ -63,9 +63,9 @@ pub fn prop(recv: Json, nm: &str) -> Json {
     // `.size` (Map/Set) → `len` gardé (`jsm4::sizep`).
     if nm == "size" { return super::jsm4::sizep(recv, nm); }
     if nm == "length" { return ncall("len", vec![recv]); }
-    // `o.k` → `get(o, "k")` : dict ET objet (champs) ; clé
+    // `o.k` → `jget(o, "k")` : dict ET objet (champs) ; clé
     // absente → `none` = `undefined` (JS ne jette pas).
-    ncall("get", vec![recv, obj("Const", &[("v", js(nm))])])
+    ncall("jget", vec![recv, obj("Const", &[("v", js(nm))])])
 }
 
 /// `o.m(a…)` — receveurs nommés d'abord (Math/console/Object/…),

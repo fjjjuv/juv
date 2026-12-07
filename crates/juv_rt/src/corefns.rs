@@ -7,6 +7,7 @@ pub const CORE_FNS: &[&str] = &[
     "pop", "abs", "at", "input", "list", "jstype", "jnum",
     "jparse", "jstr", "jint", "jpint", "jradix", "jfixed",
     "jrep1", "jshift", "junshift", "jsplice", "jfill", "jlindex", "jmath",
+    "jrest", "jtype",
 ];
 
 pub fn call_core(name: &str, args: &[RtValue]) -> Result<RtValue, String> {

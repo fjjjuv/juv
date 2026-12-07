@@ -2,7 +2,7 @@
 //! frontières de statements (ASI simplifié) et queue
 //! d'affectation `x = e`/`x op= e`/`x++`.
 
-use super::jsj::{assign, aug, cmp, jn, js, obj, P};
+use super::jsj::{assign, aug, bin, call, cmp, jn, js, name, obj, P};
 use super::jsl::T;
 use juv_eval::json_parse::Json;
 
@@ -20,8 +20,26 @@ impl P {
     }
     /// `x = e` / `x op= e` / `x++` / `x--` après une expression
     /// en tête de statement — `None` = simple ExprStmt. Cible
-    /// `IfExp` (chaîne `?.`) → refus comme node (`?.x =` invalide).
+    /// `?.` (`IfExp`) → refus. Cible `o.k` (`get`) → `If` gardé :
+    /// `type(o)=="object"` → `setattr`, sinon `o["k"]` (dict).
     pub fn tail_of(&mut self, tg: Json) -> Result<Option<Json>, String> {
+        let set = unget2(&tg);
+        let sub = super::jse3::unget(tg.clone());
+        // Cible `o.k` : lecture via `tg` (`jget` — dict+objet,
+        // clé absente → none, requis par `||=`/`??=`) ; écriture
+        // `o["k"]` (dict) ou `setattr` (objet) sous garde `jtype`.
+        let fin = |dstmt: Json, v: Json| -> Json {
+            match &set {
+                Some((o, k)) => obj("If", &[
+                    ("test", cmp(call(name("jtype"), vec![o.clone()]),
+                        "Eq", obj("Const", &[("v", js("object"))]))),
+                    ("body", Json::Arr(vec![obj("ExprStmt", &[("v",
+                        call(name("setattr"),
+                            vec![o.clone(), k.clone(), v.clone()]))])])),
+                    ("ore", Json::Arr(vec![assign(sub.clone(), v)]))]),
+                None => dstmt,
+            }
+        };
         if super::pyexpr::tag(&tg) == "IfExp"
             && ["=", "+=", "-=", "*=", "/=", "%=", "**=", "&=", "|=",
                 "^=", "<<=", ">>=", ">>>=", "||=", "&&=", "??=",
@@ -33,7 +51,8 @@ impl P {
         }
         let st = if self.at_op("=") {
             self.i += 1;
-            Some(assign(tg, super::jse::expr(self)?))
+            let v = super::jse::expr(self)?;
+            Some(fin(assign(sub.clone(), v.clone()), v))
         } else if let Some(py) = [
             ("+=", "Add"), ("-=", "Sub"), ("*=", "Mult"), ("/=", "Div"),
             ("%=", "Mod"), ("**=", "Pow"), ("&=", "BitAnd"), ("|=", "BitOr"),
@@ -45,32 +64,53 @@ impl P {
         .map(|(_, py)| *py)
         {
             self.i += 1;
-            Some(aug(tg, py, super::jse::expr(self)?))
+            let v = super::jse::expr(self)?;
+            Some(fin(aug(sub.clone(), py, v.clone()), bin(tg, py, v)))
         } else if self.at_op("||=") || self.at_op("&&=") {
             // `x ||= e`/`x &&= e` → `x = x or/and e` (paresse natif).
             let py = if self.at_op("||=") { "Or" } else { "And" };
             self.i += 1;
             let v = super::jse::expr(self)?;
-            let b = obj("BoolOp", &[("op", js(py)),
-                ("vals", Json::Arr(vec![tg.clone(), v]))]);
-            Some(assign(tg, b))
+            let b = |r: Json| obj("BoolOp", &[("op", js(py)),
+                ("vals", Json::Arr(vec![r, v.clone()]))]);
+            Some(fin(assign(sub.clone(), b(sub.clone())), b(tg)))
         } else if self.at_op("??=") {
             // `x ??= e` → `x = (x if x is not none else e)`.
             self.i += 1;
             let v = super::jse::expr(self)?;
             let n = obj("Const", &[("v", Json::Null)]);
-            let t = cmp(tg.clone(), "IsNot", n);
-            let i = obj("IfExp", &[("test", t), ("b", tg.clone()), ("o", v)]);
-            Some(assign(tg, i))
+            let i = |r: Json| obj("IfExp", &[("test",
+                cmp(r.clone(), "IsNot", n.clone())), ("b", r),
+                ("o", v.clone())]);
+            Some(fin(assign(sub.clone(), i(sub.clone())), i(tg)))
         } else if self.at_op("++") || self.at_op("--") {
             let py = if self.at_op("++") { "Add" } else { "Sub" };
             self.i += 1;
-            Some(aug(tg, py, obj("Const", &[("v", jn(1.0))])))
+            let u = obj("Const", &[("v", jn(1.0))]);
+            Some(fin(aug(sub.clone(), py, u.clone()), bin(tg, py, u)))
         } else {
             None
         };
         Ok(st)
     }
+}
+
+/// `jget(o,"k")` (prop `o.k`) → `Some((o,k))` — cible d'assignation
+/// à écriture gardée : lecture `jget` (dict+objet), écriture
+/// `o["k"]` (dict) / `setattr` (objet).
+fn unget2(t: &Json) -> Option<(Json, Json)> {
+    if super::pyexpr::tag(t) != "Call" {
+        return None;
+    }
+    let f = super::pyexpr::get(t, "f").cloned().unwrap_or(Json::Null);
+    if super::pyexpr::tag(&f) != "Name"
+        || super::pyexpr::s(&f, "id") != "jget"
+    {
+        return None;
+    }
+    let a = super::pyexpr::arr(t, "a");
+    Some((a.first().cloned().unwrap_or(Json::Null),
+        a.get(1).cloned().unwrap_or(Json::Null)))
 }
 
 /// Saute jusqu'à la fin de ligne (import/export non-déclaration).
