@@ -1211,7 +1211,7 @@ pub(crate) fn call_fn_named(
             }
             // T2 — mémoire wasm exposée : `wasm_read/write` sur
             // l'instance cachée (mémoire partagée avec les appels).
-            if matches!(name, "wasm_read" | "wasm_write") {
+            if matches!(name, "wasm_read" | "wasm_write" | "wasm_setg") {
                 let Some(Value::Str(p)) = args.first() else {
                     return Err(EvalError::new(
                         format!("{name}(\"f.wasm\", off, ..) attendu"),
@@ -1228,6 +1228,15 @@ pub(crate) fn call_fn_named(
                     }
                     ("wasm_write", Some(Value::Str(s))) => {
                         crate::wasm::mem_write(p, off, s, line)
+                    }
+                    ("wasm_setg", Some(v)) => {
+                        let Some(Value::Str(n)) = args.get(1) else {
+                            return Err(EvalError::new(
+                                "wasm_setg(\"f.wasm\", \"nom\", v) attendu",
+                                line,
+                            ));
+                        };
+                        crate::wasm::set_global(p, n, v, line)
                     }
                     _ => Err(EvalError::new(
                         format!(

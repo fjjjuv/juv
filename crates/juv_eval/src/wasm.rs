@@ -17,6 +17,7 @@ pub mod ops3;
 pub mod rd;
 pub mod run;
 pub mod run2;
+pub mod run3;
 
 pub use call::call;
-pub use run2::{mem_read, mem_write};
+pub use run3::{mem_read, mem_write, set_global};

@@ -34,13 +34,15 @@ pub struct Mod {
     pub mem_max: Option<u32>,
     /// (octet type, valeur initiale) — init `const` seul.
     pub globs: Vec<(u8, V)>,
-    /// Segments data par index : `Some(off)` = actif appliqué à
-    /// l'instanciation (réutilisable par `memory.init`),
-    /// `None` = passif (vivant jusqu'à `data.drop`).
+    /// Segments data : `Some(off)` = actif (réutilisable par
+    /// `memory.init`), `None` = passif (jusqu'à `data.drop`).
     pub dsegs: Vec<(Option<u32>, Vec<u8>)>,
-    /// (module, nom, index type) — fonctions importées : indices
+    /// (module, nom, index type) — fns importées : indices
     /// `0..fimps.len()` précèdent les `fns` locales.
     pub fimps: Vec<(String, String, u32)>,
+    /// (module, nom, octet type, mutable) — globales importées,
+    /// indices `0..gimps.len()` avant les `globs` locales.
+    pub gimps: Vec<(String, String, u8, bool)>,
     /// Table 0 funcref : taille min/max (`u32::MAX` = réf. nulle).
     pub tab_min: u32,
     pub tab_max: Option<u32>,
@@ -124,7 +126,8 @@ pub fn parse(b: &[u8]) -> Result<Mod, String> {
     }
     let mut m = Mod { tys: vec![], fns: vec![], exps: BTreeMap::new(),
         mem_min: 0, mem_max: None, globs: vec![], dsegs: vec![],
-        fimps: vec![], tab_min: 0, tab_max: None, segs: vec![] };
+        fimps: vec![], gimps: vec![],
+        tab_min: 0, tab_max: None, segs: vec![] };
     let mut r = R::new(&b[8..]);
     while !r.done() {
         let (id, pay) = r.section()?;

@@ -457,7 +457,10 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   is_null/func` — la table se peuple à l'exécution
   (modules Emscripten/LLVM). **+ bulk-mémoire** : data
   passifs, `memory.init`, `data.drop`, `memory.copy`,
-  `memory.fill`. Reste : globales/tables importées,
+  `memory.fill`. **+ globales importées** : `wasm_setg(
+  "f.wasm","nom",v)` (registre pré-instanciation ou écriture
+  vivante), `__stack_pointer` = haut de mémoire par
+  convention, zéro sinon. Reste : tables importées,
   multi-mémoire, exceptions, Component Model.
 - [x] **T3 v0 — ponts managés génériques** — `langworker`/`langbridge`
   = patron worker généralisé : `foreign &quot;ruby:Mod.f&quot;` / `foreign

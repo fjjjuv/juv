@@ -45,8 +45,30 @@ pub fn inst(path: &str) -> Result<Inst, EvalError> {
         }
         pelems.push(Some(fs.clone()));
     }
-    Ok(Inst { globs: m.globs.iter().map(|g| g.1).collect(), m, mem,
-        tab, pelems, pdata })
+    // Globales : importées (registre → __stack_pointer → zéro)
+    // puis locales — espace index unifié.
+    let mut globs: Vec<V> = Vec::new();
+    let gmap = super::run3::GLOBALS
+        .get_or_init(|| Mutex::new(BTreeMap::new()))
+        .lock().unwrap();
+    for (_md, nm, t, _mu) in &m.gimps {
+        globs.push(
+            gmap.get(&(path.to_string(), nm.clone())).copied()
+                .unwrap_or_else(|| if nm == "__stack_pointer" {
+                    V::I32(mem.len() as i32)
+                } else {
+                    match t {
+                        0x7f => V::I32(0),
+                        0x7e => V::I64(0),
+                        0x7d => V::F32(0.0),
+                        _ => V::F64(0.0),
+                    }
+                }));
+
+    }
+    drop(gmap);
+    globs.extend(m.globs.iter().map(|g| g.1));
+    Ok(Inst { globs, m, mem, tab, pelems, pdata })
 }
 
 /// Label de contrôle : br → `end` (bloc/if) ou `st` (loop).
@@ -79,58 +101,6 @@ pub fn br(ctl: &mut Vec<Ctl>, vs: &mut Vec<V>, l: u32) -> Result<usize, String> 
         ctl.truncate(n - 1 - l as usize);
         Ok(end)
     }
-}
-
-/// Accès mémoire : instancie `path` si besoin, applique `f` à
-/// l'`Inst` cachée — `wasm_read`/`wasm_write` (mémoire exposée).
-fn with(path: &str, line: u32,
-    f: impl FnOnce(&mut Inst) -> Result<Value, EvalError>)
-    -> Result<Value, EvalError>
-{
-    let insts = super::run::INSTS
-        .get_or_init(|| Mutex::new(BTreeMap::new()));
-    let mut map = insts.lock().unwrap();
-    if !map.contains_key(path) {
-        let i = inst(path).map_err(|mut e| {
-            e.line = line;
-            e
-        })?;
-        map.insert(path.to_string(), i);
-    }
-    f(map.get_mut(path).unwrap()).map_err(|mut e| {
-        e.line = line;
-        e
-    })
-}
-
-/// `wasm_read("f.wasm", off, len)` → `str` (utf8 lossy).
-pub fn mem_read(path: &str, off: i64, len: i64, line: u32)
-    -> Result<Value, EvalError>
-{
-    with(path, line, |st| {
-        let (o, l) = (off as usize, len.max(0) as usize);
-        let e = o.checked_add(l)
-            .filter(|e| *e <= st.mem.len())
-            .ok_or_else(|| EvalError::new(
-                "wasm_read : plage hors mémoire", line))?;
-        Ok(Value::Str(
-            String::from_utf8_lossy(&st.mem[o..e]).into_owned()))
-    })
-}
-
-/// `wasm_write("f.wasm", off, s)` → nb d'octets écrits.
-pub fn mem_write(path: &str, off: i64, s: &str, line: u32)
-    -> Result<Value, EvalError>
-{
-    with(path, line, |st| {
-        let o = off as usize;
-        if o.checked_add(s.len()).is_none_or(|e| e > st.mem.len()) {
-            return Err(EvalError::new(
-                "wasm_write : plage hors mémoire", line));
-        }
-        st.mem[o..o + s.len()].copy_from_slice(s.as_bytes());
-        Ok(Value::Int(s.len() as i64))
-    })
 }
 
 /// `Value` Juv → `V` wasm selon le type param attendu.

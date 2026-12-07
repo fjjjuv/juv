@@ -12,7 +12,16 @@ pub fn init_expr(r: &mut R, m: &Mod) -> Result<V, String> {
         0x42 => V::I64(r.i64()?),
         0x43 => V::F32(r.f32()?),
         0x44 => V::F64(r.f64()?),
-        0x23 => m.globs[r.u32()? as usize].1,
+        // `global.get` : espace index = importées ++ locales —
+        // les importées n'ont pas de valeur au parse (inst).
+        0x23 => {
+            let i = r.u32()? as usize;
+            if i < m.gimps.len() {
+                return Err("wasm : init_expr sur global importé".into());
+            }
+            m.globs.get(i - m.gimps.len())
+                .ok_or("wasm : init_expr global hors limites")?.1
+        }
         op => return Err(format!("wasm : init_expr op 0x{op:02x}")),
     };
     if r.u8()? != 0x0b {
@@ -100,7 +109,11 @@ pub fn imports(r: &mut R, m: &mut Mod) -> Result<(), String> {
                     r.u32()?;
                 }
             }
-            1 | 3 => return Err("wasm : import table/global non supporté".into()),
+            3 => {
+                let (t, mu) = (r.u8()?, r.u8()?);
+                m.gimps.push((md, nm, t, mu == 1));
+            }
+            1 => return Err("wasm : import table non supporté".into()),
             _ => return Err("wasm : kind d'import inconnu".into()),
         }
     }
