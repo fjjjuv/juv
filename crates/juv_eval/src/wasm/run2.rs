@@ -20,12 +20,17 @@ pub fn inst(path: &str) -> Result<Inst, EvalError> {
         return Err(EvalError::new("wasm : mémoire min > 64 Mio", 0));
     }
     let mut mem = vec![0u8; (m.mem_min as usize) << 16];
-    for (off, seg) in &m.data {
-        let (o, e) = (*off as usize, *off as usize + seg.len());
-        if e > mem.len() {
-            return Err(EvalError::new("wasm : segment data hors mémoire", 0));
+    let mut pdata = Vec::with_capacity(m.dsegs.len());
+    for (off, seg) in &m.dsegs {
+        if let Some(off) = off {
+            let (o, e) = (*off as usize, *off as usize + seg.len());
+            if e > mem.len() {
+                return Err(EvalError::new(
+                    "wasm : segment data hors mémoire", 0));
+            }
+            mem[o..e].copy_from_slice(seg);
         }
-        mem[o..e].copy_from_slice(seg);
+        pdata.push(Some(seg.clone()));
     }
     let mut tab = vec![u32::MAX; m.tab_min as usize];
     let mut pelems = Vec::with_capacity(m.segs.len());
@@ -41,7 +46,7 @@ pub fn inst(path: &str) -> Result<Inst, EvalError> {
         pelems.push(Some(fs.clone()));
     }
     Ok(Inst { globs: m.globs.iter().map(|g| g.1).collect(), m, mem,
-        tab, pelems })
+        tab, pelems, pdata })
 }
 
 /// Label de contrôle : br → `end` (bloc/if) ou `st` (loop).

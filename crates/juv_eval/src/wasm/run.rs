@@ -18,6 +18,8 @@ pub struct Inst {
     /// Segments elem vivants (`table.init` source) — `None` après
     /// `elem.drop` ; les actifs restent lisibles jusqu'au drop.
     pub pelems: Vec<Option<Vec<u32>>>,
+    /// Idem pour les segments data (`memory.init`/`data.drop`).
+    pub pdata: Vec<Option<Vec<u8>>>,
 }
 
 pub(crate) static INSTS: OnceLock<Mutex<BTreeMap<String, Inst>>> =
@@ -95,7 +97,8 @@ pub fn exec(st: &mut Inst, fidx: usize, args: Vec<V>, depth: u32)
             }
             Op::TabGet | Op::TabSet | Op::TabInit(_) | Op::TabDrop(_)
             | Op::TabSize | Op::TabGrow | Op::TabFill | Op::RefNull
-            | Op::RefIsNull | Op::RefFunc(_) => {
+            | Op::RefIsNull | Op::RefFunc(_) | Op::MemInit(_)
+            | Op::DataDrop(_) | Op::MemCopy | Op::MemFill => {
                 super::ops3::tab(st, &ops[pc], &mut vs)?
             }
             _ => super::ops::step(st, &ops[pc], &mut vs, &mut loc)?,

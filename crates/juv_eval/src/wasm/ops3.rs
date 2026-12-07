@@ -76,6 +76,44 @@ pub fn tab(st: &mut Inst, op: &Op, vs: &mut Vec<V>)
             vs.push(rf(matches!(v, V::I32(-1)) as i32));
         }
         Op::RefFunc(f) => vs.push(rf(*f as i32)),
+        Op::MemInit(e) => {
+            let n = pop_i32(vs)? as usize;
+            let s = pop_i32(vs)? as usize;
+            let d = pop_i32(vs)? as usize;
+            let seg = st.pdata.get(*e as usize)
+                .and_then(|p| p.as_ref())
+                .ok_or("wasm : data segment libéré/invalide")?;
+            if s.checked_add(n).is_none_or(|e| e > seg.len())
+                || d.checked_add(n).is_none_or(|e| e > st.mem.len())
+            {
+                return Err("wasm : memory.init hors limites".into());
+            }
+            st.mem[d..d + n].copy_from_slice(&seg[s..s + n]);
+        }
+        Op::DataDrop(e) => {
+            *st.pdata.get_mut(*e as usize)
+                .ok_or("wasm : data.drop index invalide")? = None;
+        }
+        Op::MemCopy => {
+            let n = pop_i32(vs)? as usize;
+            let s = pop_i32(vs)? as usize;
+            let d = pop_i32(vs)? as usize;
+            if s.checked_add(n).is_none_or(|e| e > st.mem.len())
+                || d.checked_add(n).is_none_or(|e| e > st.mem.len())
+            {
+                return Err("wasm : memory.copy hors limites".into());
+            }
+            st.mem.copy_within(s..s + n, d);
+        }
+        Op::MemFill => {
+            let n = pop_i32(vs)? as usize;
+            let v = pop_i32(vs)? as u8;
+            let d = pop_i32(vs)? as usize;
+            if d.checked_add(n).is_none_or(|e| e > st.mem.len()) {
+                return Err("wasm : memory.fill hors limites".into());
+            }
+            st.mem[d..d + n].fill(v);
+        }
         _ => unreachable!(),
     }
     Ok(())

@@ -47,6 +47,46 @@ fn ptab_wasm() -> Vec<u8> {
     m
 }
 
+/// f0=prep : `memory.init seg0 "XYZ"` en [16], `memory.copy`
+/// [16..19]→[24], `memory.fill` [30..33]='*', retourne
+/// `i32.load8_u 24` (= 'X' = 88). f1=drop : `data.drop 0`.
+fn bulk_wasm() -> Vec<u8> {
+    let mut m = H.to_vec();
+    m.extend(sec(1, b"\x01\x60\x00\x01\x7f"));
+    m.extend(sec(3, b"\x02\x00\x00"));
+    m.extend(sec(5, b"\x01\x00\x01"));
+    let mut e = vec![2];
+    e.extend(name("prep"));
+    e.extend(b"\x00\x00");
+    e.extend(name("drop"));
+    e.extend(b"\x00\x01");
+    m.extend(sec(7, &e));
+    m.extend(sec(10, b"\x02\
+        \x24\x00\x41\x10\x41\x00\x41\x03\xfc\x08\x00\x00\
+        \x41\x18\x41\x10\x41\x03\xfc\x0a\x00\x00\
+        \x41\x1e\x41\x2a\x41\x03\xfc\x0b\x00\
+        \x41\x18\x2d\x00\x00\x0b\
+        \x07\x00\xfc\x09\x00\x41\x00\x0b"));
+    m.extend(sec(11, b"\x01\x01\x03XYZ"));
+    m
+}
+
+#[test]
+fn bulk_memory_ops() {
+    let d = std::env::temp_dir()
+        .join(format!("juv_wasm3b_{}", std::process::id()));
+    std::fs::create_dir_all(&d).unwrap();
+    let p = d.join("b.wasm");
+    std::fs::write(&p, bulk_wasm()).unwrap();
+    let ps = p.to_str().unwrap();
+    // init passif + copy [16]→[24] : load8_u(24) = 'X' = 88
+    let j = wasm::call(ps, "prep", &[], false).unwrap();
+    assert!(matches!(j, juv_eval::json_parse::Json::Num(n) if n == 88.0));
+    // data.drop 0 → memory.init re-tenté = erreur propre
+    wasm::call(ps, "drop", &[], false).unwrap();
+    assert!(wasm::call(ps, "prep", &[], false).is_err());
+}
+
 #[test]
 fn passive_elem_table_init() {
     let d = std::env::temp_dir()

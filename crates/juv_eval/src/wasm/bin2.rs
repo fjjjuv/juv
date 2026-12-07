@@ -107,26 +107,31 @@ pub fn imports(r: &mut R, m: &mut Mod) -> Result<(), String> {
     Ok(())
 }
 
+/// Data : flag 0 actif mémoire 0 (offset expr), 1 passif,
+/// 2 actif mémoire explicite (index ≠ 0 refusé — une mémoire).
 pub fn data(r: &mut R, m: &mut Mod) -> Result<(), String> {
     for _ in 0..r.u32()? {
-        match r.u32()? {
+        let off = match r.u32()? {
             0 => {
-                let V::I32(off) = init_expr(r, m)? else {
+                let V::I32(o) = init_expr(r, m)? else {
                     return Err("wasm : data offset non-i32".into());
                 };
-                let n = r.u32()? as usize;
-                m.data.push((off as u32, r.bytes(n)?.to_vec()));
+                Some(o as u32)
             }
-            // 1 = passif (ignoré v0), 2 = actif avec index mémoire.
-            m_ => {
-                if m_ == 2 {
-                    r.u32()?;
-                    init_expr(r, m)?;
+            1 => None,
+            2 => {
+                if r.u32()? != 0 {
+                    return Err("wasm : data mémoire ≠ 0".into());
                 }
-                let n = r.u32()? as usize;
-                r.bytes(n)?;
+                let V::I32(o) = init_expr(r, m)? else {
+                    return Err("wasm : data offset non-i32".into());
+                };
+                Some(o as u32)
             }
-        }
+            f => return Err(format!("wasm : data flag {f}")),
+        };
+        let n = r.u32()? as usize;
+        m.dsegs.push((off, r.bytes(n)?.to_vec()));
     }
     Ok(())
 }

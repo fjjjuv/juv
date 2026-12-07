@@ -102,6 +102,21 @@ pub fn tab(r: &mut R) -> Result<Op, String> {
             r.u8()?;
             Op::TabFill
         }
+        0x08 => {
+            let e = r.u32()?;
+            r.u8()?; // index mémoire (0 MVP)
+            Op::MemInit(e)
+        }
+        0x09 => Op::DataDrop(r.u32()?),
+        0x0a => {
+            r.u8()?;
+            r.u8()?;
+            Op::MemCopy
+        }
+        0x0b => {
+            r.u8()?;
+            Op::MemFill
+        }
         s => return Err(format!("wasm : op 0xfc {s} non supporté")),
     })
 }

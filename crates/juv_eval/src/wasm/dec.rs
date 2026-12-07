@@ -30,6 +30,7 @@ pub enum Op {
     /// Tables/réfs — funcref = `I32(index fonction)`, -1 = null.
     TabGet, TabSet, TabInit(u32), TabDrop(u32), TabSize,
     TabGrow, TabFill, RefNull, RefIsNull, RefFunc(u32),
+    MemInit(u32), DataDrop(u32), MemCopy, MemFill,
     I32C(i32), I64C(i64), F32C(f32), F64C(f64),
     /// Numérique groupé par type : opcode brut 0x45..=0xa6.
     I32(u8), I64(u8), F32(u8), F64(u8),

@@ -34,8 +34,10 @@ pub struct Mod {
     pub mem_max: Option<u32>,
     /// (octet type, valeur initiale) — init `const` seul.
     pub globs: Vec<(u8, V)>,
-    /// (offset, octets) — segments data actifs mémoire 0.
-    pub data: Vec<(u32, Vec<u8>)>,
+    /// Segments data par index : `Some(off)` = actif appliqué à
+    /// l'instanciation (réutilisable par `memory.init`),
+    /// `None` = passif (vivant jusqu'à `data.drop`).
+    pub dsegs: Vec<(Option<u32>, Vec<u8>)>,
     /// (module, nom, index type) — fonctions importées : indices
     /// `0..fimps.len()` précèdent les `fns` locales.
     pub fimps: Vec<(String, String, u32)>,
@@ -121,7 +123,7 @@ pub fn parse(b: &[u8]) -> Result<Mod, String> {
         return Err("wasm : magic/version invalide".into());
     }
     let mut m = Mod { tys: vec![], fns: vec![], exps: BTreeMap::new(),
-        mem_min: 0, mem_max: None, globs: vec![], data: vec![],
+        mem_min: 0, mem_max: None, globs: vec![], dsegs: vec![],
         fimps: vec![], tab_min: 0, tab_max: None, segs: vec![] };
     let mut r = R::new(&b[8..]);
     while !r.done() {

@@ -455,8 +455,10 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   fonction wasm. **+ elems passifs/déclarés** : `table.init`,
   `elem.drop`, `table.get/set/size/grow/fill`, `ref.null/
   is_null/func` — la table se peuple à l'exécution
-  (modules Emscripten/LLVM). Reste : globales/tables
-  importées, memory.init, Component Model.
+  (modules Emscripten/LLVM). **+ bulk-mémoire** : data
+  passifs, `memory.init`, `data.drop`, `memory.copy`,
+  `memory.fill`. Reste : globales/tables importées,
+  multi-mémoire, exceptions, Component Model.
 - [x] **T3 v0 — ponts managés génériques** — `langworker`/`langbridge`
   = patron worker généralisé : `foreign &quot;ruby:Mod.f&quot;` / `foreign
   &quot;php:f&quot;` (process persistant lignes-JSON, objets distants `h.m`,
