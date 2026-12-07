@@ -117,3 +117,52 @@ fn js_v7_switch_fnexpr() {
         "sortie inattendue"
     );
 }
+
+/// v12 — `static`/`get`/`set` de classe : méthode sans `self`,
+/// attribut `static x = e` (fix assign local corps de classe),
+/// `get x`/`set x` → `get_x`/`set_x` appelés par `jget`/`jset`,
+/// `arr[10]=v` extension de trous.
+#[test]
+fn js_v7_static_accessors() {
+    let d = dir("static");
+    let (code, out, j) = ingest(
+        &d,
+        "class C {\n\
+           static count = 0;\n\
+           static make() { return \"mk\" }\n\
+           constructor(n) { this._n = n }\n\
+           get n() { return this._n * 2 }\n\
+           set n(v) { this._n = v + 1 }\n\
+         }\n\
+         let c = new C(5)\n\
+         console.log(C.make(), C.count)\n\
+         console.log(c.n)\n\
+         c.n = 10\n\
+         console.log(c.n, c._n)\n\
+         let arr = [1, 2]\n\
+         arr[5] = 9\n\
+         console.log(arr.length, arr[3], arr[5])\n\
+         class D { get() { return \"real\" } }\n\
+         console.log(new D().get())\n",
+    );
+    assert_eq!(code, 0, "ingest échoue : {out}");
+    for want in [
+        "count = 0",
+        "def make():",
+        "def get_n(self):",
+        "def set_n(self, v):",
+        "jget(C, \"count\")",
+        "jset(c, \"n\", 10)",
+        "jset(arr, 5, 9)",
+        "def get(self):",
+    ] {
+        assert!(out.contains(want), "manque `{want}` dans :\n{out}");
+    }
+    let r = Command::new(juv()).args(["run", j.to_str().unwrap()]).output().unwrap();
+    assert!(r.status.success(), "run : {}", String::from_utf8_lossy(&r.stderr));
+    assert_eq!(
+        String::from_utf8_lossy(&r.stdout),
+        "mk 0\n10\n22 11\n6 none 9\nreal\n",
+        "sortie inattendue"
+    );
+}

@@ -9,10 +9,14 @@
 use crate::env::Env;
 use crate::error::EvalError;
 use crate::eval_expr::{eval_expr, Ctx};
-use crate::eval_stmt::{call_fn_named, fn_index_of, run_block};
+use crate::eval_stmt::{call_fn_named, fn_index_of, run_stmt};
 use crate::rt::{ClassDef, ObjectInst};
 use crate::value::Value;
 use juv_gsp::NodeId;
+
+pub use crate::member::{
+    call_method_named, class_member, obj_member, set_field,
+};
 
 /// `class C [(Base)]: <body>` — exécute le corps dans un env dédié
 /// (méthodes + attributs de classe), enregistre la classe, lie son nom.
@@ -56,7 +60,19 @@ pub fn eval_class(
             }
         }
     }
-    run_block(ctx, &cenv, body)?; // attributs de classe (assigns)
+    // Corps : `x = v` simple = attribut de CLASSE local (`cenv.set`),
+    // jamais l'assign global — un nom de builtin (`count`, `len`…)
+    // fuirait sinon vers l'env racine via `env.assign`.
+    for &s in body {
+        if let juv_gsp::NodeKind::Assign { name: m, value, .. } =
+            ctx.g.kind(s)
+        {
+            let v = eval_expr(ctx, &cenv, *value)?;
+            cenv.set(m, v);
+        } else {
+            run_stmt(ctx, &cenv, s)?;
+        }
+    }
     let idx = ctx.rt.push_class(ClassDef {
         name: name.to_string(),
         env: cenv,
@@ -99,72 +115,3 @@ pub fn instantiate(
     Ok(obj)
 }
 
-/// Membre d'une classe ou de ses bases (lookup MRO linéaire, local).
-pub fn class_member(ctx: &Ctx, mut class: u32, name: &str) -> Option<Value> {
-    loop {
-        if let Some(v) = ctx.rt.class_env(class).and_then(|c| c.get_local(name)) {
-            return Some(v);
-        }
-        match ctx.rt.class_base(class) {
-            Some(b) => class = b,
-            None => return None,
-        }
-    }
-}
-
-/// Résout `obj.name` → champ d'abord, membre de classe ensuite.
-pub fn obj_member(
-    ctx: &Ctx,
-    obj_idx: u32,
-    name: &str,
-    line: u32,
-) -> Result<Value, EvalError> {
-    let (class, fields) = ctx
-        .rt
-        .object(obj_idx)
-        .ok_or_else(|| EvalError::new("objet inconnu", line))?;
-    if let Some(v) = fields.get_local(name) {
-        return Ok(v);
-    }
-    class_member(ctx, class, name)
-        .ok_or_else(|| EvalError::new(format!("objet sans membre '{name}'"), line))
-}
-
-/// `obj.m(args)` → `classe.m(obj, args)` (avec kwargs possibles).
-pub fn call_method_named(
-    ctx: &Ctx,
-    env: &Env,
-    obj_idx: u32,
-    name: &str,
-    args: Vec<Value>,
-    named: Vec<(String, Value)>,
-    line: u32,
-) -> Result<Value, EvalError> {
-    let (class, _) = ctx
-        .rt
-        .object(obj_idx)
-        .ok_or_else(|| EvalError::new("objet inconnu", line))?;
-    let f = class_member(ctx, class, name).ok_or_else(|| {
-        EvalError::new(format!("méthode '{name}' inconnue"), line)
-    })?;
-    let mut all = Vec::with_capacity(args.len() + 1);
-    all.push(Value::Object(obj_idx));
-    all.extend(args);
-    call_fn_named(ctx, env, f, all, named, line)
-}
-
-/// `obj.x = v` — écrit dans les champs de l'instance.
-pub fn set_field(
-    ctx: &Ctx,
-    obj_idx: u32,
-    name: &str,
-    v: Value,
-    line: u32,
-) -> Result<(), EvalError> {
-    let (_, fields) = ctx
-        .rt
-        .object(obj_idx)
-        .ok_or_else(|| EvalError::new("objet inconnu", line))?;
-    fields.set(name, v);
-    Ok(())
-}

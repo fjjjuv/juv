@@ -126,8 +126,7 @@ fn js_v6_objets_assign() {
     );
     assert_eq!(code, 0, "ingest échoue : {out}");
     for want in [
-        "setattr(q, str(\"f\"), 7)",
-        "jtype(q) == \"object\"",
+        "jset(q, \"f\", 7)",
         "rest = jrest(",
         "x = jget(q, \"x\")",
         "jdel(q, \"x\") is none",

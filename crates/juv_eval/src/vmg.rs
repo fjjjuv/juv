@@ -98,7 +98,7 @@ pub(crate) fn fast_builtin(nm: &str, n: usize, args: &[Value]) -> bool {
         | "shm_close" | "shm_refs" | "shm_free"
         | "wasm_read" | "wasm_write" | "wasm_setg" | "wasm_imp"
         | "refondre" | "getattr" | "setattr" | "hasattr" | "isinstance"
-        | "jget" | "jdel"
+        | "jget" | "jdel" | "jset"
         | "type" | "map" | "filter" | "reduce" => false,
         "sorted" => n != 2, // `sorted(l, key)` à 2 args = HOF
         "str" | "print" => {

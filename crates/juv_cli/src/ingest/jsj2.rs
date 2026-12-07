@@ -25,19 +25,14 @@ impl P {
     pub fn tail_of(&mut self, tg: Json) -> Result<Option<Json>, String> {
         let set = unget2(&tg);
         let sub = super::jse3::unget(tg.clone());
-        // Cible `o.k` : lecture via `tg` (`jget` — dict+objet,
-        // clé absente → none, requis par `||=`/`??=`) ; écriture
-        // `o["k"]` (dict) ou `setattr` (objet) sous garde `jtype`.
+        // Cible `o.k` : lecture via `tg` (`jget` — clé absente →
+        // none, requis par `||=`/`??=`) ; écriture `jset(o,k,v)` —
+        // dict insert / liste index+extension / objet champ ou
+        // setter `set_k` (builtin eval-side `jsprop.rs`).
         let fin = |dstmt: Json, v: Json| -> Json {
             match &set {
-                Some((o, k)) => obj("If", &[
-                    ("test", cmp(call(name("jtype"), vec![o.clone()]),
-                        "Eq", obj("Const", &[("v", js("object"))]))),
-                    ("body", Json::Arr(vec![obj("ExprStmt", &[("v",
-                        call(name("setattr"), vec![o.clone(),
-                            call(name("str"), vec![k.clone()]),
-                            v.clone()]))])])),
-                    ("ore", Json::Arr(vec![assign(sub.clone(), v)]))]),
+                Some((o, k)) => obj("ExprStmt", &[("v",
+                    call(name("jset"), vec![o.clone(), k.clone(), v]))]),
                 None => dstmt,
             }
         };

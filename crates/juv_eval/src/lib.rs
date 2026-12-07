@@ -18,6 +18,7 @@ mod cgen_prescan;
 mod closures;
 mod eval_class;
 mod eval_comp;
+mod member;
 mod eval_expr;
 mod eval_slice;
 mod eval_stmt;

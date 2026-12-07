@@ -12,13 +12,11 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
 
 ## État de session
 
-- **Dernier commit** : `858fb86` — JS v11 (switch fallthrough exact,
-  `let f = function`/`let C = class`). 50 commits au total.
-- **En cours** : JS v12 — `static`/`get`/`set` de classe. Parse fait
-  (`jsp2.rs`, non commité) ; reste `jset` eval-side + dispatch
-  getters/setters dans `js_prop`, puis suite + commit.
-- **Prochaine étape** : finir v12, puis descendre la liste « À faire »
-  (regex JS = plus gros morceau restant).
+- **Dernier commit** : JS v12 — `static`/`get`/`set` de classe +
+  `jset` + fix attributs de classe (51+ commits).
+- **En cours** : commit v12 puis descente de la liste « À faire ».
+- **Prochaine étape** : regex JS `/…/` (moteur NFA maison — plus
+  gros morceau JS restant).
 
 ## En un coup d'œil (tout livré)
 
@@ -43,15 +41,13 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
 
 ## À FAIRE — le vrai reste
 
-### En cours
-- [ ] **JS v12** `static`/`get`/`set` — voir État de session
-
 ### Front-ends (X1)
 - [ ] JS : **regex `/…/`** — moteur regex maison (NFA) zéro-dep,
   plus gros morceau restant
 - [ ] JS : labels (`l:`/`break l`), bloc `static {}`, `o.m: function`
   membre d'objet, IIFE `function`/`class` hors `let`, itérateur
-  `.next()` (générateurs Juv eager), ré-export nommé de `export *`
+  `.next()` (générateurs Juv eager), ré-export nommé de `export *`,
+  `get`/`set` sur littéral d'objet `{get x()}`
 - [ ] X1 : front-end **Lua** ; front-ends C/Rust (non commencés)
 
 ### Interop & runtime
@@ -102,7 +98,7 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   auto-validation CPU au 1er dispatch, fallback transparent
 - [x] **X1 Python** : `python -c ast` → Json → .juv puis parseur
   maison (parité stdlib 3.14 top-level, succès et refus)
-- [x] **X1 JS v1→v11** : lexer/Pratt/stmts → Json pyast partagé ;
+- [x] **X1 JS v1→v12** : lexer/Pratt/stmts → Json pyast partagé ;
   functions/classes/for/switch+fallthrough/try/flèches/destructuring/
   spread/`?.`/`??`/bitwise/gabarits/import-export/`arguments`/virgule/
   `1_000`/`o.k` agnostique (`jget`/`jdel`/`jtype`) ; builtins

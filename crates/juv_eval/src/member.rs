@@ -1,0 +1,79 @@
+//! Helpers `obj.m()`/`obj.x` — lookup MRO (`class_member`),
+//! membre d'instance (`obj_member`), appel méthode avec `self`
+//! injecté (`call_method_named`), champ (`set_field`).
+
+use crate::env::Env;
+use crate::error::EvalError;
+use crate::eval_expr::Ctx;
+use crate::eval_stmt::call_fn_named;
+use crate::value::Value;
+
+/// Membre d'une classe ou de ses bases (lookup MRO linéaire, local).
+pub fn class_member(ctx: &Ctx, mut class: u32, name: &str) -> Option<Value> {
+    loop {
+        if let Some(v) = ctx.rt.class_env(class).and_then(|c| c.get_local(name)) {
+            return Some(v);
+        }
+        match ctx.rt.class_base(class) {
+            Some(b) => class = b,
+            None => return None,
+        }
+    }
+}
+
+/// Résout `obj.name` → champ d'abord, membre de classe ensuite.
+pub fn obj_member(
+    ctx: &Ctx,
+    obj_idx: u32,
+    name: &str,
+    line: u32,
+) -> Result<Value, EvalError> {
+    let (class, fields) = ctx
+        .rt
+        .object(obj_idx)
+        .ok_or_else(|| EvalError::new("objet inconnu", line))?;
+    if let Some(v) = fields.get_local(name) {
+        return Ok(v);
+    }
+    class_member(ctx, class, name)
+        .ok_or_else(|| EvalError::new(format!("objet sans membre '{name}'"), line))
+}
+
+/// `obj.m(args)` → `classe.m(obj, args)` (avec kwargs possibles).
+pub fn call_method_named(
+    ctx: &Ctx,
+    env: &Env,
+    obj_idx: u32,
+    name: &str,
+    args: Vec<Value>,
+    named: Vec<(String, Value)>,
+    line: u32,
+) -> Result<Value, EvalError> {
+    let (class, _) = ctx
+        .rt
+        .object(obj_idx)
+        .ok_or_else(|| EvalError::new("objet inconnu", line))?;
+    let f = class_member(ctx, class, name).ok_or_else(|| {
+        EvalError::new(format!("méthode '{name}' inconnue"), line)
+    })?;
+    let mut all = Vec::with_capacity(args.len() + 1);
+    all.push(Value::Object(obj_idx));
+    all.extend(args);
+    call_fn_named(ctx, env, f, all, named, line)
+}
+
+/// `obj.x = v` — écrit dans les champs de l'instance.
+pub fn set_field(
+    ctx: &Ctx,
+    obj_idx: u32,
+    name: &str,
+    v: Value,
+    line: u32,
+) -> Result<(), EvalError> {
+    let (_, fields) = ctx
+        .rt
+        .object(obj_idx)
+        .ok_or_else(|| EvalError::new("objet inconnu", line))?;
+    fields.set(name, v);
+    Ok(())
+}

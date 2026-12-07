@@ -1275,9 +1275,10 @@ pub(crate) fn call_fn_named(
                 juv_cgen::unregister(n);
                 return Ok(Value::Bool(was));
             }
-            // `o.k` JS (ingest) : dict/objet agnostique.
-            if name == "jget" || name == "jdel" {
-                return crate::jsprop::js_prop(ctx, name, &args, line);
+            // `o.k`/`o.k=v` JS (ingest) : dict/objet/liste agnostique,
+            // getters/setters `get_k`/`set_k` compris.
+            if name == "jget" || name == "jdel" || name == "jset" {
+                return crate::jsprop::js_prop(ctx, env, name, &args, line);
             }
             // Builtins dépendant de l'état runtime (classes/objets)
             match name {

@@ -901,3 +901,30 @@ REPL `save`/`load`, agrégats `sum/min/max/reverse/join/upper/lower`,
 `--time`, garde anti-récursion (pile 64 Mo, erreur propre), slices
 sémantique Python exacte, builtins `split/strip/replace/startswith/
 endswith/sorted/enumerate/zip`, fix `not x in l`.
+
+## JS v12 — `static`/`get`/`set` de classe + `jset`
+
+- `static m()` → méthode sans `self` (appelable `C.m()` — déjà
+  possible, méthode self-less callable via classe) ; `static x = e`
+  → attribut de classe `x = e` (champ, `semi` ajouté — le `;` après
+  la valeur n'était pas consommé) ; bloc `static {…}` → refus propre.
+- `get x()`/`set x(v)` → `def get_x(self)`/`def set_x(self, v)` ;
+  `jget` sur objet : champ local → getter `get_x` via `class_member`
+  (MRO) + `call_method_named` (self injecté) → défaut ; `jset` :
+  setter `set_x` s'il existe sinon champ direct. `get()` seul =
+  méthode ordinaire nommée 'get' (non interceptée — `p.at(1)` = Id).
+- **`jset(o,k,v)`** builtin eval-side (`jsprop.rs` + `env`) : dict →
+  insertion `RtKey` ; liste → index, au-delà → extension de `none`
+  (`arr[10]=v` JS allonge — `arr.length` devient 11) ; objet →
+  setter/champ ; **classe → `class_env.set`** (`C.x = v` statique).
+  Enregistré `builtins.rs` + `vmg::fast_builtin` false (ctx requis).
+- `tail_of` (jsj2) : `If jtype/setattr` remplacé par `jset(o,k,v)`
+  — plus simple, gère clés non-str et les setters.
+- **Fix Juv `eval_class`** : `x = v` simple en corps de classe =
+  attribut LOCAL (`cenv.set`) — `env.assign` globals-first faisait
+  fuir un nom de builtin (`count = 0` écrivait au scope racine,
+  `hasattr` → false et le builtin était écrasé). Répare `class A:
+  len = 0` (sémantique Python) et `C.count` statique. Helpers
+  membres sortis vers `member.rs` (fichier ≤150).
+- Reste : `get`/`set` sur littéral `{get x()}`, bloc `static {}`,
+  `super`, getters hérités via `set_x` MRO (fait — `class_member`).

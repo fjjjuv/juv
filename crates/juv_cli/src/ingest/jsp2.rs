@@ -1,7 +1,7 @@
 //! Fonctions et classes JS (`jsp`) : `function f(a, b=1, ...r) {}`
 //! → `Fn` (défauts non-terminaux refusés), `let f = (a)=>{…}` → `Fn`
 //! via `fn_named` ; `class C [extends B] { ctor(){} m(){} }` → `Class`
-//! (`init`/`self` injectés, `static`/get/set refusés v0).
+//! (`init`/`self` injectés, `static`/`get`/`set` → `get_x`/`set_x`/sans self).
 
 use super::{jse::expr, jsj::{js, name, obj, P}, jsp::suite, jsl::T};
 use juv_eval::json_parse::Json;
@@ -36,16 +36,12 @@ fn fn_obj(nm: &str, args: Vec<String>, defs: Vec<Json>,
     star: Option<String>, body: Vec<Json>) -> Json {
     let (args, defs, star, body) =
         super::jsarg::apply(args, defs, star, body);
-    obj(
-        "Fn",
-        &[("name", js(nm)),
-          ("args", Json::Arr(args.iter().map(|a| js(a)).collect())),
-          ("defs", Json::Arr(defs)),
-          ("star", star.map(|s| js(&s)).unwrap_or(Json::Null)),
-          ("kw", Json::Null),
-          ("body", Json::Arr(body)),
-          ("decs", Json::Arr(vec![]))],
-    )
+    obj("Fn", &[("name", js(nm)),
+        ("args", Json::Arr(args.iter().map(|a| js(a)).collect())),
+        ("defs", Json::Arr(defs)),
+        ("star", star.map(|s| js(&s)).unwrap_or(Json::Null)),
+        ("kw", Json::Null), ("body", Json::Arr(body)),
+        ("decs", Json::Arr(vec![]))])
 }
 
 /// `(a, b=1, ...r)` → (args, defs, star) ; défaut suivi d'un paramètre
@@ -108,35 +104,43 @@ pub fn class_body(p: &mut P, nm: &str) -> Result<Json, String> {
             p.i += 1;
             break;
         }
-        if matches!(p.peek(), T::Eof) {
-            return Err("'}' manquant".into());
+        if matches!(p.peek(), T::Eof) { return Err("'}' manquant".into()) }
+        // `static m()` → méthode sans `self` ; `get x()`/`set x(v)`
+        // → `get_x`/`set_x` (appelées par `jget`/`jset`) ; `get()`
+        // seul = méthode ordinaire nommée 'get'.
+        let statik = p.kw("static");
+        let mut pre = "";
+        if statik {
+            p.i += 1;
+            if p.at_p(b'{') {
+                return Err("bloc static non supporté v0".into());
+            }
+        } else if (p.kw("get") || p.kw("set")) && matches!(p.at(1), T::Id(_)) {
+            pre = if p.kw("get") { "get_" } else { "set_" };
+            p.i += 1;
         }
-        // `get x()`/`set x(v)`/`static m()` — `get()` seul est une
-        // méthode ordinaire nommée 'get'.
-        if p.kw("static")
-            || ((p.kw("get") || p.kw("set")) && matches!(p.at(1), T::Id(_)))
-        {
-            return Err("static/get/set de classe non supportés v0".into());
-        }
-        let T::Id(m) = p.bump() else {
-            return Err(format!("membre attendu, vu {:?}", p.peek()))
-        };
-        let is_ctor = m == "constructor";
-        // Champ `x = e;` → attribut de classe.
-        if p.at_op("=") {
+        let T::Id(m) = p.bump()
+            else { return Err(format!("membre attendu, vu {:?}", p.peek())) };
+        let is_ctor = m == "constructor" && !statik && pre.is_empty();
+        let m = format!("{pre}{m}"); // `get x` → `get_x`
+        if p.at_op("=") { // champ `x = e;` → attribut de classe
             p.i += 1;
             p.nl();
             body.push(super::jsj::assign(name(&m), expr(p)?));
+            super::jsj2::semi(p); // `;`/Nl après la valeur
             continue;
         }
         if !p.at_p(b'(') {
-            return Err(format!("méthode ou champ attendu, vu {:?}", p.peek()));
+            return Err(format!("méthode ou champ, vu {:?}", p.peek()));
         }
         let (mut args, defs, star) = params(p)?;
-        args.insert(0, "self".into());
+        if !statik {
+            args.insert(0, "self".into());
+        }
         p.nl();
         let inner = suite(p)?;
-        body.push(fn_obj(if is_ctor { "init" } else { &m }, args, defs, star, inner));
+        let nm2 = if is_ctor { "init" } else { &m };
+        body.push(fn_obj(nm2, args, defs, star, inner));
     }
     Ok(obj(
         "Class",
