@@ -460,8 +460,9 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   `memory.fill`. **+ globales importées** : `wasm_setg(
   "f.wasm","nom",v)` (registre pré-instanciation ou écriture
   vivante), `__stack_pointer` = haut de mémoire par
-  convention, zéro sinon. Reste : tables importées,
-  multi-mémoire, exceptions, Component Model.
+  convention, zéro sinon. **+ multi-valeurs** : >1 résultat
+  → liste Juv (`-> any`/`-> list`). Reste : tables
+  importées, multi-mémoire, exceptions, Component Model.
 - [x] **T3 v0 — ponts managés génériques** — `langworker`/`langbridge`
   = patron worker généralisé : `foreign &quot;ruby:Mod.f&quot;` / `foreign
   &quot;php:f&quot;` (process persistant lignes-JSON, objets distants `h.m`,

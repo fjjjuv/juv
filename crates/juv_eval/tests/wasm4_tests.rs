@@ -50,6 +50,30 @@ fn num(path: &str) -> f64 {
     }
 }
 
+/// `pair(x)->(i32,i32)` : `x`, `x*2` — multi-valeurs → liste.
+fn pair_wasm() -> Vec<u8> {
+    let mut m = H.to_vec();
+    m.extend(sec(1, b"\x01\x60\x01\x7f\x02\x7f\x7f"));
+    m.extend(sec(3, b"\x01\x00"));
+    let mut e = vec![1];
+    e.extend(name("pair"));
+    e.extend(b"\x00\x00");
+    m.extend(sec(7, &e));
+    m.extend(sec(10, b"\x01\x09\x00\x20\x00\x20\x00\x41\x02\x6c\x0b"));
+    m
+}
+
+#[test]
+fn multi_value_results() {
+    let d = dir("mv");
+    let p = d.join("p.wasm");
+    std::fs::write(&p, pair_wasm()).unwrap();
+    let j = wasm::call(p.to_str().unwrap(), "pair",
+        &[Value::Int(21)], false).unwrap();
+    assert!(matches!(&j, juv_eval::json_parse::Json::Arr(xs)
+        if xs.len() == 2));
+}
+
 #[test]
 fn imported_globals() {
     // `wasm_setg` avant instanciation → valeur au premier appel.

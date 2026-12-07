@@ -53,12 +53,18 @@ pub fn call(path: &str, f: &str, a: &[Value], wstr: bool)
         return Ok(Json::Str(
             String::from_utf8_lossy(&st.mem[p..e]).into_owned()));
     }
-    Ok(match out.first() {
-        Some(V::I32(i)) => Json::Num(*i as f64),
-        Some(V::I64(i)) => Json::Num(*i as f64),
-        Some(V::F32(x)) => Json::Num(*x as f64),
-        Some(V::F64(x)) => Json::Num(*x),
-        None => Json::Null,
+    let one = |v: &V| match v {
+        V::I32(i) => Json::Num(*i as f64),
+        V::I64(i) => Json::Num(*i as f64),
+        V::F32(x) => Json::Num(*x as f64),
+        V::F64(x) => Json::Num(*x),
+    };
+    // Multi-valeurs (spec 1.1) : >1 résultat → liste — `-> any`
+    // ou `-> list` la décodent en liste Juv.
+    Ok(if out.len() > 1 {
+        Json::Arr(out.iter().map(one).collect())
+    } else {
+        out.first().map(one).unwrap_or(Json::Null)
     })
 }
 
