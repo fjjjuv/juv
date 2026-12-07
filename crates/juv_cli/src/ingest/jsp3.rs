@@ -5,6 +5,7 @@
 
 use super::jse::expr;
 use super::jsj::{js, name, obj, P};
+use super::jsj2::semi;
 use super::jsp::suite;
 use super::jsl::T;
 use juv_eval::json_parse::Json;
@@ -17,15 +18,16 @@ pub fn if_(p: &mut P) -> Result<Json, String> {
     let test = expr(p)?;
     p.close(b')')?;
     let body = suite(p)?;
-    p.nl();
-    let ore = if p.kw("else") {
+    // `if (x) y(); else z()` — un `;` peut précéder `else`,
+    // mais il ne se consomme qu'en lookahead (sinon `boundary`
+    // perd le terminateur du statement).
+    let mut q = p.clone();
+    semi(&mut q);
+    let ore = if q.kw("else") {
+        *p = q;
         p.i += 1;
         p.nl();
-        if p.kw("if") {
-            vec![if_(p)?]
-        } else {
-            suite(p)?
-        }
+        if p.kw("if") { vec![if_(p)?] } else { suite(p)? }
     } else {
         vec![]
     };
@@ -51,10 +53,11 @@ pub fn while_(p: &mut P) -> Result<Json, String> {
 pub fn dowhile(p: &mut P) -> Result<Json, String> {
     p.i += 1;
     let mut body = suite(p)?;
-    p.nl();
-    if !p.kw("while") {
-        return Err("'while' attendu après 'do'".into());
-    }
+    // `do y(); while (x)` — `;` avant `while` : lookahead.
+    let mut q = p.clone();
+    semi(&mut q);
+    if !q.kw("while") { return Err("'while' attendu après 'do'".into()); }
+    *p = q;
     p.i += 1;
     p.open(b'(')?;
     let test = expr(p)?;

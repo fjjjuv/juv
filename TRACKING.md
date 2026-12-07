@@ -668,6 +668,11 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   **gardés par `type(recv)`** (`jsm4::dual`) : dict/set →
   builtin, sinon appel d'attribut (une méthode de classe
   portant le même nom marche — `p.get()` e2e).
+  **+ corps sans accolades** : `if (x) stmt`, `else` après
+  `;` (`if (x) y(); else z()` — `else`/`while` cherchés en
+  lookahead `P::clone`+`semi`, sinon `boundary` perd le
+  terminateur), `do stmt; while`, `for(;;) stmt`,
+  `for..of/in stmt`. `?.[` déjà couvert.
   Écart connu : `typeof null` → "undefined" (`none` couvre
   null **et** undefined). Refus propres v0 (static/get/set,
   labels, fallthrough, `function`/`class` en expression).
