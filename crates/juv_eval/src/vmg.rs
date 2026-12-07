@@ -86,18 +86,17 @@ pub(super) fn interp(
 }
 
 /// `Builtin` pur → dispatch `juv_rt` direct ? Les noms interceptés
-/// par `call_fn` (HOF/caps/shm/getattr…) et tout programme ayant
-/// des externes (`any_ext`) gardent le chemin complet — la chaîne
-/// d'interception y est honorée.
+/// par `call_fn` (HOF/caps/shm/imports wasm…) et tout programme
+/// ayant des externes (`any_ext`) gardent le chemin complet.
 pub(crate) fn fast_builtin(nm: &str, n: usize, args: &[Value]) -> bool {
     if crate::foreign::any_ext() {
         return false;
     }
     match nm {
         "capable" | "shm_init" | "shm_put" | "shm_get" | "shm_getlist"
-        | "wasm_read" | "wasm_write" | "wasm_setg" | "refondre"
-        | "getattr" | "setattr" | "hasattr" | "isinstance" | "type"
-        | "map" | "filter" | "reduce" => false,
+        | "wasm_read" | "wasm_write" | "wasm_setg" | "wasm_imp"
+        | "refondre" | "getattr" | "setattr" | "hasattr" | "isinstance"
+        | "type" | "map" | "filter" | "reduce" => false,
         "sorted" => n != 2, // `sorted(l, key)` à 2 args = HOF
         "str" | "print" => {
             // dunder quand un arg est un Object

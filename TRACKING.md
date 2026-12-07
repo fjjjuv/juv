@@ -463,6 +463,11 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   convention, zéro sinon. **+ multi-valeurs** : >1 résultat
   → liste Juv (`-> any`/`-> list`). **+ section `start`**
   (init interne à l'instanciation — trou de conformité).
+  **+ fonctions Juv comme imports wasm** : `wasm_imp(
+  "f.wasm","nom",f)` enregistre une fn Juv ; le module
+  l'appelle via `call fidx` — interop bidirectionnelle
+  (`imps.rs` : ctx/env en TLS pendant l'exécution wasm,
+  réentrance `call_fn` ; e2e `run(21)→cb→double`→42).
   Reste : tables importées, multi-mémoire, exceptions,
   Component Model.
 - [x] **T3 v0 — ponts managés génériques** — `langworker`/`langbridge`

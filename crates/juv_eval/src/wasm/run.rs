@@ -10,6 +10,8 @@ use std::sync::{Mutex, OnceLock};
 
 /// État mutable d'un module instancié.
 pub struct Inst {
+    /// Chemin du fichier `.wasm` — clé des registres Juv.
+    pub path: String,
     pub m: Mod,
     pub mem: Vec<u8>,
     pub globs: Vec<V>,

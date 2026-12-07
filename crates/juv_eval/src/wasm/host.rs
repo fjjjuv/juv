@@ -56,10 +56,17 @@ fn proc_exit(a: &[V]) -> Result<V, String> {
 }
 
 /// Dispatch `(mod, name)` importée → résultat unique (arité ≤1).
-pub fn call(st: &mut Inst, md: &str, nm: &str, a: &[V]) -> Result<V, String> {
+/// `rt` = type wasm du résultat (0 = aucun) pour les imports Juv.
+pub fn call(st: &mut Inst, md: &str, nm: &str, a: &[V], rt: u8)
+    -> Result<V, String>
+{
     match (md, nm) {
         ("wasi_snapshot_preview1", "fd_write") => fd_write(st, a),
         ("wasi_snapshot_preview1", "proc_exit") => proc_exit(a),
-        _ => Err(format!("wasm : import hôte inconnu « {md}.{nm} »")),
+        _ => match super::imps::call(st, md, nm, a, rt) {
+            Ok(Some(v)) => Ok(v),
+            Ok(None) => Err(format!("wasm : import hôte inconnu « {md}.{nm} »")),
+            Err(e) => Err(e),
+        },
     }
 }

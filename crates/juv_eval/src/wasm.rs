@@ -9,6 +9,7 @@ pub mod call;
 pub mod dec;
 pub mod dec2;
 pub mod host;
+pub mod imps;
 pub mod num;
 pub mod num2;
 pub mod ops;
@@ -20,4 +21,5 @@ pub mod run2;
 pub mod run3;
 
 pub use call::call;
+pub use imps::{enter, set_imp};
 pub use run3::{mem_read, mem_write, set_global};

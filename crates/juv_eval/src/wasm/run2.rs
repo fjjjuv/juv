@@ -68,7 +68,8 @@ pub fn inst(path: &str) -> Result<Inst, EvalError> {
     }
     drop(gmap);
     globs.extend(m.globs.iter().map(|g| g.1));
-    let mut st = Inst { globs, m, mem, tab, pelems, pdata };
+    let mut st = Inst { path: path.to_string(), globs, m, mem,
+        tab, pelems, pdata };
     // Section `start` : `()->()` lancée après init (mémoire,
     // tables, globales prêtes — comme `Instance` Node).
     if let Some(s) = st.m.start {

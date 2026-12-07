@@ -108,7 +108,15 @@ pub fn register_wasm(
 
 /// `Some(..)` si `name` est une déclaration `foreign node:` —
 /// transport = worker persistant (`jsworker`), pas un spawn/appel.
-pub fn call_js(name: &str, args: &[Value], line: u32) -> Option<Result<Value, EvalError>> {
+/// `ctx`/`env` : contexte de l'appelant pour les imports Juv
+/// (`wasm_imp`) — posé en TLS le temps de l'exécution wasm.
+pub fn call_js(
+    name: &str,
+    args: &[Value],
+    line: u32,
+    ctx: &crate::eval_expr::Ctx,
+    env: &crate::env::Env,
+) -> Option<Result<Value, EvalError>> {
     let (module, arity, ret) = syms().get(name)?.clone();
     Some((|| {
         if args.len() != arity {
@@ -118,6 +126,7 @@ pub fn call_js(name: &str, args: &[Value], line: u32) -> Option<Result<Value, Ev
             ));
         }
         let j = if let Some(w) = module.strip_prefix("wasm://") {
+            let _g = crate::wasm::enter(ctx, env);
             crate::jsworker::call_wasm(w, name, args, ret == "str", line)?
         } else {
             crate::jsworker::call(&module, name, args, line)?

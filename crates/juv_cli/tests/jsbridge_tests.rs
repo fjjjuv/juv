@@ -67,6 +67,44 @@ fn js_clean_errors() {
     assert!(e.contains("nom invalide"), "stderr: {e}");
 }
 
+/// e2e imports Juv→wasm : `wasm_imp` enregistre une fonction Juv
+/// que le module wasm appelle comme import (host maison, sans node).
+#[test]
+fn wasm_juv_import() {
+    let dir = std::env::temp_dir().join(format!("juvwi{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let w = dir.join("imp.wasm");
+    // ty (i32)->i32 ; import env.cb (fidx 0) ; export run(x)=cb(x)
+    let mut m = b"\x00asm\x01\x00\x00\x00".to_vec();
+    let mut sec = |id: u8, p: &[u8]| {
+        m.push(id); m.push(p.len() as u8); m.extend_from_slice(p);
+    };
+    let nm = |s: &str| {
+        let mut v = vec![s.len() as u8]; v.extend(s.as_bytes()); v
+    };
+    sec(1, &[0x01, 0x60, 0x01, 0x7f, 0x01, 0x7f]);
+    let mut i = vec![0x01];
+    i.extend(nm("env")); i.extend(nm("cb")); i.extend([0, 0]);
+    sec(2, &i);
+    sec(3, &[0x01, 0x00]);
+    let mut e = vec![0x01];
+    e.extend(nm("run")); e.extend([0, 1]);
+    sec(7, &e);
+    sec(10, &[0x01, 0x06, 0x00, 0x20, 0x00, 0x10, 0x00, 0x0b]);
+    std::fs::write(&w, m).unwrap();
+    let wp = w.display().to_string().replace('\\', "/");
+    let f = dir.join("t.juv");
+    std::fs::write(&f, format!(
+        "foreign \"wasm:{wp}\": run(x) -> int\n\
+         def double(x): return x * 2\n\
+         wasm_imp(\"{wp}\", \"cb\", double)\n\
+         print(run(21))\n")).unwrap();
+    let o = Command::new(juv()).arg("run").arg(&f).output().unwrap();
+    let err = String::from_utf8_lossy(&o.stderr);
+    assert!(err.is_empty(), "stderr: {err}");
+    assert_eq!(String::from_utf8_lossy(&o.stdout).trim(), "42");
+}
+
 /// Objet distant Node : `createHash` non sérialisable → handle ;
 /// `update`/`digest` chaînés côté worker.
 #[test]

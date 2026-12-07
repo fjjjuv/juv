@@ -29,7 +29,7 @@ pub fn call_foreign(
         if let Some(r) = crate::pybridge::call_py(name, args, line) {
             return Some(r);
         }
-        if let Some(r) = crate::jsbridge::call_js(name, args, line) {
+        if let Some(r) = crate::jsbridge::call_js(name, args, line, ctx, env) {
             return Some(r);
         }
         return crate::langbridge::call_lang(name, args, &[], line);
