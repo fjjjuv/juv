@@ -29,6 +29,7 @@ mod jrep;
 mod jrefns;
 mod jrefns2;
 mod jrep2;
+mod jiter;
 mod jsmut;
 mod jstrfns;
 mod listfns;

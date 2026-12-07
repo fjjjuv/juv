@@ -11,7 +11,7 @@ use super::jsj::{assign, call, js, name, obj, P};
 use super::jsl::T;
 use juv_eval::json_parse::Json;
 
-fn fnm(nm: &str, args: Vec<String>, defs: Vec<Json>,
+pub(super) fn fnm(nm: &str, args: Vec<String>, defs: Vec<Json>,
     star: Option<String>, body: Vec<Json>) -> Json {
     obj("Fn", &[("name", js(nm)),
         ("args", Json::Arr(args.iter().map(|a| js(a)).collect())),
@@ -25,12 +25,26 @@ fn selfattr(k: &str) -> Json { // `self.k`
     obj("Attr", &[("v", name("self")), ("a", js(k))])
 }
 
+/// `x = {…}` en statement (`jsp`) : objet à méthodes → `objcls`.
+pub fn assign_obj(p: &mut P) -> Result<Option<Vec<Json>>, String> {
+    let T::Id(nm) = p.peek().clone() else { return Ok(None) };
+    if !(matches!(p.at(1), T::Op("=")) && matches!(p.at(2), T::P(b'{'))) {
+        return Ok(None);
+    }
+    let mut q = p.clone();
+    q.i += 2;
+    let Some(v) = objcls(&mut q, &nm)? else { return Ok(None) };
+    *p = q;
+    Ok(Some(v))
+}
+
 /// Corps `{ … }` d'un littéral objet — `Some(stmts)` si au moins
 /// une méthode/valeur-fonction (classe émise), `None` sinon.
 /// `p` doit pointer sur `{`.
 pub fn objcls(p: &mut P, nm: &str) -> Result<Option<Vec<Json>>, String> {
     p.open(b'{')?;
     let (mut init, mut meths, mut seen) = (vec![], vec![], false);
+    let mut pre = vec![]; // classes des objets imbriqués
     while !p.at_p(b'}') {
         if p.at_op("...") {
             if seen {
@@ -38,11 +52,11 @@ pub fn objcls(p: &mut P, nm: &str) -> Result<Option<Vec<Json>>, String> {
             }
             return Ok(None); // Dict gère le spread
         }
-        let mut pre = "";
+        let mut pfx = "";
         if (p.kw("get") || p.kw("set"))
             && matches!(p.at(1), T::Id(_)) && matches!(p.at(2), T::P(b'('))
         {
-            pre = if p.kw("get") { "get_" } else { "set_" };
+            pfx = if p.kw("get") { "get_" } else { "set_" };
             p.i += 1;
         }
         let k = match p.bump() {
@@ -56,7 +70,7 @@ pub fn objcls(p: &mut P, nm: &str) -> Result<Option<Vec<Json>>, String> {
             p.nl();
             let body = super::jsp::suite(p)?;
             args.insert(0, "self".into());
-            meths.push(fnm(&format!("{pre}{k}"), args, defs, star, body));
+            meths.push(fnm(&format!("{pfx}{k}"), args, defs, star, body));
             seen = true;
         } else if p.at_op(":") {
             p.i += 1;
@@ -72,15 +86,27 @@ pub fn objcls(p: &mut P, nm: &str) -> Result<Option<Vec<Json>>, String> {
                 meths.push(fnm(&k, args, defs, star, body));
                 seen = true;
             } else { // champ `k: v` → `self.k = v` dans init
-                init.push(assign(selfattr(&k), expr(p)?));
+                // `{a: {n(){}}}` → sous-classe `pre` (`_O_<nm>_a`).
+                let v = if p.at_p(b'{') {
+                    let mut q = p.clone();
+                    let inner = format!("{nm}_{k}");
+                    match objcls(&mut q, &inner)? {
+                        Some(cls) => {
+                            *p = q;
+                            pre.extend(cls.iter().take(cls.len() - 1).cloned());
+                            seen = true;
+                            call(name(&format!("_O_{inner}")), vec![])
+                        }
+                        None => expr(p)?,
+                    }
+                } else { expr(p)? };
+                init.push(assign(selfattr(&k), v));
             }
         } else { // shorthand `{x}` → `self.x = x`
             init.push(assign(selfattr(&k), name(&k)));
         }
         p.nl();
-        if !p.at_op(",") {
-            break;
-        }
+        if !p.at_op(",") { break; }
         p.i += 1;
         p.nl();
     }
@@ -91,60 +117,13 @@ pub fn objcls(p: &mut P, nm: &str) -> Result<Option<Vec<Json>>, String> {
     let cn = format!("_O_{nm}");
     let mut body = vec![fnm("init", vec!["self".into()], vec![], None, init)];
     body.extend(meths);
-    Ok(Some(vec![
-        obj("Class", &[("name", js(&cn)), ("bases", Json::Arr(vec![])),
-            ("body", Json::Arr(body)), ("decs", Json::Arr(vec![]))]),
-        assign(name(nm), call(name(&cn), vec![])),
-    ]))
+    pre.push(obj("Class", &[("name", js(&cn)), ("bases", Json::Arr(vec![])),
+        ("body", Json::Arr(body)), ("decs", Json::Arr(vec![]))]));
+    pre.push(assign(name(nm), call(name(&cn), vec![])));
+    Ok(Some(pre))
 }
 
-/// `(function(…){B})(args)` IIFE → `def _I_<nm>` + `nm = _I_<nm>(a)`
-/// — `p` sur `(` devant `function` ; `None` si forme non reconnue.
-pub fn iife(p: &mut P, nm: &str) -> Result<Option<Vec<Json>>, String> {
-    p.open(b'(')?;
-    if !p.kw("function") {
-        return Ok(None);
-    }
-    p.i += 1;
-    if p.at_op("*") { p.i += 1; }
-    if matches!(p.peek(), T::Id(_)) { p.i += 1; } // nom interne
-    let (args, defs, star) = super::jsp2::params(p)?;
-    p.nl();
-    let body = super::jsp::suite(p)?;
-    p.close(b')')?;
-    if !p.at_p(b'(') {
-        return Err("`(...)` : appel IIFE attendu".into());
-    }
-    let fn_ = format!("_I_{nm}");
-    let mut call_args = vec![];
-    p.open(b'(')?;
-    while !p.at_p(b')') {
-        p.nl();
-        call_args.push(expr(p)?);
-        p.nl();
-        if !p.at_op(",") {
-            break;
-        }
-        p.i += 1;
-    }
-    p.close(b')')?;
-    Ok(Some(vec![
-        fnm(&fn_, args, defs, star, body),
-        assign(name(nm), call(name(&fn_), call_args)),
-    ]))
-}
 
-/// `(function(){B})(a)` nu en statement → `def _iifeN` + `ExprStmt`
-/// (appel seul). Essai sur clone, commit si reconnu.
-pub fn iife_stmt(p: &mut P) -> Result<Option<Vec<Json>>, String> {
-    if !(p.at_p(b'(') && matches!(p.at(1), T::Id(f) if f == "function")) {
-        return Ok(None);
-    }
-    let mut q = p.clone();
-    let nm = format!("_iife{}", p.oc);
-    let Some(v) = iife(&mut q, &nm)? else { return Ok(None) };
-    let c = super::pyexpr::get(&v[1], "v").cloned().unwrap_or(Json::Null);
-    *p = q;
-    p.oc += 1;
-    Ok(Some(vec![v[0].clone(), obj("ExprStmt", &[("v", c)])]))
-}
+/// IIFE — déplacé vers `jsobj2.rs` (≤150 lignes) ; réexporté pour
+/// les appelants `jsobj::iife`/`iife_stmt` inchangés.
+pub use super::jsobj2::{iife, iife_stmt};

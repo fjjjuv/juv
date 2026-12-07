@@ -1,6 +1,6 @@
-//! Imports JS (`jsp`) : `import 'm'` / `import d from 'm'` /
-//! `import * as ns` / `import {a, b as c}` → `JImport` émis
-//! `import "m.juv" as _im` puis `a = _im.a`. `./m`→`m.juv`.
+//! Imports/exports JS (`jsp`) : `import 'm'` / `import d` /
+//! `import * as ns` / `import {a, b as c}` / `export {…} from` →
+//! `JImport` → `import "m.juv" as _im` puis `a = _im.a`.
 
 use super::jsj::{js, obj, P};
 use super::jsl::T;
@@ -46,49 +46,50 @@ pub fn import_(p: &mut P) -> Result<Json, String> {
         p.im.push(ns.clone()); // `M.k` → Attr (module, pas dict)
         return Ok(jimp(&from(p)?, &ns, vec![]));
     }
-    let mut alias = String::new();
-    let mut names = vec![];
+    let (mut alias, mut names) = (String::new(), vec![]);
     // `import d` (default export JS) → `d = _im.default`.
     if let T::Id(d) = p.peek().clone() {
         p.i += 1;
         names.push(("default".into(), d));
         alias = "_im".into();
         p.nl();
-        if p.at_op(",") {
-            p.i += 1;
-            p.nl();
-        }
+        if p.at_op(",") { p.i += 1; p.nl(); }
     }
     // `import {a, b as c}`
     if p.at_p(b'{') {
-        p.open(b'{')?;
+        names = names_brace(p)?;
         if alias.is_empty() {
             alias = "_im".into();
         }
-        while !p.at_p(b'}') {
-            let T::Id(s) = p.bump() else { return Err("nom importé attendu".into()) };
-            p.nl();
-            let d = if p.kw("as") {
-                p.i += 1;
-                let T::Id(d) = p.bump() else { return Err("alias attendu".into()) };
-                d
-            } else {
-                s.clone()
-            };
-            names.push((s, d));
-            p.nl();
-            if !p.at_op(",") {
-                break;
-            }
-            p.i += 1;
-            p.nl();
-        }
-        p.close(b'}')?;
     }
     if alias.is_empty() && names.is_empty() {
         return Err("forme d'import non supportée".into());
     }
     Ok(jimp(&from(p)?, &alias, names))
+}
+
+/// `{a, b as c}` — paires (src, dst) import/export.
+fn names_brace(p: &mut P) -> Result<Vec<(String, String)>, String> {
+    p.open(b'{')?;
+    let mut names = vec![];
+    while !p.at_p(b'}') {
+        let T::Id(s) = p.bump() else {
+            return Err("nom importé attendu".into());
+        };
+        p.nl();
+        let d = if p.kw("as") {
+            p.i += 1;
+            let T::Id(d) = p.bump() else { return Err("alias attendu".into()) };
+            d
+        } else { s.clone() };
+        names.push((s, d));
+        p.nl();
+        if !p.at_op(",") { break; }
+        p.i += 1;
+        p.nl();
+    }
+    p.close(b'}')?;
+    Ok(names)
 }
 
 /// `from 'm'` obligatoire.
@@ -102,21 +103,14 @@ fn from(p: &mut P) -> Result<String, String> {
 }
 
 /// `export …` — `export <decl>` émet la déclaration (le top-level
-/// Juv est déjà importable) ; `export default e` → `default = e`
-/// (`import d from` lit `_im.default`) ; `export {a}`/`export *`
-/// → commentaire.
+/// Juv est déjà importable) ; `export default e` → `default = e`.
 pub fn export_(p: &mut P) -> Result<Vec<Json>, String> {
     p.i += 1; // `export`
     p.nl();
-    let dflt = if p.kw("default") {
-        p.i += 1;
-        true
-    } else {
-        false
-    };
+    let dflt = p.kw("default");
+    if dflt { p.i += 1; }
     if ["function", "class", "async", "let", "const", "var"]
-        .iter()
-        .any(|k| p.kw(k))
+        .iter().any(|k| p.kw(k))
     {
         let mut v = super::jsp::stmt(p)?;
         if dflt {
@@ -133,17 +127,23 @@ pub fn export_(p: &mut P) -> Result<Vec<Json>, String> {
     }
     if dflt {
         return Ok(vec![super::jsj::assign(
-            super::jsj::name("default"),
-            super::jse::expr(p)?,
-        )]);
+            super::jsj::name("default"), super::jse::expr(p)?)]);
     }
-    // `export * from 'm'` → `import "m.juv" as _im` : le module
-    // est chargé et son namespace accessible (ré-export par nom
-    // impossible sans introspection des membres — v0).
+    // `export * from 'm'` → `import "m.juv" as _im` (namespace
+    // accessible ; ré-export par nom impossible — v0).
     if p.at_op("*") {
         p.i += 1;
         p.im.push("_im".into()); // namespace module → `_im.x` = Attr
         return Ok(vec![jimp(&from(p)?, "_im", vec![])]);
+    }
+    // `export {a, b as c} from 'm'` → ré-export = mêmes liaisons
+    // qu'un `import {…}` ; `export {a}` local → déjà lié.
+    if p.at_p(b'{') {
+        let names = names_brace(p)?;
+        if p.kw("from") {
+            p.im.push("_im".into());
+            return Ok(vec![jimp(&from(p)?, "_im", names)]);
+        }
     }
     super::jsj2::skip_line(p);
     Ok(vec![obj("Import", &[])])

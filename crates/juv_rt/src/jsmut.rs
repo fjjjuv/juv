@@ -22,7 +22,7 @@ pub fn call_mut(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
             [v] => Ok(RtValue::Str(v.type_name().into())),
             _ => Err("jtype attend 1 arg".into()),
         },
-        _ => Err(format!("builtin js inconnu : {name}")),
+        _ => crate::jiter::call_it(name, args),
     }
 }
 

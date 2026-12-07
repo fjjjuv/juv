@@ -93,7 +93,9 @@ pub fn for_(p: &mut P) -> Result<Vec<Json>, String> {
         };
         if kw {
             p.i += 2;
-            let it = expr(p)?;
+            // `for…of` sur itérateur `{_it,_i}` → `jvalues` extrait.
+            let it = super::jsj::call(
+                super::jsj::name("jvalues"), vec![expr(p)?]);
             p.close(b')')?;
             return Ok(vec![obj(
                 "For",

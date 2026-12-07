@@ -58,6 +58,9 @@ pub struct P {
     /// Namespaces `import * as M` — `M.k` émet `Attr` (module),
     /// pas `Sub` (dict).
     pub im: Vec<String>,
+    /// Noms des `function*` déclarées — `f()` → `jgen(f())`
+    /// (itérateur `{_it, _i}` pour `.next()`).
+    pub gens: Vec<String>,
 }
 
 impl P {

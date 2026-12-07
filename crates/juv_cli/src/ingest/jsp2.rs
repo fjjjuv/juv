@@ -9,9 +9,8 @@ use juv_eval::json_parse::Json;
 /// `function f(a, b=1, ...r) { … }` — `name` via `fn_named`.
 pub fn func(p: &mut P, name_: Option<String>) -> Result<Json, String> {
     p.i += 1; // `function`
-    if p.at_op("*") {
-        p.i += 1; // `function*` → `def` (le `yield` fait le générateur)
-    }
+    let gen = p.at_op("*"); // `function*` → `def` (yield = générateur)
+    if gen { p.i += 1; }
     let nm = match name_ {
         Some(n) => n,
         None => match p.bump() {
@@ -19,6 +18,7 @@ pub fn func(p: &mut P, name_: Option<String>) -> Result<Json, String> {
             t => return Err(format!("nom de fonction attendu, vu {t:?}")),
         },
     };
+    if gen { p.gens.push(nm.clone()); } // `g()` → `jgen` (jse2)
     let (args, defs, star) = params(p)?;
     p.nl();
     Ok(fn_obj(&nm, args, defs, star, suite(p)?))
@@ -68,9 +68,7 @@ pub fn params(p: &mut P) -> Result<(Vec<String>, Vec<Json>, Option<String>), Str
         } else if !defs.is_empty() {
             return Err("paramètre sans défaut après un défaut".into());
         }
-        if !p.at_op(",") {
-            break;
-        }
+        if !p.at_op(",") { break; }
         p.i += 1;
         p.nl();
     }

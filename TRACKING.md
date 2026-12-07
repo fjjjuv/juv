@@ -12,13 +12,12 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
 
 ## État de session
 
-- **Dernier commit** : JS v15 — **regex `/…/`** : moteur maison
-  zéro-dep (`jre`/`jrep`/`jrem`/`jrefns` dans `juv_rt`), lexer
-  ambigu `/`, `test`/`exec`/`match`/`replace`/`split`/`search` +
-  `new RegExp` (55 commits).
+- **Dernier commit** : JS v16 — `x={m(){}}` hors `let`, objets
+  imbriqués à méthodes, itérateur `.next()` (`jgen`/`jnext`/
+  `jvalues`), `export {a} from 'm'` ré-export (56 commits).
 - **En cours** : descente de la liste « À faire ».
-- **Prochaine étape** : itérateur `.next()`, `export *` nommé,
-  objets imbriqués à méthodes — ou les chantiers non-JS.
+- **Prochaine étape** : `o[k]` symbole, `export *` par nom, ou
+  les chantiers non-JS (front Lua, ingest C/Rust).
 
 ## En un coup d'œil (tout livré)
 
@@ -37,16 +36,15 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
 - [x] **I-2** coût appris · **I-4** `capable` coût+localité ·
   **I-6** preuves persistées · **I-7** germe + recristal à chaud
 - [x] **X1** `juv ingest` : **Python** parité stdlib totale (parseur
-  maison) ; **JS** v1→v15 (~95% idiomes, corpus node-vs-juv vert)
+  maison) ; **JS** v1→v16 (~97% idiomes, corpus node-vs-juv vert)
 - [x] **F6** grammaire TextMate · **H6** site + gouvernance ·
   **Juv-870** `juv metrics` par phase
 
 ## À FAIRE — le vrai reste
 
 ### Front-ends (X1)
-- [ ] JS : itérateur `.next()` (générateurs Juv eager), ré-export
-  nommé de `export *`, `o[k]` où k = symbole, objets littéraux
-  imbriqués avec méthodes, `x = {m(){}}` hors `let`
+- [ ] JS : `o[k]` où k = symbole, `export *` par nom (introspection
+  des membres du module), `static` sur champs privés `#x`
 - [ ] X1 : front-end **Lua** ; front-ends C/Rust (non commencés)
 
 ### Interop & runtime
@@ -97,7 +95,7 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   auto-validation CPU au 1er dispatch, fallback transparent
 - [x] **X1 Python** : `python -c ast` → Json → .juv puis parseur
   maison (parité stdlib 3.14 top-level, succès et refus)
-- [x] **X1 JS v1→v15** : lexer/Pratt/stmts → Json pyast partagé ;
+- [x] **X1 JS v1→v16** : lexer/Pratt/stmts → Json pyast partagé ;
   functions/classes/for/switch+fallthrough/try/flèches/destructuring/
   spread/`?.`/`??`/bitwise/gabarits/import-export/`arguments`/virgule/
   `1_000`/`o.k` agnostique (`jget`/`jdel`/`jtype`) ; builtins

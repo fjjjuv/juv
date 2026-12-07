@@ -252,3 +252,31 @@ console.log('<a><b>'.match(/<.+?>/g), 'x'.match(/\\bcat\\b/));";
         "sortie inattendue"
     );
 }
+
+/// v16 : `x = {m(){}}` hors `let` + `{a:{n(){}}}` imbriqué →
+/// classes `_O_`/`_O_<nm>_<k>` ; `it.next()` itérateur JS
+/// (`jgen`/`jnext`/`jvalues`) ; `export {a} from 'm'` ré-export.
+#[test]
+fn js_v7_objcls_iter() {
+    let d = dir("it");
+    let src = "x = {m() { return this.v }, v: 3};
+console.log(x.m());
+let o = {a: {n() { return 9 }}, b: 2};
+console.log(o.a.n(), o.b);
+function* g() { yield 10; yield 20; }
+let it = g();
+let r = it.next();
+console.log(r.value, r.done);
+console.log(it.next().value, it.next().done, it.next().done);
+for (const v of g()) console.log('v', v);
+class C { next() { return 42 } }
+console.log(new C().next());";
+    let (_, _, j) = ingest(&d, src);
+    let r = Command::new(juv()).args(["run", j.to_str().unwrap()]).output().unwrap();
+    assert!(r.status.success(), "run échoué : {:?}", r);
+    assert_eq!(
+        String::from_utf8_lossy(&r.stdout),
+        "3\n9 2\n10 false\n20 true true\nv 10\nv 20\n42\n",
+        "sortie inattendue"
+    );
+}

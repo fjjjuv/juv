@@ -952,6 +952,27 @@ endswith/sorted/enumerate/zip`, fix `not x in l`.
 - Tests : `js_v7_labels_switch_cont_jadd` (imbriqués + bloc + jadd) ;
   refus `lbl:` retiré de `js_refus`. Suite 66 binaires verte.
 
+## JS v16 — objets hors `let`, imbriqués, `.next()`, ré-export
+
+- **`x = {m(){}}` hors `let`** : hook `assign_obj` dans `jsp::stmt`
+  (détection `Id = {` → `objcls`) — `x.m()`/`this.v` marchent.
+- **`{a: {n(){}}}` imbriqué** : `objcls` récursif — sous-classe
+  `_O_<nm>_<k>` collectée dans `pre` (émise avant la classe mère),
+  `self.a = _O_nm_k()` ; `seen` forcé (un parent sans méthode propre
+  mais avec sous-classe devient classe quand même).
+- **Itérateurs** : `function* g` enregistré dans `P.gens` → `g()` →
+  `jgen(g())` = dict `{_it: […], _i: 0}` (`jiter.rs` rt) ;
+  `it.next()` → `jnext` via `dual` (`type=="dict"` → jnext, sinon
+  méthode utilisateur — `class C{next()}` préservé) →
+  `{value, done}` sticky ; `for…of` → `for v in jvalues(X)` (extrait
+  `_it`, passthrough sinon — listes/strings inchangés).
+- **`export {a, b as c} from 'm'`** : ré-export nommé → mêmes
+  liaisons que `import {…}` (`names_brace` factorisé, `_im`
+  namespace) ; `export {a}` local → no-op (déjà lié).
+- Fix build : `pre` shadowait le préfixe get_/set_ → renommé `pfx`.
+- Test `js_v7_objcls_iter` ; corpus `.next()` parité totale
+  (`{value,done}` = dict Juv — ordre de clés BTree). Suite verte.
+
 ## JS v15 — regex `/…/` : moteur maison zéro-dep
 
 - **Moteur** (`juv_rt`, 6 fichiers) : `jre.rs` types (`Re`/`Atom`/`Q`,

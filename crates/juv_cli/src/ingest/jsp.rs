@@ -11,7 +11,7 @@ use juv_eval::json_parse::Json;
 
 pub fn file(src: &str) -> Result<Json, String> {
     let t = lex(src)?;
-    let mut p = P { t, i: 0, dp: 0, saw_nl: false, oc: 0, im: vec![] };
+    let mut p = P { t, i: 0, dp: 0, saw_nl: false, oc: 0, im: vec![], gens: vec![] };
     let mut body = vec![];
     loop {
         semi(&mut p);
@@ -116,10 +116,7 @@ pub(super) fn stmt(p: &mut P) -> Result<Vec<Json>, String> {
         _ if p.kw("switch") => Ok(vec![super::jsp5::switch_(p)?]),
         _ if p.kw("import") => Ok(vec![super::jspi::import_(p)?]),
         _ if p.kw("export") => super::jspi::export_(p),
-        _ if p.kw("debugger") => {
-            p.i += 1;
-            Ok(vec![])
-        }
+        _ if p.kw("debugger") => { p.i += 1; Ok(vec![]) }
         _ if p.kw("delete") => super::jsp5::del_stmt(p),
         _ if p.at_op("++") || p.at_op("--") => {
             let py = if p.at_op("++") { "Add" } else { "Sub" };
@@ -127,12 +124,15 @@ pub(super) fn stmt(p: &mut P) -> Result<Vec<Json>, String> {
             Ok(vec![aug(expr(p)?, py, obj("Const", &[("v", jn(1.0))]))])
         }
         _ => {
-            // IIFE nue `(function(){B})(a)` → `def _iifeN` + appel.
+            // IIFE `(function(){B})(a)` / `x={m(){…}}` → `jsobj`.
             if let Some(ss) = super::jsobj::iife_stmt(p)? {
                 return Ok(ss);
             }
+            if let Some(v) = super::jsobj::assign_obj(p)? {
+                return Ok(v);
+            }
             let e = expr(p)?;
-            // `lbl: stmt` — label (exceptions sentinelles, `jslbl`).
+            // `lbl:` — label (sentinelles `jslbl`).
             if p.at_op(":") {
                 return super::jslbl::named(p, &e);
             }

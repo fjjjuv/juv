@@ -127,6 +127,9 @@ pub fn inst(
             ncall("get", args2(recv.clone(), a))),
         "has" => super::jsm4::dual(recv.clone(), m, a,
             &["dict", "set", "list", "str"], cmp(one(a, m)?, "In", recv.clone())),
+        // `it.next()` → `jnext` (dict `{_it,_i}`) ; sinon méthode.
+        "next" => super::jsm4::dual(recv.clone(), m, a, &["dict"],
+            ncall("jnext", vec![recv.clone()])),
         "flat" => super::jsm3::flat(recv),
         "concat" => bin(recv, "Add", one(a, m)?),
         "keys" => ncall("keys", vec![recv]),
