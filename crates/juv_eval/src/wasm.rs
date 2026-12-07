@@ -7,6 +7,7 @@ pub mod bin;
 pub mod bin2;
 pub mod dec;
 pub mod dec2;
+pub mod host;
 pub mod num;
 pub mod num2;
 pub mod ops;

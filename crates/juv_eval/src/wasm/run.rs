@@ -4,6 +4,7 @@
 
 use super::bin::{Mod, V};
 use super::dec::Op;
+use super::run2::{br, Ctl};
 use crate::error::EvalError;
 use crate::json_parse::Json;
 use crate::value::Value;
@@ -30,15 +31,22 @@ pub fn call(path: &str, f: &str, a: &[Value]) -> Result<Json, EvalError> {
     let Some(&(0, idx)) = st.m.exps.get(f) else {
         return Err(EvalError::new(format!("wasm : export « {f} » absent"), 0));
     };
-    let ty = &st.m.fns[idx as usize].ty;
-    let (ps, _rs) = st.m.tys[*ty as usize].clone();
+    let ty = st.m.fn_ty(idx as usize);
+    let (ps, _rs) = st.m.tys[ty as usize].clone();
     if ps.len() != a.len() {
         return Err(EvalError::new(
             format!("wasm : « {f} » attend {} args", ps.len()), 0));
     }
     let args = ps.iter().zip(a).map(|(t, v)| super::run2::arg_of(v, *t))
         .collect::<Result<Vec<_>, _>>().map_err(|e| EvalError::new(e, 0))?;
-    let out = exec(st, idx as usize, args, 0).map_err(|e| EvalError::new(e, 0))?;
+    let out = match st.m.local(idx as usize) {
+        Some(l) => exec(st, l, args, 0),
+        None => {
+            let (md, nm, _) = st.m.fimps[idx as usize].clone();
+            super::host::call(st, &md, &nm, &args).map(|v| vec![v])
+        }
+    }
+    .map_err(|e| EvalError::new(e, 0))?;
     Ok(match out.first() {
         Some(V::I32(i)) => Json::Num(*i as f64),
         Some(V::I64(i)) => Json::Num(*i as f64),
@@ -46,15 +54,6 @@ pub fn call(path: &str, f: &str, a: &[Value]) -> Result<Json, EvalError> {
         Some(V::F64(x)) => Json::Num(*x),
         None => Json::Null,
     })
-}
-
-/// Label de contrôle : br → `end` (bloc/if) ou `start` (loop).
-struct Ctl {
-    lo: bool,
-    start: usize,
-    end: usize,
-    res: usize,
-    base: usize,
 }
 
 /// Exécute `fns[fidx]` — pile de valeurs + pile de labels.
@@ -78,11 +77,11 @@ pub fn exec(st: &mut Inst, fidx: usize, args: Vec<V>, depth: u32)
         });
     }
     let (mut vs, mut pc) = (Vec::<V>::new(), 0usize);
-    let mut ctl = vec![Ctl { lo: false, start: 0,
+    let mut ctl = vec![Ctl { lo: false, st: 0,
         end: ops.len(), res: nres, base: 0 }];
     while pc < ops.len() {
         let push = |ctl: &mut Vec<Ctl>, lo, end, res, base: usize| {
-            ctl.push(Ctl { lo, start: pc + 1, end, res, base });
+            ctl.push(Ctl { lo, st: pc + 1, end, res, base });
         };
         match &ops[pc] {
             Op::Block { end, res } => push(&mut ctl, false, *end, *res, vs.len()),
@@ -115,36 +114,19 @@ pub fn exec(st: &mut Inst, fidx: usize, args: Vec<V>, depth: u32)
             }
             Op::Return => break,
             Op::Call(g) => {
-                let na = st.m.tys[st.m.fns[*g as usize].ty as usize].0.len();
+                let ty = st.m.fn_ty(*g as usize);
+                let na = st.m.tys[ty as usize].0.len();
                 let sub = vs.split_off(vs.len() - na);
-                vs.extend(exec(st, *g as usize, sub, depth + 1)?);
+                if let Some(l) = st.m.local(*g as usize) {
+                    vs.extend(exec(st, l, sub, depth + 1)?);
+                } else {
+                    let (md, nm, _) = st.m.fimps[*g as usize].clone();
+                    vs.push(super::host::call(st, &md, &nm, &sub)?);
+                }
             }
             _ => super::ops::step(st, &ops[pc], &mut vs, &mut loc)?,
         }
         pc += 1;
     }
     Ok(vs.split_off(vs.len() - nres))
-}
-
-/// `br l` : dépile l(+1 pour bloc) labels, saute à la cible.
-fn br(ctl: &mut Vec<Ctl>, vs: &mut Vec<V>, l: u32) -> Result<usize, String> {
-    let n = ctl.len();
-    if l as usize >= n {
-        return Err("wasm : br hors labels".into());
-    }
-    let (lo, start, end, res, keep) = {
-        let c = &ctl[n - 1 - l as usize];
-        (c.lo, c.start, c.end, c.res, c.base)
-    };
-    let take = if lo { 0 } else { res };
-    let tail: Vec<V> = vs[vs.len() - take..].to_vec();
-    vs.truncate(keep);
-    vs.extend(tail);
-    if lo {
-        ctl.truncate(n - l as usize);
-        Ok(start)
-    } else {
-        ctl.truncate(n - 1 - l as usize);
-        Ok(end)
-    }
 }

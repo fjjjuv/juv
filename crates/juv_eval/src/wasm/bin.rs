@@ -1,6 +1,7 @@
-//! Module Wasm décodé (T2) — sections type/func/mem/global/export/
-//! code/data. Imports refusés : le host v0 est autosuffisant.
-//! `parse` produit `Mod` ; `Inst` = état mutable (mémoire+globales).
+//! Module Wasm décodé (T2) — sections type/import/func/mem/global/
+//! export/code/data. `parse` produit `Mod` ; `Inst` = état mutable
+//! (mémoire+globales). Fonctions importées = `fimps` (indices 0..n
+//! avant les `fns` locales) — dispatch hôte dans `host.rs`.
 
 use super::rd::R;
 use std::collections::BTreeMap;
@@ -35,6 +36,24 @@ pub struct Mod {
     pub globs: Vec<(u8, V)>,
     /// (offset, octets) — segments data actifs mémoire 0.
     pub data: Vec<(u32, Vec<u8>)>,
+    /// (module, nom, index type) — fonctions importées : indices
+    /// `0..fimps.len()` précèdent les `fns` locales.
+    pub fimps: Vec<(String, String, u32)>,
+}
+
+/// `type` de la fonction `idx` (importée ou locale).
+impl Mod {
+    pub fn fn_ty(&self, idx: usize) -> u32 {
+        if idx < self.fimps.len() {
+            self.fimps[idx].2
+        } else {
+            self.fns[idx - self.fimps.len()].ty
+        }
+    }
+    /// Index local `fns` — `None` si import hôte.
+    pub fn local(&self, idx: usize) -> Option<usize> {
+        idx.checked_sub(self.fimps.len())
+    }
 }
 
 fn types(r: &mut R, m: &mut Mod) -> Result<(), String> {
@@ -95,14 +114,15 @@ pub fn parse(b: &[u8]) -> Result<Mod, String> {
         return Err("wasm : magic/version invalide".into());
     }
     let mut m = Mod { tys: vec![], fns: vec![], exps: BTreeMap::new(),
-        mem_min: 0, mem_max: None, globs: vec![], data: vec![] };
+        mem_min: 0, mem_max: None, globs: vec![], data: vec![],
+        fimps: vec![] };
     let mut r = R::new(&b[8..]);
     while !r.done() {
         let (id, pay) = r.section()?;
         let mut s = R::new(pay);
         match id {
             1 => types(&mut s, &mut m)?,
-            2 => return Err("wasm : imports non supportés".into()),
+            2 => super::bin2::imports(&mut s, &mut m)?,
             3 => funcs(&mut s, &mut m)?,
             5 => mems(&mut s, &mut m)?,
             6 => super::bin2::globals(&mut s, &mut m)?,

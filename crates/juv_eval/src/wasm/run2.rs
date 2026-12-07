@@ -28,6 +28,38 @@ pub fn inst(path: &str) -> Result<Inst, EvalError> {
     Ok(Inst { globs: m.globs.iter().map(|g| g.1).collect(), m, mem })
 }
 
+/// Label de contrôle : br → `end` (bloc/if) ou `st` (loop).
+pub struct Ctl {
+    pub lo: bool,
+    pub st: usize,
+    pub end: usize,
+    pub res: usize,
+    pub base: usize,
+}
+
+/// `br l` : dépile l(+1 pour bloc) labels, saute à la cible.
+pub fn br(ctl: &mut Vec<Ctl>, vs: &mut Vec<V>, l: u32) -> Result<usize, String> {
+    let n = ctl.len();
+    if l as usize >= n {
+        return Err("wasm : br hors labels".into());
+    }
+    let (lo, st, end, res, keep) = {
+        let c = &ctl[n - 1 - l as usize];
+        (c.lo, c.st, c.end, c.res, c.base)
+    };
+    let take = if lo { 0 } else { res };
+    let tail: Vec<V> = vs[vs.len() - take..].to_vec();
+    vs.truncate(keep);
+    vs.extend(tail);
+    if lo {
+        ctl.truncate(n - l as usize);
+        Ok(st)
+    } else {
+        ctl.truncate(n - 1 - l as usize);
+        Ok(end)
+    }
+}
+
 /// `Value` Juv → `V` wasm selon le type param attendu.
 pub fn arg_of(v: &Value, t: u8) -> Result<V, String> {
     Ok(match (t, v) {

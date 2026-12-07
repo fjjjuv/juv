@@ -1,5 +1,6 @@
-//! Sections à initialisation (T2) — globals/data + `init_expr`
-//! (`const` et `global.get` seuls, terminé par `end`).
+//! Sections secondaires (T2) — globals/data + `init_expr`
+//! (`const` et `global.get` seuls, terminé par `end`) + imports
+//! (fonctions enregistrées → dispatch hôte dans `host.rs`).
 
 use super::bin::{Mod, V};
 use super::rd::R;
@@ -26,6 +27,31 @@ pub fn globals(r: &mut R, m: &mut Mod) -> Result<(), String> {
         let _mut = r.u8()?;
         let v = init_expr(r, m)?;
         m.globs.push((t, v));
+    }
+    Ok(())
+}
+
+/// Imports : `mod.nom` kind — fonctions enregistrées, mémoire
+/// traitée comme la déclarée (limites de l'import si pas de
+/// section mem), tables/globales refusées v0.
+pub fn imports(r: &mut R, m: &mut Mod) -> Result<(), String> {
+    for _ in 0..r.u32()? {
+        let (md, nm, k) = (r.name()?, r.name()?, r.u8()?);
+        match k {
+            0 => m.fimps.push((md, nm, r.u32()?)),
+            2 => {
+                let fl = r.u8()?;
+                let mn = r.u32()?;
+                if m.mem_min == 0 {
+                    m.mem_min = mn;
+                    m.mem_max = if fl == 1 { Some(r.u32()?) } else { None };
+                } else if fl == 1 {
+                    r.u32()?;
+                }
+            }
+            1 | 3 => return Err("wasm : import table/global non supporté".into()),
+            _ => return Err("wasm : kind d'import inconnu".into()),
+        }
     }
     Ok(())
 }

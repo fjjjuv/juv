@@ -437,8 +437,14 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   div0/débordement/troncature, instances cachées par fichier,
   mémoire+data persistante, plafond 64 Mio) : essayé d'abord,
   worker Node en secours (imports, opcodes hors sous-ensemble) ;
-  e2e `fib(15)→610` récursif, `ld` data+mémoire. Reste :
-  imports hôte, strings/API mémoire exposée, Component Model.
+  e2e `fib(15)→610` récursif, `ld` data+mémoire.
+  **+ imports hôtes WASI-lite** (`host.rs` : fonctions
+  importées `fimps` précèdent les locales dans l'espace
+  d'indices ; `wasi_snapshot_preview1.fd_write` écrit les
+  iovecs mémoire vers stdout/stderr, `proc_exit` = arrêt
+  propre ; `env.memory` accepté) : e2e `_start` → `fd_write`
+  « hello ». Reste : strings/API mémoire exposée, tables/
+  globales importées, Component Model.
 - [x] **T3 v0 — ponts managés génériques** — `langworker`/`langbridge`
   = patron worker généralisé : `foreign &quot;ruby:Mod.f&quot;` / `foreign
   &quot;php:f&quot;` (process persistant lignes-JSON, objets distants `h.m`,
