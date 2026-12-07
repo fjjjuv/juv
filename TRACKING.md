@@ -470,6 +470,10 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   réentrance `call_fn` ; e2e `run(21)→cb→double`→42).
   **+ tables importées** (`env.__indirect_function_table`
   Emscripten : limites de l'import si pas de table locale).
+  **+ WASI-lite v2** (`host2.rs` : `clock_time_get`,
+  `random_get` (RandomState+compteur), `environ`/`args`
+  vides, `fd_fdstat_get`, `fd_seek`→ESPIPE, `fd_close`,
+  `fd_prestat_*`→EBADF, `sched_yield` ; errno WASI).
   Reste : multi-mémoire, exceptions, Component Model.
 - [x] **T3 v0 — ponts managés génériques** — `langworker`/`langbridge`
   = patron worker généralisé : `foreign &quot;ruby:Mod.f&quot;` / `foreign
