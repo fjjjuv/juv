@@ -701,6 +701,14 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   objet → champ = none). `{a, ...rest}` → `jrest` (dict moins
   clés listées). Destructuring sur objet (`{x} = inst`) idem.
   `jget`/`jdel` exclus du fast-path VM (`vmg::fast_builtin`).
+  **+ JS v10** : `1_000`/`0xFF_F` séparateurs (lexer `dig`),
+  opérateur virgule `(a, b)` → `jseq(*args)` + `cexpr` walrus
+  (`a = b = c` en expression, `jse6`), `arguments` →
+  `def f(*arguments)` + prologue `jget(arguments, i)`
+  (défauts/rest exacts, `jsarg`), `a[i]` lecture → `jget`
+  (hors-limites/négatif → none = `undefined` ; list/str index,
+  dict clé, objet champ), `delete arr[i]` → trou `none`
+  (longueur conservée), `setattr` clé via `str(k)` (`o[0]`).
   Écart connu : `typeof null` → "undefined" (`none` couvre
   null **et** undefined). Refus propres v0 (static/get/set,
   labels, fallthrough, `function`/`class` en expression).

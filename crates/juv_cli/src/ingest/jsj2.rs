@@ -34,8 +34,9 @@ impl P {
                     ("test", cmp(call(name("jtype"), vec![o.clone()]),
                         "Eq", obj("Const", &[("v", js("object"))]))),
                     ("body", Json::Arr(vec![obj("ExprStmt", &[("v",
-                        call(name("setattr"),
-                            vec![o.clone(), k.clone(), v.clone()]))])])),
+                        call(name("setattr"), vec![o.clone(),
+                            call(name("str"), vec![k.clone()]),
+                            v.clone()]))])])),
                     ("ore", Json::Arr(vec![assign(sub.clone(), v)]))]),
                 None => dstmt,
             }

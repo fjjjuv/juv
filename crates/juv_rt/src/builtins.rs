@@ -8,7 +8,7 @@ pub const BUILTINS: &[&str] = &[
     "print", "len", "range", "str", "int", "float", "type", "push", "pop", "abs",
     "jstype", "jnum", "jparse", "jstr", "jint",
     "jpint", "jradix", "jfixed", "jrep1", "jshift", "junshift",
-    "jtype",
+    "jtype", "jseq",
     "jsplice", "jfill", "jlindex", "jmath", "jrest",
     "sum", "min", "max", "reverse", "join", "upper", "lower",
     "split", "strip", "lstrip", "rstrip", "replace", "startswith", "endswith",

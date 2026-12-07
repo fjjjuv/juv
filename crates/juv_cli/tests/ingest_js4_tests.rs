@@ -51,8 +51,8 @@ fn js_v3_delete() {
     );
     assert_eq!(code, 0, "ingest échoue : {out}");
     for want in [
-        "del(o, \"a\") is none",
-        "arr[0] = none",
+        "jdel(o, \"a\") is none",
+        "jdel(arr, 0) is none",
         "print(false)",
     ] {
         assert!(out.contains(want), "manque `{want}` dans :\n{out}");

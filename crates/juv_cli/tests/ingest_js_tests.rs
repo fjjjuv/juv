@@ -70,7 +70,7 @@ fn js_corpus_e2e() {
         "def fib(n):", "for i in range(0, 4):", "push(arr, 4)",
         "for v in arr:", "match x:", "case _:", "except e:",
         "finally:", "class P:", "def init(self, n):", "p = P(9)",
-        "o[\"b\"]", "elif (x > 2):",
+        "jget(o, \"b\")", "elif (x > 2):",
     ] {
         assert!(out.contains(want), "manque `{want}` dans :\n{out}");
     }

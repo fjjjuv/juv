@@ -58,7 +58,9 @@ pub fn primary(p: &mut P) -> Result<Json, String> {
                 return arrow(p);
             }
             p.open(b'(')?;
-            let e = expr(p)?;
+            // `(a, b)` : opérateur virgule → `jseq` (`jse6`) —
+            // opérandes `cexpr` (assign-walrus compris).
+            let e = super::jse6::seq(p)?;
             p.close(b')')?;
             Ok(e)
         }

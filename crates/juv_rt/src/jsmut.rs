@@ -14,6 +14,7 @@ pub fn call_mut(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
         "jfill" => jfill(args),
         "jlindex" => jlindex(args),
         "jrest" => jrest(args),
+        "jseq" => Ok(args.last().cloned().unwrap_or(RtValue::None)),
         "jtype" => match args {
             // `type` natif rend la classe d'un objet — `jtype`
             // rend le type brut ("object"/"dict") pour le test

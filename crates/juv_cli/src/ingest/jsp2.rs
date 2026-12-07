@@ -25,17 +25,13 @@ pub fn func(p: &mut P, name_: Option<String>) -> Result<Json, String> {
 }
 
 /// `let f = (a)=>{…}` — même Fn, nom connu d'avance.
-pub fn fn_named(
-    nm: &str,
-    args: Vec<String>,
-    defs: Vec<Json>,
-    star: Option<String>,
-    p: &mut P,
-) -> Result<Json, String> {
+pub fn fn_named(nm: &str, args: Vec<String>, defs: Vec<Json>,
+    star: Option<String>, p: &mut P) -> Result<Json, String> {
     Ok(fn_obj(nm, args, defs, star, suite(p)?))
 }
 
-/// `{"t":"Fn",…}` — `star`/`kw` nuls si absents.
+/// `{"t":"Fn",…}` — `star`/`kw` nuls si absents ; `arguments`
+/// → `*arguments` + prologue (`jsarg`).
 fn fn_obj(
     nm: &str,
     args: Vec<String>,
@@ -43,6 +39,8 @@ fn fn_obj(
     star: Option<String>,
     body: Vec<Json>,
 ) -> Json {
+    let (args, defs, star, body) =
+        super::jsarg::apply(args, defs, star, body);
     obj(
         "Fn",
         &[("name", js(nm)),

@@ -32,7 +32,8 @@ pub fn postfix(p: &mut P) -> Result<Json, String> {
                 {
                     jsm2::osub(e, i) // `?.`/`[k]` chaîné : clé → none
                 } else {
-                    obj("Sub", &[("v", e), ("s", i)])
+                    // `a[i]` → `jget` : absent/OOB → none (undefined).
+                    super::jsj::call(super::jsj::name("jget"), vec![e, i])
                 }
             };
             p.close(b']')?;

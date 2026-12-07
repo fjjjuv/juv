@@ -11,6 +11,8 @@ mod jse2;
 mod jse3;
 mod jse4;
 mod jse5;
+mod jse6;
+mod jsarg;
 mod jsj;
 mod jsj2;
 mod jsl;
