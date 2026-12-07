@@ -446,9 +446,11 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   « hello ». **+ `-> str` wasm** : résultat i32 = pointeur
   NUL-terminé lu dans la mémoire de l'instance (convention
   C — host maison seul, Node n'a pas la mémoire ; erreurs
-  propres ptr OOB / sans NUL). Reste : API mémoire exposée
-  (lecture/écriture depuis Juv), tables/globales importées,
-  Component Model.
+  propres ptr OOB / sans NUL). **+ mémoire exposée** :
+  `wasm_read("f.wasm", off, len) -> str` /
+  `wasm_write("f.wasm", off, s) -> int` sur l'instance
+  cachée — l'écriture Juv est visible de l'appel suivant.
+  Reste : tables/globales importées, Component Model.
 - [x] **T3 v0 — ponts managés génériques** — `langworker`/`langbridge`
   = patron worker généralisé : `foreign &quot;ruby:Mod.f&quot;` / `foreign
   &quot;php:f&quot;` (process persistant lignes-JSON, objets distants `h.m`,

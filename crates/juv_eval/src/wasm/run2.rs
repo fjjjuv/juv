@@ -4,6 +4,8 @@ use super::bin::V;
 use super::run::Inst;
 use crate::error::EvalError;
 use crate::value::Value;
+use std::collections::BTreeMap;
+use std::sync::Mutex;
 
 /// Page Wasm = 64 Kio ; plafond mémoire v0 = 64 Mio (anti-bombe).
 const MAX_MEM: usize = 64 << 20;
@@ -58,6 +60,58 @@ pub fn br(ctl: &mut Vec<Ctl>, vs: &mut Vec<V>, l: u32) -> Result<usize, String> 
         ctl.truncate(n - 1 - l as usize);
         Ok(end)
     }
+}
+
+/// Accès mémoire : instancie `path` si besoin, applique `f` à
+/// l'`Inst` cachée — `wasm_read`/`wasm_write` (mémoire exposée).
+fn with(path: &str, line: u32,
+    f: impl FnOnce(&mut Inst) -> Result<Value, EvalError>)
+    -> Result<Value, EvalError>
+{
+    let insts = super::run::INSTS
+        .get_or_init(|| Mutex::new(BTreeMap::new()));
+    let mut map = insts.lock().unwrap();
+    if !map.contains_key(path) {
+        let i = inst(path).map_err(|mut e| {
+            e.line = line;
+            e
+        })?;
+        map.insert(path.to_string(), i);
+    }
+    f(map.get_mut(path).unwrap()).map_err(|mut e| {
+        e.line = line;
+        e
+    })
+}
+
+/// `wasm_read("f.wasm", off, len)` → `str` (utf8 lossy).
+pub fn mem_read(path: &str, off: i64, len: i64, line: u32)
+    -> Result<Value, EvalError>
+{
+    with(path, line, |st| {
+        let (o, l) = (off as usize, len.max(0) as usize);
+        let e = o.checked_add(l)
+            .filter(|e| *e <= st.mem.len())
+            .ok_or_else(|| EvalError::new(
+                "wasm_read : plage hors mémoire", line))?;
+        Ok(Value::Str(
+            String::from_utf8_lossy(&st.mem[o..e]).into_owned()))
+    })
+}
+
+/// `wasm_write("f.wasm", off, s)` → nb d'octets écrits.
+pub fn mem_write(path: &str, off: i64, s: &str, line: u32)
+    -> Result<Value, EvalError>
+{
+    with(path, line, |st| {
+        let o = off as usize;
+        if o.checked_add(s.len()).is_none_or(|e| e > st.mem.len()) {
+            return Err(EvalError::new(
+                "wasm_write : plage hors mémoire", line));
+        }
+        st.mem[o..o + s.len()].copy_from_slice(s.as_bytes());
+        Ok(Value::Int(s.len() as i64))
+    })
 }
 
 /// `Value` Juv → `V` wasm selon le type param attendu.

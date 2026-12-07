@@ -26,6 +26,7 @@ pub const BUILTINS: &[&str] = &[
     "buf_write", "buf_read", "buf_info",
     "refondre", "capable",
     "shm_init", "shm_put", "shm_get", "shm_getlist",
+    "wasm_read", "wasm_write",
     "big_add", "big_sub", "big_mul", "big_div", "big_rem", "big_cmp",
     "big", "reshape",
     "bigf", "bigf_add", "bigf_sub", "bigf_mul", "bigf_div", "bigf_cmp",

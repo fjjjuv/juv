@@ -17,3 +17,4 @@ pub mod run;
 pub mod run2;
 
 pub use run::call;
+pub use run2::{mem_read, mem_write};

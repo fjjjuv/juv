@@ -50,6 +50,37 @@ fn wasi_wasm() -> Vec<u8> {
     m
 }
 
+/// `()->i32` `gs` : i32.const 8 ; data[8] = "salut\0".
+fn str_wasm() -> Vec<u8> {
+    let mut m = H.to_vec();
+    m.extend(sec(1, b"\x01\x60\x00\x01\x7f"));
+    m.extend(sec(3, b"\x01\x00"));
+    m.extend(sec(5, b"\x01\x00\x01"));
+    let mut e = vec![1];
+    e.extend(name("gs"));
+    e.extend(b"\x00\x00");
+    m.extend(sec(7, &e));
+    m.extend(sec(10, b"\x01\x04\x00\x41\x08\x0b"));
+    m.extend(sec(11, b"\x01\x00\x41\x08\x0b\x06salut\x00"));
+    m
+}
+
+#[test]
+fn exposed_mem_read_write() {
+    // mémoire exposée : écriture Juv visible par l'appel suivant.
+    let d = dir("mem");
+    let p = d.join("s.wasm");
+    std::fs::write(&p, str_wasm()).unwrap();
+    let ps = p.to_str().unwrap().to_string();
+    let j = wasm::mem_read(&ps, 8, 5, 0).unwrap();
+    assert!(matches!(&j, juv_eval::Value::Str(s) if s == "salut"));
+    wasm::mem_write(&ps, 8, "yooooo", 0).unwrap();
+    let j = wasm::call(&ps, "gs", &[], true).unwrap();
+    assert!(matches!(&j, juv_eval::json_parse::Json::Str(s) if s == "yooooo"));
+    assert!(wasm::mem_read(&ps, 8, 999999, 0).is_err());
+    assert!(wasm::mem_write(&ps, 65530, "trop long", 0).is_err());
+}
+
 #[test]
 fn wasi_fd_write_import() {
     let d = dir("wasi");

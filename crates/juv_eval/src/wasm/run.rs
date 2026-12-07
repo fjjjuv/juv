@@ -18,7 +18,8 @@ pub struct Inst {
     pub globs: Vec<V>,
 }
 
-static INSTS: OnceLock<Mutex<BTreeMap<String, Inst>>> = OnceLock::new();
+pub(crate) static INSTS: OnceLock<Mutex<BTreeMap<String, Inst>>> =
+    OnceLock::new();
 
 /// Point d'entrée : export `f` du module `path` → `Json`.
 /// `wstr` : `-> str` — résultat i32 = pointeur NUL-terminé lu

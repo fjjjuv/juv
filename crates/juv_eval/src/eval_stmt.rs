@@ -1209,6 +1209,33 @@ pub(crate) fn call_fn_named(
                     _ => crate::shmblk::get(n, i, line),
                 };
             }
+            // T2 — mémoire wasm exposée : `wasm_read/write` sur
+            // l'instance cachée (mémoire partagée avec les appels).
+            if matches!(name, "wasm_read" | "wasm_write") {
+                let Some(Value::Str(p)) = args.first() else {
+                    return Err(EvalError::new(
+                        format!("{name}(\"f.wasm\", off, ..) attendu"),
+                        line,
+                    ));
+                };
+                let off = match args.get(1) {
+                    Some(Value::Int(i)) => *i,
+                    _ => 0,
+                };
+                return match (name, args.get(2)) {
+                    ("wasm_read", Some(Value::Int(l))) => {
+                        crate::wasm::mem_read(p, off, *l, line)
+                    }
+                    ("wasm_write", Some(Value::Str(s))) => {
+                        crate::wasm::mem_write(p, off, s, line)
+                    }
+                    _ => Err(EvalError::new(
+                        format!(
+                            "{name}(\"f.wasm\", off, len|str) attendu"),
+                        line,
+                    )),
+                };
+            }
             // I-6 suite — `refondre("f")` : décristallise `f` —
             // retire la signature du cristal ET délie le natif.
             if name == "refondre" {
