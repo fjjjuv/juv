@@ -11,9 +11,14 @@ commandes, orchestre le pipeline complet.
 | `juv trace f.juv [--text]` | exécute en traçant les signatures → `f.gspdb` (JUVG2 binaire ; `--text` = JUVG1 debug) |
 | `juv graph f.juv` | affiche le graphe sémantique |
 | `juv lex f.juv` | affiche les tokens |
-| `juv test f.juv` | tests intégrés d'un fichier |
+| `juv test f.juv` | tests intégrés d'un fichier (trace → `.gspdb`) |
 | `juv repl` | REPL : graphe cumulatif, `graph`, `save`/`load` |
 | `juv opt f.juv` | affiche le graphe optimisé |
+| `juv bytecode f.juv` | dump des instructions VM compilées |
+| `juv metrics f.juv` | wall/cpu/pic RSS + phases load/cgen/eval |
+| `juv germe f.juv` | écrit `<f>.juvgerm` (GSP+preuves par CPU) |
+| `juv eclore f.juvgerm` | restaure le `.gspdb` du germe → recristal local |
+| `juv ingest f.py|f.js [--run]` | traduit Python/JS → `.juv` (même GSP, cristal inclus) |
 
 ## Fichiers
 

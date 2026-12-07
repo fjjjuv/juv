@@ -103,6 +103,11 @@ parallèle (×2.9, zéro annotation)** ; fib(25)×20 : 103 s →
   **auto-validé** (le GPU ne peut pas renvoyer un résultat faux)
 - **F6** — grammaire TextMate `editors/vscode/` ; **H6** — site +
   `GOVERNANCE.md` ; **Juv-870** — `juv metrics` (consommation i7-870)
+- **X1** — `juv ingest` : exécuter du code étranger **sans son
+  runtime**. **Python** : parseur maison, parité stdlib totale.
+  **JS** : ~90 % des idiomes (classes, destructuring, spread,
+  gabarits, switch fallthrough, `arguments`, `?.`/`??`, bitwise…) —
+  le `.juv` émis passe par le même GSP et cristallise en C pareil
 
 Le langage au quotidien : fonctions, `class`+héritage,
 `try/except/finally`, `match`, décorateurs, lambdas, fermetures,

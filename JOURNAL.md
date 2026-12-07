@@ -1,0 +1,903 @@
+# JOURNAL — Juv : détail historique du développement
+
+**Rôle** : ce fichier conserve le **détail complet** de chaque salve
+(mécanismes, mesures, fichiers touchés, « Reste » du moment) — la
+matière qui rendait `TRACKING.md` illisible. L'état courant résumé
+et la liste des choses à faire vivent dans **`TRACKING.md`** ;
+le détail d'une entrée nouvelle s'ajoute **ici** à chaque salve
+(section datée/numérotée en tête), et `TRACKING.md` n'en garde que
+la ligne résumé.
+
+**Lecture** : `- [x]` = fait **et testé** · `- [ ]` = pas encore fait.
+Seule la case compte — pas de pastilles de couleur. Les sections
+ci-dessous sont un instantané au commit `858fb86` (50e commit) —
+les « Reste » cités l'étaient à ce moment ; l'état à jour des
+ouverts est dans `TRACKING.md`.
+
+Perf mesurée (i7-870) : fib(27) interprété 2.35s → parallèle **0.82s
+(×2.9)** ; fib(25)×20 : 103s interprété → **0.69s compilé C (≈×150)**.
+Rust stable-gnu, zéro dépendance externe, Apache-2.0.
+Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
+
+## En un coup d'œil
+
+- [x] **M1** — langage complet + interpréteur + parallélisme auto
+- [x] **M2** — modules, méthodes, pool de threads, persistance JUVG2
+- [x] **M3-v0** — réécriture de graphe (pliage constant, code mort) + e-classes
+- [x] **M4-v0** — traces d'exécution + cristallisation (`--crystal`)
+- [x] **E2/H4** — codegen C : fns numériques (int/float/bool) compilées,
+  exécution native (×150) ; cristal auto dès que `.gspdb` existe (C8)
+- [x] **C9** — déopt douce : signature inconnue → interpréteur + re-trace
+- [x] **M5 TMAD v0** — format + builtins `buf_*` + lecteurs C/Python
+  (zéro-copie via codegen = suite, voir "codegen au-delà de int")
+- [x] **C6** — TCO : récursion terminale sans pile (trampoline)
+- [x] **M6** — contrats `requires:`/`ensures:` (interprété + natif)
+  + état `state:` persistant + erreurs causales (`← fn` en chaîne)
+- [x] **M7** — ponts Python/Node (workers + objets distants) +
+  interop T1/T2/T3/PPS v0 (shm zéro-copie, wasm, ruby/php, capable)
+- [x] **M8-v0** — bignum (`big`, add/sub/mul/cmp >i64) + tenseurs
+  `n_tensor/n_shape/n_get/n_add/n_mul/n_dot` (f64 contigus)
+- [x] **H6-v0** — `site/index.html` + `GOVERNANCE.md` ;
+  `juv bytecode`/`germe`/`metrics` livrés
+
+## À FAIRE (ouvert, par priorité)
+
+- [x] **Codegen C : listes + strings + retours** — listes v1 — `list<int>`/`list<float>` : params
+  natifs = buffer `[err|len|cap|data]` (ABI i64), `xs[i]` borné
+  (négatif ajusté, hors-limites → `err=1` → erreur FR), `xs[i]=v`,
+  `xs.push(v)` (`cap` → `err=2` → retry buffer agrandi ×3, sinon
+  erreur FR), `for x in xs`, `len` ; write-back post-appel dans la
+  liste Juv. Signature `list<int>` homogène ; arité 0..=8 puis
+  >8 (buffer args). Fait suite : params/retours `str` (+ concat
+  `juv_scat`), retours `list<int>/<float>/<str>` (`ret_list`
+  homogène, fix `join(T,T)=T`). **`list<bool>`/`list<str>` en
+  entrée native prouvées** (marshal + emit couvrent les 4 types
+  de listes — e2e : `first(list<str>)` et `tally(list<bool>)`
+  cristallisées, `[cristal → 2 fn compilées]`). **`dict<K,V>` +
+  `set<T>` en entrée natifs** : `dict<int|str,int|float>` →
+  buffer paires entrelacées `[err|len|cap | k0,v0,…]` (cap en
+  paires) — `d[k]`/`d[k]=v` (clé nouvelle → append, cap plein →
+  err=2 retry), `k in d`/`not in`, `len`, `for k`/`for k,v`,
+  write-back `BTreeMap` ; clé absente → `err=1` → "clé absente
+  (code natif)". `set<int>`/`set<str>` → même en-tête, données
+  triées (`in`, `for`, `len` — lecture seule). `sig_name`
+  paramétré dict/set homogènes ; `parse_sig` split top-level
+  (la virgule interne de `dict<int,int>` n'est plus un
+  séparateur). `emit_dict.rs`/`emit_idx.rs` (emit_expr ≤150) ;
+  helpers C `juv_dfind`/`dget`/`sin` (+variantes `S` char*).
+  e2e `dict_set_compile_native` : 10 fns cristallisées, sortie
+  ≡ interprété. **Structs en entrée** : dict dont les clés = un
+  layout `foreign struct` déclaré → sig `struct:Nom` → `Ty::Struct`
+  porte le nom ; param = buffer `[err | champs déclarés]` (ptr =
+  base+1 — même convention `[i]` que foreign) ; `p["x"]` → slot
+  (float = `juv_i2d`, champ `str` opaque refusé v0), `p["x"]=v` →
+  écriture directe + write-back dict post-appel. Pré-scan
+  `cgen_prescan` : les `ForeignStruct` du graphe sont enregistrés
+  avant le codegen (le cristal précède l'exécution des stmts).
+  e2e : `sum_p`/`bump` compilées (mutation visible), `first_letter`
+  str → interprété. **Retours dict/set** : `return {k: v}`/`{e}`
+  littéraux homogènes → `juv_rb` (paires entrelacées dict, ≤2048) ;
+  passthrough `return d`/`return s` = ptr du buffer d'entrée →
+  collection Juv fraîche au décodage (`DII/DIF/DSI/DSF`/`SetI/SetS`).
+  `emit_ret.rs`+`emit_rcol.rs` (emit_stmt 251→194). e2e
+  `ret_collections_native` : 7 fns, sortie ≡ interprété, dict
+  hétérogène → interprété — + **champs `str` natifs** : lecture
+  `p["nom"]` → `char*` (comparaison `==`, retour `-> str`),
+  écriture `p["nom"] = s` → pointeur stocké, write-back décodé
+  avant drop des `cstrs` (e2e : `est_vieux`/`tag` cristallisés,
+  sortie ≡ interprété) — + **valeurs dict `str`/`bool`** :
+  `DIS`/`DIB`/`DSS`/`DSB` (slots `char*`/0-1), marshal,
+  write-back et `return {…}` littéral (e2e : 5 fns, `d[k]`,
+  `d[k]=s`, `for k,v`, clé absente → erreur FR propre) — +
+  **`set` retour de compréhension** : `{e for x in it if c}`
+  → `juv_rb` (range/liste/set/clés-dict, borne 4096 → err=1,
+  `emit_rcomp.rs` ; e2e : 3 fns, sortie ≡ interprété).
+- [x] **C8 déclencheur v0.5** — `.gspdb` présent → `juv run` cristallise
+  sans flag ; `--no-crystal` désactive **+ seuil de chaleur `HOT=8`** :
+  une fn n'est compilée en C que si ses preuves `PRF` cumulées du
+  `.gspdb` atteignent 8 (le JIT ne paie gcc que pour les chemins
+  prouvés chauds — e2e : `sq` tracée 1× → 8 ms interprété sans
+  gcc, `fib` 242K preuves → `[cristal]` natif). `.gspdb` pré-I-6
+  sans `PRF` → pas de seuil (comportement historique).
+  **`@static` + seuil configurable** : `@static` = décorateur
+  contextuel compile-time (sauté à l'application, comme
+  `requires`) — la fn devient candidate au cristal même sous
+  `HOT` (sig monomorphe tracée toujours requise ; absente →
+  warning `[@static]`) ; `JUV_CRYSTAL_HOT=N` ajuste le seuil
+  (défaut 8). e2e : `sq` tracée 1× → compilée sous `@static`,
+  `JUV_CRYSTAL_HOT=1` compile la fn froide.
+- [x] **B8 `foreign` v0 + bloc multi-décl** — `foreign "lib":`
+  suivi d'un bloc indenté de `f(a) -> ty` (Seq de Foreign). — `foreign "lib.dll": f(a, b) -> int`
+  (une décl par ligne) : charge la lib, résout le symbole, lie le
+  nom ; args marshalisés au runtime (int/bool valeur, float bits,
+  str→`char*`, list<int>/<float>→buffer `[len|data]`) ; rets
+  `int/float/bool/str/none` ; **callbacks Juv→C** : `Func`/`Closure`
+  passé en arg → adresse trampoline `extern "C" fn(i64)->i64`
+  (8 slots, synchrone, libérés post-appel ; le C rappelle Juv par
+  pointeur de fonction — `apply_n(sq,5)`, `twice(sq,3)`=cb∘cb,
+  closure capturant `glob` e2e). Fix : `native_call` relâche le
+  verrou du registre AVANT l'appel FFI (callback réentrant
+  `native_sig` = deadlock sinon). **Structs** : `foreign "lib":
+  struct Point(x: int, y: float)` déclare un layout (champs
+  int/float/bool/str ; registre `juv_cgen::structs`) ; dict Juv
+  dont les clés str = le layout → buffer `i64*` des champs dans
+  l'ordre déclaré (float = bits, str = `char*`) passé par pointeur ;
+  `-> Point` = `i64*` décodé en Dict (`ffstruct.rs`). La décl
+  `struct` doit précéder `-> Point` ; layout retrouvé par jeu de
+  clés exact (premier déclaré gagne). e2e : dict→struct→dict,
+  champ str, 4 erreurs propres. Reste : rien (FFI complet v0).
+- [x] **M7 ponts externes v0** — réutiliser les modules existants.
+  Fait : `foreign` C (libs .so/.dll — C/C++/Rust/Zig/Go-cshared/.NET
+  natif) **+ `foreign "python:mod"`** (subprocess `python -c` JSON :
+  `math`, `json`, `builtins`, modules pip installés ; noms validés
+  anti-injection ; erreurs Python remontées en FR) **+ `foreign
+  "node:mod"`** (`node -e` + `require`, `node:` natifs inclus).
+  Fait aussi : **workers persistants** (un process `python -u` /
+  `node` vivant, protocole lignes-JSON — fin du spawn ~30-40 ms/
+  appel, état conservé entre appels) + **objets distants** :
+  résultat non sérialisable → handle `__fobj/__foid`, `h.m(a)`,
+  `h[k]`, `h[k]=v` routés au worker (`createHash().update().digest()`,
+  `Counter.most_common()`, `StringIO`). Fait aussi :
+  `h.attr`, `h(args)` callable (`__call__`), kwargs distants
+  (`**kwargs` Python, dernier arg objet côté Node —
+  `od.update(x=3)`, `itemgetter(1)` e2e).
+  Reste : zéro-copie données (T1) ; ~~code Python sans
+  runtime~~ = X1 livré (parseur maison → GSP).
+- [x] **M6 suite** — fait : erreurs = arêtes causales (chaîne
+  `division ← boom ← g ← f`) **+ contrats dans le codegen C**
+  (`requires` → `juv_err=3` en tête, `ensures` → `juv_err=4` au
+  return avec `result` lié — violation natif → erreur FR
+  « code natif ») **+ `state` par instance de closure** (clé
+  `fn | closure_idx<<32` dans `rt.states` — `mk()` ×2 → compteurs
+  indépendants e2e) **+ erreurs persistées** : records
+  `ERR|fn|sig|genre|n` dans `.gspdb` (comptées sous `juv trace`,
+  cumulées entre runs — voir I-6). M6 complet.
+- [x] **E2 suite — VM v0** — `juv run --vm` : `vmc.rs`/`vms.rs`/
+  `vmx.rs` compilent les FnDef en `Vec<Instr>` (pile : Push/Load/
+  Store/LoadG/Bin/Neg/Not/Jmp/JmpIfF-T/Call/Iter/Next/PopIter/Ret)
+  + `vm.rs` = boucle dispatch ; `Call` délègue à `call_fn` (une fn
+  VM en appelle une autre en natif — récursion directe) ; cache
+  par index fn ; hors sous-ensemble (listes, kwargs, state, defs
+  imbriquées…) → la fn reste interprétée (graceful, prouvé :
+  `state:` + fib + for/else/break/continue dans le même run).
+  e2e : fib(20)=6765, sumto filtré, while, compteur state.
+  **Subset étendu** (`vmr.rs`/`vmw.rs`) : listes/dicts/sets
+  littéraux, `xs[i]`/`xs[i]=v`, `o.attr`/`o.attr=v` (via
+  `index_set`/`attr_set` extraits — mêmes helpers que
+  l'interpréteur), `o.m(a)` (→ `method_val` : builtins + objets
+  distants fobj), `and`/`or` paresseux (sauts + `ToBool`),
+  ternaire, `a,b = xs`, `x = y = v`, `assert`, `raise`,
+  `yield`, `expr?`, f-strings, `for a,b in d` (paires).
+  e2e `--vm` ≡ interprété (ops paress./coll./chk/12/ok) **+
+  `juv trace --vm`** : les traces de cristallisation passent
+  par la VM (mêmes signatures — `call_func` les enregistre).
+  **Fix scope interpréteur** (exposé par le débug VM) : corps
+  `if`/`while`/`for`/`try`/`finally`/`with` exécutés dans l'env
+  englobant — `t = 9` frais dans une boucle persiste désormais
+  (famille Python) ; `except`/`match` gardent leur scope fils
+  (`e` supprimé, captures jetées). **+ vague perf v1** (bug
+  majeur corrigé : le hook excluait `skey>>32≠0` = TOUTES les
+  fns — chaque `def` lie un `Closure(BoundFn)` → la VM ne
+  tournait jamais, repli interpréteur silencieux) : **pile
+  d'opérandes partagée thread-locale** (locals = fenêtre, zéro
+  alloc/frame, `vmf.rs`), **appels VM→VM chaînés** (`Func` et
+  `Closure(BoundFn)` — env capturé = home, `vmt.rs`), **`TCall`
+  = TCO réelle** (frame réutilisée : `even(200000)↔odd` à pile
+  constante), **peephole** `Load+Push+Bin`→`SBinK` /
+  `Load+Load+Bin`→`SBin2` (`Nop` préserve les sauts), cache
+  compilé `Vec<OnceLock>`. Mesuré fib(25)×8 release :
+  interpréteur ~4.8s → VM **~2.1-2.5s** (≈2× ; debug : 17.8 →
+  ~6s ≈ 3×). **VM = moteur par défaut de `juv run`** (`--no-vm`
+  revient à l'interpréteur ; `juv trace` garde la VM opt-in) —
+  3 fixes de correction sémantique : `fd.gen` bail (les
+  générateurs restaient compilés → `fibs(8)` rendait none),
+  retour implicite propagé (flag `last` dans `if`/`seq` +
+  `endv` = Normal(None) des feuilles — `if c: 42 else: 7` rend
+  42/7, `x = 1` en queue rend none), compile déterministe via
+  `home_of(i)` (un FnDef capturé sous plusieurs envs).
+  **Fast path appels** : `call_func` invoque `run_compiled`
+  directement quand la fn est déjà compilée (saute sig-string,
+  TC trampoline, partitionnement contrats) ; `Compiled.home`
+  fige l'env de globales à la compile. Appels module→fn
+  6.5µs→~1.3µs (nop(1M) : 14.7s → 2.6s), VM→VM ~295ns.
+  Superinstructions : `CmpJ`/`CmpJK` (cmp+saut), `SBin2St`/
+  `SBinKSt` (`s += i`), `SBinK`/`SBin2`/`SAddK`/`SDivK`,
+  `IterRange` paresseux, `TCall` TCO mutuelle. **Inline cache
+  `LoadG`** : `Func`/`Closure` mémoïsés par nom dans
+  `Compiled.ic_*`, invalidés par génération `VGEN` (tout set
+  bumpe — rebinding observé, e2e `f = g` → 2), armés sous
+  `home` seul (caps différents = exact). fib(25)×8 ~0.58s.
+  **Compile du top-level module** (`vmg::compile_module`) :
+  le corps du script est compilé stmt-par-stmt comme une
+  pseudo-fn (`is_top` : `Assign`→`StoreG`, var de `for`→
+  `NextG`, `Ident`→`LoadG` — tout passe par l'env de
+  globales) ; chaque stmt hors sous-ensemble →
+  `Instr::Interp(node)` (repli granulaire, délègue à
+  `run_stmt`). Garde cristal : `call`/`tcall` sautent le
+  fast path si `crystal_on() && crystal_known(fn)` (flag
+  `CRYSON` — coût nul sans carte active) pour que la
+  déopt sémantique s'applique. Correctifs exposés :
+  `for k,v` poussait la paire en slot mais `ToItems`
+  dépile la pile (→ `Load(tmp)` avant) ; `Iter` gérait
+  liste/str seuls → `iter_items` partagé + `IterP`
+  (dict→paires, set) ; `ToItems` parité `bind_vars`
+  (listes seules). modcall nop(1M) : 2.28 → **1.23s**.
+  **Écritures globales sans alloc** : `Env::set`/`assign`
+  font `get_mut` d'abord (clé réallouée qu'au 1er set ;
+  `assign` fusionne contains_key+insert en 1 write-lock)
+  — boucle top-level 225→~170ns/iter. **Fast path
+  `Builtin`** (`vmt::call` + `vmg::fast_builtin`) : un
+  `Builtin(nm)` non intercepté (hors HOF/capable/shm/
+  getattr/isinstance/type ; `sorted`≠2 args ; `str`/`print`
+  sans arg Object) dispatche `juv_rt::call_builtin` sur la
+  SLICE d'args en place — zéro drain/alloc, chaîne
+  foreign/hof/caps sautée sous le flag `EXTN` (marqué à
+  chaque enregistrement foreign/cap/bridge — `ffcall.rs`
+  scindé de `foreign.rs` ≤150). Appel builtin en boucle
+  ~430→~325ns. Rebind `def len` correct (Closure →
+  chemin normal), `sorted(l, key)` → HOF. **`def` racine
+  → `Func` direct** : sous l'env racine (`env.is_root()`)
+  le `def` lie `Value::Func(i)` + `set_home(i, env)` au
+  lieu d'une `Closure` — les appels sautent
+  `closure_body` (Mutex + clone Env) et `home_of` devient
+  déterministe (aligne sur le chemin import/classe) ;
+  defs imbriquées restent `Closure` (captures). Garde de
+  parité : le bras `Func` entre `DepthGuard` comme le bras
+  `Closure` (2 comptages/niveau — sinon la récursion
+  non-terminale déborde la pile avant 5000 en debug).
+  **Cache `compiled()` lock-free** : `[AtomicPtr; 4096]`
+  de `&'static Compiled` (fuite volontaire — entrées
+  immuables) + palier `HashMap` ; le chemin chaud d'appel
+  = 1 load Acquire, zéro RwLock/OnceLock/Arc-clone
+  (~45→~5ns). `run_at`/`call`/`tcall` prennent `&Compiled`
+  direct — le `Cow<Arc>` disparaît (`cur` = référence
+  copiée) ; `fenv` empruntée dans le fast path
+  (`call_func`). Helpers `C` → `vmh.rs` (≤150).
+  **`for` top-level → var en slot** (`vmfor.rs`) : si le
+  corps de boucle ne peut observer l'env (pas de
+  `Call`/`TCall`/`Interp`, pas d'accès `*G` sur le nom —
+  scan rétrograde des ops émises), la var vit dans un
+  slot scratch (`Next`) au lieu de `NextG`-par-itération
+  (`env.set`) ; le `StoreG` de publication est émis aux
+  deux sorties (fin normale et cible `break` — elles
+  convergent au `PopIter`). Corps suspect → rollback
+  complet + recompile en `NextG` (ops `truncate`,
+  binding `slots` restauré). `C.used` = high-water de
+  slots (les scratch retirés ne rétrécissent plus
+  `nslots` — sinon `fr.set` déborde). Parité : valeur
+  finale publiée (`print(i)` → 4), `break`→7, `else`
+  inchangé, dict `k,v`/`continue` identiques no-vm.
+  **Chemins numériques sans matérialisation** (`nump.rs`)
+  : les 8 instrs chaudes (`Bin`, `SBinK`, `SBin2`,
+  `SBin2St`, `SBinKSt`, `CmpJ`, `CmpJK`) lisent les
+  opérandes PAR RÉFÉRENCE et sautent `apply_binop` quand
+  les deux côtés sont int/float — plus de clone `Value`
+  (32 B) ni d'`Arc` atomic ++ par op ; `None` → chemin
+  général. Boucle arithmétique dense mesurée : 1417 →
+  1058 ms (−25 %). Parité : mixte int/float, concat
+  str/list (fallback), erreurs div-0/débordement
+  identiques. **Flatten call** (`vmstk.rs`) : `Call` vers une fn
+  compilée empile un record `Fsv` (pc/cur/cenv/base/fpos/iters) et
+  continue dans LA MÊME boucle de dispatch — zéro récursion Rust
+  par appel VM→VM ; `Ret`/`TCall→Ret` dépile et restaure (résultat
+  poussé à `fpos`). `vmt::call` rend `Ck::Push` au lieu d'appeler
+  `run_at` ; `Instr`/`Compiled` → `vmty.rs`, petits ops → `vmops.rs`
+  (vm.rs ≤150). `run_compiled`/`call_vm` exigent `&'static Compiled`
+  (module top : `Box::leak`). Mesuré : boucle d'appels 0.95 →
+  0.59 s (−38 %), fib26 ~0.30 µs/frame. Parité : récursion
+  mutuelle, `for` dans callee (iters suspendus au record), TCO,
+  générateurs, exceptions et `MAXD` inchangés. Reste : registres
+  typés (Int/Float directs dans les slots, sans enum `Value`).
+- [x] **Lazy `for x in range(...)`** — un appel `range` inline
+  dans un `for` itère PARESSEUX (start/stop/step évalués, i
+  courant borné, `checked_add` anti-débordement) : la liste
+  n'est jamais matérialisée — mesuré `for i in range(2M)` :
+  **98.6 → 5.8 Mio RSS** (−94 %, résultat identique). `x =
+  range(n)` reste une liste (sémantique inchangée hors `for`).
+- [x] **F6** — grammaire TextMate `editors/vscode/` (VS Code,
+  Sublime, TextMate…) — mots-clés, f-strings+interpolation,
+  builtins, décorateurs, indentation auto.
+- [x] **H6 v0** — `site/index.html` (vitrine : vision, jalons
+  mesurés, trajectoire) + `GOVERNANCE.md` (principes, décisions,
+  contrib). Reste : déploiement, docs API.
+- [x] **M8 v0 — bignum + tenseurs** — `juv_rt::bigns`+`bigops` :
+  entiers en chaînes décimales, `big(n)`/`big_str`, `big_add/sub/
+  mul/neg/cmp` (signes corrects, 10^19 > i64 prouvé e2e) ;
+  `n_tensor(shape)`, `n_shape/n_get/n_set/n_add/n_mul/n_dot`
+  (listes imbriquées, broadcasting scalaire, matmul 2-D) ; division
+  longue `big_div`/`big_rem` (tronquée C, div/0 → erreur FR) e2e
+  **+ floats big v0** (`bigfns.rs`) : `bigf` canonise `-?d+(.d+)?`,
+  `bigf_add/sub/mul/div/cmp` — mantisses entières via bigops,
+  **arithmétique exacte** (`0.1*0.1`→`0.01`, `1/3`→20 décimales,
+  précision `bigf_div` paramétrable ≤200). Reste : IR polyèdres
+  (fondation GPU/T4).
+- [x] **I-2 suite — coût appris v0.5** — sous `juv trace`, chaque
+  nœud évalué cumule `CST|nodeid|ns` dans `.gspdb` (JUVG1+G2,
+  section rétrocompatible, cumulée entre runs) : **nanosecondes
+  CPU exclusives mesurées** — `Instant` autour du dispatch +
+  pile thread-local qui soustrait les enfants (sous `--par` le
+  total = CPU-temps toutes lanes, pas wall — l'unité honnête
+  pour un coût ; e2e : fib(25) → 26.6 s CPU vs 3.2 s wall ≈
+  8 lanes). L'extraction des e-classes (`egraph::rebuild`)
+  choisit le membre **le plus brûlé par les traces réelles** =
+  fonction de coût apprise, pas écrite à la main (`k` bouclé
+  ×200 bat `-(-k)` ×1 → `-(-k)` extrait en `k`). `juv opt` /
+  `run --opt` chargent `g.costs` du `.gspdb` compagnon — +
+  `proofs`/`errs` désormais aussi (avant : jetées à ce chemin) :
+  le score d'extraction croise le coût avec les preuves I-6 —
+  membre `Call` → `coût × (1+PRF) / (1+ERR)` (`escore.rs`,
+  une cible prouvée prime sur une équivalente fautive).
+  **+ règles sûres ajoutées** : `a*b ≡ b*a` (purs — `*`
+  commutatif en Juv : égal ou même erreur dans les deux ordres)
+  et `0-x ≡ -x` (`Int(0)` seul : `0.0-x` rendrait un float) —
+  `a+(-b)≡a-b` ÉCARTÉE (faux au bord : `a-a`=0 mais `a+(-a)`
+  déborde sur i64::MIN) ; + fix `-(i64::MIN)` : panique Rust →
+  erreur « débordement i64 (neg) » uniforme interp/VM/natif
+  (helper `j_neg`, `juv_err=5`) ; + fix divergence `-true` :
+  le natif refusait Bool→Int (`-true`=-1 vs erreur interp/VM)
+  → le codegen refuse désormais `neg` sur Bool (fallback
+  interprète → même erreur partout).
+  Reste : exploration d'équivalences en tâche de fond
+  ("s'améliore en dormant").
+- [x] **I-4 PPS v0.5 — `capable(cap, arité, [specs])`** — lie
+  TOUTES les impls dispo parmi `c:lib:sym[:ret]`, `python:mod.f`,
+  `node:mod.f`, `wasm:f.wasm:f`, `ruby:Mod.f`, `php:f` — l'appelant
+  ne nomme jamais le langage. **Re-resolution à chaud par coût
+  mesuré** : chaque `call_cap` choisit — round-robin tant qu'une
+  impl n'a pas 2 échantillons, puis argmin du coût moyen réel
+  (ns CPU par appel — la localité est capturée : dll in-process ≫
+  subprocess ; e2e : `c:pf.cg.dll:juv_sq` vs `python:math.factorial`
+  → RR 25/120/25/120 puis converge `25`) **+ coûts persistés dans
+  `.gspdb`** : records `CPC|impl|ns|n` (JUVG1) + section binaire
+  finale (rétrocompatible) — chargés au run suivant, la sélection
+  repart informée sans re-sonder (e2e : run 2 → 6× argmin direct)
+  **+ re-sonde périodique** : 1 pick forcé tous les 64 appels
+  convergés (les coûts peuvent dériver — l'argmin ne devient pas
+  dogme). **+ fenêtre glissante `Cw`** : les coûts par impl sont un anneau
+  des 8 derniers échantillons (`capsw.rs`) — l'argmin `pick` juge
+  `wavg()` (récent), `capcost_load` seede la fenêtre (n_ants)
+  → une impl qui dérive est rattrapée sans attendre la re-sonde
+  1/64 **+ poids par localité explicite** : chaque spec liée porte
+  sa classe (`c:`=1, `wasm:`=2, `java:`/`dotnet:`=3, scripts=4)
+  et `pick` juge `wavg × loc` — une impl lointaine ne gagne que
+  si son coût mesuré bat le facteur (e2e : dll vs worker ×4)
+  **+ specs `java:`/`dotnet:` dans `capable`** (T3 utilisable).
+  Reste : rien.
+- [x] **I-6 suite — cristallisation complète** — fait : traces,
+  `.gspdb`, codegen, déopt **+ `refondre(f)`** (décristallisation
+  explicite : traces + registre natif effacés, re-trace possible)
+  **+ "tester = typer" v0** : `juv test` exécute via `juv trace` →
+  chaque test écrit `<f>.gspdb`, les signatures observées en test
+  deviennent des signatures tenues (cristal enrichi à chaque
+  passage) **+ preuves accumulées dans le GSP** : records
+  `PRF|fn|sig|n` (appels réussis comptés) et `ERR|fn|sig|genre|n`
+  (erreurs causales — M6) persistés dans `.gspdb` JUVG1+JUVG2
+  (sections finales rétrocompatibles) et cumulés entre runs
+  (e2e : 3 traces → `PRF|bad|int|6`, `ERR|bad|int|neg ← bad|2`)
+  **+ comptage au `juv run`** : `PON` (atomique) activé seulement
+  si un `.gspdb` existe — les preuves ne servent que persistées ;
+  hit path sans alloc (maps imbriquées par fn, `get_mut` direct).
+  Mesuré : ~0 % sans `.gspdb` (fib(25) 1.57 s), ~+10 % avec
+  (2.1 s — et les fns cristallisées tournent déjà en C natif) ;
+  merge incrémental relu/récrit dans le format d'origine (e2e :
+  `PRF|sq|int|1` → `|3` après 2 runs) — **exploitées par
+  l'extraction I-2** : `load_costs` charge `proofs`/`errs` et
+  `escore::score` module `coût × (1+PRF)/(1+ERR)` par cible
+  `Call`
+  **+ fenêtre glissante `Pw`** : les 64 derniers appels par
+  `(fn,sig)` en masque binaire (`pwin.rs`, bit=1 succès) —
+  persistés `PRW` (texte+binaire), fusion ordonnée inter-runs
+  (les récents chassent les anciens) — `escore` les préfère aux
+  compteurs à vie : une cible qui déraille bascule en ≤64 appels.
+- [x] **I-7 Germe v1 — binaire auto-adaptatif** — `juv germe`
+  écrit `<f>.juvgerm` (manifeste JUVGERM : ts, cpu, nœuds, fns +
+  blob `.gspdb` complet) **+ `juv eclore`** : restaure le `.gspdb`
+  embarqué → le prochain `juv run` cristallise **pour ce CPU**
+  (C8 auto — la spécialisation voyage dans la graine, la
+  compilation se refait sur la machine cible ; warn si cpu du
+  germe ≠ cpu local). e2e : trace→germe→eclore→run →
+  `[cristal → 1 fn compilées en C]` — **+ mutation continue à
+  chaud** : watcher scoped (`cgen_hot`) armé quand `.gspdb`
+  existe ; `record_proof` pousse la fn dans `HOTPEND` au
+  croisement de `hot()` (baseline + preuves du run — `cgen`
+  juge désormais `cs+rt`, pas la baseline seule) ; le watcher
+  régénère cristal en tâche de fond, dll nouvelle par
+  génération (`_hN` — Windows verrouille les dll chargées),
+  `native_sig` la voit à l'appel suivant. e2e : fn PRF=3<8 non
+  compilée au départ, croise 8 au run → `[recristal à chaud →
+  1 fn]`, sortie ≡ interprété.
+- [x] **Juv-870 v0 — `juv metrics` + chiffres publiés** —
+  `juv metrics <f>` : wall ms, cpu user/kernel, **pic RSS** via
+  `GetProcessMemoryInfo`. Mesures publiées (i7-870, debug build) :
+  fib(25) interprété **wall 2320 ms · pic 13.3 Mio** ; run avec
+  cristal (gcc inclus) **wall 535 ms · pic 6.4 Mio** ; script
+  simple **wall 4 ms · pic 5.6 Mio**. Overhead `metrics` ≈ 0 —
+  même process. **+ bench par phase** : `load`/`cgen`/`eval`
+  enregistrés dans `run` (1 lock par phase, ~0) et publiés —
+  e2e : fib cristal `cgen 1135ms · eval 4ms · load 2ms` (gcc
+  domine, le natif vole), boucle 2M `eval 10020ms · RSS
+  98.6 Mio` (`range()` matérialise — profil mémoire visible).
+  Reste : publication par jalon = règle continue (GOVERNANCE),
+  phase `par` séparée si pertinent.
+- [x] **T1 v0 — mémoire partagée nommée zéro-copie** (cahier I-3
+  suite) — `shm_init("t", n)` / `shm_put` / `shm_get` : segment
+  nommé `CreateFileMapping`/`shm_open`+`mmap`, header JSHM + n
+  cellules i64 — **prouvé inter-processus** (writer + 2 readers :
+  écrits/lus dans la même page, écriture croisée visible).
+  **+ shm avec le worker Python** : module `juvshm` injecté dans
+  `PYSCRIPT` (`mmap.mmap(-1, n, tagname)` = même objet OS que
+  `CreateFileMappingW` ; POSIX `/dev/shm/<nom>`) — le code Python
+  `import juvshm` lit/écrit LES MÊMES pages que Juv, zéro
+  sérialisation (e2e : Juv écrit 4242 → Python le lit, Python
+  écrit 777 → Juv le relit). Node : impossible sans addon natif
+  (pas de mmap en stdlib — honnêtement hors portée) **+ blocs
+  liste↔segment** (`shmblk.rs`) : `shm_put("t", off, [ints])`
+  écrit `[len|data…]` en i64 bruts (memmove, pas de
+  sérialisation), `shm_getlist("t", off)` relit — un 2ᵉ
+  processus Juv voit le même bloc (e2e `shm_tests.rs` :
+  writer tient le segment, reader relit `[100,200]`)
+  **+ compteurs de référence** : u64 en header @16 —
+  `shm_init` pose 1, chaque attachement +1, `shm_close(n)`
+  détache (−1, unmap local, unlink si 0), `shm_refs(n)` lit
+  le compteur, `shm_free(n)` force la libération (e2e
+  cross-process : reader voit refs 2, son close laisse 1).
+  Reste : layout Arrow/TMAD complet ; un processus tué sans
+  `shm_close` laisse le compteur haut (limite connue).
+- [x] **T2 v0 — `foreign "wasm:mod.wasm"`** — instantiate via le
+  worker Node (`WebAssembly.Instance` côté JS, instances cachées,
+  args i32/f64 JSON) : couvre Rust/C/C++/Go/C#/Kotlin compilés
+  vers Wasm. e2e : `add(20,22)→42` sur .wasm 41 octets écrit
+  main. **+ host Wasm maison zéro-dep** (`wasm/` : LEB128
+  `rd`, sections `bin`, décodage cibles précalculées `dec`,
+  exécution `run` + mémoire `ops2` + numérique `num/num2` —
+  MVP : control/local/global/mem/numeric/conversions, pièges
+  div0/débordement/troncature, instances cachées par fichier,
+  mémoire+data persistante, plafond 64 Mio) : essayé d'abord,
+  worker Node en secours (imports, opcodes hors sous-ensemble) ;
+  e2e `fib(15)→610` récursif, `ld` data+mémoire.
+  **+ imports hôtes WASI-lite** (`host.rs` : fonctions
+  importées `fimps` précèdent les locales dans l'espace
+  d'indices ; `wasi_snapshot_preview1.fd_write` écrit les
+  iovecs mémoire vers stdout/stderr, `proc_exit` = arrêt
+  propre ; `env.memory` accepté) : e2e `_start` → `fd_write`
+  « hello ». **+ `-> str` wasm** : résultat i32 = pointeur
+  NUL-terminé lu dans la mémoire de l'instance (convention
+  C — host maison seul, Node n'a pas la mémoire ; erreurs
+  propres ptr OOB / sans NUL). **+ mémoire exposée** :
+  `wasm_read("f.wasm", off, len) -> str` /
+  `wasm_write("f.wasm", off, s) -> int` sur l'instance
+  cachée — l'écriture Juv est visible de l'appel suivant.
+  **+ table funcref + `call_indirect`** : sections 4/9,
+  sentinelles nulles, signature vérifiée — pointeurs de
+  fonction wasm. **+ elems passifs/déclarés** : `table.init`,
+  `elem.drop`, `table.get/set/size/grow/fill`, `ref.null/
+  is_null/func` — la table se peuple à l'exécution
+  (modules Emscripten/LLVM). **+ bulk-mémoire** : data
+  passifs, `memory.init`, `data.drop`, `memory.copy`,
+  `memory.fill`. **+ globales importées** : `wasm_setg(
+  "f.wasm","nom",v)` (registre pré-instanciation ou écriture
+  vivante), `__stack_pointer` = haut de mémoire par
+  convention, zéro sinon. **+ multi-valeurs** : >1 résultat
+  → liste Juv (`-> any`/`-> list`). **+ section `start`**
+  (init interne à l'instanciation — trou de conformité).
+  **+ fonctions Juv comme imports wasm** : `wasm_imp(
+  "f.wasm","nom",f)` enregistre une fn Juv ; le module
+  l'appelle via `call fidx` — interop bidirectionnelle
+  (`imps.rs` : ctx/env en TLS pendant l'exécution wasm,
+  réentrance `call_fn` ; e2e `run(21)→cb→double`→42).
+  **+ tables importées** (`env.__indirect_function_table`
+  Emscripten : limites de l'import si pas de table locale).
+  **+ WASI-lite v2** (`host2.rs` : `clock_time_get`,
+  `random_get` (RandomState+compteur), `environ`/`args`
+  vides, `fd_fdstat_get`, `fd_seek`→ESPIPE, `fd_close`,
+  `fd_prestat_*`→EBADF, `sched_yield` ; errno WASI).
+  **+ ops post-MVP LLVM** : `return_call`/`_indirect`
+  (0x12/0x13 = call+ret), sign-extension `extend8/16/32_s`
+  (0xc0-c4), `trunc_sat_*` `0xfc 0..7` (NaN→0, bornes —
+  `num3.rs`, comptage i128 pour u64). **+ `select`/typé**
+  (0x1b/0x1c) et **`table.copy`** (0xfc 0x0e) — trous MVP.
+  **+ exceptions** (`try_table`/`throw`, section 13 tags :
+  clauses catch/catch_all, déroulement des cadres `Ctl.cs`,
+  charge utile = arité du tag, non rattrapée → erreur FR —
+  Emscripten C++). **+ multi-mémoire** (`mems` — espace
+  indices importées ++ déclarées ; memarg bit 6 = memidx
+  LEB, `memory.size/grow/init/copy/fill` memidx, data
+  flag 2, `memory.copy` inter-mémoires ; WASI/mem API = idx 0).
+  Reste : Component Model.
+- [x] **T3 v0 — ponts managés génériques** — `langworker`/`langbridge`
+  = patron worker généralisé : `foreign &quot;ruby:Mod.f&quot;` / `foreign
+  &quot;php:f&quot;` (process persistant lignes-JSON, objets distants `h.m`,
+  `h[k]`, `h.attr` inclus). **JVM** livré : `foreign "java:Classe"`
+  (worker Java `java` single-file source, javac auto, classpath
+  script, overloads par score, handles aller-retour).
+  **.NET** livré : `foreign "dotnet:Type"` (worker C# compilé
+  `csc.exe`, `Assembly.LoadFrom` pour les DLLs utilisateur, C#5).
+  Reste : BEAM, Lua (pas de JSON stdlib — parseur maison), R, Julia.
+- [x] **T4 v0 — Vulkan compute** (`juv_cgen` vk*/spv/gpu) — probe
+  `vulkan-1`/`libvulkan` via `sysdl` (zéro crate), physdev avec
+  file compute + `shaderFloat64` requis, chaîne complète :
+  instance→device→queue→buffers storage host-visibles arrondis
+  aux groupes de 64→shader SPIR-V **assemblé à la main** (`spv.rs`
+  — `o[i]=a[i]±×b[i]` f64, 3 bindings, BufferBlock)→descriptors→
+  pipeline→cmd→submit→readback. Hook `juv_rt::set_thook` posé
+  par `juv_eval` (juv_rt reste feuille) : `n_add`/`n_mul` sur
+  tenseurs de même forme flatten→GPU→reshape (`tensaux::flat`/
+  `build_v`) ; tout autre cas → `ew` CPU inchangé. **Sécurité
+  sémantique** : auto-validation au premier dispatch (résultat
+  comparé au CPU — échec → GPU désactivé, jamais de résultat
+  faux), file sérialisée (Mutex — vkQueueSubmit l'exige).
+  Builtins `gpu_probe()`/`gpu_device()`. Sans device : probe
+  `false`/`none`, fallback CPU transparent (sur i7-870 — pas de
+  device Vulkan : chemin GPU vérifié par code, fallback e2e).
+  **Fix latent** : `n_add(m,m)` deadloquait (double lock du même
+  Mutex non-réentrant) → `Arc::ptr_eq` = un seul verrou par
+  niveau (1-D et 2-D). **+ `n_dot` GPU** (`spv2`/`vkm`) :
+  matmul 2-D `o[i·N+j] = Σ_k a·b` — une invocation par case,
+  dims M/N/K cuites en OpConstant du module (zéro
+  push-constants), boucle structurée phi/LoopMerge ; 1-D =
+  1×K·K×1. Buffers a/b à taille exacte, `pipe_run` prend les
+  ranges par buffer ; auto-validation matmul au 1er dispatch
+  (MMTEST, [[1..4]]×[[5..8]]=[19,22,43,50]). Test structurel
+  SPIR-V (labels/merges/phis/bound) + golden `tens`. Reste :
+  réduction multi-pass/tuiles partagées, staging buffers
+  dédiés, async/double-buffer, Metal (ABI C — pas de
+  Rust-objc sans crate), CUDA idem, f32/int.
+- [ ] **Docs/README** — permanent : tenir README + TRACKING à jour à
+  chaque salve (README réécrit : vision méta-langage universel +
+  architecture interop par couches — règle à respecter en continu).
+
+## Vision X — l'« impossible » (recherche, pas promesse)
+
+- [x] **X1 v0. Exécuter du code étranger sans son runtime à
+  l'exécution** — `juv ingest f.py [--run]` : `python -c` parse
+  `ast` → JSON tagué (`ingest/pyast.rs`) → **source .juv** émise
+  (`ingest/stmt.rs`+`pyexpr.rs`) → même lexer/parser → même GSP →
+  **même cristallisation C** (une fn Python-ingérée devient native
+  Juv, prouvé : `sq` python → `[cristal → 1 fn compilées en C]`).
+  Sous-ensemble : def/return/if-elif-else/while/for, ops arith+
+  comp+bool+unaires, appels+kwargs, listes/dicts/slices/f-strings/
+  ternaire, break/continue/pass/raise/assert, **classes** (héritage,
+  `init`/`str` mappés), **try/except/finally**, **with**, compréhensions
+  list/set/dict, lambdas, `*args`/`**kw`, global/nonlocal, del,
+  **décorateurs** (`@d`), **yield + yield from** (→ `for _y in v:
+  yield _y`), **match** (littéraux/captures/listes/gardes/`or` →
+  `case a, b`, **`MatchClass` kwd** : `Point(x=0, y=y)` désucré en
+  capture `_mcls` + garde `isinstance`/`==`/`__walrus` — fusion
+  `and` avec la garde du case, e2e 4 bras ; positionnels =
+  `__match_args__` refusés proprement v0), **async def + await** (→ sync — les ponts workers
+  sont synchrones). `import` → warn + commentaire. **+ patterns
+  `*rest` et mapping** (Juv étendu : `[a, *rest, z]` capture la
+  tranche du milieu — `*e` splice aussi en littéral liste —
+  `{"k": p}` matche les clés présentes ; e2e `[1,*r,4]→r=[2,3]`).
+  **+ walrus `x := v`** → `__walrus("x", v)` : runtime lie `x`
+  dans le scope courant et retourne `v` — paresse correcte (le
+  walrus d'une branche non évaluée ne lie pas — e2e `0 and
+  (z:=5)` → `z` inconnu). **+ parseur Python maison** (X1 —
+  fin de la dépendance au frontend externe) : lexer
+  indent-aware (`ingest/pytok*.rs` : Ind/Ded, escapes,
+  f-strings re-lexées) → Pratt (`pypexpr*.rs`) → stmts +
+  patterns match (`pypstmt*.rs`/`pypat*.rs`) → `Json` au
+  format exact `pyast.rs` ; essayé d'abord, `python -c`
+  en secours (`JUV_INGEST_PY=1` force l'ancien chemin).
+  Golden-diff : toute la stdlib 3.14 top-level identique
+  (succès et refus). **+ front-end JS** (`juv ingest f.js` —
+  `ingest/js*.rs`/`jsp*.rs`, ~1900 lignes) : lexer `jsl`/`jls`
+  (ops `??`/`?.`/`=>`, gabarits, ASI simplifié via `saw_nl`) →
+  Pratt `jse*` (ternaire, `**` droit-assoc, postfixe) → stmts
+  `jsp*` produisant le **même Json pyast** → émetteur
+  `stmt::stmts` réutilisé tel quel. Couvre : `function`/classes
+  (`constructor`→`init`, `this`→`self`), `for` C-style →
+  `range` si canonique sinon while désucré, `for..of/in`,
+  `do..while`, `switch` → `match` (cases vides groupés en
+  `PO`, fallthrough refusé), `try/catch/finally`, flèches →
+  `Lambda`/`Fn`, déstructuration `[a,b]`/`{k,j:n}`,
+  `.forEach` → boucle, `new` → `C(…)`, renommages builtins
+  (`console.log`→`print`, `.length`→`len`, `.map`→`map`…
+  `jsm*`/`jsm2`), méthode inconnue → `Attr` (hors-chaîne,
+  classes) ou `Sub` (en chaîne `?.`, dicts). **+ `?.`
+  chaînage** : temporaires `_ocN` via `__walrus` + `IfExp`
+  (nouvelle instr VM `Walrus` — bind `env` sans dépiler), accès
+  lenient `o.get("k")` en chaîne (clé absente → `none` ≈
+  `undefined`), `length`→`len` conservé. **+ `import` ES
+  réel** (`jspi`) : `{a}`→`a=_im.a`, `* as M`→`import as M`
+  (namespace suivi → `M.x` = `Attr`), `d`→`d=_im.default` —
+  émis `import "m.juv"` + liaisons (`JImport`). **+ `for..of`
+  destructuré `[k,v]`** → `for k, v` (l'émetteur `For` strippe
+  les crochets `List` — répare aussi la sortie Python, `for
+  [i,j]` était du .juv illisible). **+ `++`/`--` en expression**
+  (postfixe `x++` → `(w(x,x+1)−1)` walrus, préfixe `++x` → `w` ;
+  en `for` l'update est re-détectée → `Aug`, `range` canonique
+  préservé) ; le walrus compilé écrit le **slot local** via
+  `Dup`+`Store` quand la cible est locale (sinon `Walrus` env) —
+  corrige `x:=v`/`x++` dans les fonctions. **+ bitwise**
+  (`&`/`|`/`^`/`~`/`<<`/`>>`/`>>>` et `op=`) → nouveaux builtins
+  `band/bor/bxor/bnot/shl/shr/ushr` (`numfns` — ints bitwise,
+  sets inter/union/diff-sym, `ushr` = décalage u32 JS) : répare
+  au passage l'émission **Python** des mêmes ops (`a | b`/`x |= 1`
+  produisaient du .juv illisible). **+ `void e`/`typeof`/`async`/
+  `await`** (→ none, `type()`, strip — ponts synchrones). **+
+  `export` réel** (`jspi`) : `export <decl>` → déclaration,
+  `export default e` → `default = e` (relu par `import d`),
+  `export {a}`/`export *` → commentaire. **+ `||=`/`&&=`/`??=`**
+  (`x ||= v` → `x = x or v` paresse natif ; `??=` → `IfExp`
+  `is not none`) **+ `function*`/`yield`/`yield*`** → `def` +
+  `yield` (`yield* v` → `for _y in v: yield _y` — émission
+  existante) **+ `for ({k, j: n} of os)`** → `for _e in os:
+  n = _e["j"] …`. **Correction partagée `BoolOp`** : `or`/`and`
+  Juv → bool, Python/JS → valeur — l'émetteur replie en
+  `IfExp` (`a or b` ≡ `a if a else b`) : répare `x = a or b`
+  du côté Python aussi. **+ spread `{...o}`** → nouveau builtin
+  `dmerge(d1, d2, …)` (dict frais fusionné gauche→droite —
+  répare aussi `{**o}` Python, refusé avant) ; `[...a]`/
+  `f(...a)`/`(...ns)` → `*` (déjà émis). **+ `catch {}` nu**
+  (binding optionnel) **+ ASI post-`}`** : `if(x){y} stmt` sur
+  une ligne est du JS valide (`boundary` accepte un `}` déjà
+  consommé). **+ `delete`** (`jse3::delete_of`) : membre →
+  `(del(o, k) is none)` booléen, index littéral → `a[i] = none`
+  (trou JS — longueur préservée), `delete x` → `false`
+  (non-strict) ; le tag `Del` était un no-op sur `o[k]`.
+  **+ refus `?.x =`/`?.x op=`/`?.x++`** (SyntaxError chez node).
+  **+ `Object.assign(t, s…)`** → `(t if update(t, dmerge(s…))
+  is none else t)` — valeur JS correcte. **+ `export * from`**
+  → `import … as _im` (namespace enregistré → `_im.x` = Attr).
+  **+ gabarits `${}` avancés** : fix `skip_str` (`${"x"}`/`${`t`}`
+  — le `}` après quote était sauté → « gabarit non fermé » ou
+  panique slice), chaînes/gabarits dans `${}` (relexé récursif),
+  multiligne (`\n` réel rééchappé), quotes `f"`/`f'` alternées
+  par profondeur (`fstr`/`dict`/`boolop` → `pyexpr3`).
+  **+ sémantique JS** (`jsfns.rs` rt) : `typeof` → `jstype`
+  (noms JS number/string/boolean/object/function/undefined,
+  pas les noms Juv de `type()`), `Number`/`parseFloat` →
+  `jnum` (str→float, ""→0, bool→1/0, invalide→NaN — jamais
+  d'erreur contrairement à `float`), `Boolean(x)` →
+  `(true if x else false)` truthy, `String` → `str`,
+  `Array.isArray(x)` → `type(x) == "list"` (`isinstance`
+  exigeait une classe). **+ `JSON.parse`/`stringify`** →
+  `jparse`/`jstr` (`jsonfns`/`jsonlex`/`jstrfns` — parser et
+  dumper JSON maison, zéro-dep ; dict/list/str/num/bool/null).
+  **+ `Math.floor/ceil/sqrt/round`** → `jint(f)` — float
+  intégral → int (JS n'a qu'un `number` : `4` pas `4.0`).
+  **+ méthodes composées** (`jsm3`) : `a.slice(lo,hi)` →
+  `a[lo:hi]`, `a.sort()` → `(a if sort(a) is none else a)`
+  (in-place exact), `a.reverse()` → walrus `w(a, reverse(a))`
+  (rebind), `a.find(f)` → `(lambda _fl: …)(filter(f,a))`,
+  `findIndex` → `index`/`-1` sur `map`. **+ spread `o.m(…a)`**
+  — `jsm::args` manquait `...` (fix aussi `f(0, …a)`).
+  **+ `() =>` zéro-param** (`arrow_params` sautait `()`) ;
+  **+ `padStart`/`padEnd`** → `f * max(0, n-len)` ± `s` ;
+  **`substring`** → slice ; **`flat`** → `reduce` (pas de
+  compréhension multi-for Juv) ; **`map((v,i)=>e)`** →
+  `[e for i, v in enumerate]` (cible `for a, b` — fix
+  `Comp`/`tgt` partagé : le strip `List` manquait) ;
+  **`parseInt(s,b)`** → `jpint` (préfixe, base 2..36, NaN) ;
+  **`toString(b)`** → `jradix` ; **`toFixed(n)`** → `jfixed`
+  (décimales fixes, pas `str(round)`) ; **`Array.from/of`** →
+  `list`/`[…]`. **+ `Map`/`Set`** : `new Map()` → `{}`,
+  `new Map(pairs)` → DComp, `new Set(l)` → `set(l)` ;
+  `m.set`→update-wrap, `m.get`→`get`, `m.has`→`in`,
+  `m.add`→`add`, `m.delete`→`del`/`discard`, `.size`→`len` —
+  **gardés par `type(recv)`** (`jsm4::dual`) : dict/set →
+  builtin, sinon appel d'attribut (une méthode de classe
+  portant le même nom marche — `p.get()` e2e).
+  **+ corps sans accolades** : `if (x) stmt`, `else` après
+  `;` (`if (x) y(); else z()` — `else`/`while` cherchés en
+  lookahead `P::clone`+`semi`, sinon `boundary` perd le
+  terminateur), `do stmt; while`, `for(;;) stmt`,
+  `for..of/in stmt`. `?.[` déjà couvert.
+  **+ mutations JS** (builtins `jsmut.rs`, en place + retour
+  JS) : `shift`/`unshift`/`splice`/`fill`/`lastIndexOf`/`flatMap` ;
+  `replace`→`jrep1` (1ʳᵉ occurrence, `replace` Juv = `replaceAll`) ;
+  `Math.*` transcendantaux + `random` → `jmath(op,…)` (`jint`-wrap) ;
+  `Math.trunc`→`int` ; `Object.fromEntries`→`dcomp`, `hasOwn`→`in`,
+  `freeze`/`seal`→identité ; `Date.now`/`new Date`→`now()` ;
+  `Array(n)` nu→`[0]*n` (`arr_lit` partagé avec `new`) ;
+  `instanceof` types JS → `type(x)` (`isinstance` cassait —
+  `list`/`dict` ne sont pas des classes ; primitives → faux).
+  **+ destructuring complet** (`jspd2.rs`) : `{x = d}` défauts
+  (`get`+`IfExp` sur `none`≈`undefined`), `{a: n}` renommage,
+  `{c: {…} = d}`/`{a: [x,y]}` imbriqués, `[m, , n]` trous→`_`,
+  `for ({k, v = d} of …)` idem via `expand_obj` ;
+  `o.k` → `get(o,"k")` (dict+objet, absent → `none` = `undefined`).
+  Fixes transversaux : cibles `Assign` `[a,b]` → `tgt` (strip
+  crochets — le parseur Juv refuse `[a,b] = v` ; répare aussi le
+  chemin Python), `delete o.k` déplie le `get` de `prop`.
+  **+ `o.k` agnostique dict/objet** (JS v9) : lecture `o.k` →
+  `jget(o,"k")` (builtin eval-side `jsprop.rs` — dict → `get`,
+  objet → champ local, primitif/none → défaut/none ; `null.x` →
+  TypeError attrapable). Écriture `o.k = v`/`op=`/`++`/`||=`/`??=`
+  → `If` gardé `jtype(o) == "object"` → `setattr` sinon `o["k"]`
+  (`jtype` = type brut — `type` natif rend la *classe* d'un
+  objet) ; lectures composées via `jget` (clé absente → none,
+  requis par `??=`). `delete o.k` → `jdel` (dict → `del`,
+  objet → champ = none). `{a, ...rest}` → `jrest` (dict moins
+  clés listées). Destructuring sur objet (`{x} = inst`) idem.
+  `jget`/`jdel` exclus du fast-path VM (`vmg::fast_builtin`).
+  **+ JS v10** : `1_000`/`0xFF_F` séparateurs (lexer `dig`),
+  opérateur virgule `(a, b)` → `jseq(*args)` + `cexpr` walrus
+  (`a = b = c` en expression, `jse6`), `arguments` →
+  `def f(*arguments)` + prologue `jget(arguments, i)`
+  (défauts/rest exacts, `jsarg`), `a[i]` lecture → `jget`
+  (hors-limites/négatif → none = `undefined` ; list/str index,
+  dict clé, objet champ), `delete arr[i]` → trou `none`
+  (longueur conservée), `setattr` clé via `str(k)` (`o[0]`).
+  **+ JS v11** : `switch` **fallthrough exact** — `Match` gardé
+  sans fallthrough, sinon `for _swo in range(1):` + drapeaux
+  `_swf`/`_swm` (`jsp5` ; parse/Match déplacés `jsp4` ; le
+  `break` interne sort du `for` — limite : `continue` dans un
+  case frappe le `for` interne) ; `let f = function…` /
+  `let C = class [N]` → `def`/`class` nommés (`rhs_named` +
+  `class_body` factorisé — expressions nommées internes
+  consommées). Reste refusé : `function`/`class` en expression
+  hors `let` (IIFE), `o.m: function` membre d'objet.
+  Écart connu : `typeof null` → "undefined" (`none` couvre
+  null **et** undefined). Refus propres v0 (static/get/set,
+  labels, `function`/`class` en expression hors `let`).
+  Corpus e2e node-vs-juv vert (`tests/ingest_js_tests.rs`,
+  `ingest_js2/3/4/5/6/7_tests.rs`).
+  Reste : front-end Lua, ré-export par nom de `export *` (sans
+  introspection des membres), getters/setters/static, itérateur
+  `.next()` pas-à-pas (générateurs Juv eager), `delete a[i]`
+  var → trou (`del` retire à la place).
+- [ ] ~~X2. Tissu mémoire zéro-copie~~ → promu jalon **T1** (feuille
+  de route interop — plus "impossible", c'est l'architecture).
+
+## FAIT — jalons livrés
+
+- [x] **M2 — modules** : `import "f.juv" [as n]`, `mod.f()`/`mod.X`,
+  pré-passe = même graphe (dédup cross-fichiers), cycles OK
+- [x] **M2 — méthodes** : `xs.push(4)`, `"s".upper()` (dispatch à
+  l'exécution : module → membre, sinon desucre `name(obj, args)`)
+- [x] **M2 — persistance JUVG2** : binaire maison (varints LEB128,
+  magic) ; `juv trace` → `.gspdb`, `--text` → JUVG1 debug,
+  `--crystal` lit les deux. SQLite écarté (zéro dépendance)
+- [x] **M2 — pool threads** : `pool.rs` global (workers dormants),
+  fallback inline anti-deadlock, `catch_unwind` ; fib(25) 3.4s→1.3s
+- [x] **M3-v0 — réécriture** : `optimize(g)` pliage constant + code
+  mort ; `juv opt`, `run --opt`
+- [x] **M3-v0 — e-classes** : union-find + congruence (`a==b ≡ b==a`,
+  `-(-x) ≡ x`), extraction canonique ; budget D6 (MAX_CLASS/
+  MAX_ITERS/MAX_SIG_DEPTH)
+- [x] **M4-v0 — traces** : `juv trace` enregistre les signatures par fn
+  (records `TRC|fn|sig` dans `.gspdb`) ; monomorphe = cristallisable
+- [x] **C9 — déopt douce** : signature inconnue sur fn monomorphe →
+  `[déopt]` sur stderr + exécution interprétée + la trace cristal
+  absorbe la nouvelle signature (fn devient polymorphe =
+  re-cristallisation). Plus jamais de crash "cristal brisé"
+- [x] **E2/H4 — codegen C** : crate `juv_cgen` ; fns `int` monomorphes
+  → C propre → cc/gcc/clang → `.dll` chargée (LoadLibrary) ; dispatch
+  natif si args Int sinon interpréteur ; `/` exclu (int→float),
+  `//` = `juv_fdiv`, `%` = rem C ; fib(25)×20 ≈ ×150
+- [x] **M5 TMAD v0** — format binaire auto-descriptif `TMAD1` (magic,
+  dtype i64/f64, dims u64le, données contiguës ; `docs/tmad/SPEC.md`)
+  + builtins `buf_write`/`buf_read`/`buf_info` (`juv_rt::buffns`) +
+  lecteurs de référence `docs/tmad/tmad.h` (C) et `tmad.py` (Python).
+  Prouvé e2e : Juv écrit → C lit (somme) → Python lit. Corruption →
+  erreurs propres. Par fichier aujourd'hui ; mémoire zéro-copie =
+  suite via codegen
+- [x] **E2 v1 — codegen numérique** : params/retours int+float+bool,
+  sigs mixtes ; **ABI int64_t universelle** (floats = bit-patterns,
+  `juv_i2d`/`juv_d2i`) ; retour inféré par point fixe ≤8 passes
+  (récursion mutuelle) ; `/` émis (int→float), `//`→`juv_fdiv`/`floor`,
+  `%`→`fmod`, `**`→`pow` (int refusé, précision) ; vars typées à la
+  pré-passe (réassign. d'un autre type refusée) ; **fix fallthrough**
+  (chemins devant TOUS finir par `return` — `ends_return` : if/elif/
+  else tout-retour accepté, `if` sans else refusé — Juv rendrait
+  `None`, C `0`) ; arité 0..=4. e2e : `sq(2.5)`, `half(7)`→3.5,
+  `scale(3,1.5)`, `sign` if/elif/else tout-retour cristallisé
+- [x] **C8 v0 — cristal auto** : `.gspdb` présent → `juv run` compile
+  sans flag ; `--no-crystal` désactive
+- [x] **B8 v0 — `foreign`** : `foreign "lib": f(a,b) -> ty` —
+  `juv_cgen::register_foreign` (même registre NATIVES que le codegen,
+  libs multiples fusionnées) ; symbole lié en `Value::Builtin`,
+  intercepté avant la table des builtins ; marshalling par kind
+  runtime (Int/Bool/Float-bits/Str→CString/List→buffer) — `str` avec
+  NUL interne refusé, types non passables = erreur propre FR ;
+  `-> str` copie le `char*` retourné (mémoire côté C). Tag NodeKind
+  56 en fin d'enum (compat .gspdb préservée). e2e : lib C compilée
+  à la volée → `add2`, `halfb` float, `greet` str, `count`/`first3`
+  buffer liste ; 4 erreurs propres (lib/symbole/arité/type)
+- [x] **E2 v2 — listes natives v1** : `list<int>`/`list<float>` —
+  buffer `[err|len|cap|data]` alloué par l'appelant (ABI i64) ;
+  `xs[i]`/`len`/`for` + **mutation** : `xs[i]=v` et `xs.push(v)`
+  bornés (négatif ajusté, hors-limites → `err=1`, cap → `err=2` →
+  retry buffer agrandi ×3 — sûr car write-back seulement au succès) ;
+  write-back post-appel dans la liste Juv. Traces `sig_name` portent
+  l'élément (`list<int>`…), hétérogène/vide → `list` (non compilé) ;
+  arité 0..=8 ; **fix env::assign** — affectation depuis un bloc
+  imbriqué ≥2 niveaux avalée : remontée de chaîne complète.
+  e2e : double_up/fill 300 push+retry/neg/oob-natif. Dette :
+  `native.rs` 202 lignes → scinder
+- [x] **M7 v0 — pont Python** : `foreign "python:mod": f(a) -> ty`
+  — même syntaxe `foreign`, préfixe `python:` → subprocess
+  `python -c` (args JSON stdin → résultat JSON stdout, pas de
+  limite argv). `-> int/float/bool/str/none/list/any` ; `any` =
+  forme auto (dict→Dict, int exact→Int). Noms `[A-Za-z0-9_.]`
+  validés (anti-injection `-c`) ; `python`/`python3` résolus une
+  fois ; exceptions → dernière ligne du traceback en erreur FR.
+  e2e : sqrt/factorial/capwords/json.loads/dumps, 4 erreurs propres.
+  **+ Node** (`jsbridge.rs`) : `foreign "node:mod"` — même protocole
+  via `node -e` + `require("mod")` (natifs `node:crypto` inclus) ;
+  e2e : randomInt/stripVTControlCharacters + erreurs propres
+- [x] **M7 v1 — workers + objets distants** : `worker.rs` = moteur
+  générique (process vivant, lignes-JSON, Mutex, respawn+retry) ;
+  `pyworker`/`jsworker` = script + exe. Fin du spawn par appel —
+  30 appels Python en ~0.2 s. **Objets distants** : `enc` n'envoie
+  par valeur que les types JSON exacts ; le reste → `{"h":id}` →
+  `Dict{__fobj,__foid}` intercepté avant desucre/index — `h.m(a)`,
+  `h[k]` (`__getitem__`), `h[k]=v` (`__setitem__`), `h.attr`
+  (`{"h","g"}` — `StringIO.closed` e2e), `o.apply` préserve `this`
+  côté Node ; `print` affiche `<objet distant py#0>`. e2e :
+  `Counter` (index/méthodes/mutation), `StringIO` stateful,
+  `crypto.createHash→update→digest`. Ménage : `native.rs` scindé
+  en `sysdl`+`native_call`+registre, scratch retirés du repo
+- [x] **M6 v0 — contrats + state** : `requires:`/`ensures:`/`state:`
+  = blocs contextuels (ident+`:`, pas de nouveau mot-clé — `x: ty`
+  intact) en tête de `def` uniquement. `requires` re-vérifié à
+  chaque appel (itérations TCO comprises) ; `ensures` après le
+  corps avec `result` lié ; violation → erreur FR propre. `state:`
+  = env persistant par fn (exécuté au 1er appel, liaisons et
+  mutations survivent : compteur, accumulateur). NodeKind tags
+  57/58/59 en fin d'enum + REQ/ENS/STA texte — compat `.gspdb`.
+- [x] **C6 — TCO + mutuelle** : `return f(args)` où `f` = TOUTE
+  fn nommée → `Flow::TailCall(TC{i,home,skey,args})` propagé
+  jusqu'à `call_func_in`, dont le trampoline reboucle SUR LA
+  CIBLE (frame par itération : fd/contrats/state/env retrouvés —
+  `call_func_in` scindé en driver + `frame`). f↔g à pile
+  constante : `even(200000)↔odd` prouvé e2e (garde 5000
+  jamais atteinte — les hops n'empilent pas). Cibles : `Func`
+  module ou `Closure` BoundFn (env capturé emporté) ; kwargs/
+  spread → éval normale. Traverse `if/while/for/try/finally/
+  match`. Machinerie `rt.cur_fns`/`CurFn` retirée (plus besoin
+  de détecter « la fn courante » — toute cible nommée est
+  trampolinable). Garde 5000 inchangée pour la récursion non
+  terminale ; récursion terminale infinie = boucle légitime
+  (=`while true:`). 20000 iters auto + mutuelles ok, pile
+  constante
+
+## FAIT — surface du langage (post-M1)
+
+- [x] POO : `class C(B):`, `self`, `init`, héritage, `isinstance`, dunder `str`
+- [x] Exceptions : `try/except/finally`, `raise`, clauses typées
+  `except Classe [as e]:`, `except:` nu, `except e:` catch-all
+- [x] `for/while...else`, `break`, `continue`, `return` nu + implicite
+- [x] Params par défaut, kwargs `f(x=1)`, `f(*l)`, `*rest`, `**kw`
+- [x] Décorateurs `@d` / `@mk(a)` sur def et class
+- [x] `match/case` : littéraux, captures, `_`, listes, gardes, `case 1, 2:`
+- [x] Fermetures réelles (def imbriqué capture l'env — BoundFn)
+- [x] `global x` ; `with expr [as n]:` (protocole enter/exit)
+- [x] `getattr/setattr/hasattr` ; générateurs eager `yield` ; `expr?`
+- [x] Sets `{1,2}` + compréhension + union/inter/diff
+- [x] I/O : read/write/append_file, read_lines, exists, env_var,
+  sys_args, eprint ; temps : now/clock/sleep
+- [x] Nums : ord/chr/hex/bin/oct/round/floor/ceil/divmod/sqrt/sign
+- [x] Compréhensions list/dict/set, ternaire, `in`/`is`, slices
+  `l[a:b:c]`, `**` `//`, `+=`…, unpacking, multi-assign, `assert`,
+  `del`, lambdas, map/filter/reduce/sorted(key)
+
+## Décisions figées (le "pourquoi")
+
+- [x] **A** — Juv, Apache-2.0, `.juv`, signature `seq:` (parallèle
+  par défaut, `seq` ordonne), cible : devs Python qui veulent la perf
+- [x] **B** — famille Python, indentation, `mut` explicite, `none`,
+  f-strings, 1 fichier = 1 module, annotations `x: int` lues non
+  vérifiées, `requires/ensures` prévu syntaxe (M6)
+- [x] **C** — valeurs par valeur, listes `Arc<Mutex>` partageables,
+  déterminisme garanti (stress ×20), statements séquentiels
+- [x] **D** — GSP = DAG hash-consé content-addressed + e-classes ;
+  persistance binaire maison (SQLite écarté : zéro-dépendance)
+- [x] **E** — backend v1 = interpréteur GSP ; v2 = codegen C (fait) ;
+  ordonnanceur opportuniste ; debug `juv graph` / REPL
+- [x] **F** — workspace cargo, parseur maison, CLI
+  `run|graph|lex|test|repl|opt|trace`, tests unitaires + golden + stress
+- [x] **H** — mémoire RAII Rust, `int` = i64 wrapping, str = chars
+  Unicode, binaire `juv` unique
+- [x] **C8 restants soldés** — seuil configurable `JUV_CRYSTAL_HOT`,
+  `@static` explicite, callbacks Juv→C livrés (voir "À FAIRE").
+
+## Nouveautés syntaxiques codées depuis M1
+
+Retour implicite (bloc = dernière expr), `xs.push(4)`, persistance
+REPL `save`/`load`, agrégats `sum/min/max/reverse/join/upper/lower`,
+`--time`, garde anti-récursion (pile 64 Mo, erreur propre), slices
+sémantique Python exacte, builtins `split/strip/replace/startswith/
+endswith/sorted/enumerate/zip`, fix `not x in l`.

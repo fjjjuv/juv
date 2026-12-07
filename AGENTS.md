@@ -38,5 +38,8 @@ Note toolchain : **windows-gnu** (pas de Visual Studio sur la machine).
 - **≤150 lignes par fichier source** — sinon on scinde en sous-dossier.
 - Zéro dépendance externe pour l'instant.
 - Tout nouveau langage/feature → test unitaire + golden + stress.
-- Doc d'archi dans `juv/docs/architecture/`, tracking dans
-  `../TRACKING.md`, spec dans `../CAHIER_DES_CHARGES_JUV.md`.
+- Doc d'archi dans `docs/architecture/`, état dans `TRACKING.md`,
+  détail des salves dans `JOURNAL.md`, spec dans
+  `CAHIER_DES_CHARGES_JUV.md` (chemins relatifs à la racine du repo).
+- Les `.md` du dossier parent `../` sont des **pointeurs**, pas des
+  copies — ne jamais les éditer à la place des canoniques.
