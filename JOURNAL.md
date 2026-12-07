@@ -951,3 +951,24 @@ endswith/sorted/enumerate/zip`, fix `not x in l`.
   (helper `opset` dans jsj2) — `arr += [2]` → "12" fidèle JS.
 - Tests : `js_v7_labels_switch_cont_jadd` (imbriqués + bloc + jadd) ;
   refus `lbl:` retiré de `js_refus`. Suite 66 binaires verte.
+
+## JS v14 — objet→classe, IIFE, `static {}`, `typeof` non lié
+
+- **Littéral objet avec méthodes** (`jsobj.rs`) : `{x: v, m(a){B},
+  get g(){B}, set s(v){B}, f: function(…){B}}` → `class _O_<nm>` +
+  `o = _O_<nm>()` — `m`→`def m(self,…)` (`this`=`self` marche),
+  `get_/set_` interceptés par `jget`/`jset` (v12), `f: function`→
+  méthode `f`. Champs/shorthand → `self.x = v` dans `init`. Sans
+  méthode → Dict ordinaire (try-parse sur clone de `P`).
+- **IIFE** : `let x = (function(…){B})(a)` → `def _I_x(…){B}` +
+  `x = _I_x(a)` ; nue `(function(){B})(a);` en statement →
+  `def _iifeN` + ExprStmt (compteur `p.oc`). `rhs_named` (jspd)
+  rend `Vec<Json>` (classe + assign).
+- **`static {…}`** : stmts du bloc collectés dans `post` et émis
+  APRÈS la classe (niveau module — `C.x` y est lié ; `class_body`
+  prend `post: &mut Vec<Json>`).
+- **`typeof x` non lié** → `jtypeof("x")` (`jsadd.rs`, eval-side,
+  lookup `env` paresseux → `"undefined"` — JS ne jette pas).
+- Tests : `js_refus`/`js_refus_expr`→`js_expr_fn` mis à jour
+  (static/function-valeur/IIFE désormais supportés) ;
+  `js_v7_objcls_static_typeof`. Suite 66 binaires verte.

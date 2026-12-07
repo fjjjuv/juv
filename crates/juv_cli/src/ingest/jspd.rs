@@ -19,7 +19,7 @@ pub fn decl(p: &mut P) -> Result<Vec<Json>, String> {
                 if p.at_op("=") {
                     p.i += 1;
                     p.nl();
-                    out.push(rhs_named(p, &n)?);
+                    out.extend(rhs_named(p, &n)?);
                 } else {
                     out.push(assign(name(&n), obj("Const", &[("v", Json::Null)])));
                 }
@@ -77,37 +77,57 @@ pub(super) fn pattern_list(p: &mut P) -> Result<Json, String> {
 /// `x = <flèche|expr>` en position `let` : flèche à bloc → `Fn` ;
 /// flèche expression → `Lambda` ; `let f = function…`/`class…`
 /// → `def`/`class` nommés ; sinon expression ordinaire.
-fn rhs_named(p: &mut P, nm: &str) -> Result<Json, String> {
+fn rhs_named(p: &mut P, nm: &str) -> Result<Vec<Json>, String> {
     if p.kw("function") {
         p.i += 1;
         if p.at_op("*") { p.i += 1; }
         if matches!(p.peek(), T::Id(_)) { p.i += 1; } // nom interne
         let (args, defs, star) = super::jsp2::params(p)?;
         p.nl();
-        return super::jsp2::fn_named(nm, args, defs, star, p);
+        return Ok(vec![super::jsp2::fn_named(nm, args, defs, star, p)?]);
     }
     if p.kw("class") {
         p.i += 1;
         if matches!(p.peek(), T::Id(_)) { p.i += 1; } // nom interne
         p.nl();
-        return super::jsp2::class_body(p, nm);
+        let mut post = vec![];
+        let c = super::jsp2::class_body(p, nm, &mut post)?;
+        post.insert(0, c);
+        return Ok(post);
+    }
+    // `let o = {x:5, m(){…}}` → classe `_O_o` (jsobj) — essai sur
+    // clone (sans méthode → littéral Dict ordinaire).
+    if p.at_p(b'{') {
+        let mut q = p.clone();
+        if let Some(ss) = super::jsobj::objcls(&mut q, nm)? {
+            *p = q;
+            return Ok(ss);
+        }
     }
     if p.at_p(b'(') {
+        // `let x = (function(){…})(a)` IIFE → `def _I_x` + appel.
+        if matches!(p.at(1), T::Id(f) if f == "function") {
+            let mut q = p.clone();
+            if let Some(ss) = super::jsobj::iife(&mut q, nm)? {
+                *p = q;
+                return Ok(ss);
+            }
+        }
         if let Some((args, defs, star, ni)) = super::jse5::arrow_params(p) {
             p.i = ni;
             p.nl();
             if p.at_p(b'{') {
-                return super::jsp2::fn_named(nm, args, defs, star, p);
+                return Ok(vec![super::jsp2::fn_named(nm, args, defs, star, p)?]);
             }
             if !defs.is_empty() || star.is_some() {
                 return Err("défauts/rest en lambda v0 — 'let f = (…)=>{}'".into());
             }
             let v = expr(p)?;
-            return Ok(assign(
+            return Ok(vec![assign(
                 name(nm),
                 obj("Lambda", &[("args", Json::Arr(
                     args.iter().map(|a| js(a)).collect())), ("v", v)]),
-            ));
+            )]);
         }
     }
     if let T::Id(x) = p.peek().clone() {
@@ -115,13 +135,14 @@ fn rhs_named(p: &mut P, nm: &str) -> Result<Json, String> {
             p.i += 2;
             p.nl();
             if p.at_p(b'{') {
-                return super::jsp2::fn_named(nm, vec![x], vec![], None, p);
+                return Ok(vec![
+                    super::jsp2::fn_named(nm, vec![x], vec![], None, p)?]);
             }
-            return Ok(assign(
+            return Ok(vec![assign(
                 name(nm),
                 obj("Lambda", &[("args", Json::Arr(vec![js(&x)])), ("v", expr(p)?)]),
-            ));
+            )]);
         }
     }
-    Ok(assign(name(nm), expr(p)?))
+    Ok(vec![assign(name(nm), expr(p)?)])
 }

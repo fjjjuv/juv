@@ -201,3 +201,27 @@ lbl2: { console.log(\"in\"); break lbl2; console.log(\"no\"); }";
         "sortie inattendue"
     );
 }
+
+/// v14 : littéral objet→classe (`{x, m(){}, get/set, f:function}`),
+/// `static {}` bloc, `typeof` sur nom non lié, IIFE.
+#[test]
+fn js_v7_objcls_static_typeof() {
+    let d = dir("v14");
+    let src = "let o = { x: 5, m(a) { return this.x + a }, g: function(n) { return n * 2 } };
+console.log(o.m(1), o.g(3));
+let p = { get v() { return 42 }, set v(x) { this._v = x } };
+p.v = 9; console.log(p.v, p._v);
+class S { static { let n = 2; S.total = n * 5 } static inc() { S.total += 1 } }
+S.inc(); console.log(S.total);
+console.log(typeof 1, typeof qq, typeof []);
+let r = (function(n) { return n + n })(3);
+console.log(r);";
+    let (_, _, j) = ingest(&d, src);
+    let r = Command::new(juv()).args(["run", j.to_str().unwrap()]).output().unwrap();
+    assert!(r.status.success(), "run échoué : {:?}", r);
+    assert_eq!(
+        String::from_utf8_lossy(&r.stdout),
+        "6 6\n42 9\n11\nnumber undefined object\n6\n",
+        "sortie inattendue"
+    );
+}

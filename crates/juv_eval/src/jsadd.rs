@@ -5,6 +5,7 @@
 //! `true+1`=2). `/`/`*`/`-` restent les op natifs Juv.
 
 use crate::binop::apply_binop;
+use crate::env::Env;
 use crate::error::EvalError;
 use crate::value::Value;
 use juv_syntax::BinOp;
@@ -48,5 +49,20 @@ fn jtxt(v: &Value) -> String {
             .collect::<Vec<_>>()
             .join(","),
         _ => "[object Object]".into(),
+    }
+}
+
+/// `jtypeof("nom")` : `typeof x` JS sur nom possiblement non lié —
+/// JS ne jette jamais → `"undefined"` (évalué paresseusement, le
+/// `Name` n'est pas résolu par l'appelant).
+pub fn js_typeof(env: &Env, args: &[Value], line: u32)
+    -> Result<Value, EvalError> {
+    let Some(Value::Str(n)) = args.first() else {
+        return Err(EvalError::new("jtypeof attend (\"nom\")", line));
+    };
+    match env.get(n) {
+        Some(v) => juv_rt::call_builtin("jstype", &[v])
+            .map_err(|m| EvalError::new(m, line)),
+        None => Ok(Value::Str("undefined".into())),
     }
 }

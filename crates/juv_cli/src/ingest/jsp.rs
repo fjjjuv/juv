@@ -1,9 +1,8 @@
-//! Statements JS → Json AST-Python — `jsp::file(src)` =
-//! `{"t":"Module","body":[…]}` consommé par `stmt::stmts` (le même
-//! émetteur que X1/Python). ASI simplifié : un statement finit par
-//! `;`, une fin de ligne, `}` ou EOF — les `Nl` internes à `([{`
-//! sont invisibles (`P::open/close`). Dispatch ici ; déclarations
-//! `jspd`, fonctions/classes `jsp2`, contrôle `jsp3`, try `jsp4`.
+//! Statements JS → Json AST-Python — `jsp::file(src)` consommé par
+//! `stmt::stmts` (même émetteur X1/Python). ASI simplifié ; `Nl`
+//! internes à `([{` invisibles (`P::open/close`). Dispatch ici ;
+//! déclarations `jspd`, fns/classes `jsp2`, contrôle `jsp3`, try
+//! `jsp4`, switch `jsp5`, labels `jslbl`/`jscnt`.
 
 use super::jse::expr;
 use super::jsj::{aug, jn, obj, P};
@@ -76,15 +75,12 @@ pub(super) fn stmt(p: &mut P) -> Result<Vec<Json>, String> {
         _ if p.kw("yield") => {
             p.i += 1;
             p.nl();
-            let v = if p.at_op("*") {
-                p.i += 1; // `yield* e` → YieldFrom (→ for/yield)
-                obj("YieldFrom", &[("v", expr(p)?)])
-            } else {
-                obj("Yield", &[("v", expr(p)?)])
-            };
+            // `yield* e` → YieldFrom.
+            let t = if p.at_op("*") { p.i += 1; "YieldFrom" } else { "Yield" };
+            let v = obj(t, &[("v", expr(p)?)]);
             Ok(vec![obj("ExprStmt", &[("v", v)])])
         }
-        _ if p.kw("class") => Ok(vec![super::jsp2::class(p)?]),
+        _ if p.kw("class") => super::jsp2::class(p),
         _ if p.kw("if") => Ok(vec![super::jsp3::if_(p)?]),
         _ if p.kw("while") => Ok(vec![super::jsp3::while_(p)?]),
         _ if p.kw("do") => Ok(vec![super::jsp3::dowhile(p)?]),
@@ -131,6 +127,10 @@ pub(super) fn stmt(p: &mut P) -> Result<Vec<Json>, String> {
             Ok(vec![aug(expr(p)?, py, obj("Const", &[("v", jn(1.0))]))])
         }
         _ => {
+            // IIFE nue `(function(){B})(a)` → `def _iifeN` + appel.
+            if let Some(ss) = super::jsobj::iife_stmt(p)? {
+                return Ok(ss);
+            }
             let e = expr(p)?;
             // `lbl: stmt` — label (exceptions sentinelles, `jslbl`).
             if p.at_op(":") {
@@ -146,5 +146,3 @@ pub(super) fn stmt(p: &mut P) -> Result<Vec<Json>, String> {
         }
     }
 }
-
-

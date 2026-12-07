@@ -78,16 +78,20 @@ pub fn params(p: &mut P) -> Result<(Vec<String>, Vec<Json>, Option<String>), Str
     Ok((args, defs, star))
 }
 
-/// `class C [extends B] { members }` — `constructor` → `init`,
-/// `self` injecté en 1er paramètre, `this` → `self` (primaire).
-pub fn class(p: &mut P) -> Result<Json, String> {
+/// `class C [extends B] {…}` → stmts (ctor → `init`, self injecté).
+pub fn class(p: &mut P) -> Result<Vec<Json>, String> {
     p.i += 1; // `class`
     let T::Id(nm) = p.bump() else { return Err("nom de classe attendu".into()) };
-    class_body(p, &nm)
+    let mut post = vec![];
+    let c = class_body(p, &nm, &mut post)?;
+    post.insert(0, c);
+    Ok(post)
 }
 
-/// Corps de classe après le nom — `let C = class [N] {…}`.
-pub fn class_body(p: &mut P, nm: &str) -> Result<Json, String> {
+/// Corps de classe — `post` reçoit les `static {}` (exécutés
+/// après la classe — `C.x` y est visible).
+pub fn class_body(p: &mut P, nm: &str,
+    post: &mut Vec<Json>) -> Result<Json, String> {
     let mut bases = vec![];
     p.nl(); // `extends`/membres
     if p.kw("extends") {
@@ -112,9 +116,8 @@ pub fn class_body(p: &mut P, nm: &str) -> Result<Json, String> {
         let mut pre = "";
         if statik {
             p.i += 1;
-            if p.at_p(b'{') {
-                return Err("bloc static non supporté v0".into());
-            }
+            // `static {…}` → stmts exécutés après `class C`.
+            if p.at_p(b'{') { post.extend(suite(p)?); continue }
         } else if (p.kw("get") || p.kw("set")) && matches!(p.at(1), T::Id(_)) {
             pre = if p.kw("get") { "get_" } else { "set_" };
             p.i += 1;
@@ -122,7 +125,7 @@ pub fn class_body(p: &mut P, nm: &str) -> Result<Json, String> {
         let T::Id(m) = p.bump()
             else { return Err(format!("membre attendu, vu {:?}", p.peek())) };
         let is_ctor = m == "constructor" && !statik && pre.is_empty();
-        let m = format!("{pre}{m}"); // `get x` → `get_x`
+        let m = format!("{pre}{m}");
         if p.at_op("=") { // champ `x = e;` → attribut de classe
             p.i += 1;
             p.nl();
@@ -131,16 +134,13 @@ pub fn class_body(p: &mut P, nm: &str) -> Result<Json, String> {
             continue;
         }
         if !p.at_p(b'(') {
-            return Err(format!("méthode ou champ, vu {:?}", p.peek()));
+            return Err(format!("membre attendu, vu {:?}", p.peek()));
         }
         let (mut args, defs, star) = params(p)?;
-        if !statik {
-            args.insert(0, "self".into());
-        }
+        if !statik { args.insert(0, "self".into()) }
         p.nl();
-        let inner = suite(p)?;
         let nm2 = if is_ctor { "init" } else { &m };
-        body.push(fn_obj(nm2, args, defs, star, inner));
+        body.push(fn_obj(nm2, args, defs, star, suite(p)?));
     }
     Ok(obj(
         "Class",

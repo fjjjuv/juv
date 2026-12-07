@@ -18,7 +18,7 @@ pub const BUILTINS: &[&str] = &[
     "at", "input",
     "map", "filter", "reduce", "any", "all",
     "list", "isinstance", "getattr", "setattr", "hasattr",
-    "jget", "jdel", "jset", "jadd",
+    "jget", "jdel", "jset", "jadd", "jtypeof",
     "read_file", "write_file", "append_file", "read_lines",
     "exists", "env_var", "sys_args", "eprint",
     "ord", "chr", "hex", "bin", "oct", "round", "floor", "ceil",

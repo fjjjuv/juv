@@ -12,9 +12,8 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
 
 ## État de session
 
-- **Dernier commit** : JS v13 — labels `break`/`continue`,
-  `continue` dans case switch (`_Lc_JCnt`), `+` JS → `jadd`
-  (52+ commits).
+- **Dernier commit** : JS v14 — littéral objet→classe, IIFE,
+  `static {}`, `typeof` nom non lié (53+ commits).
 - **En cours** : descente de la liste « À faire ».
 - **Prochaine étape** : regex JS `/…/` (moteur NFA maison — plus
   gros morceau JS restant).
@@ -45,10 +44,9 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
 ### Front-ends (X1)
 - [ ] JS : **regex `/…/`** — moteur regex maison (NFA) zéro-dep,
   plus gros morceau restant
-- [ ] JS : bloc `static {}`, `o.m: function` membre d'objet, IIFE
-  `function`/`class` hors `let`, itérateur `.next()` (générateurs
-  Juv eager), ré-export nommé de `export *`, `get`/`set` sur
-  littéral d'objet `{get x()}`, `typeof`/`instanceof` complets
+- [ ] JS : itérateur `.next()` (générateurs Juv eager), ré-export
+  nommé de `export *`, `o[k]` où k = symbole, objets littéraux
+  imbriqués avec méthodes, `x = {m(){}}` hors `let`
 - [ ] X1 : front-end **Lua** ; front-ends C/Rust (non commencés)
 
 ### Interop & runtime

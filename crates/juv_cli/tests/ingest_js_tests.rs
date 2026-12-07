@@ -87,12 +87,11 @@ fn js_corpus_e2e() {
 }
 
 /// Refus propres v0 : flèche à bloc hors `let f =`, assign sur
-/// `?.`, bloc `static {}` (labels supportés depuis v13).
+/// `?.` (labels/`static {}` supportés depuis v13/v14).
 #[test]
 fn js_refus() {
     let d = dir("err");
     for src in [
-        "class C { static { let x = 1 } }",
         "f = (a) => { return a }",
         "o?.x = 1",
     ] {
@@ -101,18 +100,25 @@ fn js_refus() {
     }
 }
 
-/// Refus v0 : `function`/`class` en position d'expression
-/// hors `let x =` (méthode d'objet, IIFE).
+/// v14 : `function` en valeur d'objet + IIFE `(function(){})()`
+/// (désucrés via `def` hoisted — classe anonyme `_O_`/`_I_`).
 #[test]
-fn js_refus_expr() {
+fn js_expr_fn() {
     let d = dir("re");
-    for src in [
-        "let o = {m: function() { return 1 } }",
-        "let x = (function() { return 1 })()",
-    ] {
-        let (code, out, _) = ingest(&d, src);
-        assert_eq!(code, 2, "devrait refuser `{src}` → {out}");
-    }
+    let (code, out, j) = ingest(
+        &d,
+        "let o = {m: function() { return 1 } }
+         console.log(o.m())
+         let x = (function() { return 7 })()
+         console.log(x)
+",
+    );
+    assert_eq!(code, 0, "ingest échoué : {out}");
+    let r = Command::new(juv()).args(["run", j.to_str().unwrap()]).output().unwrap();
+    assert!(r.status.success(), "run échoué : {:?}", r);
+    assert_eq!(String::from_utf8_lossy(&r.stdout), "1
+7
+");
 }
 
 /// `while`/`do…while`/`for(;;)` non-canonique → désucrages.

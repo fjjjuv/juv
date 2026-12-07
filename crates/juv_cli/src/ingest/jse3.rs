@@ -6,24 +6,19 @@ use super::jsj::{bin, call, cmp, jadd2, jn, js, name, obj, P};
 use super::jsl::T;
 use juv_eval::json_parse::Json;
 
-/// `t` = le `jget(o, "k")` émis par `prop` pour `o.k` ?
-fn is_get(t: &Json) -> bool {
-    let f = super::pyexpr::get(t, "f").cloned().unwrap_or(Json::Null);
-    super::pyexpr::tag(&f) == "Name" && super::pyexpr::s(&f, "id") == "jget"
-}
-
-/// `jget(o, "k")` (prop `o.k`) → `o["k"]` — position cible
-/// (`o.k = v`, `+=`, `delete` : on n'assigne pas un appel).
+/// `jget(o,"k")` → `o["k"]` en position cible (pas d'appel).
 pub(super) fn unget(t: Json) -> Json {
-    if super::pyexpr::tag(&t) != "Call" || !is_get(&t) { return t }
+    let ok = matches!(super::pyexpr::get(&t, "f"), Some(f)
+        if super::pyexpr::tag(f) == "Name"
+            && super::pyexpr::s(f, "id") == "jget");
+    if super::pyexpr::tag(&t) != "Call" || !ok { return t }
     let a = super::pyexpr::arr(&t, "a");
-    obj("Sub", &[("v", a.first().cloned().unwrap_or(Json::Null)),
-        ("s", a.get(1).cloned().unwrap_or(Json::Null))])
+    let g = |i: usize| a.get(i).cloned().unwrap_or(Json::Null);
+    obj("Sub", &[("v", g(0)), ("s", g(1))])
 }
 
-/// `delete o.k`/`o[k]` → `(jdel(o, k) is none)` — `jdel` retourne
-/// none (dict : `del` ; objet : champ = none), JS un booléen.
-/// `delete x` (non-strict) → `false`.
+/// `delete o.k`/`o[k]` → `(jdel(o,k) is none)` ; `delete x` →
+/// `false` (non-strict).
 pub(super) fn delete_of(t: Json) -> Result<Json, String> {
     let t = unget(t);
     let g = |f: &str| super::pyexpr::get(&t, f).cloned().unwrap_or(Json::Null);
@@ -33,15 +28,16 @@ pub(super) fn delete_of(t: Json) -> Result<Json, String> {
         "Name" => return Ok(obj("Const", &[("v", Json::Bool(false))])),
         _ => return Err("delete : membre attendu (o.k / o[k])".into()),
     };
-    let n = obj("Const", &[("v", Json::Null)]);
-    Ok(cmp(call(name("jdel"), vec![v, k]), "Is", n))
+    Ok(cmp(call(name("jdel"), vec![v, k]), "Is",
+        obj("Const", &[("v", Json::Null)]))) // JS → bool
 }
 
-/// `(x := x±1)` — walrus de pré-incrément `++x`/`x++` (`jse2`).
+/// `(x := x±1)` — walrus de `++x`/`x++`.
 pub(super) fn winc(e: Json, add: bool) -> Json {
-    let one = obj("Const", &[("v", jn(1.0))]);
+    let u = obj("Const", &[("v", jn(1.0))]);
+    let op = if add { "Add" } else { "Sub" };
     obj("Walrus", &[("n", js(super::pyexpr::s(&e, "id"))),
-        ("v", bin(e, if add { "Add" } else { "Sub" }, one))])
+        ("v", bin(e, op, u))])
 }
 
 pub fn bit(p: &mut P) -> Result<Json, String> {
@@ -54,8 +50,8 @@ pub fn bit(p: &mut P) -> Result<Json, String> {
         let Some(py) = py else { return Ok(l) };
         p.i += 1;
         p.nl();
+        // `a >>> b` = décalage logique u32 → `ushr`.
         l = if py == "!" {
-            // `a >>> b` JS = décalage logique u32 → `ushr(a, b)`.
             call(name("ushr"), vec![l, add(p)?])
         } else {
             bin(l, py, add(p)?)
@@ -121,24 +117,25 @@ fn unary(p: &mut P) -> Result<Json, String> {
     if p.at_op("+") { p.i += 1; return unary(p); }
     if p.kw("typeof") {
         p.i += 1;
-        // `jstype` : noms JS ("number"…), pas Juv ("int"…).
-        return Ok(call(name("jstype"), vec![unary(p)?]));
+        let v = unary(p)?;
+        // `Name` → `jtypeof("x")` (non lié → "undefined", pas d'err).
+        if super::pyexpr::tag(&v) == "Name" {
+            let id = super::pyexpr::s(&v, "id");
+            return Ok(call(name("jtypeof"), vec![
+                obj("Const", &[("v", js(&id))])]));
+        }
+        return Ok(call(name("jstype"), vec![v]));
     }
-    if p.kw("await") || p.kw("async") {
-        p.i += 1;
-        return unary(p); // les ponts sont synchrones (comme X1)
-    }
-    if p.kw("delete") {
-        p.i += 1;
-        return delete_of(unary(p)?);
-    }
+    // `await`/`async` transparents — ponts synchrones (comme X1).
+    if p.kw("await") || p.kw("async") { p.i += 1; return unary(p) }
+    if p.kw("delete") { p.i += 1; return delete_of(unary(p)?) }
     if p.kw("void") {
         p.i += 1; // `void e` : évalue e, rend `none`.
         let n = obj("Const", &[("v", Json::Null)]);
         return Ok(obj("IfExp", &[("test", unary(p)?), ("b", n.clone()), ("o", n)]));
     }
-    if p.at_op("++") || p.at_op("--") {
-        let add = p.at_op("++"); // `++x` → `__walrus(x, x+1)`
+    if p.at_op("++") || p.at_op("--") { // `++x` → walrus `(x := x±1)`
+        let add = p.at_op("++");
         p.i += 1;
         let e = unary(p)?;
         if super::pyexpr::tag(&e) != "Name" {

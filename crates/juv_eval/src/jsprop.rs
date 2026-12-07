@@ -1,12 +1,8 @@
-//! `jget`/`jset`/`jdel` — accès `o.k`/`o[i]` agnostique pour l'ingest
-//! JS. Objet : champ local — `jget` absent → getter JS `get_k` de la
-//! classe (sinon défaut), `jset` → setter `set_k` s'il existe sinon
-//! champ direct, `jdel` → champ = none. Dict → `get`/insertion
-//! `RtKey`/`del`. Liste → index int : `jget` hors-limites → défaut
-//! (`undefined`), `jset` au-delà → extension de `none` (`arr[10]=v`
-//! JS allonge), `jdel` → trou `none` (longueur conservée). Str →
-//! index `jget`. `none` → erreur (`null.x` JS = TypeError
-//! attrapable), autres types → défaut sans mutation.
+//! `jget`/`jset`/`jdel`/`jadd`/`jtypeof` — accès JS agnostique.
+//! Objet : champ local → `get_k`/`set_k` (MRO) → défaut. Dict :
+//! `get`/insert `RtKey`/`del`. Liste : `jget` OOB→défaut, `jset`
+//! au-delà→extension `none`, `jdel`→trou `none`. Str→index.
+//! `none` → erreur (`null.x` JS = TypeError attrapable).
 
 use crate::env::Env;
 use crate::error::EvalError;
@@ -21,9 +17,12 @@ pub fn js_prop(
     args: &[Value],
     line: u32,
 ) -> Result<Value, EvalError> {
-    // `jadd` = `+` JS (concat/coerce) — pas un accès propriété.
+    // Non-propriétés : `jadd` (`+` JS) et `jtypeof` (nom paresseux).
     if name == "jadd" {
         return crate::jsadd::js_add(args, line);
+    }
+    if name == "jtypeof" {
+        return crate::jsadd::js_typeof(env, args, line);
     }
     let (Some(v), Some(k)) = (args.first(), args.get(1)) else {
         return Err(EvalError::new(
