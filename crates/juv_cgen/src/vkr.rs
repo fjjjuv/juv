@@ -13,7 +13,7 @@ pub fn pipe_run(
     a: u64,
     b: u64,
     o: u64,
-    range: u64,
+    ranges: [u64; 3],
     cap: usize,
 ) -> Option<()> {
     unsafe {
@@ -56,7 +56,8 @@ pub fn pipe_run(
             elem: 0, count: 1, dtype: DT_STORAGE,
             img: std::ptr::null(), buf: std::ptr::null(), tview: std::ptr::null(),
         }; 3];
-        let dbs = [a, b, o].map(|h| DbInfo { buf: h, off: 0, range });
+        let dbs = [(a, ranges[0]), (b, ranges[1]), (o, ranges[2])]
+            .map(|(h, range)| DbInfo { buf: h, off: 0, range });
         for (i, w) in ws.iter_mut().enumerate() {
             w.bind = i as u32;
             w.buf = &dbs[i];

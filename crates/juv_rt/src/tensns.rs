@@ -12,12 +12,13 @@ pub const T_FNS: &[&str] = &[
     "n_tensor", "n_shape", "n_get", "n_set", "n_add", "n_mul", "n_dot",
 ];
 
-/// Noyau élément-par-élément f64 + sondes injectés par
-/// `juv_eval` (GPU Vulkan via `juv_cgen::gpu`) — `None` = CPU.
+/// Noyaux f64 + sondes injectés par `juv_eval` (GPU Vulkan via
+/// `juv_cgen::gpu`) — `None` = CPU.
 pub type GpuFns = (
     fn(&[f64], &[f64], bool) -> Option<Vec<f64>>, // ew
     fn() -> bool,                                  // probe
     fn() -> Option<String>,                        // device
+    fn(&[f64], usize, usize, &[f64], usize) -> Option<Vec<f64>>, // mm
 );
 static THOOK: RwLock<Option<GpuFns>> = RwLock::new(None);
 
@@ -66,6 +67,27 @@ fn try_gpu(a: &RtValue, b: &RtValue, mul: bool) -> Option<RtValue> {
     Some(tx::build_v(&sa, f(&fa, &fb, mul)?))
 }
 
+/// Matmul 2-D×2-D (et 1-D = 1×K·K×1) via le hook `mm` — `None`
+/// = le palier `dot` CPU garde la sémantique (dims, ragged…).
+fn try_gpu_dot(a: &RtValue, b: &RtValue) -> Option<RtValue> {
+    let f = THOOK.read().unwrap().map(|t| t.3)?;
+    let (sa, sb) = (tx::shape(a), tx::shape(b));
+    let (m, k, n) = match (sa.len(), sb.len()) {
+        (2, 2) if sa[1] == sb[0] => (sa[0], sa[1], sb[1]),
+        (1, 1) if sa[0] == sb[0] => (1, sa[0], 1),
+        _ => return None,
+    };
+    let (fa, fb) = (tx::flat(a)?, tx::flat(b)?);
+    if fa.len() != m * k || fb.len() != k * n || fa.is_empty() {
+        return None;
+    }
+    let out = f(&fa, m, k, &fb, n)?;
+    if sa.len() == 1 {
+        return Some(RtValue::Float(*out.first()?));
+    }
+    Some(tx::build_v(&[m, n], out))
+}
+
 pub fn call_t(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
     match name {
         "n_tensor" => {
@@ -112,7 +134,10 @@ pub fn call_t(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
             let (Some(a), Some(b)) = (args.first(), args.get(1)) else {
                 return Err("n_dot(t, t) attendu".into());
             };
-            crate::tensops::dot(a, b)
+            match try_gpu_dot(a, b) {
+                Some(v) => Ok(v),
+                None => crate::tensops::dot(a, b),
+            }
         }
         _ => Err(format!("builtin inconnu '{name}'")),
     }

@@ -2,7 +2,7 @@
 //! `out[i] = a[i] OP b[i]` sur `double`, 3 storage buffers
 //! (binding 0/1/2), `local_size_x = 64`. `mul` choisit FAdd/FMul.
 
-fn sw(s: &str) -> Vec<u32> {
+pub(super) fn sw(s: &str) -> Vec<u32> {
     // Chaîne SPIR-V : mots u32 LE terminés par un mot à NUL (pad).
     let b = s.as_bytes();
     let n = (b.len() + 4) / 4;
@@ -13,7 +13,7 @@ fn sw(s: &str) -> Vec<u32> {
     v
 }
 
-fn ins(v: &mut Vec<u32>, op: u16, ops: &[u32]) {
+pub(super) fn ins(v: &mut Vec<u32>, op: u16, ops: &[u32]) {
     v.push(((1 + ops.len() as u32) << 16) | op as u32);
     v.extend_from_slice(ops);
 }

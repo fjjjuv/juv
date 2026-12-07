@@ -51,7 +51,7 @@ pub fn free(g: &Gpu, b: Buf) {
     }
 }
 
-fn write_in(g: &Gpu, b: &Buf, data: &[f64], cap: usize) -> Option<()> {
+pub(super) fn write_in(g: &Gpu, b: &Buf, data: &[f64], cap: usize) -> Option<()> {
     unsafe {
         let mut p: *mut c_void = std::ptr::null_mut();
         if (g.vk.map)(g.dev, b.mem, 0, (cap * 8) as u64, 0, &mut p) != 0 {
@@ -106,7 +106,7 @@ pub fn run(g: &Gpu, mul: bool, a: &[f64], b: &[f64]) -> Option<Vec<f64>> {
             }
         });
         let r = ok.and_then(|_| {
-            super::vkr::pipe_run(g, sm, ba.buf, bb.buf, bo.buf, bytes, cap)
+            super::vkr::pipe_run(g, sm, ba.buf, bb.buf, bo.buf, [bytes; 3], cap)
         });
         if sm != 0 {
             (g.vk.dshader)(g.dev, sm, std::ptr::null());

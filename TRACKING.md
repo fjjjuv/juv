@@ -520,9 +520,17 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   device Vulkan : chemin GPU vérifié par code, fallback e2e).
   **Fix latent** : `n_add(m,m)` deadloquait (double lock du même
   Mutex non-réentrant) → `Arc::ptr_eq` = un seul verrou par
-  niveau (1-D et 2-D). Reste : `n_dot` GPU (réduction/multi
-  pass), staging buffers dédiés, async/double-buffer, Metal
-  (ABI C — pas de Rust-objc sans crate), CUDA idem, f32/int.
+  niveau (1-D et 2-D). **+ `n_dot` GPU** (`spv2`/`vkm`) :
+  matmul 2-D `o[i·N+j] = Σ_k a·b` — une invocation par case,
+  dims M/N/K cuites en OpConstant du module (zéro
+  push-constants), boucle structurée phi/LoopMerge ; 1-D =
+  1×K·K×1. Buffers a/b à taille exacte, `pipe_run` prend les
+  ranges par buffer ; auto-validation matmul au 1er dispatch
+  (MMTEST, [[1..4]]×[[5..8]]=[19,22,43,50]). Test structurel
+  SPIR-V (labels/merges/phis/bound) + golden `tens`. Reste :
+  réduction multi-pass/tuiles partagées, staging buffers
+  dédiés, async/double-buffer, Metal (ABI C — pas de
+  Rust-objc sans crate), CUDA idem, f32/int.
 - [ ] **Docs/README** — permanent : tenir README + TRACKING à jour à
   chaque salve (README réécrit : vision méta-langage universel +
   architecture interop par couches — règle à respecter en continu).
