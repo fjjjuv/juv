@@ -39,6 +39,10 @@ pub struct Mod {
     /// (module, nom, index type) — fonctions importées : indices
     /// `0..fimps.len()` précèdent les `fns` locales.
     pub fimps: Vec<(String, String, u32)>,
+    /// Table 0 funcref : taille min (éléments `u32::MAX` = null).
+    pub tab_min: u32,
+    /// Segments elem actifs : (offset, index fonctions).
+    pub elems: Vec<(u32, Vec<u32>)>,
 }
 
 /// `type` de la fonction `idx` (importée ou locale).
@@ -115,7 +119,7 @@ pub fn parse(b: &[u8]) -> Result<Mod, String> {
     }
     let mut m = Mod { tys: vec![], fns: vec![], exps: BTreeMap::new(),
         mem_min: 0, mem_max: None, globs: vec![], data: vec![],
-        fimps: vec![] };
+        fimps: vec![], tab_min: 0, elems: vec![] };
     let mut r = R::new(&b[8..]);
     while !r.done() {
         let (id, pay) = r.section()?;
@@ -124,12 +128,14 @@ pub fn parse(b: &[u8]) -> Result<Mod, String> {
             1 => types(&mut s, &mut m)?,
             2 => super::bin2::imports(&mut s, &mut m)?,
             3 => funcs(&mut s, &mut m)?,
+            4 => super::bin2::tables(&mut s, &mut m)?,
             5 => mems(&mut s, &mut m)?,
             6 => super::bin2::globals(&mut s, &mut m)?,
             7 => exports(&mut s, &mut m)?,
+            9 => super::bin2::elems(&mut s, &mut m)?,
             10 => code(&mut s, &mut m)?,
             11 => super::bin2::data(&mut s, &mut m)?,
-            _ => {} // custom/table/elem/start… ignorés
+            _ => {} // custom/start… ignorés
         }
     }
     Ok(m)

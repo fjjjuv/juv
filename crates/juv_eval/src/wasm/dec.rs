@@ -15,7 +15,7 @@ pub enum Op {
     /// Marqueur `else` (branche then tombée) → saute à `end`.
     Else { end: usize },
     End,
-    Br(u32), BrIf(u32), BrTab(Vec<u32>, u32), Return, Call(u32),
+    Br(u32), BrIf(u32), BrTab(Vec<u32>, u32), Return, Call(u32), CallI(u32),
     Drop, Nop, Unr,
     LGet(u32), LSet(u32), LTee(u32), GGet(u32), GSet(u32),
     /// offset immédiat (align ignoré — natif peu aligné toléré).
@@ -115,6 +115,7 @@ pub fn ops(r: &mut R) -> Result<Vec<Op>, String> {
             }
             0x0f => Op::Return,
             0x10 => Op::Call(r.u32()?),
+            0x11 => Op::CallI({ let t = r.u32()?; r.u8()?; t }),
             0x1a => Op::Drop,
             0x20 => Op::LGet(r.u32()?),
             0x21 => Op::LSet(r.u32()?),

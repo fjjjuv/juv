@@ -1,13 +1,10 @@
-//! Exécution Wasm maison (T2) — `call(path, f, args)` → `Json`.
-//! Instances cachées par fichier (mémoire+globales persistent entre
+//! Exécution Wasm maison (T2) — boucle `exec` + `Inst`/instances
+//! cachées par fichier (mémoire+globales+table persistent entre
 //! appels, comme l'`Instance` Node) ; `jsworker` retombe sur Node.
 
 use super::bin::{Mod, V};
 use super::dec::Op;
 use super::run2::{br, Ctl};
-use crate::error::EvalError;
-use crate::json_parse::Json;
-use crate::value::Value;
 use std::collections::BTreeMap;
 use std::sync::{Mutex, OnceLock};
 
@@ -16,63 +13,12 @@ pub struct Inst {
     pub m: Mod,
     pub mem: Vec<u8>,
     pub globs: Vec<V>,
+    /// Table 0 funcref — `u32::MAX` = référence nulle.
+    pub tab: Vec<u32>,
 }
 
 pub(crate) static INSTS: OnceLock<Mutex<BTreeMap<String, Inst>>> =
     OnceLock::new();
-
-/// Point d'entrée : export `f` du module `path` → `Json`.
-/// `wstr` : `-> str` — résultat i32 = pointeur NUL-terminé lu
-/// dans la mémoire de l'instance (convention C).
-pub fn call(path: &str, f: &str, a: &[Value], wstr: bool)
-    -> Result<Json, EvalError>
-{
-    let insts = INSTS.get_or_init(|| Mutex::new(BTreeMap::new()));
-    let mut map = insts.lock().unwrap();
-    if !map.contains_key(path) {
-        map.insert(path.to_string(), super::run2::inst(path)?);
-    }
-    let st = map.get_mut(path).unwrap();
-    let Some(&(0, idx)) = st.m.exps.get(f) else {
-        return Err(EvalError::new(format!("wasm : export « {f} » absent"), 0));
-    };
-    let ty = st.m.fn_ty(idx as usize);
-    let (ps, _rs) = st.m.tys[ty as usize].clone();
-    if ps.len() != a.len() {
-        return Err(EvalError::new(
-            format!("wasm : « {f} » attend {} args", ps.len()), 0));
-    }
-    let args = ps.iter().zip(a).map(|(t, v)| super::run2::arg_of(v, *t))
-        .collect::<Result<Vec<_>, _>>().map_err(|e| EvalError::new(e, 0))?;
-    let out = match st.m.local(idx as usize) {
-        Some(l) => exec(st, l, args, 0),
-        None => {
-            let (md, nm, _) = st.m.fimps[idx as usize].clone();
-            super::host::call(st, &md, &nm, &args).map(|v| vec![v])
-        }
-    }
-    .map_err(|e| EvalError::new(e, 0))?;
-    if wstr {
-        let Some(V::I32(p)) = out.first() else {
-            return Err(EvalError::new("wasm : -> str attend un i32 ptr", 0));
-        };
-        let p = *p as usize;
-        if p >= st.mem.len() {
-            return Err(EvalError::new("wasm : pointeur hors mémoire", 0));
-        }
-        let e = p + st.mem[p..].iter().position(|b| *b == 0).ok_or(
-            EvalError::new("wasm : chaîne sans NUL (mémoire)", 0))?;
-        return Ok(Json::Str(
-            String::from_utf8_lossy(&st.mem[p..e]).into_owned()));
-    }
-    Ok(match out.first() {
-        Some(V::I32(i)) => Json::Num(*i as f64),
-        Some(V::I64(i)) => Json::Num(*i as f64),
-        Some(V::F32(x)) => Json::Num(*x as f64),
-        Some(V::F64(x)) => Json::Num(*x),
-        None => Json::Null,
-    })
-}
 
 /// Exécute `fns[fidx]` — pile de valeurs + pile de labels.
 pub fn exec(st: &mut Inst, fidx: usize, args: Vec<V>, depth: u32)
@@ -132,15 +78,17 @@ pub fn exec(st: &mut Inst, fidx: usize, args: Vec<V>, depth: u32)
             }
             Op::Return => break,
             Op::Call(g) => {
-                let ty = st.m.fn_ty(*g as usize);
-                let na = st.m.tys[ty as usize].0.len();
-                let sub = vs.split_off(vs.len() - na);
-                if let Some(l) = st.m.local(*g as usize) {
-                    vs.extend(exec(st, l, sub, depth + 1)?);
-                } else {
-                    let (md, nm, _) = st.m.fimps[*g as usize].clone();
-                    vs.push(super::host::call(st, &md, &nm, &sub)?);
+                super::call::icall(st, *g as usize, &mut vs, depth)?
+            }
+            Op::CallI(ty) => {
+                let i = super::ops::pop_i32(&mut vs)? as usize;
+                let g = *st.tab.get(i)
+                    .filter(|g| **g != u32::MAX)
+                    .ok_or("wasm : call_indirect nul/OOB")?;
+                if st.m.fn_ty(g as usize) != *ty {
+                    return Err("wasm : call_indirect signature".into());
                 }
+                super::call::icall(st, g as usize, &mut vs, depth)?;
             }
             _ => super::ops::step(st, &ops[pc], &mut vs, &mut loc)?,
         }

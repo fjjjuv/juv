@@ -81,6 +81,44 @@ fn exposed_mem_read_write() {
     assert!(wasm::mem_write(&ps, 65530, "trop long", 0).is_err());
 }
 
+/// Table funcref [add10, mul2, disp] + `disp(i,x)` =
+/// `call_indirect ty:(i32)->i32` — pointeurs de fonction.
+fn tab_wasm() -> Vec<u8> {
+    let mut m = H.to_vec();
+    m.extend(sec(1, b"\x02\x60\x01\x7f\x01\x7f\x60\x02\x7f\x7f\x01\x7f"));
+    m.extend(sec(3, b"\x03\x00\x00\x01"));
+    m.extend(sec(4, b"\x01\x70\x00\x03"));
+    let mut e = vec![1];
+    e.extend(name("disp"));
+    e.extend(b"\x00\x02");
+    m.extend(sec(7, &e));
+    m.extend(sec(9, b"\x01\x00\x41\x00\x0b\x03\x00\x01\x02"));
+    m.extend(sec(10, b"\x03\x07\x00\x20\x00\x41\x0a\x6a\x0b\
+        \x07\x00\x20\x00\x41\x02\x6c\x0b\
+        \x09\x00\x20\x01\x20\x00\x11\x00\x00\x0b"));
+    m
+}
+
+#[test]
+fn call_indirect_table() {
+    let d = dir("tab");
+    let p = d.join("t.wasm");
+    std::fs::write(&p, tab_wasm()).unwrap();
+    let ps = p.to_str().unwrap();
+    let go = |a: i64, b: i64| {
+        wasm::call(ps, "disp", &[juv_eval::Value::Int(a),
+            juv_eval::Value::Int(b)], false).unwrap()
+    };
+    assert!(matches!(go(0, 5), juv_eval::json_parse::Json::Num(n) if n == 15.0));
+    assert!(matches!(go(1, 5), juv_eval::json_parse::Json::Num(n) if n == 10.0));
+    // index 2 = `disp` : ty (i32,i32)->i32 ≠ (i32)->i32 → signature
+    assert!(wasm::call(ps, "disp",
+        &[juv_eval::Value::Int(2), juv_eval::Value::Int(5)], false).is_err());
+    // index 3 : hors table → erreur propre
+    assert!(wasm::call(ps, "disp",
+        &[juv_eval::Value::Int(3), juv_eval::Value::Int(5)], false).is_err());
+}
+
 #[test]
 fn wasi_fd_write_import() {
     let d = dir("wasi");

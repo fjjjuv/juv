@@ -5,6 +5,7 @@
 
 pub mod bin;
 pub mod bin2;
+pub mod call;
 pub mod dec;
 pub mod dec2;
 pub mod host;
@@ -16,5 +17,5 @@ pub mod rd;
 pub mod run;
 pub mod run2;
 
-pub use run::call;
+pub use call::call;
 pub use run2::{mem_read, mem_write};

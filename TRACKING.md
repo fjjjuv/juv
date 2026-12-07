@@ -450,7 +450,10 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   `wasm_read("f.wasm", off, len) -> str` /
   `wasm_write("f.wasm", off, s) -> int` sur l'instance
   cachée — l'écriture Juv est visible de l'appel suivant.
-  Reste : tables/globales importées, Component Model.
+  **+ table funcref + `call_indirect`** : sections 4/9,
+  sentinelles nulles, signature vérifiée — pointeurs de
+  fonction wasm. Reste : globales/tables importées,
+  elem passifs, Component Model.
 - [x] **T3 v0 — ponts managés génériques** — `langworker`/`langbridge`
   = patron worker généralisé : `foreign &quot;ruby:Mod.f&quot;` / `foreign
   &quot;php:f&quot;` (process persistant lignes-JSON, objets distants `h.m`,
