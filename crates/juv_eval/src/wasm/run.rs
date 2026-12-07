@@ -13,7 +13,8 @@ pub struct Inst {
     /// Chemin du fichier `.wasm` — clé des registres Juv.
     pub path: String,
     pub m: Mod,
-    pub mem: Vec<u8>,
+    /// Mémoires instanciées (multi-mémoire) — WASI/mem API = idx 0.
+    pub mems: Vec<Vec<u8>>,
     pub globs: Vec<V>,
     /// Table 0 funcref — `u32::MAX` = référence nulle.
     pub tab: Vec<u32>,
@@ -114,9 +115,12 @@ pub fn exec(st: &mut Inst, fidx: usize, args: Vec<V>, depth: u32)
             Op::TabGet | Op::TabSet | Op::TabInit(_) | Op::TabDrop(_)
             | Op::TabSize | Op::TabGrow | Op::TabFill | Op::TabCopy
             | Op::RefNull
-            | Op::RefIsNull | Op::RefFunc(_) | Op::MemInit(_)
-            | Op::DataDrop(_) | Op::MemCopy | Op::MemFill => {
+            | Op::RefIsNull | Op::RefFunc(_) => {
                 super::ops3::tab(st, &ops[pc], &mut vs)?
+            }
+            Op::MemInit(..) | Op::DataDrop(_) | Op::MemCopy(..)
+            | Op::MemFill(_) => {
+                super::ops4::bulk(st, &ops[pc], &mut vs)?
             }
             _ => super::ops::step(st, &ops[pc], &mut vs, &mut loc)?,
         }

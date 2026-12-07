@@ -59,18 +59,16 @@ pub fn tags(r: &mut R, m: &mut Mod) -> Result<(), String> {
     Ok(())
 }
 
-/// Data : flag 0 actif mémoire 0 (offset expr), 1 passif,
-/// 2 actif mémoire explicite (index ≠ 0 refusé — une mémoire).
+/// Data : flag 0 actif mémoire 0, 1 passif (`data.drop`),
+/// 2 actif memidx explicite (multi-mémoire).
 pub fn data(r: &mut R, m: &mut Mod) -> Result<(), String> {
     for _ in 0..r.u32()? {
         let off = match r.u32()? {
-            0 => Some(off_expr(r, m)?),
+            0 => Some((0, off_expr(r, m)?)),
             1 => None,
             2 => {
-                if r.u32()? != 0 {
-                    return Err("wasm : data mémoire ≠ 0".into());
-                }
-                Some(off_expr(r, m)?)
+                let mi = r.u32()?;
+                Some((mi, off_expr(r, m)?))
             }
             f => return Err(format!("wasm : data flag {f}")),
         };

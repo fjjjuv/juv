@@ -6,13 +6,15 @@ use super::bin::V;
 use super::run::Inst;
 use std::io::Write;
 
-/// Écriture mémoire bornée → errno EFAULT si hors limites.
+/// Écriture bornée → EFAULT si hors limites (WASI = mémoire 0).
 fn wr(st: &mut Inst, p: i32, b: &[u8]) -> Result<(), u32> {
-    let p = p as usize;
-    if p + b.len() > st.mem.len() {
+    let (p, Some(mem)) = (p as usize, st.mems.get_mut(0)) else {
+        return Err(21);
+    };
+    if p + b.len() > mem.len() {
         return Err(21);
     }
-    st.mem[p..p + b.len()].copy_from_slice(b);
+    mem[p..p + b.len()].copy_from_slice(b);
     Ok(())
 }
 
@@ -26,31 +28,30 @@ fn fd_write(st: &mut Inst, a: &[V]) -> Result<V, String> {
         return Ok(V::I32(8));
     }
     let (mut out, mut wr_n) = (Vec::<u8>::new(), 0u32);
+    let Some(mem) = st.mems.get(0) else {
+        return Ok(V::I32(21));
+    };
     for i in 0..*niovs as usize {
         let p = *iovs as usize + i * 8;
-        if p + 8 > st.mem.len() {
+        if p + 8 > mem.len() {
             return Ok(V::I32(21));
         }
         let (ptr, len) = (
-            u32::from_le_bytes(st.mem[p..p + 4].try_into().unwrap()) as usize,
-            u32::from_le_bytes(st.mem[p + 4..p + 8].try_into().unwrap())
+            u32::from_le_bytes(mem[p..p + 4].try_into().unwrap()) as usize,
+            u32::from_le_bytes(mem[p + 4..p + 8].try_into().unwrap())
                 as usize,
         );
-        if ptr + len > st.mem.len() {
+        if ptr + len > mem.len() {
             return Ok(V::I32(21));
         }
-        out.extend_from_slice(&st.mem[ptr..ptr + len]);
+        out.extend_from_slice(&mem[ptr..ptr + len]);
         wr_n += len as u32;
     }
-    if *fd == 1 {
-        let mut s = std::io::stdout().lock();
-        let _ = s.write_all(&out);
-        let _ = s.flush();
-    } else {
-        let mut s = std::io::stderr().lock();
-        let _ = s.write_all(&out);
-        let _ = s.flush();
-    }
+    let (o, e) = (std::io::stdout(), std::io::stderr());
+    let mut s: Box<dyn Write> =
+        if *fd == 1 { Box::new(o.lock()) } else { Box::new(e.lock()) };
+    let _ = s.write_all(&out);
+    let _ = s.flush();
     if wr(st, *nwr, &wr_n.to_le_bytes()).is_err() {
         return Ok(V::I32(21));
     }

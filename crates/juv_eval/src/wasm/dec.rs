@@ -5,6 +5,9 @@
 
 use super::rd::R;
 
+/// `memarg` : (memidx, offset).
+pub type Ma = (u32, u32);
+
 #[derive(Debug, Clone)]
 pub enum Op {
     /// res = arité résultat du bloc (0/1 MVP), end = index post-End.
@@ -12,37 +15,34 @@ pub enum Op {
     Loop,
     /// els = index post-Else (ou `end` sans else).
     If { els: usize, end: usize, res: usize },
-    /// Marqueur `else` (branche then tombée) → saute à `end`.
-    Else { end: usize },
+    Else { end: usize }, // marqueur `else` → saute à `end`
     End,
     Br(u32), BrIf(u32), BrTab(Vec<u32>, u32), Return, Call(u32), CallI(u32),
-    /// Appels terminaux `return_call`/`_indirect` (= call+ret).
-    CallR(u32), CallRI(u32),
-    /// `try_table` : `cs` = (kind 0/2, tag, label). `throw` déroule.
+    CallR(u32), CallRI(u32), // return_call/_indirect (= call+ret)
     TryT { end: usize, res: usize, cs: Vec<(u8, u32, u32)> },
-    Throw(u32),
+    Throw(u32), // cs = clauses (kind 0/2, tag, label)
     Drop, Nop, Unr, Sel,
     LGet(u32), LSet(u32), LTee(u32), GGet(u32), GSet(u32),
-    /// offset immédiat (align ignoré — natif peu aligné toléré).
-    I32Load(u32), I64Load(u32), F32Load(u32), F64Load(u32),
-    I32Load8s(u32), I32Load8u(u32), I32Load16s(u32), I32Load16u(u32),
-    I64Load8s(u32), I64Load8u(u32), I64Load16s(u32), I64Load16u(u32),
-    I64Load32s(u32), I64Load32u(u32),
-    I32Store(u32), I64Store(u32), F32Store(u32), F64Store(u32),
-    I32Store8(u32), I32Store16(u32),
-    I64Store8(u32), I64Store16(u32), I64Store32(u32),
-    MemSize, MemGrow,
+    /// `memarg` = (memidx, offset) — align ignoré ; >0 multi-mém.
+    I32Load(Ma), I64Load(Ma), F32Load(Ma), F64Load(Ma),
+    I32Load8s(Ma), I32Load8u(Ma), I32Load16s(Ma), I32Load16u(Ma),
+    I64Load8s(Ma), I64Load8u(Ma), I64Load16s(Ma), I64Load16u(Ma),
+    I64Load32s(Ma), I64Load32u(Ma),
+    I32Store(Ma), I64Store(Ma), F32Store(Ma), F64Store(Ma),
+    I32Store8(Ma), I32Store16(Ma),
+    I64Store8(Ma), I64Store16(Ma), I64Store32(Ma),
     /// Tables/réfs — funcref = `I32(index fonction)`, -1 = null.
     TabGet, TabSet, TabInit(u32), TabDrop(u32), TabSize,
     TabGrow, TabFill, RefNull, RefIsNull, RefFunc(u32),
-    MemInit(u32), DataDrop(u32), MemCopy, MemFill, TabCopy,
+    /// Ops indexés mémoire : size/grow/init/copy/fill (memidx).
+    MemSize(u32), MemGrow(u32),
+    MemInit(u32, u32), DataDrop(u32), MemCopy(u32, u32),
+    MemFill(u32), TabCopy,
     I32C(i32), I64C(i64), F32C(f32), F64C(f64),
-    /// Numérique groupé par type : opcode brut 0x45..=0xa6.
+    /// Numérique : opcode brut 0x45..=0xa6 groupé par type.
     I32(u8), I64(u8), F32(u8), F64(u8),
-    /// Conversion : opcode brut 0xa7..=0xc4 (sign-ext 0xc0+).
-    Cv(u8),
-    /// Troncature saturante `0xfc 0..7`.
-    Sat(u32),
+    Cv(u8), // conversion 0xa7..=0xc4 (sign-ext 0xc0+)
+    Sat(u32), // troncature saturante `0xfc 0..7`
 }
 
 /// blocktype : -64 vide, valtype négatif → 1 rés., ≥0 index (refusé).

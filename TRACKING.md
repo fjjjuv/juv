@@ -482,8 +482,11 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   **+ exceptions** (`try_table`/`throw`, section 13 tags :
   clauses catch/catch_all, déroulement des cadres `Ctl.cs`,
   charge utile = arité du tag, non rattrapée → erreur FR —
-  Emscripten C++).
-  Reste : multi-mémoire, Component Model.
+  Emscripten C++). **+ multi-mémoire** (`mems` — espace
+  indices importées ++ déclarées ; memarg bit 6 = memidx
+  LEB, `memory.size/grow/init/copy/fill` memidx, data
+  flag 2, `memory.copy` inter-mémoires ; WASI/mem API = idx 0).
+  Reste : Component Model.
 - [x] **T3 v0 — ponts managés génériques** — `langworker`/`langbridge`
   = patron worker généralisé : `foreign &quot;ruby:Mod.f&quot;` / `foreign
   &quot;php:f&quot;` (process persistant lignes-JSON, objets distants `h.m`,

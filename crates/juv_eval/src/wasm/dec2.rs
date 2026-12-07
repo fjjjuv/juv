@@ -4,9 +4,11 @@
 use super::dec::Op;
 use super::rd::R;
 
-fn memarg(r: &mut R) -> Result<u32, String> {
-    r.u32()?; // align
-    r.u32()
+/// `flags [memidx] offset` — bit 6 de `flags` = memidx présent
+/// (multi-mémoire) ; align (bits <6) ignoré.
+fn memarg(r: &mut R) -> Result<super::dec::Ma, String> {
+    let a = r.u32()?;
+    Ok((if a & 0x40 != 0 { r.u32()? } else { 0 }, r.u32()?))
 }
 
 /// `r` positionné après l'opcode `op` (0x28..=0x3e).
@@ -51,14 +53,8 @@ pub fn op(r: &mut R, op: u8) -> Result<Op, String> {
         0x25 => Op::TabGet,
         0x26 => Op::TabSet,
         0x28..=0x3e => mem(r, op)?,
-        0x3f => {
-            r.u8()?;
-            Op::MemSize
-        }
-        0x40 => {
-            r.u8()?;
-            Op::MemGrow
-        }
+        0x3f => Op::MemSize(r.u32()?),
+        0x40 => Op::MemGrow(r.u32()?),
         0x41 => Op::I32C(r.i32()?),
         0x42 => Op::I64C(r.i64()?),
         0x43 => Op::F32C(r.f32()?),
@@ -123,21 +119,10 @@ pub fn tab(r: &mut R) -> Result<Op, String> {
             r.u8()?;
             Op::TabFill
         }
-        0x08 => {
-            let e = r.u32()?;
-            r.u8()?; // index mémoire (0 MVP)
-            Op::MemInit(e)
-        }
+        0x08 => Op::MemInit(r.u32()?, r.u32()?),
         0x09 => Op::DataDrop(r.u32()?),
-        0x0a => {
-            r.u8()?;
-            r.u8()?;
-            Op::MemCopy
-        }
-        0x0b => {
-            r.u8()?;
-            Op::MemFill
-        }
+        0x0a => Op::MemCopy(r.u32()?, r.u32()?),
+        0x0b => Op::MemFill(r.u32()?),
         s => return Err(format!("wasm : op 0xfc {s} non supporté")),
     })
 }

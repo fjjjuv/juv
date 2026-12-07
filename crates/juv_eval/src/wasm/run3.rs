@@ -91,13 +91,16 @@ pub fn mem_read(path: &str, off: i64, len: i64, line: u32)
     -> Result<Value, EvalError>
 {
     with(path, line, |st| {
+        let Some(mem) = st.mems.get(0) else {
+            return Err(EvalError::new("wasm_read : mémoire absente", line));
+        };
         let (o, l) = (off as usize, len.max(0) as usize);
         let e = o.checked_add(l)
-            .filter(|e| *e <= st.mem.len())
+            .filter(|e| *e <= mem.len())
             .ok_or_else(|| EvalError::new(
                 "wasm_read : plage hors mémoire", line))?;
         Ok(Value::Str(
-            String::from_utf8_lossy(&st.mem[o..e]).into_owned()))
+            String::from_utf8_lossy(&mem[o..e]).into_owned()))
     })
 }
 
@@ -107,11 +110,15 @@ pub fn mem_write(path: &str, off: i64, s: &str, line: u32)
 {
     with(path, line, |st| {
         let o = off as usize;
-        if o.checked_add(s.len()).is_none_or(|e| e > st.mem.len()) {
+        let Some(mem) = st.mems.get_mut(0) else {
+            return Err(EvalError::new(
+                "wasm_write : mémoire absente", line));
+        };
+        if o.checked_add(s.len()).is_none_or(|e| e > mem.len()) {
             return Err(EvalError::new(
                 "wasm_write : plage hors mémoire", line));
         }
-        st.mem[o..o + s.len()].copy_from_slice(s.as_bytes());
+        mem[o..o + s.len()].copy_from_slice(s.as_bytes());
         Ok(Value::Int(s.len() as i64))
     })
 }

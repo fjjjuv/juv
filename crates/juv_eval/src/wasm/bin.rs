@@ -26,12 +26,13 @@ pub struct Mod {
     pub fns: Vec<Fn>,
     /// nom → (kind 0=func 2=mem 3=global, index).
     pub exps: BTreeMap<String, (u8, u32)>,
-    pub mem_min: u32,
-    pub mem_max: Option<u32>,
+    /// Mémoires (multi-mémoire) : (min, max) pages — importées
+    /// puis déclarées (ordre de l'espace d'indices).
+    pub mems: Vec<(u32, Option<u32>)>,
     /// (octet type, valeur init) — globales locales.
     pub globs: Vec<(u8, V)>,
-    /// Data : `Some(off)` = actif, `None` = passif (`data.drop`).
-    pub dsegs: Vec<(Option<u32>, Vec<u8>)>,
+    /// Data : `Some((memidx, off))` = actif, `None` = passif.
+    pub dsegs: Vec<(Option<(u32, u32)>, Vec<u8>)>,
     /// (module, nom, ty) — fns importées avant `fns` locales.
     pub fimps: Vec<(String, String, u32)>,
     /// (module, nom, ty, mut) — globales avant `globs`.
@@ -84,9 +85,7 @@ fn funcs(r: &mut R, m: &mut Mod) -> Result<(), String> {
 
 fn mems(r: &mut R, m: &mut Mod) -> Result<(), String> {
     for _ in 0..r.u32()? {
-        let fl = r.u8()?;
-        m.mem_min = r.u32()?;
-        m.mem_max = if fl == 1 { Some(r.u32()?) } else { None };
+        m.mems.push(super::bin2::lim(r)?);
     }
     Ok(())
 }
@@ -120,7 +119,7 @@ pub fn parse(b: &[u8]) -> Result<Mod, String> {
         return Err("wasm : magic/version invalide".into());
     }
     let mut m = Mod { tys: vec![], fns: vec![], exps: BTreeMap::new(),
-        mem_min: 0, mem_max: None, globs: vec![], dsegs: vec![],
+        mems: vec![], globs: vec![], dsegs: vec![],
         fimps: vec![], gimps: vec![],
         tab_min: 0, tab_max: None, segs: vec![], start: None,
         tags: vec![] };

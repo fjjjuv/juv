@@ -15,13 +15,20 @@ pub fn inst(path: &str) -> Result<Inst, EvalError> {
     let b = std::fs::read(path)
         .map_err(|_| EvalError::new(format!("wasm : « {path} » illisible"), 0))?;
     let m = super::bin::parse(&b).map_err(|e| EvalError::new(e, 0))?;
-    if (m.mem_min as usize) << 16 > MAX_MEM {
-        return Err(EvalError::new("wasm : mémoire min > 64 Mio", 0));
+    let mut mems = Vec::with_capacity(m.mems.len());
+    for &(mn, _) in &m.mems {
+        if (mn as usize) << 16 > MAX_MEM {
+            return Err(EvalError::new("wasm : mémoire min > 64 Mio", 0));
+        }
+        mems.push(vec![0u8; (mn as usize) << 16]);
     }
-    let mut mem = vec![0u8; (m.mem_min as usize) << 16];
     let mut pdata = Vec::with_capacity(m.dsegs.len());
     for (off, seg) in &m.dsegs {
-        if let Some(off) = off {
+        if let Some((mi, off)) = off {
+            let Some(mem) = mems.get_mut(*mi as usize) else {
+                return Err(EvalError::new(
+                    "wasm : data mémoire inconnue", 0));
+            };
             let (o, e) = (*off as usize, *off as usize + seg.len());
             if e > mem.len() {
                 return Err(EvalError::new(
@@ -54,7 +61,7 @@ pub fn inst(path: &str) -> Result<Inst, EvalError> {
         globs.push(
             gmap.get(&(path.to_string(), nm.clone())).copied()
                 .unwrap_or_else(|| if nm == "__stack_pointer" {
-                    V::I32(mem.len() as i32)
+                    V::I32(mems.first().map_or(0, |mm| mm.len()) as i32)
                 } else {
                     match t {
                         0x7f => V::I32(0),
@@ -67,7 +74,7 @@ pub fn inst(path: &str) -> Result<Inst, EvalError> {
     }
     drop(gmap);
     globs.extend(m.globs.iter().map(|g| g.1));
-    let mut st = Inst { path: path.to_string(), globs, m, mem,
+    let mut st = Inst { path: path.to_string(), globs, m, mems,
         tab, pelems, pdata };
     // Section `start` : `()->()` lancée après init (mémoire,
     // tables, globales prêtes — comme `Instance` Node).

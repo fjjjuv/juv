@@ -6,7 +6,7 @@ use super::rd::R;
 use super::bin3::off_expr;
 
 /// Limites `flags min [max]` — fl>1 (shared…) laisse max lu.
-fn lim(r: &mut R) -> Result<(u32, Option<u32>), String> {
+pub fn lim(r: &mut R) -> Result<(u32, Option<u32>), String> {
     let fl = r.u8()?;
     Ok((r.u32()?, if fl == 1 { Some(r.u32()?) } else { None }))
 }
@@ -70,12 +70,7 @@ pub fn imports(r: &mut R, m: &mut Mod) -> Result<(), String> {
                     (m.tab_min, m.tab_max) = (mn, mx);
                 }
             }
-            2 => {
-                let (mn, mx) = lim(r)?;
-                if m.mem_min == 0 {
-                    (m.mem_min, m.mem_max) = (mn, mx);
-                }
-            }
+            2 => m.mems.push(lim(r)?),
             3 => {
                 let (t, mu) = (r.u8()?, r.u8()?);
                 m.gimps.push((md, nm, t, mu == 1));

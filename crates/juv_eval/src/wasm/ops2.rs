@@ -1,8 +1,9 @@
 //! Ops mémoire (T2) — loads/stores/sign-extends, `memory.size`
-//! et `memory.grow` (plafond = `mem_max`, 1024 pages sinon).
+//! et `memory.grow` (plafond = `max` déclaré, 1024 pages sinon).
+//! `ma` = (memidx, offset) — multi-mémoire.
 
 use super::bin::V;
-use super::dec::Op;
+use super::dec::{Ma, Op};
 use super::ops::pop_i32;
 use super::run::Inst;
 
@@ -15,11 +16,13 @@ fn ea(vs: &mut Vec<V>, mem: usize, off: u32, n: usize) -> Result<usize, String> 
     Ok(a)
 }
 
-fn ld<const N: usize>(st: &mut Inst, vs: &mut Vec<V>, off: u32)
+fn ld<const N: usize>(st: &mut Inst, vs: &mut Vec<V>, ma: Ma)
     -> Result<[u8; N], String>
 {
-    let a = ea(vs, st.mem.len(), off, N)?;
-    Ok(st.mem[a..a + N].try_into().unwrap())
+    let mem = st.mems.get(ma.0 as usize)
+        .ok_or("wasm : mémoire inconnue")?;
+    let a = ea(vs, mem.len(), ma.1, N)?;
+    Ok(mem[a..a + N].try_into().unwrap())
 }
 
 /// Entier du haut de pile (i32/i64) tronqué à `N` octets LE.
@@ -32,31 +35,33 @@ fn int_n<const N: usize>(vs: &mut Vec<V>) -> Result<[u8; N], String> {
     Ok(v.to_le_bytes()[..N].try_into().unwrap())
 }
 
-fn sto<const N: usize>(st: &mut Inst, vs: &mut Vec<V>, off: u32, b: [u8; N])
+fn sto<const N: usize>(st: &mut Inst, vs: &mut Vec<V>, ma: Ma, b: [u8; N])
     -> Result<(), String>
 {
-    let a = ea(vs, st.mem.len(), off, N)?;
-    st.mem[a..a + N].copy_from_slice(&b);
+    let mem = st.mems.get_mut(ma.0 as usize)
+        .ok_or("wasm : mémoire inconnue")?;
+    let a = ea(vs, mem.len(), ma.1, N)?;
+    mem[a..a + N].copy_from_slice(&b);
     Ok(())
 }
 
 /// Loads : `V` construit depuis `N` octets little-endian.
 fn load(st: &mut Inst, vs: &mut Vec<V>, op: &Op) -> Result<bool, String> {
     let v = match op {
-        Op::I32Load(o) => V::I32(i32::from_le_bytes(ld::<4>(st, vs, *o)?)),
-        Op::I64Load(o) => V::I64(i64::from_le_bytes(ld::<8>(st, vs, *o)?)),
-        Op::F32Load(o) => V::F32(f32::from_le_bytes(ld::<4>(st, vs, *o)?)),
-        Op::F64Load(o) => V::F64(f64::from_le_bytes(ld::<8>(st, vs, *o)?)),
-        Op::I32Load8s(o) => V::I32(ld::<1>(st, vs, *o)?[0] as i8 as i32),
-        Op::I32Load8u(o) => V::I32(ld::<1>(st, vs, *o)?[0] as i32),
-        Op::I32Load16s(o) => V::I32(i16::from_le_bytes(ld::<2>(st, vs, *o)?) as i32),
-        Op::I32Load16u(o) => V::I32(u16::from_le_bytes(ld::<2>(st, vs, *o)?) as i32),
-        Op::I64Load8s(o) => V::I64(ld::<1>(st, vs, *o)?[0] as i8 as i64),
-        Op::I64Load8u(o) => V::I64(ld::<1>(st, vs, *o)?[0] as i64),
-        Op::I64Load16s(o) => V::I64(i16::from_le_bytes(ld::<2>(st, vs, *o)?) as i64),
-        Op::I64Load16u(o) => V::I64(u16::from_le_bytes(ld::<2>(st, vs, *o)?) as i64),
-        Op::I64Load32s(o) => V::I64(i32::from_le_bytes(ld::<4>(st, vs, *o)?) as i64),
-        Op::I64Load32u(o) => V::I64(u32::from_le_bytes(ld::<4>(st, vs, *o)?) as i64),
+        Op::I32Load(m) => V::I32(i32::from_le_bytes(ld::<4>(st, vs, *m)?)),
+        Op::I64Load(m) => V::I64(i64::from_le_bytes(ld::<8>(st, vs, *m)?)),
+        Op::F32Load(m) => V::F32(f32::from_le_bytes(ld::<4>(st, vs, *m)?)),
+        Op::F64Load(m) => V::F64(f64::from_le_bytes(ld::<8>(st, vs, *m)?)),
+        Op::I32Load8s(m) => V::I32(ld::<1>(st, vs, *m)?[0] as i8 as i32),
+        Op::I32Load8u(m) => V::I32(ld::<1>(st, vs, *m)?[0] as i32),
+        Op::I32Load16s(m) => V::I32(i16::from_le_bytes(ld::<2>(st, vs, *m)?) as i32),
+        Op::I32Load16u(m) => V::I32(u16::from_le_bytes(ld::<2>(st, vs, *m)?) as i32),
+        Op::I64Load8s(m) => V::I64(ld::<1>(st, vs, *m)?[0] as i8 as i64),
+        Op::I64Load8u(m) => V::I64(ld::<1>(st, vs, *m)?[0] as i64),
+        Op::I64Load16s(m) => V::I64(i16::from_le_bytes(ld::<2>(st, vs, *m)?) as i64),
+        Op::I64Load16u(m) => V::I64(u16::from_le_bytes(ld::<2>(st, vs, *m)?) as i64),
+        Op::I64Load32s(m) => V::I64(i32::from_le_bytes(ld::<4>(st, vs, *m)?) as i64),
+        Op::I64Load32u(m) => V::I64(u32::from_le_bytes(ld::<4>(st, vs, *m)?) as i64),
         _ => return Ok(false),
     };
     vs.push(v);
@@ -69,51 +74,55 @@ pub fn mem(st: &mut Inst, op: &Op, vs: &mut Vec<V>) -> Result<(), String> {
         return Ok(());
     }
     match op {
-        Op::I32Store(o) => {
+        Op::I32Store(m) => {
             let V::I32(v) = vs.pop().ok_or("wasm : i32 attendu")? else {
                 return Err("wasm : i32 attendu".into());
             };
-            sto::<4>(st, vs, *o, v.to_le_bytes())?;
+            sto::<4>(st, vs, *m, v.to_le_bytes())?;
         }
-        Op::I64Store(o) => {
+        Op::I64Store(m) => {
             let V::I64(v) = vs.pop().ok_or("wasm : i64 attendu")? else {
                 return Err("wasm : i64 attendu".into());
             };
-            sto::<8>(st, vs, *o, v.to_le_bytes())?;
+            sto::<8>(st, vs, *m, v.to_le_bytes())?;
         }
-        Op::F32Store(o) => {
+        Op::F32Store(m) => {
             let V::F32(v) = vs.pop().ok_or("wasm : f32 attendu")? else {
                 return Err("wasm : f32 attendu".into());
             };
-            sto::<4>(st, vs, *o, v.to_le_bytes())?;
+            sto::<4>(st, vs, *m, v.to_le_bytes())?;
         }
-        Op::F64Store(o) => {
+        Op::F64Store(m) => {
             let V::F64(v) = vs.pop().ok_or("wasm : f64 attendu")? else {
                 return Err("wasm : f64 attendu".into());
             };
-            sto::<8>(st, vs, *o, v.to_le_bytes())?;
+            sto::<8>(st, vs, *m, v.to_le_bytes())?;
         }
-        Op::I32Store8(o) | Op::I64Store8(o) => {
+        Op::I32Store8(m) | Op::I64Store8(m) => {
             let b = int_n::<1>(vs)?;
-            sto::<1>(st, vs, *o, b)?;
+            sto::<1>(st, vs, *m, b)?;
         }
-        Op::I32Store16(o) | Op::I64Store16(o) => {
+        Op::I32Store16(m) | Op::I64Store16(m) => {
             let b = int_n::<2>(vs)?;
-            sto::<2>(st, vs, *o, b)?;
+            sto::<2>(st, vs, *m, b)?;
         }
-        Op::I64Store32(o) => {
+        Op::I64Store32(m) => {
             let b = int_n::<4>(vs)?;
-            sto::<4>(st, vs, *o, b)?;
+            sto::<4>(st, vs, *m, b)?;
         }
-        Op::MemSize => vs.push(V::I32((st.mem.len() >> 16) as i32)),
-        Op::MemGrow => {
+        Op::MemSize(m) => vs.push(V::I32((st.mems.get(*m as usize)
+            .ok_or("wasm : mémoire inconnue")?.len() >> 16) as i32)),
+        Op::MemGrow(m) => {
             let d = pop_i32(vs)? as u32 as usize;
-            let old = st.mem.len() >> 16;
-            let max = st.m.mem_max.unwrap_or(1024).min(1024) as usize;
+            let max = st.m.mems.get(*m as usize)
+                .and_then(|mm| mm.1).unwrap_or(1024).min(1024) as usize;
+            let mem = st.mems.get_mut(*m as usize)
+                .ok_or("wasm : mémoire inconnue")?;
+            let old = mem.len() >> 16;
             if old + d > max {
                 vs.push(V::I32(-1));
             } else {
-                st.mem.resize(st.mem.len() + (d << 16), 0);
+                mem.resize(mem.len() + (d << 16), 0);
                 vs.push(V::I32(old as i32));
             }
         }
