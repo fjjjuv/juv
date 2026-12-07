@@ -21,6 +21,10 @@ pub fn js_prop(
     args: &[Value],
     line: u32,
 ) -> Result<Value, EvalError> {
+    // `jadd` = `+` JS (concat/coerce) — pas un accès propriété.
+    if name == "jadd" {
+        return crate::jsadd::js_add(args, line);
+    }
     let (Some(v), Some(k)) = (args.first(), args.get(1)) else {
         return Err(EvalError::new(
             format!("{name}(objet, clé, ..) attendu"),

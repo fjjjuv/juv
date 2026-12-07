@@ -6,7 +6,7 @@
 //! `jspd`, fonctions/classes `jsp2`, contrôle `jsp3`, try `jsp4`.
 
 use super::jse::expr;
-use super::jsj::{assign, aug, jn, obj, P};
+use super::jsj::{aug, jn, obj, P};
 use super::jsl::{lex, T};
 use juv_eval::json_parse::Json;
 
@@ -21,6 +21,13 @@ pub fn file(src: &str) -> Result<Json, String> {
         }
         body.extend(stmt(&mut p)?);
         boundary(&mut p)?;
+    }
+    // `continue` dans un case de switch → `raise _Lc_JCnt()` : chaque
+    // vraie boucle enrobée `try … except _Lc_JCnt: pass` (itération
+    // suivante). Classe émise en tête si utilisée.
+    let mut body = body;
+    if super::jscnt::wrap_loops(&mut body) {
+        body.insert(0, super::jscnt::jcnt_class());
     }
     Ok(obj("Module", &[("body", Json::Arr(body))]))
 }
@@ -89,9 +96,20 @@ pub(super) fn stmt(p: &mut P) -> Result<Vec<Json>, String> {
             let v = if bare { Json::Null } else { expr(p)? };
             Ok(vec![obj("Return", &[("v", v)])])
         }
+        // `{ stmts }` nu = bloc JS (portée `let`/`const` aplatie —
+        // `var`-like ; requis par `lbl: {…}` et les blocs libres).
+        _ if p.at_p(b'{') => suite(p),
         _ if p.kw("break") || p.kw("continue") => {
-            let t = if p.kw("break") { "Break" } else { "Continue" };
+            let cont = p.kw("continue");
             p.i += 1;
+            // `break lbl`/`continue lbl` → raise sentinelle (jslbl) ;
+            // ASI : un `Nl` avant l'ident = pas de label.
+            if let T::Id(lbl) = p.peek() {
+                let s = super::jslbl::raise(&lbl.clone(), cont);
+                p.i += 1;
+                return Ok(vec![s]);
+            }
+            let t = if cont { "Continue" } else { "Break" };
             Ok(vec![obj(t, &[])])
         }
         _ if p.kw("throw") => {
@@ -106,24 +124,7 @@ pub(super) fn stmt(p: &mut P) -> Result<Vec<Json>, String> {
             p.i += 1;
             Ok(vec![])
         }
-        _ if p.kw("delete") => {
-            p.i += 1;
-            // `delete o.k` → `del(o,"k")` via `jse3::delete_of` ;
-            // `delete a[0]` (index littéral) → `a[0] = none`
-            // (trou JS — longueur préservée, `del` décalerait).
-            let t = expr(p)?;
-            let s = super::pyexpr::get(&t, "s").cloned().unwrap_or(Json::Null);
-            let hole = super::pyexpr::tag(&t) == "Sub"
-                && super::pyexpr::tag(&s) == "Const"
-                && matches!(super::pyexpr::get(&s, "v"), Some(Json::Num(_)));
-            if hole {
-                let n = obj("Const", &[("v", Json::Null)]);
-                Ok(vec![assign(t, n)])
-            } else {
-                let v = super::jse3::delete_of(t)?;
-                Ok(vec![obj("ExprStmt", &[("v", v)])])
-            }
-        }
+        _ if p.kw("delete") => super::jsp5::del_stmt(p),
         _ if p.at_op("++") || p.at_op("--") => {
             let py = if p.at_op("++") { "Add" } else { "Sub" };
             p.i += 1;
@@ -131,8 +132,9 @@ pub(super) fn stmt(p: &mut P) -> Result<Vec<Json>, String> {
         }
         _ => {
             let e = expr(p)?;
+            // `lbl: stmt` — label (exceptions sentinelles, `jslbl`).
             if p.at_op(":") {
-                return Err("labels non supportés v0".into());
+                return super::jslbl::named(p, &e);
             }
             if let Some(t) = p.tail_of(e.clone())? {
                 return Ok(vec![t]);

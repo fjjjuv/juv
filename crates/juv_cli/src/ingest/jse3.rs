@@ -1,9 +1,8 @@
-//! Bas de l'échelle Pratt JS (`jse.rs`) : bitwise > additif >
-//! multiplicatif > `**` (droite-assoc, JS interdit `-x**2` — on
-//! suit) > unaire > postfixe (`jse2`).
+//! Bas de l'échelle Pratt JS : bitwise > additif > multiplicatif
+//! > `**` (droite-assoc) > unaire > postfixe (`jse2`).
 
 use super::jse2::postfix;
-use super::jsj::{bin, call, cmp, jn, js, name, obj, P};
+use super::jsj::{bin, call, cmp, jadd2, jn, js, name, obj, P};
 use super::jsl::T;
 use juv_eval::json_parse::Json;
 
@@ -77,7 +76,9 @@ fn add(p: &mut P) -> Result<Json, String> {
         };
         p.i += 1;
         p.nl();
-        l = bin(l, py, mul(p)?);
+        let r = mul(p)?;
+        // `+` JS = concat si str/liste, coerce none/bool → `jadd`.
+        l = if py == "Add" { jadd2(l, r) } else { bin(l, py, r) };
     }
 }
 

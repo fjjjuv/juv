@@ -12,9 +12,10 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
 
 ## État de session
 
-- **Dernier commit** : JS v12 — `static`/`get`/`set` de classe +
-  `jset` + fix attributs de classe (51+ commits).
-- **En cours** : commit v12 puis descente de la liste « À faire ».
+- **Dernier commit** : JS v13 — labels `break`/`continue`,
+  `continue` dans case switch (`_Lc_JCnt`), `+` JS → `jadd`
+  (52+ commits).
+- **En cours** : descente de la liste « À faire ».
 - **Prochaine étape** : regex JS `/…/` (moteur NFA maison — plus
   gros morceau JS restant).
 
@@ -44,10 +45,10 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
 ### Front-ends (X1)
 - [ ] JS : **regex `/…/`** — moteur regex maison (NFA) zéro-dep,
   plus gros morceau restant
-- [ ] JS : labels (`l:`/`break l`), bloc `static {}`, `o.m: function`
-  membre d'objet, IIFE `function`/`class` hors `let`, itérateur
-  `.next()` (générateurs Juv eager), ré-export nommé de `export *`,
-  `get`/`set` sur littéral d'objet `{get x()}`
+- [ ] JS : bloc `static {}`, `o.m: function` membre d'objet, IIFE
+  `function`/`class` hors `let`, itérateur `.next()` (générateurs
+  Juv eager), ré-export nommé de `export *`, `get`/`set` sur
+  littéral d'objet `{get x()}`, `typeof`/`instanceof` complets
 - [ ] X1 : front-end **Lua** ; front-ends C/Rust (non commencés)
 
 ### Interop & runtime
@@ -64,8 +65,8 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
 
 ### Écarts acceptés (documentés, pas des bugs)
 - `typeof null` JS → `"undefined"` (`none` couvre null+undefined)
-- `continue` dans un case de switch frappe le `for` interne
 - `delete a[i]` → trou `none`, longueur conservée (choix JS v10)
+- `+` JS sur dict/objet → `[object Object]` (jadd, concat str)
 
 ### Continu (règles permanentes — jamais « finis »)
 - [ ] Docs/README + TRACKING à jour à chaque salve (GOVERNANCE)

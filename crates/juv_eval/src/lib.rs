@@ -41,6 +41,7 @@ mod ffstruct;
 mod foreign;
 mod hofs;
 mod jsbridge;
+mod jsadd;
 mod jsprop;
 mod jvsrc;
 mod cssrc;

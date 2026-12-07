@@ -928,3 +928,26 @@ endswith/sorted/enumerate/zip`, fix `not x in l`.
   membres sortis vers `member.rs` (fichier ≤150).
 - Reste : `get`/`set` sur littéral `{get x()}`, bloc `static {}`,
   `super`, getters hérités via `set_x` MRO (fait — `class_member`).
+
+## JS v13 — labels + `continue`-case + `+` JS (`jadd`)
+
+- **Labels** : `lbl: stmt` → `try: class _Lb_lbl; class _Lc_lbl;
+  <stmt> except _Lb_lbl: pass` (`jslbl.rs`) — `break lbl` → `raise
+  _Lb_lbl()` (sort du try), `continue lbl` → `raise _Lc_lbl()`
+  capturé par `try` *interne* au corps de boucle (absorbé = itération
+  suivante). `lbl: {bloc}` via bras `{` nu de `jsp::stmt`. Classes
+  sentinelles = labels imbriqués OK, propagation naturelle.
+- **`continue` dans un case de switch** (chemin drapeaux `_swo`) →
+  `raise _Lc_JCnt()` (`jscnt.rs`) ; post-pass `wrap_loops` enrobe le
+  corps de chaque vraie boucle contenant le raise `try … except
+  _Lc_JCnt: pass` (sauf `_swo` factice) ; `class _Lc_JCnt` en tête de
+  fichier si utilisée. `cont_to_raise` saute les corps de boucles
+  imbriquées (leur `continue` leur appartient). Écart « continue
+  frappe le for interne » résolu.
+- **`+` JS → `jadd(l,r)`** (`jsadd.rs`, eval-side) : Str/List/Dict
+  impliqué → concat texte JS (`"j"+1`, `[1,2]+3`→"1,23", dict→
+  `[object Object]`) ; sinon `+` natif après coerce `none`→0,
+  `bool`→int (`1+null`=1, `true+1`=2). Émis pour `+`, `+=`, `++`
+  (helper `opset` dans jsj2) — `arr += [2]` → "12" fidèle JS.
+- Tests : `js_v7_labels_switch_cont_jadd` (imbriqués + bloc + jadd) ;
+  refus `lbl:` retiré de `js_refus`. Suite 66 binaires verte.

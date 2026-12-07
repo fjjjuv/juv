@@ -3,7 +3,7 @@
 //! Chaque case = `if _sw==v or _swf:` → `_swf=_swm=true` puis
 //! le corps (le `break` interne sort du `for` — vrai break Juv) ;
 //! `default` = `if not _swm or _swf:`. Parse/`Match` : `jsp4`.
-//! Limite v0 : `continue` dans un case frappe le `for` interne.
+//! `continue` dans un case → `raise _Lc_JCnt()` (jscnt).
 
 use super::jse::expr;
 use super::jsj::{assign, call, cmp, jn, js, name, obj, P};
@@ -49,6 +49,7 @@ fn case_if((vals, def, mut body): Groupe) -> Json {
     let tru = obj("Const", &[("v", Json::Bool(true))]);
     let mut head = vec![assign(name("_swf"), tru.clone()),
         assign(name("_swm"), tru)];
+    super::jscnt::cont_to_raise(&mut body); // `continue` → raise
     head.append(&mut body);
     let test = if def {
         obj("BoolOp", &[("op", js("Or")), ("vals", Json::Arr(vec![
@@ -67,4 +68,22 @@ fn case_if((vals, def, mut body): Groupe) -> Json {
     };
     obj("If", &[("test", test), ("body", Json::Arr(head)),
         ("ore", Json::Arr(vec![]))])
+}
+
+/// `delete e` — `a[0]` littéral → trou `none` (longueur JS
+/// conservée) ; sinon `jse3::delete_of` (`jdel`/`jset`).
+pub fn del_stmt(p: &mut P) -> Result<Vec<Json>, String> {
+    p.i += 1;
+    let t = super::jse::expr(p)?;
+    let s = super::pyexpr::get(&t, "s").cloned().unwrap_or(Json::Null);
+    let hole = super::pyexpr::tag(&t) == "Sub"
+        && super::pyexpr::tag(&s) == "Const"
+        && matches!(super::pyexpr::get(&s, "v"), Some(Json::Num(_)));
+    if hole {
+        let n = obj("Const", &[("v", Json::Null)]);
+        Ok(vec![assign(t, n)])
+    } else {
+        let v = super::jse3::delete_of(t)?;
+        Ok(vec![obj("ExprStmt", &[("v", v)])])
+    }
 }

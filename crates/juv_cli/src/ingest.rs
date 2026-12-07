@@ -16,6 +16,8 @@ mod jsarg;
 mod jsj;
 mod jsj2;
 mod jsl;
+mod jscnt;
+mod jslbl;
 mod jls;
 mod jsm;
 mod jsm2;

@@ -39,6 +39,10 @@ pub fn assign(tg: Json, v: Json) -> Json {
 pub fn aug(tg: Json, op: &str, v: Json) -> Json {
     obj("Aug", &[("tg", tg), ("op", js(op)), ("v", v)])
 }
+/// `jadd(l, r)` — `+` JS (concat si str/liste, coerce none/bool).
+pub fn jadd2(l: Json, r: Json) -> Json {
+    call(name("jadd"), vec![l, r])
+}
 /// Compteur de profondeur d'imbrication `([{` → `Nl` visible seulement
 /// en surface (ASI simplifié). `saw_nl` : un `nl()` en surface a
 /// croisé une fin de ligne → `boundary` l'accepte même si le `Nl`

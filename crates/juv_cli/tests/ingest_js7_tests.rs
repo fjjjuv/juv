@@ -166,3 +166,38 @@ fn js_v7_static_accessors() {
         "sortie inattendue"
     );
 }
+
+/// v13 : labels `break`/`continue`, `continue` dans un case de
+/// switch (sentinelle `_Lc_JCnt`), `+` JS → `jadd` (concat/coerce).
+#[test]
+fn js_v7_labels_switch_cont_jadd() {
+    let d = dir("v13");
+    let src = "let acc = \"\";
+outer: for (let i = 0; i < 3; i++) {
+    switch (i) {
+        case 0:
+            for (let j = 0; j < 3; j++) { if (j == 1) continue; acc += \"j\" + j; }
+            continue;
+        case 1: acc += \"x\"; continue outer;
+        case 2: acc += \"z\";
+    }
+    acc += \"!\";
+}
+console.log(acc, 1 + null, \"n=\" + 5.0);
+inner: for (let a = 0; a < 3; a++) {
+    deep: for (let b = 0; b < 3; b++) {
+        if (b == 1) continue deep;
+        if (a == 2) break inner;
+        console.log(a, b);
+    }
+}
+lbl2: { console.log(\"in\"); break lbl2; console.log(\"no\"); }";
+    let (_, _, j) = ingest(&d, src);
+    let r = Command::new(juv()).args(["run", j.to_str().unwrap()]).output().unwrap();
+    assert!(r.status.success(), "run échoué : {:?}", r);
+    assert_eq!(
+        String::from_utf8_lossy(&r.stdout),
+        "j0j2xz! 1 n=5\n0 0\n0 2\n1 0\n1 2\nin\n",
+        "sortie inattendue"
+    );
+}

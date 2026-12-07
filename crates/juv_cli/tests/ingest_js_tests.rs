@@ -86,14 +86,13 @@ fn js_corpus_e2e() {
     );
 }
 
-/// Refus propres v0 : label, flèche à bloc hors
-/// `let f =`, assign sur `?.`, bloc `static {}`.
+/// Refus propres v0 : flèche à bloc hors `let f =`, assign sur
+/// `?.`, bloc `static {}` (labels supportés depuis v13).
 #[test]
 fn js_refus() {
     let d = dir("err");
     for src in [
         "class C { static { let x = 1 } }",
-        "lbl: for (;;) {}",
         "f = (a) => { return a }",
         "o?.x = 1",
     ] {
