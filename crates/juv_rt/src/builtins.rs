@@ -18,6 +18,7 @@ pub const BUILTINS: &[&str] = &[
     "exists", "env_var", "sys_args", "eprint",
     "ord", "chr", "hex", "bin", "oct", "round", "floor", "ceil",
     "divmod", "sqrt", "sign",
+    "band", "bor", "bxor", "bnot", "shl", "shr", "ushr",
     "index", "title", "zfill", "ljust", "rjust", "center",
     "isdigit", "isalpha", "isspace", "isalnum", "swapcase", "capitalize",
     "insert", "remove", "extend", "sort", "setdefault", "update",

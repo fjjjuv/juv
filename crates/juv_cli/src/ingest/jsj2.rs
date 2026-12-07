@@ -29,6 +29,7 @@ impl P {
             ("+=", "Add"), ("-=", "Sub"), ("*=", "Mult"), ("/=", "Div"),
             ("%=", "Mod"), ("**=", "Pow"), ("&=", "BitAnd"), ("|=", "BitOr"),
             ("^=", "BitXor"), ("<<=", "LShift"), (">>=", "RShift"),
+            (">>>=", "URShift"),
         ]
         .iter()
         .find(|(o, _)| self.at_op(o))

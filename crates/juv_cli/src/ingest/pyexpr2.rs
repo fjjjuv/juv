@@ -8,8 +8,7 @@ pub fn binop(op: &str) -> Result<&'static str, String> {
     Ok(match op {
         "Add" => "+", "Sub" => "-", "Mult" => "*", "Div" => "/",
         "FloorDiv" => "//", "Mod" => "%", "Pow" => "**",
-        "LShift" => "<<", "RShift" => ">>",
-        "BitOr" => "|", "BitAnd" => "&", "BitXor" => "^",
+        // Bitwise/shift → builtins (`pyexpr` BinOp + `stmt` Aug).
         other => return Err(format!("op Python non supporté : {other}")),
     })
 }

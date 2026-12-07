@@ -69,18 +69,25 @@ pub(super) fn stmt(j: &Json, d: usize, out: &mut Vec<String>) -> Result<(), Stri
         },
         "Assign" => {
             let tgs: Result<Vec<String>, String> = arr(j, "tg").iter().map(expr).collect();
-            out.push(format!(
-                "{pad}{} = {}",
-                tgs?.join(", "),
-                expr(get(j, "v").unwrap())?
-            ));
+            out.push(format!("{pad}{} = {}", tgs?.join(", "), expr(get(j, "v").unwrap())?));
         }
-        "Aug" => out.push(format!(
-            "{pad}{} {}= {}",
-            expr(get(j, "tg").unwrap())?,
-            binop(s(j, "op"))?,
-            expr(get(j, "v").unwrap())?
-        )),
+        // Pas de `<<`/`>>`/`&`/`|`/`^` en Juv → `t = bf(t, v)`.
+        "Aug" => {
+            let (t, v) = (
+                expr(get(j, "tg").unwrap())?,
+                expr(get(j, "v").unwrap())?,
+            );
+            let bf = match s(j, "op") {
+                "LShift" => "shl", "RShift" => "shr", "URShift" => "ushr",
+                "BitOr" => "bor", "BitAnd" => "band", "BitXor" => "bxor",
+                _ => "",
+            };
+            out.push(if bf.is_empty() {
+                format!("{pad}{t} {}= {v}", binop(s(j, "op"))?)
+            } else {
+                format!("{pad}{t} = {bf}({t}, {v})")
+            });
+        }
         "ExprStmt" => {
             let v = get(j, "v").unwrap();
             match tag(v) {

@@ -46,12 +46,21 @@ pub fn expr(j: &Json) -> Result<String, String> {
             s(j, "n"),
             expr(get(j, "v").unwrap())?
         ),
-        "BinOp" => format!(
-            "({} {} {})",
-            expr(get(j, "l").unwrap())?,
-            binop(s(j, "op"))?,
-            expr(get(j, "r").unwrap())?
-        ),
+        "BinOp" => {
+            let (l, r) = (
+                expr(get(j, "l").unwrap())?,
+                expr(get(j, "r").unwrap())?,
+            );
+            // Juv n'a pas `<<`/`>>`/`&`/`|`/`^` → builtins bitwise.
+            match s(j, "op") {
+                "LShift" => format!("shl({l}, {r})"),
+                "RShift" => format!("shr({l}, {r})"),
+                "BitOr" => format!("bor({l}, {r})"),
+                "BitAnd" => format!("band({l}, {r})"),
+                "BitXor" => format!("bxor({l}, {r})"),
+                op => format!("({l} {} {r})", binop(op)?),
+            }
+        }
         "BoolOp" => {
             let op = if s(j, "op") == "And" { " and " } else { " or " };
             let ps: Result<Vec<String>, String> = arr(j, "vals").iter().map(expr).collect();
@@ -61,6 +70,7 @@ pub fn expr(j: &Json) -> Result<String, String> {
             "USub" => format!("(-{})", expr(get(j, "v").unwrap())?),
             "UAdd" => expr(get(j, "v").unwrap())?,
             "Not" => format!("(not {})", expr(get(j, "v").unwrap())?),
+            "Invert" => format!("bnot({})", expr(get(j, "v").unwrap())?),
             k => return Err(format!("op unaire non supporté : {k}")),
         },
         "Compare" => {

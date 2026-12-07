@@ -48,10 +48,10 @@ pub(super) fn suite(p: &mut P) -> Result<Vec<Json>, String> {
 }
 
 /// `Nl`/`;` vides entre statements.
-use super::jsj2::{boundary, semi, skip_line};
+use super::jsj2::{boundary, semi};
 
 
-fn stmt(p: &mut P) -> Result<Vec<Json>, String> {
+pub(super) fn stmt(p: &mut P) -> Result<Vec<Json>, String> {
     match () {
         _ if p.kw("let") || p.kw("const") || p.kw("var") => {
             p.i += 1;
@@ -90,31 +90,7 @@ fn stmt(p: &mut P) -> Result<Vec<Json>, String> {
         _ if p.kw("try") => Ok(vec![super::jsp4::try_(p)?]),
         _ if p.kw("switch") => Ok(vec![super::jsp4::switch_(p)?]),
         _ if p.kw("import") => Ok(vec![super::jspi::import_(p)?]),
-        _ if p.kw("export") => {
-            p.i += 1;
-            p.nl();
-            let dflt = if p.kw("default") {
-                p.i += 1;
-                true
-            } else {
-                false
-            };
-            if ["function", "class", "async", "let", "const", "var"]
-                .iter()
-                .any(|k| p.kw(k))
-            {
-                stmt(p) // `export const f = …` → déclaration
-            } else if dflt {
-                // `export default e` → `_default = e` (ré-importable).
-                Ok(vec![super::jsj::assign(
-                    super::jsj::name("_default"),
-                    expr(p)?,
-                )])
-            } else {
-                skip_line(p);
-                Ok(vec![obj("Import", &[])])
-            }
-        }
+        _ if p.kw("export") => super::jspi::export_(p),
         _ if p.kw("debugger") => {
             p.i += 1;
             Ok(vec![])
@@ -136,7 +112,7 @@ fn stmt(p: &mut P) -> Result<Vec<Json>, String> {
             if let Some(t) = p.tail_of(e.clone())? {
                 return Ok(vec![t]);
             }
-            match super::jspf::for_each(&e)? {
+            match super::jspf2::for_each(&e)? {
                 Some(f) => Ok(vec![f]),
                 None => Ok(vec![obj("ExprStmt", &[("v", e)])]),
             }

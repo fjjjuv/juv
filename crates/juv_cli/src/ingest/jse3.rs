@@ -3,20 +3,24 @@
 //! suit) > unaire > postfixe (`jse2`).
 
 use super::jse2::postfix;
-use super::jsj::{bin, call, js, name, obj, P};
+use super::jsj::{bin, call, jn, js, name, obj, P};
 use super::jsl::T;
 use juv_eval::json_parse::Json;
+
+/// `(x := x±1)` — walrus de pré-incrément `++x`/`x++` (`jse2`).
+pub(super) fn winc(e: Json, add: bool) -> Json {
+    let one = obj("Const", &[("v", jn(1.0))]);
+    obj("Walrus", &[("n", js(super::pyexpr::s(&e, "id"))),
+        ("v", bin(e, if add { "Add" } else { "Sub" }, one))])
+}
 
 pub fn bit(p: &mut P) -> Result<Json, String> {
     let mut l = add(p)?;
     loop {
         p.nl_before_cont();
-        if p.at_op(">>>") {
-            return Err(">>> non supporté v0".into());
-        }
         let py = [
             ("|", "BitOr"), ("&", "BitAnd"), ("^", "BitXor"),
-            ("<<", "LShift"), (">>", "RShift"),
+            ("<<", "LShift"), (">>", "RShift"), (">>>", "!"),
         ]
         .iter()
         .find(|(jsop, _)| p.at_op(jsop))
@@ -24,7 +28,12 @@ pub fn bit(p: &mut P) -> Result<Json, String> {
         let Some(py) = py else { return Ok(l) };
         p.i += 1;
         p.nl();
-        l = bin(l, py, add(p)?);
+        l = if py == "!" {
+            // `a >>> b` JS = décalage logique u32 → `ushr(a, b)`.
+            call(name("ushr"), vec![l, add(p)?])
+        } else {
+            bin(l, py, add(p)?)
+        };
     }
 }
 
@@ -89,7 +98,7 @@ fn unary(p: &mut P) -> Result<Json, String> {
         p.i += 1;
         return Ok(call(name("type"), vec![unary(p)?]));
     }
-    if p.kw("await") {
+    if p.kw("await") || p.kw("async") {
         p.i += 1;
         return unary(p); // les ponts sont synchrones (comme X1)
     }
@@ -98,10 +107,18 @@ fn unary(p: &mut P) -> Result<Json, String> {
         return Ok(obj("Del", &[("tg", Json::Arr(vec![unary(p)?]))]));
     }
     if p.kw("void") {
-        return Err("void non supporté v0".into());
+        p.i += 1; // `void e` : évalue e, rend `none`.
+        let n = obj("Const", &[("v", Json::Null)]);
+        return Ok(obj("IfExp", &[("test", unary(p)?), ("b", n.clone()), ("o", n)]));
     }
     if p.at_op("++") || p.at_op("--") {
-        return Err("++/-- en expression non supportés v0".into());
+        let add = p.at_op("++"); // `++x` → `__walrus(x, x+1)`
+        p.i += 1;
+        let e = unary(p)?;
+        if super::pyexpr::tag(&e) != "Name" {
+            return Err("++/-- : cible ident attendue".into());
+        }
+        return Ok(winc(e, add));
     }
     pow(p)
 }

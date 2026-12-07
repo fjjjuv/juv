@@ -1,6 +1,6 @@
 //! Expressions → `Instr` pour la VM (`vmc.rs`) : littéraux, idents
-//! (slot ou global), Binary/Unary, appels positionnels. Refuse =
-//! `None` (fn rendue à l'interpréteur).
+//! (slot ou global), Binary/Unary, appels (`__walrus` → bind
+//! slot/env). Refuse = `None` (fn rendue à l'interpréteur).
 
 use crate::env::Env;
 use crate::value::Value;
@@ -9,8 +9,8 @@ use crate::vmc::C;
 use juv_gsp::{Graph, NodeId, NodeKind};
 use juv_syntax::UnOp;
 
-/// Remplace les motifs de `w` instrs par leur fusion, écrite à la
-/// DERNIÈRE position (`Nop` comble le reste — sauts préservés).
+/// Fusionne les motifs de `w` instrs (écrit à la DERNIÈRE
+/// position — `Nop` comble, sauts préservés).
 fn fuse(ops: &mut [Instr], w: usize, f: impl Fn(&[Instr]) -> Option<Instr>) {
     let mut k = 0usize;
     while k + w <= ops.len() {
@@ -45,15 +45,13 @@ impl C {
             NodeKind::NoneLit => {
                 self.emit(Instr::Push(Value::None));
             }
-            NodeKind::Ident(n) => match self.slots.get(&n) {
-                Some(&s) => {
-                    self.emit(Instr::Load(s));
-                }
-                None => {
-                    let g = self.glob(&n);
-                    self.emit(Instr::LoadG(g));
-                }
-            },
+            NodeKind::Ident(n) => {
+                let i = match self.slots.get(&n) {
+                    Some(&s) => Instr::Load(s),
+                    None => Instr::LoadG(self.glob(&n)),
+                };
+                self.emit(i);
+            }
             NodeKind::Binary { op, lhs, rhs } => {
                 use juv_syntax::BinOp as B;
                 match B::try_from(op).ok()? {
@@ -88,14 +86,11 @@ impl C {
             }
             NodeKind::Unary { op, operand } => {
                 self.expr(g, operand, home)?;
-                match UnOp::try_from(op).ok()? {
-                    UnOp::Neg => {
-                        self.emit(Instr::Neg);
-                    }
-                    UnOp::Not => {
-                        self.emit(Instr::Not);
-                    }
-                }
+                let i = match UnOp::try_from(op).ok()? {
+                    UnOp::Neg => Instr::Neg,
+                    UnOp::Not => Instr::Not,
+                };
+                self.emit(i);
             }
             NodeKind::Call { func, args } => {
                 if args.iter().any(|a| {
@@ -109,8 +104,13 @@ impl C {
                     if n == "__walrus" {
                         let NodeKind::Str(nm) = g.kind(*s) else { return None };
                         self.expr(g, *v, home)?;
-                        let gi = self.glob(&nm);
-                        self.emit(Instr::Walrus(gi));
+                        if let Some(&sl) = self.slots.get(nm.as_str()) {
+                            self.emit(Instr::Dup);
+                            self.emit(Instr::Store(sl));
+                        } else {
+                            let gi = self.glob(&nm);
+                            self.emit(Instr::Walrus(gi));
+                        }
                         return Some(());
                     }
                 }

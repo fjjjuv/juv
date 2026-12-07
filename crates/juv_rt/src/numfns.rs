@@ -5,6 +5,7 @@ use crate::RtValue;
 pub const NUM_FNS: &[&str] = &[
     "ord", "chr", "hex", "bin", "oct", "round", "floor", "ceil",
     "divmod", "sqrt", "sign",
+    "band", "bor", "bxor", "bnot", "shl", "shr", "ushr",
 ];
 
 fn one<'a>(name: &str, args: &'a [RtValue]) -> Result<&'a RtValue, String> {
@@ -102,6 +103,45 @@ pub fn call_num(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
                 }
             }
             _ => Err(format!("divmod attend 2 args, reçu {}", args.len())),
+        },
+        // `band`/`bor`/`bxor` : ints → bitwise ; sets → inter/
+        // union/différence symétrique (répare `&`/`|`/`^` ingestés).
+        "band" | "bor" | "bxor" => match args {
+            [a, b] => match (a, b) {
+                (RtValue::Int(x), RtValue::Int(y)) => Ok(RtValue::Int(
+                    match name { "band" => x & y, "bor" => x | y, _ => x ^ y },
+                )),
+                (RtValue::Set(sa), RtValue::Set(sb)) => {
+                    let (sa, sb) = (sa.lock().unwrap(), sb.lock().unwrap());
+                    Ok(RtValue::set(match name {
+                        "band" => sa.intersection(&sb).cloned().collect(),
+                        "bor" => sa.union(&sb).cloned().collect(),
+                        _ => sa.symmetric_difference(&sb).cloned().collect(),
+                    }))
+                }
+                _ => Err(format!("{name} attend 2 int ou 2 set")),
+            },
+            _ => Err(format!("{name} attend 2 args")),
+        },
+        "bnot" => Ok(RtValue::Int(!int_of(name, one(name, args)?)?)),
+        // `shl`/`shr` : décalage i64 mod 64 (comme wasm i64.shl).
+        "shl" | "shr" => match args {
+            [a, b] => {
+                let (x, y) = (int_of(name, a)?, int_of(name, b)?);
+                Ok(RtValue::Int(if name == "shl" {
+                    x.wrapping_shl(y as u32)
+                } else {
+                    x.wrapping_shr(y as u32)
+                }))
+            }
+            _ => Err(format!("{name} attend 2 args")),
+        },
+        // `ushr` = `>>>` JS : décalage logique sur u32 (≥ 0).
+        "ushr" => match args {
+            [a, b] => Ok(RtValue::Int(
+                ((int_of(name, a)? as u32) >> (int_of(name, b)? & 31)) as i64,
+            )),
+            _ => Err("ushr attend 2 args".into()),
         },
         _ => Err(format!("num inconnu: {name}")),
     }

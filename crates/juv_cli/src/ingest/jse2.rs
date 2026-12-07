@@ -9,8 +9,7 @@ use super::jsm2;
 use juv_eval::json_parse::Json;
 
 /// Suite postfixe : `(args)`, `.membre`, `[index|slice]`, `?.`
-/// chaînage — chaque `?.` lie `_ocN`, suffixe construit dessus,
-/// repli en `IfExp` imbriqués (accès lenient `.get` en chaîne).
+/// chaînage (`_ocN` + `IfExp`, accès lenient `.get` en chaîne).
 pub fn postfix(p: &mut P) -> Result<Json, String> {
     let mut e = super::jse4::primary(p)?;
     let mut opt: Vec<(Json, String)> = vec![]; // (receveur, tmp)
@@ -40,25 +39,8 @@ pub fn postfix(p: &mut P) -> Result<Json, String> {
             e = s;
         } else if p.at_op(".") {
             p.i += 1;
-            let T::Id(nm) = p.bump() else {
-                return Err("membre attendu après '.'".into());
-            };
-            // `M.k` sur un namespace `import * as M` → Attr.
-            let on_mod = super::pyexpr::tag(&e) == "Name"
-                && p.im.iter().any(|m| m == super::pyexpr::s(&e, "id"));
-            e = if p.at_p(b'(') {
-                if on_mod {
-                    call_expr(p, super::jsj::attr(e, &nm))?
-                } else {
-                    jsm::method(p, e, &nm, !opt.is_empty())?
-                }
-            } else if on_mod {
-                super::jsj::attr(e, &nm)
-            } else if opt.is_empty() {
-                jsm::prop(e, &nm)
-            } else {
-                jsm2::oprop(e, &nm)
-            };
+            let nm = mname(p)?;
+            e = member(p, e, &nm, !opt.is_empty())?;
         } else if p.at_op("?.") {
             p.i += 1;
             p.nl();
@@ -69,17 +51,18 @@ pub fn postfix(p: &mut P) -> Result<Json, String> {
             if p.at_p(b'(') || p.at_p(b'[') {
                 continue; // `a?.(x)`/`a?.[i]` : bras normaux
             }
-            let T::Id(nm) = p.bump() else {
-                return Err("membre attendu après '?.'".into());
-            };
-            e = if p.at_p(b'(') {
-                jsm::method(p, e, &nm, true)?
-            } else {
-                jsm2::oprop(e, &nm)
-            };
+            let nm = mname(p)?;
+            e = member(p, e, &nm, true)?;
+        } else if (p.at_op("++") || p.at_op("--"))
+            && super::pyexpr::tag(&e) == "Name"
+            && p.dp > 0 // imbriqué seul : stmt → `tail_of` (x += 1)
+        {
+            let add = p.at_op("++");
+            p.i += 1; // `x++` → `(w(x, x+1) − 1)` : vieille valeur.
+            e = super::jsj::bin(super::jse3::winc(e, add),
+                if add { "Sub" } else { "Add" },
+                obj("Const", &[("v", super::jsj::jn(1.0))]));
         } else {
-            // `x++`/`x--` : laissés à `tail_of` (statement) — en
-            // sous-expression le délimiteur suivant refusera.
             break;
         }
     }
@@ -96,6 +79,33 @@ pub fn postfix(p: &mut P) -> Result<Json, String> {
     Ok(e)
 }
 
+fn mname(p: &mut P) -> Result<String, String> {
+    let T::Id(nm) = p.bump() else {
+        return Err("membre attendu".into());
+    };
+    Ok(nm)
+}
+
+/// `e.nm`/`e.nm(...)` — `oc` = chaîne `?.` (lenient `get`,
+/// inconnue → `Sub`) ; `import * as M` → `Attr`.
+fn member(p: &mut P, e: Json, nm: &str, oc: bool) -> Result<Json, String> {
+    let on_mod = super::pyexpr::tag(&e) == "Name"
+        && p.im.iter().any(|m| m == super::pyexpr::s(&e, "id"));
+    Ok(if p.at_p(b'(') {
+        if on_mod {
+            call_expr(p, super::jsj::attr(e, nm))?
+        } else {
+            jsm::method(p, e, nm, oc)?
+        }
+    } else if on_mod {
+        super::jsj::attr(e, nm)
+    } else if oc {
+        jsm2::oprop(e, nm)
+    } else {
+        jsm::prop(e, nm)
+    })
+}
+
 fn call_expr(p: &mut P, f: Json) -> Result<Json, String> {
     p.open(b'(')?;
     let mut a = vec![];
@@ -107,9 +117,7 @@ fn call_expr(p: &mut P, f: Json) -> Result<Json, String> {
             a.push(expr(p)?);
         }
         p.nl();
-        if !p.at_op(",") {
-            break;
-        }
+        if !p.at_op(",") { break; }
         p.i += 1;
         p.nl();
     }
@@ -127,20 +135,11 @@ fn slice(p: &mut P, v: Json, lo: Option<Json>) -> Result<Json, String> {
             Ok(Some(expr(p)?))
         }
     };
-    let hi = if p.at_op(":") {
-        p.i += 1;
-        p.nl();
-        eat(p)?
-    } else {
-        None
+    let nxt = |p: &mut P| -> Result<Option<Json>, String> {
+        Ok(if p.at_op(":") { p.i += 1; p.nl(); eat(p)? } else { None })
     };
-    let st = if p.at_op(":") {
-        p.i += 1;
-        p.nl();
-        eat(p)?
-    } else {
-        None
-    };
+    let hi = nxt(p)?;
+    let st = nxt(p)?;
     let sl = obj(
         "Slice",
         &[("lo", lo.unwrap_or(Json::Null)), ("hi", hi.unwrap_or(Json::Null)),

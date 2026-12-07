@@ -593,13 +593,27 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   émis `import "m.juv"` + liaisons (`JImport`). **+ `for..of`
   destructuré `[k,v]`** → `for k, v` (l'émetteur `For` strippe
   les crochets `List` — répare aussi la sortie Python, `for
-  [i,j]` était du .juv illisible). `export` → commentaire ;
-  refus propres v0 (static/get/set, labels, `>>>`, `void`,
-  fallthrough, `function`/`class` en expression). Corpus e2e
-  node-vs-juv vert (`tests/ingest_js_tests.rs`,
-  `ingest_js2_tests.rs` — `?.`/for-of/import réel).
-  Reste : front-end Lua, async/await, template `${}` avancé,
-  générateurs, `export` réel.
+  [i,j]` était du .juv illisible). **+ `++`/`--` en expression**
+  (postfixe `x++` → `(w(x,x+1)−1)` walrus, préfixe `++x` → `w` ;
+  en `for` l'update est re-détectée → `Aug`, `range` canonique
+  préservé) ; le walrus compilé écrit le **slot local** via
+  `Dup`+`Store` quand la cible est locale (sinon `Walrus` env) —
+  corrige `x:=v`/`x++` dans les fonctions. **+ bitwise**
+  (`&`/`|`/`^`/`~`/`<<`/`>>`/`>>>` et `op=`) → nouveaux builtins
+  `band/bor/bxor/bnot/shl/shr/ushr` (`numfns` — ints bitwise,
+  sets inter/union/diff-sym, `ushr` = décalage u32 JS) : répare
+  au passage l'émission **Python** des mêmes ops (`a | b`/`x |= 1`
+  produisaient du .juv illisible). **+ `void e`/`typeof`/`async`/
+  `await`** (→ none, `type()`, strip — ponts synchrones). **+
+  `export` réel** (`jspi`) : `export <decl>` → déclaration,
+  `export default e` → `default = e` (relu par `import d`),
+  `export {a}`/`export *` → commentaire. Refus propres v0
+  (static/get/set, labels, fallthrough, `function`/`class` en
+  expression, `||=`/`??=`). Corpus e2e node-vs-juv vert
+  (`tests/ingest_js_tests.rs`, `ingest_js2_tests.rs` —
+  `?.`/for-of/import/`++`/bitwise/export).
+  Reste : front-end Lua, template `${}` avancé, générateurs
+  (`function*`), `export *` réel, getters/setters/static.
 - [ ] ~~X2. Tissu mémoire zéro-copie~~ → promu jalon **T1** (feuille
   de route interop — plus "impossible", c'est l'architecture).
 

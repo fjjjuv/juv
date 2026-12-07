@@ -99,17 +99,45 @@ fn js_import_e2e() {
     assert_eq!(String::from_utf8_lossy(&r.stdout), "3 D 3\n");
 }
 
-/// Refus v0 supplémentaires : `function`/`class` en position
-/// d'expression (méthode imbriquée dans un objet).
+/// `++/--` expr (walrus ±1, old value), `>>>`→`ushr`, bitwise
+/// → builtins `band/bor/bxor/bnot/shl/shr`, `void`→none,
+/// `async`/`await`→sync, `export`→decl/`default`, `x|=n`→`bor`.
 #[test]
-fn js_refus_expr() {
-    let d = dir("re");
-    for src in [
-        "let o = {m: function() { return 1 } }",
-        "let x = (function() { return 1 })()",
-        "let y = class {}",
+fn js_incr3_e2e() {
+    let d = dir("b3");
+    let (code, out, j) = ingest(
+        &d,
+        "let i = 0\n\
+         console.log(++i, i++, i, --i)\n\
+         let a = -8\n\
+         console.log(a >>> 1, a >> 1, 5 & 3, 4 | 2, 6 ^ 3, ~5, 1 << 3)\n\
+         console.log(void 0)\n\
+         async function af(x) { return await x + 1 }\n\
+         console.log(af(9))\n\
+         let arr = [3, 4, 5]; let k = 1\n\
+         console.log(arr[k++], k)\n\
+         let x = 12; x |= 6; x &= 10; x <<= 1; x >>>= 1\n\
+         console.log(x)\n\
+         export function g() { return 7 }\n\
+         export const c = 8\n\
+         export default \"DD\"\n\
+         console.log(g(), c, default)\n\
+         for (let n = 0; n < 3; n++) { console.log(\"f\", n) }\n",
+    );
+    assert_eq!(code, 0, "ingest échoue : {out}");
+    for want in [
+        "__walrus(\"i\", (i + 1))", "ushr(a, 1)", "shr(a, 1)",
+        "band(5, 3)", "bor(4, 2)", "bxor(6, 3)", "bnot(5)", "shl(1, 3)",
+        "x = bor(x, 6)", "x = ushr(x, 1)", "default = \"DD\"",
+        "for n in range(0, 3):",
     ] {
-        let (code, out, _) = ingest(&d, src);
-        assert_eq!(code, 2, "devrait refuser `{src}` → {out}");
+        assert!(out.contains(want), "manque `{want}` dans :\n{out}");
     }
+    let r = Command::new(juv()).args(["run", j.to_str().unwrap()]).output().unwrap();
+    assert!(r.status.success(), "run : {}", String::from_utf8_lossy(&r.stderr));
+    assert_eq!(
+        String::from_utf8_lossy(&r.stdout),
+        "1 1 2 1\n2147483644 -4 1 6 5 -6 8\nnone\n10\n4 2\n10\n7 8 DD\nf 0\nf 1\nf 2\n",
+        "sortie inattendue"
+    );
 }

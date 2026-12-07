@@ -49,8 +49,41 @@ fn part(p: &mut P) -> Result<Vec<Json>, String> {
     let e = expr(p)?;
     match p.tail_of(e.clone())? {
         Some(t) => Ok(vec![t]),
-        None => Ok(vec![obj("ExprStmt", &[("v", e)])]),
+        None => Ok(vec![
+            unwinc(&e).unwrap_or_else(|| obj("ExprStmt", &[("v", e)])),
+        ]),
     }
+}
+
+/// `(w(x, x±1) ∓1)` — wrap de `x++` en expression — re-détecté
+/// ici (update de `for`) → `Aug(x, ±, 1)` pour `range_desugar`.
+fn unwinc(e: &Json) -> Option<Json> {
+    if tag(e) != "BinOp" {
+        return None;
+    }
+    let w = get(e, "l")?;
+    let inner = get(w, "v")?;
+    if tag(w) != "Walrus" || tag(inner) != "BinOp" {
+        return None;
+    }
+    let n = s(w, "n");
+    let x = get(inner, "l")?;
+    if tag(x) != "Name" || s(x, "id") != n {
+        return None;
+    }
+    let one = |j: Option<&Json>| {
+        matches!(j.and_then(|c| get(c, "v")), Some(Json::Num(v)) if *v == 1.0)
+    };
+    let py = match (s(inner, "op"), s(e, "op")) {
+        ("Add", "Sub") => "Add",
+        ("Sub", "Add") => "Sub",
+        _ => return None,
+    };
+    if !one(get(inner, "r")) || !one(get(e, "r")) {
+        return None;
+    }
+    Some(obj("Aug", &[("tg", x.clone()), ("op", js(py)),
+        ("v", obj("Const", &[("v", jn(1.0))]))]))
 }
 
 /// `for(i=lo;i<hi;i+=k)` → `Some((tg, range(lo,hi[,k])))`.
@@ -106,39 +139,4 @@ fn range_desugar(
         a.push(k);
     }
     Some((name(&i), call(name("range"), a)))
-}
-
-/// `arr.forEach(cb)` en position statement → boucle : lambda 1-arg
-/// `v=>e` → `for v in arr: e` ; callback nommé → `for _fe in arr:
-/// cb(_fe)`. `None` = pas un forEach (ou lambda multi-arg).
-pub fn for_each(e: &Json) -> Result<Option<Json>, String> {
-    if tag(e) != "Call" {
-        return Ok(None);
-    }
-    let Some(f) = get(e, "f") else { return Ok(None) };
-    if tag(f) != "Name" || s(f, "id") != "__forEach" {
-        return Ok(None);
-    }
-    let [it, cb] = arr(e, "a") else { return Ok(None) };
-    // Lambda `[x]` → cible `x` + corps inliné ; sinon `_fe`+appel.
-    let lam = match arr(cb, "args") {
-        [Json::Str(x)] if tag(cb) == "Lambda" => Some(x.clone()),
-        _ => None,
-    };
-    let (tg, body) = if let Some(x) = lam {
-        (
-            name(&x),
-            vec![obj("ExprStmt", &[("v", get(cb, "v").cloned().unwrap_or(Json::Null))])],
-        )
-    } else {
-        (
-            name("_fe"),
-            vec![obj("ExprStmt", &[("v", call(cb.clone(), vec![name("_fe")]))])],
-        )
-    };
-    Ok(Some(obj(
-        "For",
-        &[("tg", tg), ("it", it.clone()),
-          ("body", Json::Arr(body)), ("ore", Json::Arr(vec![]))],
-    )))
 }

@@ -105,3 +105,43 @@ fn from(p: &mut P) -> Result<String, String> {
     p.i += 1;
     mod_path(p)
 }
+
+/// `export …` — `export <decl>` émet la déclaration (le top-level
+/// Juv est déjà importable) ; `export default e` → `default = e`
+/// (`import d from` lit `_im.default`) ; `export {a}`/`export *`
+/// → commentaire.
+pub fn export_(p: &mut P) -> Result<Vec<Json>, String> {
+    p.i += 1; // `export`
+    p.nl();
+    let dflt = if p.kw("default") {
+        p.i += 1;
+        true
+    } else {
+        false
+    };
+    if ["function", "class", "async", "let", "const", "var"]
+        .iter()
+        .any(|k| p.kw(k))
+    {
+        let mut v = super::jsp::stmt(p)?;
+        if dflt {
+            // `export default function f` → `default = f`.
+            let nm = super::pyexpr::s(&v[0], "name").to_string();
+            if !nm.is_empty() {
+                v.push(super::jsj::assign(
+                    super::jsj::name("default"),
+                    super::jsj::name(&nm),
+                ));
+            }
+        }
+        return Ok(v);
+    }
+    if dflt {
+        return Ok(vec![super::jsj::assign(
+            super::jsj::name("default"),
+            super::jse::expr(p)?,
+        )]);
+    }
+    super::jsj2::skip_line(p);
+    Ok(vec![obj("Import", &[])])
+}
