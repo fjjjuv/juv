@@ -46,6 +46,7 @@ pub fn callee(f: Json, a: Vec<Json>) -> Json {
             }
             "Array" => return super::jsm3::arr_lit(a),
             "Date" => return ncall("now", vec![]),
+            "RegExp" => return ncall("jre_new", a),
             _ => {}
         }
     }
@@ -66,13 +67,15 @@ pub fn inst(
         "valueOf" => recv,
         "includes" => cmp(one(a, m)?, "In", recv),
         "indexOf" => ncall("index", vec![recv, one(a, m)?]),
-        "join" | "split" | "startsWith" | "endsWith" => {
+        "join" | "startsWith" | "endsWith" => {
             ncall(&m.to_lowercase(), args2(recv, a))
         }
-        // `replace` JS = 1ʳᵉ occurrence (`jrep1`) ; `replaceAll`
-        // = le `replace` Juv (toutes).
-        "replace" => ncall("jrep1", args2(recv, a)),
-        "replaceAll" => ncall("replace", args2(recv, a)),
+        // Regex + littéral : `jreplace` tranche sur le type
+        // (JS `replace` str = 1ʳᵉ occurrence, `replaceAll` = toutes).
+        "split" | "test" | "exec" | "match" | "matchAll" | "search"
+        | "replace" | "replaceAll" => {
+            return Ok(super::jsm5::rem(recv, m, a));
+        }
         // Mutations JS (en place + valeur de retour) → `j*`.
         "shift" => ncall("jshift", vec![recv]),
         "unshift" => ncall("junshift", args2(recv, a)),

@@ -952,6 +952,39 @@ endswith/sorted/enumerate/zip`, fix `not x in l`.
 - Tests : `js_v7_labels_switch_cont_jadd` (imbriqués + bloc + jadd) ;
   refus `lbl:` retiré de `js_refus`. Suite 66 binaires verte.
 
+## JS v15 — regex `/…/` : moteur maison zéro-dep
+
+- **Moteur** (`juv_rt`, 6 fichiers) : `jre.rs` types (`Re`/`Atom`/`Q`,
+  flags `g i m s`, `ng`) + `parse` ; `jrep.rs`/`jrep2.rs` parseur
+  (groupes `(…)`/`(?:…)`/`|`, `\d\w\s(+maj)/`\b`/`\xNN`/`\uNNNN`,
+  classes `[a-z]`/`[^…]`/négées-escapes, quant `* + ? {n} {n,} {n,m}`
+  + `?` paresseux) ; `jrem.rs` matcher backtracking récursif
+  (positions par répétition, ordre greedy/lazy, snapshots de
+  captures, ancre `^`/`$` multi-ligne `m`, `.` sauf `\n` sauf `s`,
+  `i` insensible incl. classes) ; `jrefns.rs`/`jrefns2.rs` builtins.
+- **Objet RegExp** = dict `{re, fl, source, flags, global,
+  ignoreCase, multiline}` — `re.source`/`re.flags` lisibles via
+  `jget` ordinaire.
+- **Surface** : `jre_new`/`jre_test`/`jre_exec`/`jre_all`/`jmatch`/
+  `jmatchall`/`jsearch`/`jreplace`/`jreplaceall`/`jsplit` (corefns +
+  jsfns→jrefns) ; `exec`/`match` non-g → `[whole, g1…]` (JS-exec
+  shape) ; `match` g → wholes ; `matchAll` → liste d'exec-lists ;
+  `replace` regex → `$$`/`$&`/`$1-9`/`` $` ``/`$'`, `g`→toutes ;
+  str→`replace` = 1ʳᵉ / `replaceAll` = toutes ; `split` regex →
+  captures intercalées (JS) ; `s.match("a.c")` accepte un motif str.
+- **Lexer** (`jslr.rs` + `T::Re(pat, fl)`) : `/` = regex si le token
+  précédent non-Nl n'est pas un opérande (rien/op/`(`/`[`/`{`/mot-clé
+  `return typeof case in of new delete void else do instanceof throw
+  yield await`) — `x / y` reste une division, `= /re/` une regex.
+- **Fix parse** : `quant` n'était jamais appelé après `(...)` →
+  `(x)?`/`(x)+` cassés ; corrigé aux deux sites (`jre::parse` +
+  `jrep::group`).
+- Câblage : `jse4` atome `T::Re`→`jre_new` ; `jsm5::rem` routage
+  méthodes (`test exec match matchAll search replace replaceAll
+  split`) ; `new RegExp`/`RegExp(…)`→`jre_new`.
+- Test `js_v7_regex` ; corpus 2 vagues parité node (modulo formats
+  d'affichage `none`≈`undefined`/`null`). Suite workspace verte.
+
 ## JS v14 — objet→classe, IIFE, `static {}`, `typeof` non lié
 
 - **Littéral objet avec méthodes** (`jsobj.rs`) : `{x: v, m(a){B},

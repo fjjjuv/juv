@@ -12,6 +12,9 @@ pub fn call_js(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
         "jradix" => jradix(args), "jfixed" => jfixed(args),
         "jrep1" => jrep1(args),
         "jmath" => crate::jmath::jmath(args),
+        _ if crate::jrefns::RE_FNS.contains(&name) => {
+            crate::jrefns::call_re(name, args)
+        }
         _ => crate::jsmut::call_mut(name, args),
     }
 }

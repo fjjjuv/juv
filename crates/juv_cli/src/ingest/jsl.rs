@@ -10,6 +10,7 @@ pub enum T {
     Num(f64),
     Str(String),
     Tpl(Vec<Pt>),
+    Re(String, String), // `/pat/flags` — disambiguation `jslr::re_ok`
     Op(&'static str),
     P(u8),
     Nl,
@@ -106,6 +107,11 @@ pub fn lex(src: &str) -> Result<Vec<T>, String> {
                 i += 1;
             }
             i += 2;
+        } else if c == b'/'
+            && super::jslr::re_ok(v.iter().rev().find(|t| **t != T::Nl))
+        {
+            let (pat, fl) = super::jslr::re_scan(b, &mut i)?;
+            v.push(T::Re(pat, fl));
         } else if c == b'\'' || c == b'"' {
             v.push(T::Str(super::jls::quoted(b, &mut i, c)?));
         } else if c == b'`' {

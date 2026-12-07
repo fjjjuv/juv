@@ -53,6 +53,13 @@ pub fn primary(p: &mut P) -> Result<Json, String> {
                 _ => Ok(name(&n)),
             }
         }
+        T::Re(pat, fl) => {
+            p.i += 1;
+            // `/pat/fl` → `jre_new("pat", "fl")` (dict-objet RegExp).
+            let (p2, f2) = (obj("Const", &[("v", Json::Str(pat))]),
+                obj("Const", &[("v", Json::Str(fl))]));
+            Ok(call(name("jre_new"), vec![p2, f2]))
+        }
         T::P(b'(') => {
             if arrow_params(p).is_some() {
                 return arrow(p);

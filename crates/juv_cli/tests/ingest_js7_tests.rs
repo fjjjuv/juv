@@ -225,3 +225,30 @@ console.log(r);";
         "sortie inattendue"
     );
 }
+
+/// v15 : littéral regex `/…/` → `jre_new` + méthodes `test`/`exec`/
+/// `match`/`search`/`replace`/`split` (moteur maison `jre`/`jrem`).
+#[test]
+fn js_v7_regex() {
+    let d = dir("re");
+    let src = "let re = /\\d+/;
+console.log(re.test('abc123'), re.test('abc'));
+let m = re.exec('a12b34');
+console.log(m[0], m[1]);
+console.log('a1b22c333'.match(/\\d+/g));
+console.log('a1b22'.replace(/(\\d+)/, '[$1]'));
+console.log('a,b;c'.split(/[,;]/));
+console.log('foo bar'.replace(/(\\w+) (\\w+)/, '$2 $1'));
+let r2 = new RegExp('o+', 'gi');
+console.log(r2.test('FOO'), r2.source, r2.global);
+console.log('aa'.match(/(a)(b)?/), 10 / 2);
+console.log('<a><b>'.match(/<.+?>/g), 'x'.match(/\\bcat\\b/));";
+    let (_, _, j) = ingest(&d, src);
+    let r = Command::new(juv()).args(["run", j.to_str().unwrap()]).output().unwrap();
+    assert!(r.status.success(), "run échoué : {:?}", r);
+    assert_eq!(
+        String::from_utf8_lossy(&r.stdout),
+        "true false\n12 none\n[1, 22, 333]\na[1]b22\n[a, b, c]\nbar foo\ntrue o+ true\n[a, a, none] 5.0\n[<a>, <b>] none\n",
+        "sortie inattendue"
+    );
+}

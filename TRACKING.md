@@ -12,11 +12,13 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
 
 ## État de session
 
-- **Dernier commit** : JS v14 — littéral objet→classe, IIFE,
-  `static {}`, `typeof` nom non lié (53+ commits).
+- **Dernier commit** : JS v15 — **regex `/…/`** : moteur maison
+  zéro-dep (`jre`/`jrep`/`jrem`/`jrefns` dans `juv_rt`), lexer
+  ambigu `/`, `test`/`exec`/`match`/`replace`/`split`/`search` +
+  `new RegExp` (55 commits).
 - **En cours** : descente de la liste « À faire ».
-- **Prochaine étape** : regex JS `/…/` (moteur NFA maison — plus
-  gros morceau JS restant).
+- **Prochaine étape** : itérateur `.next()`, `export *` nommé,
+  objets imbriqués à méthodes — ou les chantiers non-JS.
 
 ## En un coup d'œil (tout livré)
 
@@ -35,15 +37,13 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
 - [x] **I-2** coût appris · **I-4** `capable` coût+localité ·
   **I-6** preuves persistées · **I-7** germe + recristal à chaud
 - [x] **X1** `juv ingest` : **Python** parité stdlib totale (parseur
-  maison) ; **JS** v1→v11 (~90% idiomes, corpus node-vs-juv vert)
+  maison) ; **JS** v1→v15 (~95% idiomes, corpus node-vs-juv vert)
 - [x] **F6** grammaire TextMate · **H6** site + gouvernance ·
   **Juv-870** `juv metrics` par phase
 
 ## À FAIRE — le vrai reste
 
 ### Front-ends (X1)
-- [ ] JS : **regex `/…/`** — moteur regex maison (NFA) zéro-dep,
-  plus gros morceau restant
 - [ ] JS : itérateur `.next()` (générateurs Juv eager), ré-export
   nommé de `export *`, `o[k]` où k = symbole, objets littéraux
   imbriqués avec méthodes, `x = {m(){}}` hors `let`
@@ -97,12 +97,14 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   auto-validation CPU au 1er dispatch, fallback transparent
 - [x] **X1 Python** : `python -c ast` → Json → .juv puis parseur
   maison (parité stdlib 3.14 top-level, succès et refus)
-- [x] **X1 JS v1→v12** : lexer/Pratt/stmts → Json pyast partagé ;
+- [x] **X1 JS v1→v15** : lexer/Pratt/stmts → Json pyast partagé ;
   functions/classes/for/switch+fallthrough/try/flèches/destructuring/
   spread/`?.`/`??`/bitwise/gabarits/import-export/`arguments`/virgule/
   `1_000`/`o.k` agnostique (`jget`/`jdel`/`jtype`) ; builtins
   `jstype`/`jnum`/`jparse`/`jstr`/`jmath`/`jpint`/`jradix`/`jfixed`/
-  `jseq`/`jrest`/`jrep1` + mutations `jsmut` ; 7 fichiers de tests
+  `jseq`/`jrest`/`jrep1` + mutations `jsmut` ; **regex maison**
+  (`/…/` lexer-disambigué, backtracking, `$1`/`$&`/classes/lazy/
+  `^`/`$`/`\b`, `g`/`i`/`m`/`s`) ; 7 fichiers de tests
 - [x] **Juv-870** : wall/cpu/RSS + phases load/cgen/eval
 
 ## Décisions figées (le « pourquoi »)

@@ -118,6 +118,9 @@ pub fn new_(p: &mut P) -> Result<Json, String> {
                 // `new Set(l)` → `set(l)` ; nu → `set()`.
                 "Set" => return Ok(super::jsj::call(
                     super::jsj::name("set"), a)),
+                // `new RegExp(p, fl)` → dict-objet `jre_new`.
+                "RegExp" => return Ok(super::jsj::call(
+                    super::jsj::name("jre_new"), a)),
                 _ => {}
             }
         }
