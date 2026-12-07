@@ -61,7 +61,7 @@ pub fn expr(j: &Json) -> Result<String, String> {
                 op => format!("({l} {} {r})", binop(op)?),
             }
         }
-        "BoolOp" => super::pyexpr2::boolop(j)?,
+        "BoolOp" => super::pyexpr3::boolop(j)?,
         "UnOp" => match s(j, "op") {
             "USub" => format!("(-{})", expr(get(j, "v").unwrap())?),
             "UAdd" => expr(get(j, "v").unwrap())?,
@@ -95,7 +95,7 @@ pub fn expr(j: &Json) -> Result<String, String> {
             let ps: Result<Vec<String>, String> = arr(j, "elts").iter().map(expr).collect();
             format!("[{}]", ps?.join(", "))
         }
-        "Dict" => super::pyexpr2::dict(j)?,
+        "Dict" => super::pyexpr3::dict(j)?,
         "Sub" => format!("{}[{}]", atom(get(j, "v").unwrap())?, expr(get(j, "s").unwrap())?),
         "Slice" => {
             let f = |k| match get(j, k) {
@@ -111,21 +111,7 @@ pub fn expr(j: &Json) -> Result<String, String> {
             expr(get(j, "test").unwrap())?,
             expr(get(j, "o").unwrap())?
         ),
-        "FStr" => {
-            let mut s = String::from("f\"");
-            for p in arr(j, "vals") {
-                match tag(p) {
-                    "Const" => {
-                        if let Some(Json::Str(t)) = get(p, "v") {
-                            s += &t.replace('"', "\\\"");
-                        }
-                    }
-                    "FV" => s += &format!("{{{}}}", expr(get(p, "v").unwrap())?),
-                    _ => {}
-                }
-            }
-            s + "\""
-        }
+        "FStr" => super::pyexpr3::fstr(j)?,
         k => match super::pyexpr2::expr_ex(k, j)? {
             Some(e) => e,
             None => return Err(format!("expr Python non supportée : {k}")),

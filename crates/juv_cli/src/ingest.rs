@@ -29,6 +29,7 @@ mod pat;
 mod pyast;
 mod pyexpr;
 mod pyexpr2;
+mod pyexpr3;
 mod pyp;
 mod pypat;
 mod pypat2;

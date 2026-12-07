@@ -66,6 +66,32 @@ fn js_v3_delete() {
     );
 }
 
+/// Gabarits `${}` : chaînes/imbriqués dans `${}` (bug `skip_str`
+/// — le `}` après quote était sauté), multiligne → `\n` rééchappé,
+/// quotes `f"`/`f'` alternées par profondeur.
+#[test]
+fn js_v3_tpl() {
+    let d = dir("tpl");
+    let (code, out, j) = ingest(
+        &d,
+        "const n = \"monde\"\n\
+         const x = 5\n\
+         console.log(`salut ${n}, ${x + 1} !`)\n\
+         console.log(`imbriqué ${`in-${x}`} fin`)\n\
+         const m = `multi\nligne ${x}`\n\
+         console.log(m)\n",
+    );
+    assert_eq!(code, 0, "ingest échoue : {out}");
+    assert!(out.contains("f'in-{x}'"), "gabarit imbriqué attendu dans :\n{out}");
+    let r = Command::new(juv()).args(["run", j.to_str().unwrap()]).output().unwrap();
+    assert!(r.status.success(), "run : {}", String::from_utf8_lossy(&r.stderr));
+    assert_eq!(
+        String::from_utf8_lossy(&r.stdout),
+        "salut monde, 6 !\nimbriqué in-5 fin\nmulti\nligne 5\n",
+        "sortie inattendue"
+    );
+}
+
 /// `o?.k = v` → refus à l'ingest (SyntaxError chez node).
 #[test]
 fn js_v3_opt_assign_refus() {

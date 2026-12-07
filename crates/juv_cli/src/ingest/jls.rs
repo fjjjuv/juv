@@ -84,18 +84,27 @@ pub fn tpl(b: &[u8], i: &mut usize) -> Result<T, String> {
                 let st = *i;
                 let mut d = 1;
                 while *i < b.len() && d > 0 {
+                    // Chaque bras possède son avancement : `skip_str`
+                    // laisse *i après le quote (le `}` suivant doit
+                    // rester visible — bug `${"x"}`/`${`t`}`).
                     match b[*i] {
-                        b'{' => d += 1,
-                        b'}' => d -= 1,
+                        b'{' => {
+                            d += 1;
+                            *i += 1;
+                        }
+                        b'}' => {
+                            d -= 1;
+                            if d > 0 {
+                                *i += 1;
+                            }
+                        }
                         b'\'' | b'"' | b'`' => skip_str(b, i),
-                        _ => {}
-                    }
-                    if d > 0 {
-                        *i += 1;
+                        _ => *i += 1,
                     }
                 }
-                let inner = std::str::from_utf8(&b[st..*i]).map_err(|_| "utf8")?;
-                *i += 1;
+                let inner = std::str::from_utf8(&b[st..(*i).min(b.len())])
+                    .map_err(|_| "utf8")?;
+                *i = (*i + 1).min(b.len());
                 parts.push(Pt::Ex(lex(inner)?));
             }
             _ => {

@@ -629,15 +629,19 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   **+ `Object.assign(t, s…)`** → `(t if update(t, dmerge(s…))
   is none else t)` — valeur JS correcte. **+ `export * from`**
   → `import … as _im` (namespace enregistré → `_im.x` = Attr).
-  Refus propres v0 (static/get/set, labels, fallthrough,
+  **+ gabarits `${}` avancés** : fix `skip_str` (`${"x"}`/`${`t`}`
+  — le `}` après quote était sauté → « gabarit non fermé » ou
+  panique slice), chaînes/gabarits dans `${}` (relexé récursif),
+  multiligne (`\n` réel rééchappé), quotes `f"`/`f'` alternées
+  par profondeur (`fstr`/`dict`/`boolop` → `pyexpr3`). Refus
+  propres v0 (static/get/set, labels, fallthrough,
   `function`/`class` en expression).
   Corpus e2e node-vs-juv vert (`tests/ingest_js_tests.rs`,
   `ingest_js2/3/4_tests.rs`).
-  Reste : front-end Lua, template `${}` avancé, ré-export par
-  nom de `export *` (sans introspection des membres),
-  getters/setters/static, itérateur `.next()` pas-à-pas
-  (générateurs Juv eager), `delete a[i]` var → trou (`del`
-  retire à la place).
+  Reste : front-end Lua, ré-export par nom de `export *` (sans
+  introspection des membres), getters/setters/static, itérateur
+  `.next()` pas-à-pas (générateurs Juv eager), `delete a[i]`
+  var → trou (`del` retire à la place).
 - [ ] ~~X2. Tissu mémoire zéro-copie~~ → promu jalon **T1** (feuille
   de route interop — plus "impossible", c'est l'architecture).
 
