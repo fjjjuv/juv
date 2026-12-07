@@ -37,3 +37,18 @@ pub fn jnum(args: &[RtValue]) -> Result<RtValue, String> {
         _ => Err("jnum attend 1 arg".into()),
     }
 }
+
+/// `jint(v)` — float intégral → int (JS n'a qu'un type `number` :
+/// `Math.floor(4.7)` affiche `4`, pas `4.0`).
+pub fn jint(args: &[RtValue]) -> Result<RtValue, String> {
+    match args {
+        [RtValue::Int(i)] => Ok(RtValue::Int(*i)),
+        [RtValue::Float(f)] => Ok(if f.fract() == 0.0 && f.is_finite() && f.abs() < 9e15 {
+            RtValue::Int(*f as i64)
+        } else {
+            RtValue::Float(*f)
+        }),
+        [v] => Ok(v.clone()),
+        _ => Err("jint attend 1 arg".into()),
+    }
+}

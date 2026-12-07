@@ -84,11 +84,15 @@ pub fn method(
         return Ok(ncall(f, a));
     }
     if is_name(&recv, "Math") {
+        // JS n'a qu'un `number` — `jint` rend l'int si intégral
+        // (`Math.floor(4.7)` → `4` pas `4.0`).
+        let ji = |f: &str| ncall("jint", vec![ncall(f, a.clone())]);
         return Ok(match m {
-            "floor" => ncall("floor", a), "ceil" => ncall("ceil", a),
-            "abs" => ncall("abs", a), "sqrt" => ncall("sqrt", a),
-            "round" => ncall("round", a), "max" => ncall("max", a),
-            "min" => ncall("min", a), "sign" => ncall("sign", a),
+            "floor" => ji("floor"), "ceil" => ji("ceil"),
+            "sqrt" => ji("sqrt"), "round" => ji("round"),
+            "abs" => ncall("abs", a),
+            "max" => ncall("max", a), "min" => ncall("min", a),
+            "sign" => ncall("sign", a),
             "pow" => bin(a[0].clone(), "Pow", a[1].clone()),
             _ => return Err(format!("Math.{m} v0")),
         });
@@ -107,8 +111,13 @@ pub fn method(
         let lit = obj("Const", &[("v", Json::Str("list".into()))]);
         return Ok(cmp(ty, "Eq", lit));
     }
-    if is_name(&recv, "JSON") && m == "stringify" {
-        return Ok(ncall("str", a));
+    if is_name(&recv, "JSON") {
+        // `str` Juv ne rend pas du JSON (espaces/quotes) → builtins.
+        return Ok(match m {
+            "parse" => ncall("jparse", a),
+            "stringify" => ncall("jstr", a),
+            _ => return Err(format!("JSON.{m} v0")),
+        });
     }
     super::jsm2::inst(recv, m, &a, oc)
 }
@@ -118,7 +127,12 @@ fn args(p: &mut P) -> Result<Vec<Json>, String> {
     p.open(b'(')?;
     let mut a = vec![];
     while !p.at_p(b')') {
-        a.push(expr(p)?);
+        if p.at_op("...") {
+            p.i += 1;
+            a.push(obj("Star", &[("v", expr(p)?)]));
+        } else {
+            a.push(expr(p)?);
+        }
         p.nl();
         if !p.at_op(",") {
             break;

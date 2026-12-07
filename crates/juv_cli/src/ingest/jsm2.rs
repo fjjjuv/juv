@@ -106,8 +106,11 @@ pub fn inst(
         "forEach" => return Ok(ncall("__forEach", vec![recv, one(a, m)?])),
         "some" => ncall("any", vec![ncall("map", vec![one(a, m)?, recv])]),
         "every" => ncall("all", vec![ncall("map", vec![one(a, m)?, recv])]),
-        "reverse" => ncall("reverse", vec![recv]),
-        "sort" => ncall("sorted", vec![recv]),
+        // Désucrages composés → `jsm3`.
+        "sort" => super::jsm3::sort(recv),
+        "reverse" => super::jsm3::reverse(recv),
+        "slice" => super::jsm3::slice(recv, a),
+        "find" | "findIndex" => super::jsm3::find(recv, m, one(a, m)?),
         "concat" => bin(recv, "Add", one(a, m)?),
         "keys" => ncall("keys", vec![recv]),
         "values" => ncall("values", vec![recv]),

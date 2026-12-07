@@ -5,6 +5,7 @@ use crate::RtValue;
 pub const CORE_FNS: &[&str] = &[
     "print", "len", "range", "str", "int", "float", "type", "push",
     "pop", "abs", "at", "input", "list", "jstype", "jnum",
+    "jparse", "jstr", "jint",
 ];
 
 pub fn call_core(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
@@ -44,8 +45,8 @@ pub fn call_core(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
             _ => Err("float attend 1 arg".into()),
         },
         "type" => match args { [v] => Ok(RtValue::Str(v.type_name().into())), _ => Err("type attend 1 arg".into()) },
-        // Ponts JS (`juv ingest`) — corps dans `jsfns.rs`.
-        "jstype" => crate::jsfns::jstype(args), "jnum" => crate::jsfns::jnum(args),
+        "jstype" => crate::jsfns::jstype(args), "jnum" => crate::jsfns::jnum(args), "jint" => crate::jsfns::jint(args),
+        "jparse" => crate::jsonfns::jparse(args), "jstr" => crate::jstrfns::jstr(args),
         "push" => match args {
             [RtValue::List(l), v] => {
                 l.lock().unwrap().push(v.clone());

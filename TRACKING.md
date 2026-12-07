@@ -641,10 +641,20 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   d'erreur contrairement à `float`), `Boolean(x)` →
   `(true if x else false)` truthy, `String` → `str`,
   `Array.isArray(x)` → `type(x) == "list"` (`isinstance`
-  exigeait une classe). Écart connu : `typeof null` →
-  "undefined" (`none` couvre null **et** undefined). Refus
-  propres v0 (static/get/set, labels, fallthrough,
-  `function`/`class` en expression).
+  exigeait une classe). **+ `JSON.parse`/`stringify`** →
+  `jparse`/`jstr` (`jsonfns`/`jsonlex`/`jstrfns` — parser et
+  dumper JSON maison, zéro-dep ; dict/list/str/num/bool/null).
+  **+ `Math.floor/ceil/sqrt/round`** → `jint(f)` — float
+  intégral → int (JS n'a qu'un `number` : `4` pas `4.0`).
+  **+ méthodes composées** (`jsm3`) : `a.slice(lo,hi)` →
+  `a[lo:hi]`, `a.sort()` → `(a if sort(a) is none else a)`
+  (in-place exact), `a.reverse()` → walrus `w(a, reverse(a))`
+  (rebind), `a.find(f)` → `(lambda _fl: …)(filter(f,a))`,
+  `findIndex` → `index`/`-1` sur `map`. **+ spread `o.m(…a)`**
+  — `jsm::args` manquait `...` (fix aussi `f(0, …a)`).
+  Écart connu : `typeof null` → "undefined" (`none` couvre
+  null **et** undefined). Refus propres v0 (static/get/set,
+  labels, fallthrough, `function`/`class` en expression).
   Corpus e2e node-vs-juv vert (`tests/ingest_js_tests.rs`,
   `ingest_js2/3/4/5_tests.rs`).
   Reste : front-end Lua, ré-export par nom de `export *` (sans

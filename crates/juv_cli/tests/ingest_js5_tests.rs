@@ -1,7 +1,11 @@
 //! X1-JS v4 — sémantique JS : `typeof` → `jstype` (noms JS, pas
 //! les noms Juv de `type()`), `Number`/`parseFloat` → `jnum`
 //! (invalide → NaN, jamais d'erreur), `Boolean(x)` → IfExp
-//! truthy, `String` → `str`, `Array.isArray` → `type(x)=="list"`.
+//! truthy, `String` → `str`, `Array.isArray` → `type(x)=="list"`,
+//! `JSON.parse/stringify` → `jparse`/`jstr` (parser/dumper JSON
+//! maison), `Math.floor/ceil/sqrt/round` → `jint` (float intégral
+//! → int, JS n'a qu'un `number`), méthodes composées `slice`/
+//! `sort`/`reverse`/`find`/`findIndex`, spread en args de méthode.
 //! Écart connu : `typeof null` → "undefined" (Juv `none` couvre
 //! null **et** undefined — impossible à distinguer).
 
@@ -63,3 +67,43 @@ fn js_v4_semantics() {
         "sortie inattendue"
     );
 }
+
+/// Méthodes/JSON/Math : `slice`→Sub, `sort`/`reverse` mutants,
+/// `find`/`findIndex`, `jparse`/`jstr`, `jint`, spread en args.
+#[test]
+fn js_v4_methods() {
+    let d = dir("meth");
+    let (code, out, j) = ingest(
+        &d,
+        "const s = \"Hello World\"\n\
+         console.log(s.slice(0, 5), s.indexOf(\"o\"))\n\
+         const a = [3, 1, 2]\n\
+         a.sort()\n\
+         console.log(a, a.reverse(), a.slice(1))\n\
+         console.log(Math.floor(4.7), Math.sqrt(9), Math.max(...a))\n\
+         console.log(a.find(x => x > 1), a.findIndex(x => x > 1))\n\
+         const j2 = JSON.parse(\"{\\\"a\\\": 1}\")\n\
+         console.log(j2.a, JSON.stringify({x: 1}))\n",
+    );
+    assert_eq!(code, 0, "ingest échoue : {out}");
+    for want in [
+        "s[0:5]",
+        "sort(a)",
+        "reverse(a)",
+        "jint(floor(4.7))",
+        "max(*a)",
+        "jint(sqrt(9))",
+        "jparse(",
+        "jstr(",
+    ] {
+        assert!(out.contains(want), "manque `{want}` dans :\n{out}");
+    }
+    let r = Command::new(juv()).args(["run", j.to_str().unwrap()]).output().unwrap();
+    assert!(r.status.success(), "run : {}", String::from_utf8_lossy(&r.stderr));
+    assert_eq!(
+        String::from_utf8_lossy(&r.stdout),
+        "Hello 4\n[1, 2, 3] [3, 2, 1] [2, 1]\n4 3 3\n3 0\n1 {\"x\":1}\n",
+        "sortie inattendue"
+    );
+}
+
