@@ -16,6 +16,8 @@ mod agg;
 mod buffns;
 mod builtins;
 mod cfn;
+mod rfn;
+mod rfn2;
 mod collfns;
 mod corefns;
 mod dictfns;

@@ -1,0 +1,68 @@
+//! Helpers `rfn` : `fmt_args` (fmt `{}`/`{:..}`/`{N}`/`{{`/`}}`),
+//! `is_err` (dict `{"_rerr":…}`).
+
+use crate::RtValue;
+
+/// Dict `{"_rerr": …}` = `Err(e)` allégé.
+pub(crate) fn is_err(v: Option<&RtValue>) -> bool {
+    if let Some(RtValue::Dict(d)) = v {
+        d.lock()
+            .unwrap()
+            .contains_key(&crate::RtKey::Str("_rerr".into()))
+    } else {
+        false
+    }
+}
+
+/// `fmt` avec `{}`/`{:spec}`/`{N}`/`{nom}` positionnels et
+/// `{{`/`}}` littéraux → chaîne formatée.
+pub(crate) fn fmt_args(args: &[RtValue]) -> Result<String, String> {
+    let Some(RtValue::Str(f)) = args.first() else {
+        return args
+            .iter()
+            .map(|a| Ok(a.to_string()))
+            .collect::<Result<String, _>>();
+    };
+    let b = f.as_bytes();
+    let (mut out, mut ai, mut i) = (String::new(), 0usize, 0usize);
+    while i < b.len() {
+        match b[i] {
+            b'{' if b.get(i + 1) == Some(&b'{') => {
+                out.push('{');
+                i += 2;
+            }
+            b'}' if b.get(i + 1) == Some(&b'}') => {
+                out.push('}');
+                i += 2;
+            }
+            b'{' => {
+                let j = i + 1;
+                let mut k = j;
+                while k < b.len() && b[k] != b'}' {
+                    k += 1;
+                }
+                if k >= b.len() {
+                    return Err("format Rust `{` non fermé".into());
+                }
+                let spec = &f[j..k];
+                // `{N}` = index explicite ; `{}`/`{:…}`/`{nom}` = suivant.
+                let pos = spec
+                    .split(':')
+                    .next()
+                    .unwrap_or("")
+                    .parse::<usize>()
+                    .unwrap_or(ai);
+                let a = args
+                    .get(pos + 1)
+                    .ok_or("format Rust : argument manquant")?;
+                ai = pos + 1;
+                out.push_str(&a.to_string());
+                i = k + 1;
+            }
+            c => {
+                out.push(c as char);
+                i += 1;
+            }
+        }
+    }
+    Ok(out)}

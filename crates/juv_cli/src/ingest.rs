@@ -7,6 +7,28 @@ use juv_eval::json_parse::{from_json, Json};
 use std::process::Command;
 
 mod cc;
+mod rc;
+mod rcd;
+mod rcd2;
+mod rcd3;
+mod rcd4;
+mod rct;
+mod rce;
+mod rce2;
+mod rce2b;
+mod rce3;
+mod rce4;
+mod rce5;
+mod rce6;
+mod rcs;
+mod rcs2;
+mod rcs3;
+mod rcs4;
+mod rcs5;
+mod rch;
+mod rlx;
+mod rlx2;
+mod rmet;
 mod ccd;
 mod ccd2;
 mod cce;
@@ -96,6 +118,8 @@ pub fn ingest(path: Option<&String>, run: bool) -> i32 {
         ast_lua(path)
     } else if path.ends_with(".c") || path.ends_with(".h") {
         ast_c(path)
+    } else if path.ends_with(".rs") {
+        ast_rs(path)
     } else {
         ast(path)
     } {
@@ -149,6 +173,12 @@ fn ast_c(path: &str) -> Result<Json, String> {
 
 /// `.js` : parseur maison `jsp::file` — même forme Json AST-Python
 /// → même émetteur `stmt::stmts`. Zéro dépendance (pas de node).
+fn ast_rs(path: &str) -> Result<Json, String> {
+    let src = std::fs::read_to_string(path)
+        .map_err(|_| format!("ingest : {path} illisible"))?;
+    rc::file(&src)
+}
+
 fn ast_lua(path: &str) -> Result<Json, String> {
     let src = std::fs::read_to_string(path)
         .map_err(|_| format!("ingest : {path} illisible"))?;

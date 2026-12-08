@@ -12,6 +12,9 @@ pub const CORE_FNS: &[&str] = &[
     "jgen", "jnext", "jvalues",
     "jsym", "jsym_for", "jsym_key",
     "lget", "lset", "cprintf",
+    "rprintln", "rprint", "reprintln", "reprint", "rformat",
+    "rassert", "rpanic", "rdbg", "runwrap", "rerr", "risok", "riserr",
+    "rremove", "rinsert", "rclear", "rparse",
     "jreplace", "jreplaceall", "jsplit",
 ];
 
@@ -54,6 +57,10 @@ pub fn call_core(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
         n if n.starts_with('j') => crate::jsfns::call_js(n, args),
         n @ ("lget" | "lset") => crate::lfn::call(n, args),
         n @ "cprintf" => crate::cfn::call(n, args),
+        n @ ("rprintln" | "rprint" | "reprintln" | "reprint" | "rformat"
+            | "rassert" | "rpanic" | "rdbg" | "runwrap" | "rerr" | "risok"
+            | "riserr" | "rremove" | "rinsert" | "rclear" | "rparse") =>
+            crate::rfn::call(n, args),
         "push" => match args {
             [RtValue::List(l), v] => {
                 l.lock().unwrap().push(v.clone());

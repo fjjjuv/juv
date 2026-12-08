@@ -27,7 +27,6 @@ pub struct Q {
 #[derive(Clone, Debug)]
 pub struct Re {
     pub alts: Vec<Vec<Q>>,
-    pub g: bool,
     pub i: bool,
     pub m: bool,
     pub s: bool,
@@ -75,7 +74,6 @@ pub fn parse(pat: &str, flags: &str) -> Result<Re, String> {
     alts.append(&mut seq);
     Ok(Re {
         alts,
-        g: flags.contains('g'),
         i: flags.contains('i'),
         m: flags.contains('m'),
         s: flags.contains('s'),

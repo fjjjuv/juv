@@ -12,12 +12,14 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
 
 ## État de session
 
-- **Dernier commit** : **C v0** — front-end `.c` complet
-  (lexer préprocesseur `#define`, Pratt, structs→dicts,
-  `for`→`range`, `switch`→If, `printf`→`cprintf`) (60 commits).
-- **En cours** : front-end Rust.
-- **Prochaine étape** : ingest Rust — les listes JS, Lua et C
-  sont terminées.
+- **Dernier commit** : **Rust v0** — front-end `.rs` complet
+  (lexer lifetimes/raw strings/`/* */` imbriqués, Pratt `as`/
+  ranges, `struct`/`impl`→class, `match`→If/IfExp, macros
+  `println!`/`format!`/`vec!`, méthodes→builtins `r*`,
+  var→type tracké pour les méthodes `impl`) (61 commits).
+- **En cours** : chantiers non-langages.
+- **Prochaine étape** : T1–T4, VM registres typés, M8
+  polyèdres — les listes JS, Lua, C et Rust sont terminées.
 
 ## En un coup d'œil (tout livré)
 
@@ -38,14 +40,12 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
 - [x] **X1** `juv ingest` : **Python** parité stdlib totale (parseur
   maison) ; **JS** v1→v18 (~97% idiomes, corpus node-vs-juv vert) ;
   **Lua** v0 (tables, boucles, fonctions) ; **C** v0 (structs,
-  `for`→`range`, `switch`, `printf` — corpus vert)
+  `for`→`range`, `switch`, `printf` — corpus vert) ; **Rust**
+  v0 (struct/impl→class, `match`, macros, méthodes std→builtins)
 - [x] **F6** grammaire TextMate · **H6** site + gouvernance ·
   **Juv-870** `juv metrics` par phase
 
 ## À FAIRE — le vrai reste
-
-### Front-ends (X1)
-- [ ] X1 : front-end Rust (non commencé)
 
 ### Interop & runtime
 - [ ] **T1** : layout Arrow/TMAD complet dans shm ; refcount haut si

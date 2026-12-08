@@ -1121,3 +1121,51 @@ endswith/sorted/enumerate/zip`, fix `not x in l`.
   attendus mis à jour.
 - Tests `ingest_c_tests.rs` (`c_v0_procedural`, `c_v0_members_assign`).
   Suite workspace verte (68 binaires, 0 échec).
+
+## Rust v0 — front-end `.rs` (X1)
+
+- **Lexer** `rlx.rs`/`rlx2.rs` (réutilise `jsl::T`) : `//`,
+  `/* */` **imbriqués**, lifetimes `'a`→`Id`, raw `r#"…"#`,
+  char `'x'`, suffixes num `u32`/`i64`/`f64` effacés.
+- **Parseur** `rc.rs`/`rcs*.rs`/`rce*.rs`/`rcd*.rs`/`rct.rs`/`rch.rs` :
+  `P` + `file` avec **pré-scan `impl`** (`scan_impls` → spans +
+  noms de méthodes par type) ; flag `nosl` qui supprime `N{…}`
+  littéral en condition `if`/`match` ; `fresh()`→`_dN` temps.
+- **Stmts** : `let` (+ tuple → `_dN`+`Sub`), `if`/`while`/`loop`/
+  `for pat in`, `match` stmt→`If` chain / expr→`IfExp` chain
+  (`match_expr` ne re-consomme PAS `match` — atom l'a déjà fait) ;
+  patterns `rcs5` (littéraux, `_`, ranges `lo..hi`).
+- **Exprs Pratt** `rce.rs` : `&&`/`||`→`BoolOp`, `as T`→type
+  **effacé**, `a..b`→`range`, `..=`→hi+1 ; `*`/`&`/`&mut`/
+  `move`/`box`→passage ; `|…|`/`move |…|`→`Lambda`.
+- **Items** : `fn` + **`tailify`** (dernière `ExprStmt`→`Return`,
+  récursif via `If`/`match` finaux — retours implicites Rust) ;
+  `struct N{…}`→`class` (champs `=none`, `init` positionnel) +
+  méthodes `impl` fusionnées ; `impl` seul→class méthodes-only ;
+  trait impls ignorés ; `enum` variants unit→consts `N_V`
+  (`Dir::East`→`Dir_East`) ; `use`/`mod`/`trait`/`type` sautés ;
+  `const`/`static`→`Assign` ; `pub` qualifié.
+- **Macros** `rce2b` : `println!`/`eprintln!`/`print!`/`eprint!`→
+  `rprintln`/`reprintln`/`rprint`/`reprint`, `format!`→`rformat`,
+  `assert!`→`rassert`, `panic!`→`rpanic`, `dbg!`→`rdbg`,
+  `vec!`→`List`.
+- **Méthodes** `rmet` : `.push`/`.pop`/`.insert`(dict ou liste→
+  `rinsert`)/`.remove`→`rremove`/`.len`/`.iter().enumerate()`/
+  `.map`/`.filter` (ordre `(f, it)` eval-level)/`.collect`→id,
+  `.unwrap`→`runwrap`, `.unwrap_or`→`IfExp`, `.is_some`/`is_none`→
+  `!=`/`==` none, `.to_uppercase`, `String::from`/`to_string`→`str`,
+  `N::new`→`attr`, `HashMap::new`→`Dict`, `HashSet::new`→`set()`.
+  **Var→type tracké** (`p.tys`) : `p.sum()` où `p:P`→`p.sum()`
+  natif si `sum` est méthode `impl` (sinon builtin `sum` volerait
+  l'appel — fix `ty_record`+`smeths`).
+- **Runtime** `rfn.rs`/`rfn2.rs` : `rprintln`/`rformat` (specs
+  `{}`/`{:?}`), `rassert`, `rpanic`, `rdbg`, `runwrap`/`rerr`/
+  `risok`/`riserr`, `rinsert` (dispatch dict k,v vs liste i,v),
+  `rremove`, `rclear`, `rparse`.
+- **Appris** : `from` est mot-clé Juv (`x.from` n'émet pas) ;
+  `call_of` doit rendre le littéral directement (`Dict()()` =
+  "dict non appelable") ; turbofish `::<T>` = run `<…>` sauté ;
+  nouveaux builtins = **3 listes** (`builtins.rs` + `CORE_FNS`
+  + bras dispatch `corefns.rs`).
+- Tests `ingest_rust_tests.rs` (`rust_v0_procedural`,
+  `rust_v0_methods`). Suite workspace verte (0 échec).
