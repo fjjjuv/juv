@@ -12,12 +12,12 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
 
 ## État de session
 
-- **Dernier commit** : JS v18 — `export *` par nom (module `.js`
-  relu, `n = _im.n`), `export * as ns`, `export {a as b}` local
-  lie `b = a` (58 commits).
+- **Dernier commit** : **Lua v0** — front-end `.lua` complet
+  (lexer, Pratt, tables 1-base `lget`/`lset`, `t:m`→self,
+  `repeat`/`ipairs`/`pairs`, `and/or`→IfExp) (59 commits).
 - **En cours** : front-ends restants.
-- **Prochaine étape** : chantiers non-JS (front Lua, ingest
-  C/Rust) — la liste JS est terminée.
+- **Prochaine étape** : ingest C/Rust — les listes JS et Lua
+  sont terminées.
 
 ## En un coup d'œil (tout livré)
 
@@ -36,14 +36,15 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
 - [x] **I-2** coût appris · **I-4** `capable` coût+localité ·
   **I-6** preuves persistées · **I-7** germe + recristal à chaud
 - [x] **X1** `juv ingest` : **Python** parité stdlib totale (parseur
-  maison) ; **JS** v1→v18 (~97% idiomes, corpus node-vs-juv vert)
+  maison) ; **JS** v1→v18 (~97% idiomes, corpus node-vs-juv vert) ;
+  **Lua** v0 (tables, boucles, fonctions — corpus vert)
 - [x] **F6** grammaire TextMate · **H6** site + gouvernance ·
   **Juv-870** `juv metrics` par phase
 
 ## À FAIRE — le vrai reste
 
 ### Front-ends (X1)
-- [ ] X1 : front-end **Lua** ; front-ends C/Rust (non commencés)
+- [ ] X1 : front-ends C/Rust (non commencés)
 
 ### Interop & runtime
 - [ ] **T1** : layout Arrow/TMAD complet dans shm ; refcount haut si

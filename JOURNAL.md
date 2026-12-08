@@ -1060,3 +1060,31 @@ endswith/sorted/enumerate/zip`, fix `not x in l`.
 - Tests : `js_refus`/`js_refus_expr`→`js_expr_fn` mis à jour
   (static/function-valeur/IIFE désormais supportés) ;
   `js_v7_objcls_static_typeof`. Suite 66 binaires verte.
+
+## Lua v0 — front-end `.lua` (X1)
+
+- **Lexer** `ll.rs`/`ll2.rs` (réutilise `jsl::T`) : `--`/`--[[ ]]`,
+  `..`, `~=`, `==`, `<=`/`>=`, nombres hex/expo, strings `"`/`'`/`[[ ]]`,
+  `nil/true/false/and/or/not`, `...` varargs.
+- **Parseur** `lp.rs`/`lpe*.rs`/`lps*.rs`/`lpf.rs` : `block`/`stmt`
+  dispatch ; Pratt (`or/and`→IfExp, `==`/`~=`/`<`/`>`, `..`→`str+str`,
+  `not`/`#`/`-` unaires, `^`/`//`) ; `t.k`→`jget`, `t[k]`→`lget`,
+  `t:m(...)`→`jget`+self, `t[k](...)`→`lget`.
+- **Statements** : `local`/`local function`, `function f`/`t.a.b`/
+  `t:m` (chemin → `jset` sur chaîne `jget`, `self` injecté),
+  `if`/`elseif`/`else`, `while`, `for` num (`range`, pas négatif),
+  `for` générique (`pairs`→`items`, `ipairs`→`enumerate` + `i=i+1`),
+  `repeat until`→`while true`+`if(until)break`, `do`/`return`/`break`,
+  multi-assign `a,b = e1,e2` (trous→none), `a[k]=v`→`lset`,
+  `a.k=v`→`jset`, `op=` aug.
+- **Tables** : `{v,…}`→List (1-base via `lget`/`lset`), `{}`/
+  `{k=v}`→Dict ; `#t`→`len`.
+- **Runtime** `lfn.rs` : `lget`/`lset` — List/Str → `k−1` (hors
+  bornes → `none` règle nil), Dict → clé directe. Routage
+  `n @ ("lget"|"lset")` dans `call_core` — **fix** : le bras
+  `starts_with('l')` interceptait `list`/`len` (régression
+  `set_conversions` attrapée par la suite).
+- **Bug parse** : `jn(x)` émet `Json::Num` brut → `?` sur bornes
+  numériques ; fix `lps2` via nœud `Const` (`jnc`).
+- Tests `ingest_lua_tests.rs` (tables/fns/ops + boucles/ctrl).
+  Suite workspace verte (0 échec).

@@ -23,6 +23,7 @@ pub const BUILTINS: &[&str] = &[
     "jmatchall", "jsearch", "jreplace", "jreplaceall", "jsplit",
     "jgen", "jnext", "jvalues",
     "jsym", "jsym_for", "jsym_key",
+    "lget", "lset",
     "read_file", "write_file", "append_file", "read_lines",
     "exists", "env_var", "sys_args", "eprint",
     "ord", "chr", "hex", "bin", "oct", "round", "floor", "ceil",

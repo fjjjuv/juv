@@ -15,7 +15,7 @@ pub fn call_it(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
         "jsym" => jsym(args),
         "jsym_for" => jsym_for(args),
         "jsym_key" => jsym_key(args),
-        _ => Err(format!("builtin js inconnu : {name}")),
+        _ => crate::lfn::call(name, args),
     }
 }
 

@@ -11,6 +11,7 @@ pub const CORE_FNS: &[&str] = &[
     "jre_exec", "jre_all", "jmatch", "jmatchall", "jsearch",
     "jgen", "jnext", "jvalues",
     "jsym", "jsym_for", "jsym_key",
+    "lget", "lset",
     "jreplace", "jreplaceall", "jsplit",
 ];
 
@@ -51,6 +52,7 @@ pub fn call_core(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
         "type" => match args { [v] => Ok(RtValue::Str(v.type_name().into())), _ => Err("type attend 1 arg".into()) },
         "jparse" => crate::jsonfns::jparse(args), "jstr" => crate::jstrfns::jstr(args),
         n if n.starts_with('j') => crate::jsfns::call_js(n, args),
+        n @ ("lget" | "lset") => crate::lfn::call(n, args),
         "push" => match args {
             [RtValue::List(l), v] => {
                 l.lock().unwrap().push(v.clone());

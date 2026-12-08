@@ -1,0 +1,62 @@
+//! Statement `a = e` / `a, b = e, …` / appel `f(…)` — les
+//! cibles `t.k`/`t[k]` (émises `jget`/`lget`) deviennent
+//! `jset`/`lset` ; valeurs manquantes → `none` (règle Lua).
+
+use super::jsj::{call, name, obj};
+use super::lp::P;
+use juv_eval::json_parse::Json;
+
+fn ncall(n: &str, a: Vec<Json>) -> Json {
+    call(name(n), a)
+}
+
+/// Cible `Name` → assign ; appel `jget`/`lget` → `jset`/`lset`.
+fn setter(tg: &Json, v: Json) -> Result<Json, String> {
+    use super::pyexpr::{arr, s, tag};
+    if tag(tg) == "Name" {
+        return Ok(obj("Assign",
+            &[("tg", Json::Arr(vec![tg.clone()])), ("v", v)]));
+    }
+    // `jget(recv, k)` → `jset(recv, k, v)` ; `lget` → `lset`.
+    let f = super::pyexpr::get(tg, "f").unwrap_or(&Json::Null);
+    let set = match (tag(tg), s(f, "id")) {
+        ("Call", "jget") => "jset",
+        ("Call", "lget") => "lset",
+        _ => return Err("cible d'assignation attendue".into()),
+    };
+    let a = arr(tg, "a");
+    Ok(obj("ExprStmt", &[("v", ncall(set,
+        vec![a[0].clone(), a[1].clone(), v]))]))
+}
+
+/// `a = e` / `a, b = e, …` / appel `f(…)` ou expr en statement.
+/// Valeurs manquantes → `none` (règle Lua : `a, b = 1` → b=nil).
+pub fn assign_or_call(p: &mut P) -> Result<Vec<Json>, String> {
+    let tg = super::lpe::suffixed(p)?;
+    let sett = matches!(super::pyexpr::tag(&tg), "Name")
+        || (super::pyexpr::tag(&tg) == "Call"
+            && matches!(super::pyexpr::s(
+                super::pyexpr::get(&tg, "f").unwrap_or(&Json::Null),
+                "id"), "jget" | "lget"));
+    if !sett || (!p.at_op("=") && !p.at_op(",")) {
+        return Ok(vec![obj("ExprStmt", &[("v", tg)])]);
+    }
+    let mut tgs = vec![tg];
+    while p.at_op(",") {
+        p.i += 1;
+        let t = super::lpe::suffixed(p)?;
+        setter(&t, Json::Null)?; // valide la cible
+        tgs.push(t);
+    }
+    p.op("=")?;
+    let mut vs = super::lpe::explist(p)?;
+    while vs.len() < tgs.len() {
+        vs.push(obj("Const", &[("v", Json::Null)]));
+    }
+    if tgs.iter().all(|t| super::pyexpr::tag(t) == "Name") {
+        return Ok(vec![obj("Assign", &[("tg", Json::Arr(tgs)),
+            ("v", if vs.len() == 1 { vs.pop().unwrap() }
+                 else { obj("List", &[("elts", Json::Arr(vs))]) })])]);
+    }
+    tgs.iter().zip(vs).map(|(t, v)| setter(t, v)).collect()
+}

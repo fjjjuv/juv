@@ -14,6 +14,15 @@ mod jse5;
 mod jse6;
 mod jse7;
 mod jsex;
+mod ll;
+mod ll2;
+mod lp;
+mod lpf;
+mod lpe;
+mod lpe2;
+mod lps;
+mod lps2;
+mod lps3;
 mod jsarg;
 mod jsj;
 mod jsj2;
@@ -69,7 +78,13 @@ pub fn ingest(path: Option<&String>, run: bool) -> i32 {
         eprintln!("fichier .py/.js manquant");
         return 2;
     };
-    let j = match if path.ends_with(".js") { ast_js(path) } else { ast(path) } {
+    let j = match if path.ends_with(".js") {
+        ast_js(path)
+    } else if path.ends_with(".lua") {
+        ast_lua(path)
+    } else {
+        ast(path)
+    } {
         Ok(j) => j,
         Err(m) => {
             eprintln!("{m}");
@@ -113,6 +128,12 @@ fn ast(path: &str) -> Result<Json, String> {
 
 /// `.js` : parseur maison `jsp::file` — même forme Json AST-Python
 /// → même émetteur `stmt::stmts`. Zéro dépendance (pas de node).
+fn ast_lua(path: &str) -> Result<Json, String> {
+    let src = std::fs::read_to_string(path)
+        .map_err(|_| format!("ingest : {path} illisible"))?;
+    lp::file(&src)
+}
+
 fn ast_js(path: &str) -> Result<Json, String> {
     let src = std::fs::read_to_string(path)
         .map_err(|_| format!("ingest : {path} illisible"))?;
