@@ -1215,3 +1215,26 @@ endswith/sorted/enumerate/zip`, fix `not x in l`.
   `not_cmp_inverts_impure`, `add_neg_is_sub`,
   `ternary_negated_cond`, `zero_sub_is_neg`. E2e `juv opt` :
   `u=a<b / v=b>a` fusionnés, `23→20 nœuds`. Suite : 411, 0 échec.
+
+## M8 : IR polyédrique v0 (fondation GPU/T4)
+
+- `poly.rs` : `analyze(g, root) -> (Vec<Nest>, Vec<Dep>)` —
+  nids `for v in range(lo, hi, step)` à bornes **affines**
+  (`Affine` = `c + Σ cᵢ·xᵢ`), refs `A[s1][s2]` (chaîne `Index`
+  aplatie, lecture/écriture), `inner` = nids imbriqués.
+- `poly2.rs` : `affine` (Int/Ident/±/*const — non-affine → None,
+  nid « partiel » rapporté), `range_bound` (1..3 args, `step`
+  `Int` ≠ 0, borne voit les vars **englobantes**), `ref_of`
+  (`A[i][j]` → `subs=[i,j]` ; `obj` non-Ident → ignoré).
+- `body_walk` : les `Index`/`IndexAssign` descendent dans leurs
+  indices SEULEMENT — `A[i][j]` compte une ref, pas `A[i]` en
+  plus (les indices internes comme `A[B[i]][j]` restent vus).
+- `poly3.rs` : `deps_of` — paires refs même tableau → `W→R`
+  (flow), `R→W` (anti), `W→W` (output) ; `dist` = différence
+  constante des subs (termes égaux) sinon `None`. `report` =
+  rendu `for i in [0, n) step 1` + refs + deps.
+- CLI `juv poly <file>` — e2e : matmul `i→j→k [0,n)` avec
+  `W C[i,j] R C[i,j] R A[i,k] R B[k,j]` ; fib `dist=[-1],[-2]`.
+- Tests `poly_tests.rs` (6) : nid matmul, distances fib, borne
+  non-affine rapportée, scalars ignorés, `range(1,n,2)`, borne
+  sur var englobante. Suite : 417 tests, 0 échec.

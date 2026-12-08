@@ -56,7 +56,7 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   Metal/CUDA = **bloqué zéro-dep** (pas de Rust-objc/CUDA sans crate) ;
   f32/int
 - [x] **VM** : registres typés (Int/Float en slots, sans enum `Value`)
-- [ ] **M8** : IR polyèdres (fondation GPU/T4)
+- [x] **M8** : IR polyèdres (fondation GPU/T4) — `juv poly`
 - [x] **I-2** : exploration d'équivalences en tâche de fond
 
 ### Écarts acceptés (documentés, pas des bugs)

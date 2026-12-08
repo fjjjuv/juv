@@ -273,6 +273,23 @@ pub fn graph(path: Option<&String>) -> i32 {
     }
 }
 
+/// `juv poly file.juv` — IR polyédrique (M8) : nids de boucles
+/// `range` affines, refs `A[i]`, vecteurs de distance (T4).
+pub fn poly(path: Option<&String>) -> i32 {
+    let Some(path) = path else {
+        eprintln!("fichier .juv manquant");
+        return 2;
+    };
+    match load(path) {
+        Ok((g, root)) => {
+            let (nests, deps) = juv_gsp::poly_analyze(&g, root);
+            print!("{}", juv_gsp::poly_report(&nests, &deps));
+            0
+        }
+        Err(code) => code,
+    }
+}
+
 /// `juv trace [--text] [--vm] file.juv` — exécute en enregistrant
 /// les signatures, `.gspdb` JUVG2 binaire (`--text` = JUVG1 debug,
 /// `--vm` = les fn du sous-ensemble tournent dans la VM — les

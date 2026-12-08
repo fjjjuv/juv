@@ -27,6 +27,7 @@ fn main() {
             args.iter().any(|a| a == "--vm"),
         ),
         Some("lex") => cmd::lex(args.get(1)),
+        Some("poly") => cmd::poly(args.get(1)),
         Some("bytecode") => bytecode::bytecode(args.get(1)),
         Some("germe") => germe::germe(args.get(1)),
         Some("eclore") => eclore::eclore(args.get(1)),
@@ -60,6 +61,7 @@ fn print_usage() {
          \x20 juv opt   <file.juv>                    affiche le graphe optimisé\n\
          \x20 juv trace [--text|--vm] <file.juv>      exécute + traces → .gspdb (JUVG2, --text=JUVG1, --vm=VM)\n\
          \x20 juv lex   <file.juv>                    affiche les tokens\n\
+         \x20 juv poly  <file.juv>                   IR polyédrique : nids + dépendances (M8)\n\
          \x20 juv bytecode <file.juv>                listing d'ops (VM à venir)\n\
          \x20 juv germe <file.juv>                   écrit <file>.juvgerm (I-7)\n\
          \x20 juv eclore <file.juvgerm>              éclosion : pose le .gspdb → cristal par-CPU\n\
