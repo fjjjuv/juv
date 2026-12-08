@@ -1338,3 +1338,27 @@ endswith/sorted/enumerate/zip`, fix `not x in l`.
   `__walrus`+`Sub(-1)` ; stubs `send`/`self`/`spawn`.
 - Tests `ingest_elixir_tests` (+2) ; suite : **425**, 0 échec.
   Tous `el*` ≤150.
+
+## Salve — T4 : réduction multi-pass GPU + dtype int (partie non bloquée)
+
+- `spv3::reduce(half, n)` : shader `o[gx]=a[gx]+a[gx+half]` garde
+  `gx<half`, `OpSelect` index-sûr + neutre 0.0 (zéro lecture hors
+  bornes), HALF/N cuits en OpConstant par passe. Test
+  `module_well_formed` (labels [30,45,70], 1 merge, 2 selects).
+- `vkn::run_red` : ping-pong 2 buffers, log₂(n) soumissions
+  `vkr::pipe_run` (binding 1 dummy), n→half→…→1, readback 8 octets.
+- `gpu::red_f64` : auto-test RDTEST `Σ[1..5]=15` au 1er dispatch
+  (échec → GPU mort pour le process, jamais de résultat faux).
+- `n_sum(t)` builtin : hook `red` → `tensops::sum_t` CPU (Int si
+  tout entier — parité), `builtins`/`T_FNS`/`GpuFns` 6-tuple.
+- **dtype int** : `spv::shader_i` (OpTypeInt 32 signé, IAdd/IMul,
+  stride 4, sans cap Float64) + `vki32::run_i` (éléments 4 o) +
+  `gpu::ew_i32` (I32TEST) + `tensi32::flat_i32` (Int-only ∧ |v|<2³¹)
+  + `tensg::ew_i32` (route avant f64 ; sortie →`build_v` Float =
+  **parité `type()` CPU** — sinon `type(n_add(i,i)[0])` diverge).
+- `tensg.rs` regroupe les 4 try_* (ew/dot/red/ew_i32) via
+  `tensns::hooks()` — `tensns` repasse ≤150.
+- Reporté & documenté dans TRACKING : staging device-local,
+  async/fences, f32 (divergence précision/`type()` vs CPU),
+  Metal/CUDA (zéro-dep). Non vérifiables ici : `gpu_probe()`=0.
+- Test `tensor_n_sum` (+1) ; suite : **426**, 0 échec.

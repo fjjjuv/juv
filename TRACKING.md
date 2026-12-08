@@ -56,9 +56,13 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
 - [ ] **T2** : Component Model
 - [x] **T3** : **Julia + R + BEAM(Elixir) v0 faits** (`jlp*`/`rr*`/
   `el*`, parseurs maison — zéro dep)
-- [ ] **T4** : réductions multi-pass/tuiles, staging, async ;
-  Metal/CUDA = **bloqué zéro-dep** (pas de Rust-objc/CUDA sans crate) ;
-  f32/int
+- [~] **T4** : **réduction multi-pass** `n_sum` (`spv3`/`vkn` —
+  arbre ping-pong `o[gx]=a[gx]+a[gx+half]`, tuiles = workgroups
+  de 64) + **dtype int** (`spv::shader_i`/`vki32` — tenseurs `Int`
+  tenant en i32, sortie reconvertie Float = parité CPU). Reste
+  reporté (non vérifiable sans device — `gpu_probe()`=0 ici) :
+  staging device-local, async/fences, f32 (perte de précision =
+  divergence `type()`/résultat vs CPU) ; Metal/CUDA bloqué zéro-dep
 - [x] **VM** : registres typés (Int/Float en slots, sans enum `Value`)
 - [x] **M8** : IR polyèdres (fondation GPU/T4) — `juv poly`
 - [x] **I-2** : exploration d'équivalences en tâche de fond

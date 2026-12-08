@@ -11,6 +11,8 @@ static GPU: OnceLock<Option<super::vki::Gpu>> = OnceLock::new();
 static GUARD: Mutex<()> = Mutex::new(());
 static SELFTEST: AtomicU8 = AtomicU8::new(0); // 0=à tester, 1=bon, 2=mort
 static MMTEST: AtomicU8 = AtomicU8::new(0); // idem, shader matmul
+static RDTEST: AtomicU8 = AtomicU8::new(0); // idem, réduction multi-pass
+static I32TEST: AtomicU8 = AtomicU8::new(0); // idem, shader ew i32
 
 fn gpu() -> Option<&'static super::vki::Gpu> {
     GPU.get_or_init(|| super::vki::init()).as_ref()
@@ -67,4 +69,49 @@ pub fn dot_f64(a: &[f64], m: usize, k: usize, b: &[f64], n: usize) -> Option<Vec
         return None;
     }
     super::vkm::run_mm(g, a, m, k, b, n)
+}
+
+/// `Σ a[i]` f64 par **réduction multi-pass** GPU (arbre ping-pong,
+/// `vkn::run_red`) ; `None` = CPU. Même garde : auto-validation
+/// du pipeline réduction au premier dispatch.
+pub fn red_f64(a: &[f64]) -> Option<f64> {
+    let g = gpu()?;
+    if a.is_empty() {
+        return None;
+    }
+    let _lk = GUARD.lock().ok()?;
+    if RDTEST.load(Ordering::Relaxed) == 0 {
+        let ok = super::vkn::run_red(g, &[1.0, 2.0, 3.0, 4.0, 5.0])
+            .map(|v| v == 15.0)
+            .unwrap_or(false);
+        RDTEST.store(if ok { 1 } else { 2 }, Ordering::Relaxed);
+    }
+    if RDTEST.load(Ordering::Relaxed) != 1 {
+        return None;
+    }
+    super::vkn::run_red(g, a)
+}
+
+/// `a[i] OP b[i]` **i32** sur GPU (`spv::shader_i` — fil natif
+/// entier, zéro `Float64`) ; `None` = CPU. Auto-validation i32
+/// au premier dispatch, indépendante de la f64.
+pub fn ew_i32(a: &[i32], b: &[i32], mul: bool) -> Option<Vec<i32>> {
+    let g = gpu()?;
+    if a.len() != b.len() || a.is_empty() {
+        return None;
+    }
+    let _lk = GUARD.lock().ok()?;
+    if I32TEST.load(Ordering::Relaxed) == 0 {
+        let add = super::vki32::run_i(g, false, &[1, 2, 3], &[4, 5, 6])
+            .map(|v| v == [5, 7, 9])
+            .unwrap_or(false);
+        let mu = super::vki32::run_i(g, true, &[3, -2], &[2, 5])
+            .map(|v| v == [6, -10])
+            .unwrap_or(false);
+        I32TEST.store(if add && mu { 1 } else { 2 }, Ordering::Relaxed);
+    }
+    if I32TEST.load(Ordering::Relaxed) != 1 {
+        return None;
+    }
+    super::vki32::run_i(g, mul, a, b)
 }

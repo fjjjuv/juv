@@ -96,6 +96,22 @@ fn builtins_work() {
     run("print(len([1,2,3]), abs(-2), str(9), int(4.7), type(1))\n").unwrap();
 }
 
+/// T4 — `n_sum` (réduction multi-pass GPU si device ; palier CPU
+/// sinon) : Int si tout entier, Float sinon, erreur sur non-num.
+#[test]
+fn tensor_n_sum() {
+    run("rassert(n_sum([[1,2],[3,4]]) == 10, \"sum int\")\n\
+         rassert(n_sum([1.5, 2.5]) == 4.0, \"sum float\")\n\
+         rassert(n_sum(n_tensor([2, 3], 4)) == 24, \"sum tensor\")\n\
+         rassert(n_sum([]) == 0, \"sum vide\")\n\
+         rassert(n_add([[1,2],[3,4]], [[10,20],[30,40]]) == [[11.0,22.0],[33.0,44.0]], \"ew\")\n")
+        .unwrap();
+    match run("print(n_sum([\"x\"]))\n") {
+        Err(_) => {}
+        Ok(()) => panic!("n_sum non-numérique doit échouer"),
+    }
+}
+
 /// C6 — TCO : `return f(args)` vers la fn courante reboucle sans
 /// empiler (garde à 5000). 20000 > 5000 → seul le trampoline passe.
 #[test]

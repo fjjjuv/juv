@@ -30,19 +30,25 @@ mod native_call;
 mod sig;
 mod spv;
 mod spv2;
+mod spv3;
 mod structs;
 mod sysdl;
 mod ty;
 mod vk;
 mod vkc;
 mod vki;
+mod vki32;
 mod vko;
 mod vkm;
+mod vkn;
 mod vkr;
 mod vkt;
 
 pub use build::{build_lib, lib_path_for};
-pub use gpu::{device_name as gpu_device, dot_f64 as gpu_dot, ew_f64 as gpu_ew, probe as gpu_probe};
+pub use gpu::{
+    device_name as gpu_device, dot_f64 as gpu_dot, ew_f64 as gpu_ew,
+    ew_i32 as gpu_ewi, probe as gpu_probe, red_f64 as gpu_red,
+};
 pub use emit::{emit_fn, Sigs};
 pub use native::{
     foreign_sig, load_and_register, native_sig, register_foreign,

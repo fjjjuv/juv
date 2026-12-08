@@ -38,6 +38,38 @@ pub fn ew(a: &RtValue, b: &RtValue, mul: bool) -> Result<RtValue, String> {
     }
 }
 
+/// `Σ t` — somme de toutes les cases (palier CPU de `n_sum` ;
+/// Int renvoyé quand toutes les cases sont entières).
+pub fn sum_t(a: &RtValue) -> Result<RtValue, String> {
+    fn go(v: &RtValue, acc: &mut f64, ints: &mut bool) -> Result<(), String> {
+        match v {
+            RtValue::List(l) => {
+                for x in l.lock().unwrap().iter() {
+                    go(x, acc, ints)?;
+                }
+                Ok(())
+            }
+            RtValue::Int(i) => {
+                *acc += *i as f64;
+                Ok(())
+            }
+            RtValue::Float(f) => {
+                *ints = false;
+                *acc += f;
+                Ok(())
+            }
+            _ => Err("n_sum : case non numérique".into()),
+        }
+    }
+    let (mut acc, mut ints) = (0.0, true);
+    go(a, &mut acc, &mut ints)?;
+    Ok(if ints {
+        RtValue::Int(acc as i64)
+    } else {
+        RtValue::Float(acc)
+    })
+}
+
 /// flat·flat → somme des produits ; 2-D×2-D → matmul (colonnes de b).
 pub fn dot(a: &RtValue, b: &RtValue) -> Result<RtValue, String> {
     let (sa, sb) = (tx::shape(a), tx::shape(b));

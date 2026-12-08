@@ -10,6 +10,8 @@ mod bigfns;
 mod bigops;
 mod bigdiv;
 mod tensaux;
+mod tensg;
+mod tensi32;
 mod tensns;
 mod tensops;
 mod agg;

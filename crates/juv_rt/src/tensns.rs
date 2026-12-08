@@ -10,6 +10,7 @@ use std::sync::RwLock;
 
 pub const T_FNS: &[&str] = &[
     "n_tensor", "n_shape", "n_get", "n_set", "n_add", "n_mul", "n_dot",
+    "n_sum",
 ];
 
 /// Noyaux f64 + sondes injectés par `juv_eval` (GPU Vulkan via
@@ -19,6 +20,8 @@ pub type GpuFns = (
     fn() -> bool,                                  // probe
     fn() -> Option<String>,                        // device
     fn(&[f64], usize, usize, &[f64], usize) -> Option<Vec<f64>>, // mm
+    fn(&[f64]) -> Option<f64>,                     // red (Σ multi-pass)
+    fn(&[i32], &[i32], bool) -> Option<Vec<i32>>,  // ew i32
 );
 static THOOK: RwLock<Option<GpuFns>> = RwLock::new(None);
 
@@ -27,8 +30,9 @@ pub const GPU_FNS: &[&str] = &["gpu_probe", "gpu_device"];
 pub fn set_thook(fns: GpuFns) {
     *THOOK.write().unwrap() = Some(fns);
 }
-fn thook() -> Option<fn(&[f64], &[f64], bool) -> Option<Vec<f64>>> {
-    THOOK.read().unwrap().map(|t| t.0)
+/// Tous les hooks (pour `tensg` — les fn pointers sont `Copy`).
+pub(crate) fn hooks() -> Option<GpuFns> {
+    *THOOK.read().unwrap()
 }
 
 pub fn call_gpu(name: &str, _args: &[RtValue]) -> Result<RtValue, String> {
@@ -44,48 +48,6 @@ pub fn call_gpu(name: &str, _args: &[RtValue]) -> Result<RtValue, String> {
             _ => RtValue::None,
         }),
     }
-}
-
-/// Tenseurs `List` de même forme → flatten → hook → reshape ;
-/// `None` = le palier `ew` CPU garde la sémantique (erreurs,
-/// ragged, broadcast scalaire).
-fn try_gpu(a: &RtValue, b: &RtValue, mul: bool) -> Option<RtValue> {
-    let f = thook()?;
-    if !matches!((a, b), (RtValue::List(_), RtValue::List(_))) {
-        return None;
-    }
-    let (sa, sb) = (tx::shape(a), tx::shape(b));
-    if sa != sb || sa.is_empty() {
-        return None;
-    }
-    let (fa, fb) = (tx::flat(a)?, tx::flat(b)?);
-    if fa.len() != sa.iter().product::<usize>() || fa.len() != fb.len()
-        || fa.is_empty()
-    {
-        return None;
-    }
-    Some(tx::build_v(&sa, f(&fa, &fb, mul)?))
-}
-
-/// Matmul 2-D×2-D (et 1-D = 1×K·K×1) via le hook `mm` — `None`
-/// = le palier `dot` CPU garde la sémantique (dims, ragged…).
-fn try_gpu_dot(a: &RtValue, b: &RtValue) -> Option<RtValue> {
-    let f = THOOK.read().unwrap().map(|t| t.3)?;
-    let (sa, sb) = (tx::shape(a), tx::shape(b));
-    let (m, k, n) = match (sa.len(), sb.len()) {
-        (2, 2) if sa[1] == sb[0] => (sa[0], sa[1], sb[1]),
-        (1, 1) if sa[0] == sb[0] => (1, sa[0], 1),
-        _ => return None,
-    };
-    let (fa, fb) = (tx::flat(a)?, tx::flat(b)?);
-    if fa.len() != m * k || fb.len() != k * n || fa.is_empty() {
-        return None;
-    }
-    let out = f(&fa, m, k, &fb, n)?;
-    if sa.len() == 1 {
-        return Some(RtValue::Float(*out.first()?));
-    }
-    Some(tx::build_v(&[m, n], out))
 }
 
 pub fn call_t(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
@@ -125,7 +87,7 @@ pub fn call_t(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
                 return Err(format!("{name}(t, t|scalaire) attendu"));
             };
             let mul = name == "n_mul";
-            match try_gpu(a, b, mul) {
+            match crate::tensg::ew(a, b, mul) {
                 Some(v) => Ok(v),
                 None => crate::tensops::ew(a, b, mul),
             }
@@ -134,9 +96,18 @@ pub fn call_t(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
             let (Some(a), Some(b)) = (args.first(), args.get(1)) else {
                 return Err("n_dot(t, t) attendu".into());
             };
-            match try_gpu_dot(a, b) {
+            match crate::tensg::dot(a, b) {
                 Some(v) => Ok(v),
                 None => crate::tensops::dot(a, b),
+            }
+        }
+        "n_sum" => {
+            let Some(a) = args.first() else {
+                return Err("n_sum(t) attendu".into());
+            };
+            match crate::tensg::red(a) {
+                Some(v) => Ok(RtValue::Float(v)),
+                None => crate::tensops::sum_t(a),
             }
         }
         _ => Err(format!("builtin inconnu '{name}'")),
