@@ -27,6 +27,10 @@ pub fn run_module(g: &Graph, root: NodeId) -> Result<(), EvalError> {
             juv_cgen::gpu_dot,
             juv_cgen::gpu_red,
             juv_cgen::gpu_ewi,
+            juv_cgen::gpu_ew32,
+            juv_cgen::gpu_red32,
+            juv_cgen::gpu_ewa,
+            juv_cgen::gpu_await,
         ));
     });
     let g = &*g;

@@ -47,7 +47,8 @@ pub const BUILTINS: &[&str] = &[
     "big", "reshape",
     "bigf", "bigf_add", "bigf_sub", "bigf_mul", "bigf_div", "bigf_cmp",
     "n_tensor", "n_shape", "n_get", "n_set", "n_add", "n_mul", "n_dot",
-    "n_sum",
+    "n_sum", "n_add32", "n_mul32", "n_sum32",
+    "n_add_async", "n_mul_async", "n_await",
     "gpu_probe", "gpu_device",
 ];
 

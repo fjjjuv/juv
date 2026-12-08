@@ -4,7 +4,7 @@
 
 use super::vk::*;
 use super::vko::{MemProps, QFam, Vk};
-use super::vkt::PDEV_NAME_OFF;
+use super::vkt::{DEV_LOCAL, PDEV_NAME_OFF};
 
 pub struct Gpu {
     pub vk: Vk,
@@ -31,6 +31,20 @@ pub fn mtype(mp: &MemProps, bits: u32) -> Option<u32> {
     for i in 0..mp.ntypes.min(32) {
         let flags = mp.types[i as usize] as u32;
         if bits & (1 << i) != 0 && flags & (HOST_VIS | HOST_COH) == (HOST_VIS | HOST_COH) {
+            return Some(i);
+        }
+    }
+    None
+}
+
+/// Type mémoire **DEVICE_LOCAL** admis par `bits` (chemin staging
+/// T4 — `None` sur mémoire unifiée : le palier direct convient).
+pub fn mtype_dl(mp: &MemProps, bits: u32) -> Option<u32> {
+    for i in 0..mp.ntypes.min(32) {
+        let flags = mp.types[i as usize] as u32;
+        if bits & (1 << i) != 0 && flags & DEV_LOCAL == DEV_LOCAL
+            && flags & HOST_VIS == 0
+        {
             return Some(i);
         }
     }

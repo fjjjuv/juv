@@ -18,6 +18,17 @@ fn gpu() -> Option<&'static super::vki::Gpu> {
     GPU.get_or_init(|| super::vki::init()).as_ref()
 }
 
+/// Accès partagé pour `gpu2` (async/f32).
+pub(super) fn gpu_ref() -> Option<&'static super::vki::Gpu> {
+    gpu()
+}
+
+/// La queue Vulkan exige la synchro externe — le garde sérialise
+/// les submits (et seulement eux : l'attente fence est libre).
+pub(super) fn guard() -> Result<std::sync::MutexGuard<'static, ()>, ()> {
+    GUARD.lock().map_err(|_| ())
+}
+
 /// Vrai si un device compute+f64 a été trouvé (et la lib chargée).
 pub fn probe() -> bool {
     gpu().is_some()
@@ -47,6 +58,11 @@ pub fn ew_f64(a: &[f64], b: &[f64], mul: bool) -> Option<Vec<f64>> {
     }
     if SELFTEST.load(Ordering::Relaxed) != 1 {
         return None;
+    }
+    // Device-local présent → staging + copies (rentable sur GPU
+    // discret) ; mémoire unifiée → chemin direct (optimal déjà).
+    if super::vks::has_dl(g) {
+        return super::vks::run_st(g, mul, a, b);
     }
     super::vkc::run(g, mul, a, b)
 }

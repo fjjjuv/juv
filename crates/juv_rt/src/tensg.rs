@@ -78,3 +78,42 @@ pub(crate) fn red(a: &RtValue) -> Option<f64> {
     }
     f(&fa)
 }
+
+/// `o[i] = a[i] OP b[i]` **f32 opt-in** — sortie reconvertie f64
+/// (`build_v`), arrondi identique au palier CPU `ew32`.
+pub(crate) fn ew32(a: &RtValue, b: &RtValue, mul: bool) -> Option<RtValue> {
+    if !matches!((a, b), (RtValue::List(_), RtValue::List(_))) {
+        return None;
+    }
+    let (sa, sb) = (tx::shape(a), tx::shape(b));
+    if sa != sb || sa.is_empty() {
+        return None;
+    }
+    let f = super::tensns::hooks()?.6;
+    let (fa, fb) = (tx::flat(a)?, tx::flat(b)?);
+    if fa.len() != sa.iter().product::<usize>() || fa.len() != fb.len()
+        || fa.is_empty()
+    {
+        return None;
+    }
+    let (fa, fb): (Vec<f32>, Vec<f32>) = (
+        fa.iter().map(|x| *x as f32).collect(),
+        fb.iter().map(|x| *x as f32).collect(),
+    );
+    let out = f(&fa, &fb, mul)?;
+    Some(tx::build_v(&sa, out.iter().map(|x| *x as f64).collect()))
+}
+
+/// `Σ t` f32 opt-in (`red f32`) — sortie f64 (parité CPU `sum32`).
+pub(crate) fn red32(a: &RtValue) -> Option<f64> {
+    let f = super::tensns::hooks()?.7;
+    let RtValue::List(_) = a else {
+        return None;
+    };
+    let fa = tx::flat(a)?;
+    if fa.is_empty() {
+        return None;
+    }
+    let fa: Vec<f32> = fa.iter().map(|x| *x as f32).collect();
+    f(&fa).map(|v| v as f64)
+}

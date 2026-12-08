@@ -1412,3 +1412,34 @@ endswith/sorted/enumerate/zip`, fix `not x in l`.
 - Tests comp_tests +4 : with inter-instances (run->7), canon
   scalars (42), canon string utf8 (he->3 octets), nested (42).
 - run2 scinde : Ctl/br/throw -> run4.rs. Suite : 74 suites ok.
+
+### T4 complet — staging + async/fences + f32 opt-in
+
+- **staging device-local** (`vks.rs`) : `has_dl` sonde un type
+  DEVICE_LOCAL non-HOST_VISIBLE ; `mkbuf_t(usage,dl)` + `run_st`
+  — staging COPY_SRC|DST ecrit par le host, `cmd_copy` monte sur
+  device STORAGE|COPY, compute device-local, `cmd_copy` redescend.
+  `vkr::pipe_run2` enregistre copies+barrieres `pipe_bar`
+  (TR_WRITE->SH_READ, SH_WRITE->TR_READ) dans le meme cmdbuf.
+  Auto-choisi dans `gpu::ew_f64` si `has_dl`, direct sinon.
+- **async/fences** (`vka.rs`) : `vkj` = Pipe+setup (extrait de
+  vkr) ; `submit_ew` enregistre+soumet avec fence SANS qwait ->
+  `Job` garde vivants bufs+shader+pipeline ; `job_wait` =
+  wfences + readback + tout detruit. `gpu2::ew_f64_async` ->
+  jeton u64 (table JOBS, Pending unsafe-Send justifie par le
+  GUARD de queue) ; `await_tok` = wait+vec. `ATEST` valide le
+  pipeline fence au 1er async via le chemin SELFTEST.
+- **f32 opt-in** : `spv4` (shader_f32 + reduce_f32 — Float 32,
+  stride 4, pas de cap Float64) ; `vkf::run_f` (4 octets) ;
+  `vkn::run_red_f32`. `gpu2::ew_f32`/`red_f32` auto-valides
+  F32TEST/R32TEST. Builtins `n_add32`/`n_mul32`/`n_sum32` :
+  palier CPU `tensf32` arrondit chaque case f64->f32->f64 =
+  parite bit exacte avec le shader ; `n_await`+`n_add_async`/
+  `n_mul_async` via `tensj` (CPU = jeton resultat pret).
+- vko : +`cmd_copy`/`pipe_bar`/`cfence`/`wfences`/`dfence` ;
+  vkt : BufCopy/MemBarrier/FenceInfo + masques ; hooks GpuFns
+  6->10 ; builtins.rs += 6 noms.
+- Tests +1 (tensor_f32_and_async : bits f32 exacts, jetons,
+  erreurs FR) ; e2e verifie : 0.1+0.3 -> 0.4000000059604645.
+- Suite : 74 suites ok, 0 echec. GPU absent ici : chaque chemin
+  s'auto-valide au 1er dispatch ou rend None -> CPU.

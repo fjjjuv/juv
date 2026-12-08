@@ -112,6 +112,29 @@ fn tensor_n_sum() {
     }
 }
 
+/// T4c — opt-in f32 : arrondi `f64→f32→f64` par case (parité
+/// GPU/CPU documentée) ; T4b — `n_*_async` + `n_await` : jeton
+/// Int puis valeur (palier CPU = calcul immédiat).
+#[test]
+fn tensor_f32_and_async() {
+    // 0.1+0.3 : f64 ≈ 0.4, f32 = 0.4000000059604645 (bits exacts).
+    run("rassert(n_add32([0.1,0.2],[0.3,0.4]) == [0.4000000059604645,0.6000000238418579], \"add32\")\n\
+         rassert(n_mul32([1.5],[2.0]) == [3.0], \"mul32\")\n\
+         rassert(n_sum32([[1,2],[3,4]]) == 10.0, \"sum32\")\n\
+         rassert(type(n_add32([1.0],[1.0])[0]) == \"float\", \"type32\")\n\
+         h = n_add_async([[1,2]], [[3,4]])\n\
+         rassert(type(h) == \"int\", \"jeton int\")\n\
+         rassert(n_await(h) == [[4.0,6.0]], \"await add\")\n\
+         h2 = n_mul_async([2.0,3.0], [4.0,5.0])\n\
+         rassert(n_await(h2) == [8.0,15.0], \"await mul\")\n")
+        .unwrap();
+    for bad in ["print(n_await(999))", "print(n_await(n_add_async([1],[1]))\nprint(n_await(0))"] {
+        if run(bad).is_ok() {
+            panic!("{bad} doit échouer (jeton inconnu/consommé)");
+        }
+    }
+}
+
 /// C6 — TCO : `return f(args)` vers la fn courante reboucle sans
 /// empiler (garde à 5000). 20000 > 5000 → seul le trampoline passe.
 #[test]

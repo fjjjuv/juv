@@ -25,12 +25,14 @@ mod emit_ret;
 mod emit_stmt;
 mod emit_vars;
 mod gpu;
+mod gpu2;
 mod native;
 mod native_call;
 mod sig;
 mod spv;
 mod spv2;
 mod spv3;
+mod spv4;
 mod structs;
 mod sysdl;
 mod ty;
@@ -40,14 +42,22 @@ mod vki;
 mod vki32;
 mod vko;
 mod vkm;
+mod vkj;
 mod vkn;
 mod vkr;
+mod vka;
+mod vkf;
+mod vks;
 mod vkt;
 
 pub use build::{build_lib, lib_path_for};
 pub use gpu::{
     device_name as gpu_device, dot_f64 as gpu_dot, ew_f64 as gpu_ew,
     ew_i32 as gpu_ewi, probe as gpu_probe, red_f64 as gpu_red,
+};
+pub use gpu2::{
+    await_tok as gpu_await, ew_f32 as gpu_ew32, ew_f64_async as gpu_ewa,
+    red_f32 as gpu_red32,
 };
 pub use emit::{emit_fn, Sigs};
 pub use native::{

@@ -62,10 +62,15 @@ pub struct Vk {
     pub qwait: unsafe extern "C" fn(usize) -> i32,
     pub ddev: unsafe extern "C" fn(Dev, *const c_void),
     pub dinst: unsafe extern "C" fn(usize, *const c_void),
+    // T4 : copies staging↔device, barrières, fences async.
+    pub cmd_copy: unsafe extern "C" fn(*mut c_void, U64, U64, u32, *const BufCopy),
+    pub pipe_bar: unsafe extern "C" fn(*mut c_void, u32, u32, u32, u32, *const MemBarrier, u32, *const c_void, u32, *const c_void),
+    pub cfence: unsafe extern "C" fn(Dev, *const FenceInfo, *const c_void, *mut U64) -> i32,
+    pub wfences: unsafe extern "C" fn(Dev, u32, *const U64, u32, u64) -> i32,
+    pub dfence: unsafe extern "C" fn(Dev, U64, *const c_void),
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
+#[repr(C)] #[derive(Clone, Copy)]
 pub struct QFam {
     pub flags: u32,
     pub count: u32,
@@ -131,6 +136,11 @@ pub fn load() -> Option<Vk> {
             qwait: p!(h, "vkQueueWaitIdle"),
             ddev: p!(h, "vkDestroyDevice"),
             dinst: p!(h, "vkDestroyInstance"),
+            cmd_copy: p!(h, "vkCmdCopyBuffer"),
+            pipe_bar: p!(h, "vkCmdPipelineBarrier"),
+            cfence: p!(h, "vkCreateFence"),
+            wfences: p!(h, "vkWaitForFences"),
+            dfence: p!(h, "vkDestroyFence"),
         });
     }
     None

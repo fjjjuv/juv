@@ -10,7 +10,8 @@ use std::sync::RwLock;
 
 pub const T_FNS: &[&str] = &[
     "n_tensor", "n_shape", "n_get", "n_set", "n_add", "n_mul", "n_dot",
-    "n_sum",
+    "n_sum", "n_add32", "n_mul32", "n_sum32", "n_add_async",
+    "n_mul_async", "n_await",
 ];
 
 /// Noyaux f64 + sondes injectés par `juv_eval` (GPU Vulkan via
@@ -22,6 +23,10 @@ pub type GpuFns = (
     fn(&[f64], usize, usize, &[f64], usize) -> Option<Vec<f64>>, // mm
     fn(&[f64]) -> Option<f64>,                     // red (Σ multi-pass)
     fn(&[i32], &[i32], bool) -> Option<Vec<i32>>,  // ew i32
+    fn(&[f32], &[f32], bool) -> Option<Vec<f32>>,  // ew f32 (opt-in)
+    fn(&[f32]) -> Option<f32>,                     // red f32
+    fn(&[f64], &[f64], bool) -> Option<u64>,       // ew async → jeton
+    fn(u64) -> Option<Vec<f64>>,                   // await jeton → vec
 );
 static THOOK: RwLock<Option<GpuFns>> = RwLock::new(None);
 
@@ -110,6 +115,36 @@ pub fn call_t(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
                 None => crate::tensops::sum_t(a),
             }
         }
+        "n_add32" | "n_mul32" => {
+            // Opt-in f32 : résultat arrondi f32→f64 (parité
+            // GPU/CPU — `tensf32::ew32` arrondit pareil).
+            let (Some(a), Some(b)) = (args.first(), args.get(1)) else {
+                return Err(format!("{name}(t, t) attendu"));
+            };
+            match crate::tensg::ew32(a, b, name == "n_mul32") {
+                Some(v) => Ok(v),
+                None => crate::tensf32::ew32(a, b, name == "n_mul32"),
+            }
+        }
+        "n_sum32" => {
+            let Some(a) = args.first() else {
+                return Err("n_sum32(t) attendu".into());
+            };
+            match crate::tensg::red32(a) {
+                Some(v) => Ok(RtValue::Float(v)),
+                None => crate::tensf32::sum32(a),
+            }
+        }
+        "n_add_async" | "n_mul_async" => {
+            let (Some(a), Some(b)) = (args.first(), args.get(1)) else {
+                return Err(format!("{name}(t, t) attendu"));
+            };
+            crate::tensj::ew_async(a, b, name == "n_mul_async")
+        }
+        "n_await" => match args.first() {
+            Some(RtValue::Int(h)) => crate::tensj::await_j(*h),
+            _ => Err("n_await(jeton) attendu".into()),
+        },
         _ => Err(format!("builtin inconnu '{name}'")),
     }
 }

@@ -56,11 +56,16 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   ABI scalaires + string (ptr+len utf8, retptr si >1 résultat).
   Hors scope honnête : canon resource.* (noté), types
   component/instance (Err explicite)
-- [~] **T4** : réduction multi-pass `n_sum` + dtype i32 livrés ;
-  reste reporté (non vérifiable sans device — `gpu_probe()`=0
-  ici) : staging device-local, async/fences, f32 (perte de
-  précision = divergence `type()`/résultat vs CPU) ; Metal/CUDA
-  bloqué zéro-dep
+- [x] **T4** : Vulkan complet — SPIR-V `n_add`/`n_mul`/`n_dot`/
+  `n_sum` f64 + réduction multi-pass + dtype i32 + **staging
+  device-local** (`vks` — staging HOST + copies `cmd_copy` +
+  barrières, auto-choisi si `has_dl`) + **async/fences**
+  (`vka::Job` — submit non-bloquant, `n_add_async`/`n_mul_async`/
+  `n_await` jetons ; CPU = jeton résultat prêt) + **f32 opt-in**
+  (`spv4`/`vkf`/`vkn::run_red_f32` + `n_add32`/`n_mul32`/`n_sum32`
+  — palier CPU arrondi f32→f64 = parité bits). Tout auto-validé
+  au 1er dispatch (`*_TEST` atomic) ; Metal/CUDA restent bloqués
+  par la règle zéro-dep
 
 ### Écarts acceptés (documentés, pas des bugs)
 - `typeof null` JS → `"undefined"` (`none` couvre null+undefined)
