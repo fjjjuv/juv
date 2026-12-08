@@ -92,6 +92,7 @@ pub fn close(name: &str, line: u32) -> Result<Value, EvalError> {
     let Some((h, p, _c)) = table().remove(name) else {
         return Err(err(format!("shm_close '{name}' : non attaché"), line));
     };
+    crate::shmt::drop_pid(p);
     let left = refcnt(p).fetch_sub(1, Ordering::Relaxed) - 1;
     os::unmap(p);
     os::closeh(h);

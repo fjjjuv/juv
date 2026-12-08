@@ -1238,3 +1238,24 @@ endswith/sorted/enumerate/zip`, fix `not x in l`.
 - Tests `poly_tests.rs` (6) : nid matmul, distances fib, borne
   non-affine rapportée, scalars ignorés, `range(1,n,2)`, borne
   sur var englobante. Suite : 417 tests, 0 échec.
+
+## T1 : layout Arrow/TMAD typé + refcount résilient
+
+- `shmt.rs` : bloc `['TM' | dtype | ndim | dims… | data…]` à
+  `off` — dtype 1=i64 / 2=f64 (bits), dims n-dim, data
+  row-major, auto-descriptif (`shm_get_t` reconstruit la forme
+  sans la connaître). `shm_put_t` accepte scalaires et listes
+  imbriquées rectangulaires ; mixte int/float → promotion f64.
+- Deux passes (`shmt2`) : `scan` (dims stricts + dt — ragged
+  `[1,[2]]` rejeté « non rectangulaire ») puis `fill` (data,
+  promotion rétroactive couverte). `unflat` reconstruit.
+- Registre de pids : header octets 24..63 = 5 slots u64 (CAS) —
+  `claim_pid` à chaque attach (idempotent), `drop_pid` au close.
+- `shm_sweep("t")` : pid mort → libère slot + `refs −1`.
+  Liveness **conservatrice** (doute → vivant) : `kill -0` POSIX,
+  `tasklist /FI "PID eq n"` Windows — via `Command`, zéro dep.
+- Routage : `eval_stmt` intercept + `vmg::fast_builtin` gate +
+  `builtins.rs` (3 listes comme toujours pour un nouveau nom).
+- Tests `shm_tests` (+2) : `typed_block` (2-D int/float,
+  scalaire, ragged/non-typé rejetés) + `sweep_dead_pid` (proc
+  attaché tué → refs 2, sweep réclame 1). Suite : 419, 0 échec.

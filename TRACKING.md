@@ -48,8 +48,9 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
 ## À FAIRE — le vrai reste
 
 ### Interop & runtime
-- [ ] **T1** : layout Arrow/TMAD complet dans shm ; refcount haut si
-  process tué sans `shm_close` (limite connue)
+- [x] **T1** : layout Arrow/TMAD complet dans shm (`shm_put_t`/
+  `shm_get_t`) ; `shm_sweep` réclame les refs des pids morts
+  (registre @24 — >5 attachés simultanés = non suivis, limite doc)
 - [ ] **T2** : Component Model
 - [ ] **T3** : BEAM, R, Julia (JSON stdlib absent → parseur maison)
 - [ ] **T4** : réductions multi-pass/tuiles, staging, async ;

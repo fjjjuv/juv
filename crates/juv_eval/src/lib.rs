@@ -30,6 +30,8 @@ mod fobj;
 mod shm;
 mod shmblk;
 mod shmos;
+mod shmt;
+mod shmt2;
 pub mod wasm;
 mod langbridge;
 mod langw_jvm;

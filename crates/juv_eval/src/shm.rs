@@ -48,6 +48,7 @@ pub fn init(name: &str, n: i64, line: u32) -> Result<Value, EvalError> {
         *((p as usize + 8) as *mut u64) = cells as u64;
         *((p as usize + 16) as *mut u64) = 1;
     }
+    crate::shmt::claim_pid(p); // registre de pids (header 24..63)
     table().insert(name.to_string(), (h, p, cells));
     Ok(Value::Bool(true))
 }
@@ -80,6 +81,7 @@ pub(super) fn ptr_of(name: &str, line: u32) -> Result<(usize, usize), EvalError>
         (*((p + 16) as *const std::sync::atomic::AtomicU64))
             .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     }
+    crate::shmt::claim_pid(p);
     table().insert(name.to_string(), (h, p, cells));
     Ok((p, cells))
 }
