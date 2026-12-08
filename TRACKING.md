@@ -12,14 +12,14 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
 
 ## État de session
 
-- **Dernier commit** : **Rust v0** — front-end `.rs` complet
-  (lexer lifetimes/raw strings/`/* */` imbriqués, Pratt `as`/
-  ranges, `struct`/`impl`→class, `match`→If/IfExp, macros
-  `println!`/`format!`/`vec!`, méthodes→builtins `r*`,
-  var→type tracké pour les méthodes `impl`) (61 commits).
-- **En cours** : chantiers non-langages.
-- **Prochaine étape** : T1–T4, VM registres typés, M8
-  polyèdres — les listes JS, Lua, C et Rust sont terminées.
+- **Dernier commit** : **T2 Component Model v0** (`wasm/comp*` —
+  conteneur, instanciation feuille, exports `core func`→host
+  maison) (**70 commits**).
+- **En cours** : — (le « À FAIRE » est vidé : reste le résidu
+  T4 documenté, non vérifiable sans device GPU).
+- **Prochaine étape** : résidus T4 (staging/async/f32 dès qu'un
+  device Vulkan est dispo pour auto-valider) ; Metal/CUDA restent
+  bloqués par la règle zéro-dep.
 
 ## En un coup d'œil (tout livré)
 
@@ -99,14 +99,25 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   `CPC` persisté + re-sonde 1/64
 - [x] **I-6** : `PRF`/`ERR`/`PRW` persistés, `juv test` = trace,
   exploités par l'extraction I-2 (`escore`)
+- [x] **I-2** : équivalences d'exploration (`not(cmp)`, `a+(-b)`,
+  `ifexp` cond niée via `signature` canonique) + worker
+  `explore` en tâche de fond dans `juv trace` (persiste `.gspdb`)
+- [x] **M8** : IR polyédrique v0 — `juv poly` : boucles `for i
+  in range()` → domaines affines, accès `A[i][k]` → dépendances
+  avec vecteurs distance `[−1]`, rapports non-affines listés
 - [x] **I-7** : JUVGERM par CPU ; watcher + `HOTPEND` → recristal
-- [x] **T1** : `shm_init/put/get/getlist/close/refs/free` + `juvshm` Py
+- [x] **T1** : `shm_init/put/get/getlist/close/refs/free` + `juvshm`
+  Py ; **blocs typés Arrow/TMAD** `shm_put_t/get_t` (magic `'TM'` +
+  dtype+dims row-major) + **sweep** refs des pids morts
 - [x] **T2** : host maison (MVP + tail-call/sign-ext/trunc_sat/
   exceptions/multi-mémoire/bulk/tables), `wasm_read/write/setg/imp`,
-  fallback worker Node
+  fallback worker Node ; **Component Model v0** (`wasm/comp*`) :
+  conteneur + instanciation feuille + exports `core func`
 - [x] **T3** : `langworker` générique → ruby/php ; JVM `java:` ; .NET
 - [x] **T4** : SPIR-V assemblé `n_add`/`n_mul`/`n_dot` f64,
-  auto-validation CPU au 1er dispatch, fallback transparent
+  auto-validation CPU au 1er dispatch, fallback transparent ;
+  **réduction multi-pass** `n_sum` (arbre ping-pong `spv3`/`vkn`)
+  + **dtype i32** (`shader_i`/`vki32`, tenseurs `Int`<2³¹)
 - [x] **X1 Python** : `python -c ast` → Json → .juv puis parseur
   maison (parité stdlib 3.14 top-level, succès et refus)
 - [x] **X1 JS v1→v18** : lexer/Pratt/stmts → Json pyast partagé ;
@@ -118,6 +129,15 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   `Symbol` (`jsym*`) ; `export *` par nom (module relu) ; **regex maison**
   (`/…/` lexer-disambigué, backtracking, `$1`/`$&`/classes/lazy/
   `^`/`$`/`\b`, `g`/`i`/`m`/`s`) ; 7 fichiers de tests
+- [x] **X1 Rust** : `.rs` → `.juv` (struct/impl→class, `match`→
+  If/IfExp, macros, méthodes std→builtins `r*`, var→type tracké)
+- [x] **X1 Julia/R/Elixir** (T3) : parseurs maison `jlp*`/`rr*`/
+  `el*` — Julia (broadcast `.+`, `1:a`, `end`-blocs, `isa`,
+  compréhensions), R (`<-`/`->` chaînés, `v[a:b]`→Slice, `%x%`,
+  `...`→`*args`, routage stats), Elixir (patterns multi-clauses→
+  chaîne If+`when`, `|>` via `call_of`, `case`/`cond`/`for`/`try`/
+  `with`→walrus, `&f/N`→Lambda, `defstruct`→class, `defmodule`
+  aplati) ; fix assoc. Pratt `rb>lb` partagé
 - [x] **Juv-870** : wall/cpu/RSS + phases load/cgen/eval
 
 ## Décisions figées (le « pourquoi »)
