@@ -66,6 +66,8 @@ int64_t halfb(int64_t b) { double x; memcpy(&x, &b, 8); x /= 2.0; memcpy(&b, &x,
 const char* greet(void) { return "salut C"; }
 int64_t count(int64_t p) { return ((int64_t*)p)[0]; }
 int64_t first3(int64_t p, int64_t d) { return ((int64_t*)p)[1] + d; }
+int64_t sum64(int64_t p, int64_t n) { int64_t s = 0; for (int64_t i = 0; i < n; i++) s += ((int64_t*)p)[i]; return s; }
+int64_t fsum64(int64_t p, int64_t n) { double s = 0.0; int64_t r; for (int64_t i = 0; i < n; i++) s += ((double*)p)[i]; memcpy(&r, &s, 8); return r; }
 "#;
 
 fn make_lib(d: &std::path::Path) -> String {
@@ -152,5 +154,44 @@ fn foreign_errors_are_clean() {
     .unwrap();
     let (_, err, ok) = run(&d, &["run", "badty.juv"]);
     assert!(!ok && err.contains("non passable en FFI"), "{err}");
+    std::fs::remove_dir_all(&d).ok();
+}
+
+/// M5 zéro-copie : `shm_tptr` donne au C le pointeur brut DANS
+/// le segment — `sum64`/`fsum64` indexent le bloc typé sans
+/// aucune copie de liste ; `shm_tinfo` fournit dtype+dims pour
+/// borner. dtype 1 = i64, 2 = f64 (bits partagés, le C caste).
+#[test]
+fn foreign_reads_shm_zero_copy() {
+    if !have_cc() {
+        return;
+    }
+    let d = dir("zc");
+    let lib = make_lib(&d);
+    std::fs::write(
+        d.join("zc.juv"),
+        format!(
+            "foreign \"{lib}\": sum64(p, n) -> int\n\
+             foreign \"{lib}\": fsum64(p, n) -> float\n\
+             shm_init(\"t_zc\", 64)\n\
+             shm_put_t(\"t_zc\", 0, [10, 20, 30, 40])\n\
+             shm_put_t(\"t_zc\", 10, [1.5, 2.5])\n\
+             info = shm_tinfo(\"t_zc\", 0)\n\
+             print(sum64(shm_tptr(\"t_zc\", 0), info[2]))\n\
+             info2 = shm_tinfo(\"t_zc\", 10)\n\
+             print(fsum64(shm_tptr(\"t_zc\", 10), info2[2]))\n\
+             try:\n    shm_tptr(\"t_zc\", 30)\n\
+             except e:\n    print(\"tm\", e)\n\
+             shm_free(\"t_zc\")\n"
+        ),
+    )
+    .unwrap();
+    let (out, err, ok) = run(&d, &["run", "zc.juv"]);
+    assert!(ok, "run: {err}");
+    // i64 : 10+20+30+40 ; f64 : 1.5+2.5 ; off 30 = vide → erreur.
+    assert_eq!(
+        out,
+        "100\n4.0\ntm shm_tptr : pas un bloc typé ('TM' absent)\n"
+    );
     std::fs::remove_dir_all(&d).ok();
 }

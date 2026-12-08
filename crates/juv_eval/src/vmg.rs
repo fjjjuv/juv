@@ -97,6 +97,7 @@ pub(crate) fn fast_builtin(nm: &str, n: usize, args: &[Value]) -> bool {
         "capable" | "shm_init" | "shm_put" | "shm_get" | "shm_getlist"
         | "shm_close" | "shm_refs" | "shm_free"
         | "shm_put_t" | "shm_get_t" | "shm_sweep"
+        | "shm_tptr" | "shm_tinfo"
         | "wasm_read" | "wasm_write" | "wasm_setg" | "wasm_imp"
         | "refondre" | "getattr" | "setattr" | "hasattr" | "isinstance"
         | "jget" | "jdel" | "jset" | "jadd" | "jtypeof"

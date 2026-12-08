@@ -1188,7 +1188,8 @@ pub(crate) fn call_fn_named(
             // `shm_init/put/get` — visibles entre processus).
             if matches!(name, "shm_init" | "shm_put" | "shm_get"
                 | "shm_getlist" | "shm_close" | "shm_refs" | "shm_free"
-                | "shm_put_t" | "shm_get_t" | "shm_sweep")
+                | "shm_put_t" | "shm_get_t" | "shm_sweep"
+                | "shm_tptr" | "shm_tinfo")
             {
                 let Some(Value::Str(n)) = args.first() else {
                     return Err(EvalError::new(
@@ -1224,6 +1225,8 @@ pub(crate) fn call_fn_named(
                         )),
                     },
                     "shm_get_t" => crate::shmt2::get_t(n, i, line),
+                    "shm_tptr" => crate::shmzt::tptr(n, i, line),
+                    "shm_tinfo" => crate::shmzt::tinfo(n, i, line),
                     "shm_sweep" => crate::shmt::sweep(n, line),
                     "shm_close" => crate::shmblk::close(n, line),
                     "shm_refs" => crate::shmblk::refs(n, line),

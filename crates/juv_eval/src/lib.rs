@@ -32,6 +32,7 @@ mod shmblk;
 mod shmos;
 mod shmt;
 mod shmt2;
+mod shmzt;
 pub mod wasm;
 mod langbridge;
 mod langw_jvm;

@@ -41,7 +41,7 @@ pub const BUILTINS: &[&str] = &[
     "refondre", "capable",
     "shm_init", "shm_put", "shm_get", "shm_getlist",
     "shm_close", "shm_refs", "shm_free",
-    "shm_put_t", "shm_get_t", "shm_sweep",
+    "shm_put_t", "shm_get_t", "shm_sweep", "shm_tptr", "shm_tinfo",
     "wasm_read", "wasm_write", "wasm_setg", "wasm_imp",
     "big_add", "big_sub", "big_mul", "big_div", "big_rem", "big_cmp",
     "big", "reshape",
