@@ -1386,26 +1386,29 @@ endswith/sorted/enumerate/zip`, fix `not x in l`.
 - Tests `comp_tests` (+2) : composant synthétisé octet par octet
   (add 20+22=42), erreur export-absent liste les vus, tronqué →
   Err propre, sec canon ignorée. Suite : **428**, 0 échec.
-
 ### T2 complet — with + canon/ABI + composants imbriques
 
--  dans instantiate core :  lit
-  (nom_module, instanceidx) ;  resout les
+- `with` dans instantiate core : `comp11::with_args` lit
+  (nom_module, instanceidx) ; `comp6::with_map` resout les
   fimps/gimps du module sur les exports de l instance
-  fournisseur (WPOOL) ;  recoit les tables
-  liees et  les garde —  route un appel
-  importe vers le lien  avant le fallback host.
--  : pool global  dcomp_instsinstantie avec args  ->  ->
-   recursif -> .
-- Canon (sec 8) :  — lift (0x00) cree  +
-  execute via  ; lower (0x01) + resource.*
-  notes.  : functype 0x40 ->  primitifs ;
+  fournisseur (WPOOL) ; `run2::inst_link` recoit les tables
+  liees et `Inst.link` les garde — `call.rs` route un appel
+  importe vers le lien `with` avant le fallback host.
+- `wlink.rs` : pool global `WPOOL` d instances liees
+  (Arc<Mutex<Inst>> — Sync requis pour CCOMP) ; reentrance
+  -> erreur FR propre, pas de deadlock.
+- Composants imbriques : sec 4 stocke le binaire, sec 5
+  `comp11::comp_insts` l instantie avec args `with` ->
+  `provided` -> `comp2::parse_prov` recursif -> `CInst::Nested`.
+- Canon (sec 8) : `comp4::canon` — lift (0x00) cree `CFunc` +
+  execute via `comp9::call_func` ; lower (0x01) + resource.*
+  notes. `comp5::types` : functype 0x40 -> `CT` primitifs ;
   defvaltype consommes (comp12) ; component/instance -> Err.
-- ABI canonique () : params<=16 aplatis (string -> ptr+len
-  utf8 ecrit via  dans ) ; 1 resultat flat,
-  sinon retptr ajoute aux params ;  appele apres.
-- Alias tous sorts :  resout Inline/Real/Nested ;
-  exports  (Func/Core/Comp/Inst/Ty) + externtype annote.
+- ABI canonique (`comp9`) : params<=16 aplatis (string -> ptr+len
+  utf8 ecrit via `realloc` dans `memory`) ; 1 resultat flat,
+  sinon retptr ajoute aux params ; `post-return` appele apres.
+- Alias tous sorts : `inst_sort` resout Inline/Real/Nested ;
+  exports `ExVal` (Func/Core/Comp/Inst/Ty) + externtype annote.
 - Tests comp_tests +4 : with inter-instances (run->7), canon
-  scalars (42), canon string utf8 « he »->3, nested comp (42).
+  scalars (42), canon string utf8 (he->3 octets), nested (42).
 - run2 scinde : Ctl/br/throw -> run4.rs. Suite : 74 suites ok.
