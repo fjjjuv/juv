@@ -21,6 +21,18 @@ pub fn inst(path: &str) -> Result<Inst, EvalError> {
 /// `m` déjà parsé → `Inst` (partagé par `inst` fichier et `comp`
 /// — modules core embarqués ; `label` = clé des globales importées).
 pub fn inst_mod(m: super::bin::Mod, label: &str) -> Result<Inst, EvalError> {
+    inst_link(m, label, &Default::default(), &Default::default())
+}
+
+/// `inst_mod` + liaison `with` : `links` = (md,nm)→WPOOL pour les
+/// fns importées ; `gvals` = globales déjà résolues par valeur
+/// (prioritaires sur le registre `GLOBALS`).
+pub fn inst_link(
+    m: super::bin::Mod,
+    label: &str,
+    links: &super::wlink::Links,
+    gvals: &std::collections::BTreeMap<(String, String), V>,
+) -> Result<Inst, EvalError> {
     let mut mems = Vec::with_capacity(m.mems.len());
     for &(mn, _) in &m.mems {
         if (mn as usize) << 16 > MAX_MEM {
@@ -59,9 +71,12 @@ pub fn inst_mod(m: super::bin::Mod, label: &str) -> Result<Inst, EvalError> {
     let mut globs: Vec<V> = Vec::new();
     let gmap = super::run3::GLOBALS
         .get_or_init(|| Mutex::new(BTreeMap::new())).lock().unwrap();
-    for (_md, nm, t, _mu) in &m.gimps {
+    for (md, nm, t, _mu) in &m.gimps {
         globs.push(
-            gmap.get(&(label.to_string(), nm.clone())).copied()
+            gvals.get(&(md.clone(), nm.clone())).copied()
+                .or_else(|| {
+                    gmap.get(&(label.to_string(), nm.clone())).copied()
+                })
                 .unwrap_or_else(|| if nm == "__stack_pointer" {
                     V::I32(mems.first().map_or(0, |mm| mm.len()) as i32)
                 } else {
@@ -77,7 +92,7 @@ pub fn inst_mod(m: super::bin::Mod, label: &str) -> Result<Inst, EvalError> {
     drop(gmap);
     globs.extend(m.globs.iter().map(|g| g.1));
     let mut st = Inst { path: label.to_string(), globs, m, mems,
-        tab, pelems, pdata };
+        tab, pelems, pdata, link: links.clone() };
     // Section `start` : `()->()` lancée après init (mémoire,
     // tables, globales prêtes — comme `Instance` Node).
     if let Some(s) = st.m.start {
@@ -88,63 +103,4 @@ pub fn inst_mod(m: super::bin::Mod, label: &str) -> Result<Inst, EvalError> {
             .map_err(|e| EvalError::new(e, 0))?;
     }
     Ok(st)
-}
-
-/// Label de contrôle : br → `end` (bloc/if) ou `st` (loop).
-/// `cs` = clauses `catch` du `try_table` (vide ailleurs).
-pub struct Ctl {
-    pub lo: bool,
-    pub st: usize,
-    pub end: usize,
-    pub res: usize,
-    pub base: usize,
-    pub cs: Vec<(u8, u32, u32)>,
-}
-
-/// `br l` : dépile l(+1 pour bloc) labels, saute à la cible.
-pub fn br(ctl: &mut Vec<Ctl>, vs: &mut Vec<V>, l: u32) -> Result<usize, String> {
-    let n = ctl.len();
-    if l as usize >= n {
-        return Err("wasm : br hors labels".into());
-    }
-    let (lo, st, end, res, keep) = {
-        let c = &ctl[n - 1 - l as usize];
-        (c.lo, c.st, c.end, c.res, c.base)
-    };
-    let take = if lo { 0 } else { res };
-    let tail: Vec<V> = vs[vs.len() - take..].to_vec();
-    vs.truncate(keep);
-    vs.extend(tail);
-    if lo {
-        ctl.truncate(n - l as usize);
-        Ok(st)
-    } else {
-        ctl.truncate(n - 1 - l as usize);
-        Ok(end)
-    }
-}
-
-/// `throw t` — dépile la charge du tag, déroule vers la clause
-/// `catch` la plus profonde → `Some(pc)` ; `Err` non rattrapée.
-/// `l` est relatif au try — profondeur absolue `br` = (n-1)-k+l.
-pub fn throw(st: &Inst, ctl: &mut Vec<Ctl>, vs: &mut Vec<V>, t: u32)
-    -> Result<usize, String>
-{
-    let ty = st.m.tags[t as usize] as usize;
-    let (ps, _) = st.m.tys[ty].clone();
-    if vs.len() < ps.len() {
-        return Err("wasm : pile courte (throw)".into());
-    }
-    let pay: Vec<V> = vs.split_off(vs.len() - ps.len());
-    let n = ctl.len();
-    for (k, f) in ctl.iter().enumerate().rev() {
-        if let Some(l) = f.cs.iter()
-            .find(|(k, tg, _)| *tg == t || *k == 2)
-            .map(|(_, _, l)| *l)
-        {
-            vs.extend(pay);
-            return br(ctl, vs, (n - 1 - k) as u32 + l);
-        }
-    }
-    Err("wasm : exception non rattrapée".into())
 }

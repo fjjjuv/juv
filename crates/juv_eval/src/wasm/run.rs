@@ -4,7 +4,7 @@
 
 use super::bin::{Mod, V};
 use super::dec::Op;
-use super::run2::{br, Ctl};
+use super::run4::{br, Ctl};
 use std::collections::BTreeMap;
 use std::sync::{Mutex, OnceLock};
 
@@ -23,6 +23,9 @@ pub struct Inst {
     pub pelems: Vec<Option<Vec<u32>>>,
     /// Idem pour les segments data (`memory.init`/`data.drop`).
     pub pdata: Vec<Option<Vec<u8>>>,
+    /// Imports `(module, nom)` liés par `with` → index `WPOOL`.
+    /// Vide hors composant (imports = hôte `host::call`).
+    pub link: super::wlink::Links,
 }
 
 pub(crate) static INSTS: OnceLock<Mutex<BTreeMap<String, Inst>>> =
@@ -89,7 +92,7 @@ pub fn exec(st: &mut Inst, fidx: usize, args: Vec<V>, depth: u32)
                 ctl.last_mut().unwrap().cs = cs.clone();
             }
             Op::Throw(t) => {
-                pc = super::run2::throw(st, &mut ctl, &mut vs, *t)?;
+                pc = super::run4::throw(st, &mut ctl, &mut vs, *t)?;
                 continue;
             }
             Op::Return => break,

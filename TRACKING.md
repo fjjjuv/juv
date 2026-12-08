@@ -12,15 +12,12 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
 
 ## État de session
 
-- **Dernier commit** : **T2 Component Model v0** (`wasm/comp*` —
-  conteneur, instanciation feuille, exports `core func`→host
-  maison) (**70 commits**).
-- **En cours** : — (« À FAIRE » = uniquement les résidus
-  documentés T2/T4).
+- **Dernier commit** : **T2 Component Model complet** (`wasm/comp*`
+  + `wlink` — `with`, canon/ABI, composants imbriqués).
+- **En cours** : — (« À FAIRE » = uniquement les résidus T4).
 - **Prochaine étape** : résidus T4 (staging/async/f32 dès qu'un
-  device Vulkan est dispo pour auto-valider) et T2 (ABI canonique,
-  `with`, instances composant) ; Metal/CUDA restent bloqués par
-  la règle zéro-dep.
+  device Vulkan est dispo pour auto-valider) ; Metal/CUDA restent
+  bloqués par la règle zéro-dep.
 
 ## En un coup d'œil (tout livré)
 
@@ -51,9 +48,14 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
 ## À FAIRE — le vrai reste
 
 ### Interop & runtime — résidus documentés
-- [~] **T2** : Component Model v0 livré ; reste hors v0 : canon/
-  ABI canonique, `with`, instances composant (aujourd'hui notes
-  explicites, jamais de faux)
+- [x] **T2** : Component Model complet — modules core embarqués,
+  instanciation **avec `with`** (liens fn/global inter-instances
+  via pool `wlink`), alias tous sorts, **instances composant**
+  (sec 5 → `Nested` + `with` → `provided` récursif), **canon
+  lift/lower** : functypes sec 7, opts memory/realloc/post-return,
+  ABI scalaires + string (ptr+len utf8, retptr si >1 résultat).
+  Hors scope honnête : canon resource.* (noté), types
+  component/instance (Err explicite)
 - [~] **T4** : réduction multi-pass `n_sum` + dtype i32 livrés ;
   reste reporté (non vérifiable sans device — `gpu_probe()`=0
   ici) : staging device-local, async/fences, f32 (perte de
@@ -100,10 +102,12 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   @24 — >5 attachés simultanés = non suivis, limite doc)
 - [x] **T2** : host maison (MVP + tail-call/sign-ext/trunc_sat/
   exceptions/multi-mémoire/bulk/tables), `wasm_read/write/setg/imp`,
-  fallback worker Node ; **Component Model v0** (`wasm/comp*`) :
-  conteneur `0x0d 0x00 0x01 0x00`, sections, modules core embarqués
-  via `bin::parse`, instanciation feuille, alias/inline-exports
-  résolus, `export (core func)` → `call_st`
+  fallback worker Node ; **Component Model** (`wasm/comp*` +
+  `wlink`) : conteneur `0x0d 0x00 0x01 0x00`, modules core
+  embarqués via `bin::parse`, `with` (liens fn/global entre
+  instances — pool `WPOOL`, `call.rs` route les imports),
+  alias tous sorts + instances composant imbriquées, canon
+  lift/lower ABI scalaires+strings, `export (func)` → `call_func`
 - [x] **T3** : `langworker` générique → ruby/php ; JVM `java:` ; .NET
 - [x] **T4** : SPIR-V assemblé `n_add`/`n_mul`/`n_dot` f64,
   auto-validation CPU au 1er dispatch, fallback transparent ;

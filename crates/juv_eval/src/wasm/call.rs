@@ -40,7 +40,7 @@ pub fn call_st(st: &mut Inst, f: &str, a: &[Value], wstr: bool)
         return Err(EvalError::new(format!("wasm : export « {f} » absent"), 0));
     };
     let ty = st.m.fn_ty(idx as usize);
-    let (ps, rs) = st.m.tys[ty as usize].clone();
+    let (ps, _) = st.m.tys[ty as usize].clone();
     if ps.len() != a.len() {
         return Err(EvalError::new(
             format!("wasm : « {f} » attend {} args", ps.len()), 0));
@@ -49,11 +49,7 @@ pub fn call_st(st: &mut Inst, f: &str, a: &[Value], wstr: bool)
         .collect::<Result<Vec<_>, _>>().map_err(|e| EvalError::new(e, 0))?;
     let out = match st.m.local(idx as usize) {
         Some(l) => exec(st, l, args, 0),
-        None => {
-            let (md, nm, _) = st.m.fimps[idx as usize].clone();
-            let rt = rs.first().copied().unwrap_or(0);
-            super::host::call(st, &md, &nm, &args, rt).map(|v| vec![v])
-        }
+        None => super::wlink::call_imp(st, idx as usize, args, 0),
     }
     .map_err(|e| EvalError::new(e, 0))?;
     if wstr {
@@ -92,17 +88,12 @@ pub fn icall(st: &mut Inst, g: usize, vs: &mut Vec<V>, depth: u32)
     -> Result<(), String>
 {
     let ty = st.m.fn_ty(g);
-    let (ps, rs) = st.m.tys[ty as usize].clone();
+    let (ps, _) = st.m.tys[ty as usize].clone();
     let sub = vs.split_off(vs.len() - ps.len());
     if let Some(l) = st.m.local(g) {
         vs.extend(exec(st, l, sub, depth + 1)?);
     } else {
-        let (md, nm, _) = st.m.fimps[g].clone();
-        let rt = rs.first().copied().unwrap_or(0);
-        let v = super::host::call(st, &md, &nm, &sub, rt)?;
-        if !rs.is_empty() {
-            vs.push(v);
-        }
+        vs.extend(super::wlink::call_imp(st, g, sub, depth)?);
     }
     Ok(())
 }

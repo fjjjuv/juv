@@ -1386,3 +1386,26 @@ endswith/sorted/enumerate/zip`, fix `not x in l`.
 - Tests `comp_tests` (+2) : composant synthétisé octet par octet
   (add 20+22=42), erreur export-absent liste les vus, tronqué →
   Err propre, sec canon ignorée. Suite : **428**, 0 échec.
+
+### T2 complet — with + canon/ABI + composants imbriques
+
+-  dans instantiate core :  lit
+  (nom_module, instanceidx) ;  resout les
+  fimps/gimps du module sur les exports de l instance
+  fournisseur (WPOOL) ;  recoit les tables
+  liees et  les garde —  route un appel
+  importe vers le lien  avant le fallback host.
+-  : pool global  dcomp_instsinstantie avec args  ->  ->
+   recursif -> .
+- Canon (sec 8) :  — lift (0x00) cree  +
+  execute via  ; lower (0x01) + resource.*
+  notes.  : functype 0x40 ->  primitifs ;
+  defvaltype consommes (comp12) ; component/instance -> Err.
+- ABI canonique () : params<=16 aplatis (string -> ptr+len
+  utf8 ecrit via  dans ) ; 1 resultat flat,
+  sinon retptr ajoute aux params ;  appele apres.
+- Alias tous sorts :  resout Inline/Real/Nested ;
+  exports  (Func/Core/Comp/Inst/Ty) + externtype annote.
+- Tests comp_tests +4 : with inter-instances (run->7), canon
+  scalars (42), canon string utf8 « he »->3, nested comp (42).
+- run2 scinde : Ctl/br/throw -> run4.rs. Suite : 74 suites ok.
