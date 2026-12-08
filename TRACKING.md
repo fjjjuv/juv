@@ -15,11 +15,12 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
 - **Dernier commit** : **T2 Component Model v0** (`wasm/comp*` —
   conteneur, instanciation feuille, exports `core func`→host
   maison) (**70 commits**).
-- **En cours** : — (le « À FAIRE » est vidé : reste le résidu
-  T4 documenté, non vérifiable sans device GPU).
+- **En cours** : — (« À FAIRE » = uniquement les résidus
+  documentés T2/T4).
 - **Prochaine étape** : résidus T4 (staging/async/f32 dès qu'un
-  device Vulkan est dispo pour auto-valider) ; Metal/CUDA restent
-  bloqués par la règle zéro-dep.
+  device Vulkan est dispo pour auto-valider) et T2 (ABI canonique,
+  `with`, instances composant) ; Metal/CUDA restent bloqués par
+  la règle zéro-dep.
 
 ## En un coup d'œil (tout livré)
 
@@ -49,28 +50,15 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
 
 ## À FAIRE — le vrai reste
 
-### Interop & runtime
-- [x] **T1** : layout Arrow/TMAD complet dans shm (`shm_put_t`/
-  `shm_get_t`) ; `shm_sweep` réclame les refs des pids morts
-  (registre @24 — >5 attachés simultanés = non suivis, limite doc)
-- [x] **T2** : Component Model v0 (`wasm/comp*`) — conteneur
-  `0x0d 0x00 0x01 0x00` : sections, modules core embarqués via
-  `bin::parse`, instanciation feuille (`with` = erreur nette),
-  alias/inline-exports résolus, `export (core func)` → `call_st`
-  de l'hôte maison. Hors v0 : canon/ABI canonique, `with`,
-  instances composant (notes explicites, jamais de faux)
-- [x] **T3** : **Julia + R + BEAM(Elixir) v0 faits** (`jlp*`/`rr*`/
-  `el*`, parseurs maison — zéro dep)
-- [~] **T4** : **réduction multi-pass** `n_sum` (`spv3`/`vkn` —
-  arbre ping-pong `o[gx]=a[gx]+a[gx+half]`, tuiles = workgroups
-  de 64) + **dtype int** (`spv::shader_i`/`vki32` — tenseurs `Int`
-  tenant en i32, sortie reconvertie Float = parité CPU). Reste
-  reporté (non vérifiable sans device — `gpu_probe()`=0 ici) :
-  staging device-local, async/fences, f32 (perte de précision =
-  divergence `type()`/résultat vs CPU) ; Metal/CUDA bloqué zéro-dep
-- [x] **VM** : registres typés (Int/Float en slots, sans enum `Value`)
-- [x] **M8** : IR polyèdres (fondation GPU/T4) — `juv poly`
-- [x] **I-2** : exploration d'équivalences en tâche de fond
+### Interop & runtime — résidus documentés
+- [~] **T2** : Component Model v0 livré ; reste hors v0 : canon/
+  ABI canonique, `with`, instances composant (aujourd'hui notes
+  explicites, jamais de faux)
+- [~] **T4** : réduction multi-pass `n_sum` + dtype i32 livrés ;
+  reste reporté (non vérifiable sans device — `gpu_probe()`=0
+  ici) : staging device-local, async/fences, f32 (perte de
+  précision = divergence `type()`/résultat vs CPU) ; Metal/CUDA
+  bloqué zéro-dep
 
 ### Écarts acceptés (documentés, pas des bugs)
 - `typeof null` JS → `"undefined"` (`none` couvre null+undefined)
@@ -108,11 +96,14 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
 - [x] **I-7** : JUVGERM par CPU ; watcher + `HOTPEND` → recristal
 - [x] **T1** : `shm_init/put/get/getlist/close/refs/free` + `juvshm`
   Py ; **blocs typés Arrow/TMAD** `shm_put_t/get_t` (magic `'TM'` +
-  dtype+dims row-major) + **sweep** refs des pids morts
+  dtype+dims row-major) + **sweep** refs des pids morts (registre
+  @24 — >5 attachés simultanés = non suivis, limite doc)
 - [x] **T2** : host maison (MVP + tail-call/sign-ext/trunc_sat/
   exceptions/multi-mémoire/bulk/tables), `wasm_read/write/setg/imp`,
   fallback worker Node ; **Component Model v0** (`wasm/comp*`) :
-  conteneur + instanciation feuille + exports `core func`
+  conteneur `0x0d 0x00 0x01 0x00`, sections, modules core embarqués
+  via `bin::parse`, instanciation feuille, alias/inline-exports
+  résolus, `export (core func)` → `call_st`
 - [x] **T3** : `langworker` générique → ruby/php ; JVM `java:` ; .NET
 - [x] **T4** : SPIR-V assemblé `n_add`/`n_mul`/`n_dot` f64,
   auto-validation CPU au 1er dispatch, fallback transparent ;
