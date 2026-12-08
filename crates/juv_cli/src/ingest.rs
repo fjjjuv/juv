@@ -6,6 +6,18 @@
 use juv_eval::json_parse::{from_json, Json};
 use std::process::Command;
 
+mod cc;
+mod ccd;
+mod ccd2;
+mod cce;
+mod cce2;
+mod cce3;
+mod ccs;
+mod ccs2;
+mod ccs3;
+mod ccsr;
+mod clx;
+mod clx2;
 mod jse;
 mod jse2;
 mod jse3;
@@ -82,6 +94,8 @@ pub fn ingest(path: Option<&String>, run: bool) -> i32 {
         ast_js(path)
     } else if path.ends_with(".lua") {
         ast_lua(path)
+    } else if path.ends_with(".c") || path.ends_with(".h") {
+        ast_c(path)
     } else {
         ast(path)
     } {
@@ -124,6 +138,13 @@ fn ast(path: &str) -> Result<Json, String> {
         Err(em) => py_path(path)
             .map_err(|e2| format!("ingest : {em} ({e2})")),
     }
+}
+
+/// `.c`/`.h` : parseur C v0 `cc::file` — même forme Json AST.
+fn ast_c(path: &str) -> Result<Json, String> {
+    let src = std::fs::read_to_string(path)
+        .map_err(|_| format!("ingest : {path} illisible"))?;
+    cc::file(&src)
 }
 
 /// `.js` : parseur maison `jsp::file` — même forme Json AST-Python

@@ -1088,3 +1088,36 @@ endswith/sorted/enumerate/zip`, fix `not x in l`.
   numériques ; fix `lps2` via nœud `Const` (`jnc`).
 - Tests `ingest_lua_tests.rs` (tables/fns/ops + boucles/ctrl).
   Suite workspace verte (0 échec).
+
+## C v0 — front-end `.c` (X1)
+
+- **Lexer** `clx.rs`/`clx2.rs` (réutilise `jsl::T`) : préprocesseur
+  (strip lignes `#`, `#define N <num>` → substitution `Id`→`Num`),
+  `->`, suffixes `uUlLfF`, `//`/`/* */`, char littéraux.
+- **Parseur** `cc.rs`/`ccs*.rs`/`ccsr.rs`/`cce*.rs`/`ccd*.rs` :
+  `block`/`stmt` ; Pratt ; `p.x`→`jget`, `p->x`→`jget`,
+  `p.x=v`→`jset` ; `++k`→`__walrus`, `k++`→`(walrus−1)` ;
+  `struct P p;` → `p = {}` ; `int a[3]={…}`→List ; `a[i]`→`lget`
+  (index 0-base natif C = 0-base `lget`).
+- **Contrôle** : `if`/`else`, `while`, `do..while`, `for` —
+  canonique `for(i=0;i<n;i++)`→`range` (accepte step `Assign` ET
+  `Aug` ; `cop` compare noms de tags `Lt`/`GtE`), sinon
+  while-désucre ; `switch`→chaîne `If` (`default` = `ore` le plus
+  profond, fallthrough par concat des corps) ; `break`/`continue`/
+  `return` ; ternaire→`IfExp`.
+- **Types** : mots de type ignorés (`int`/`char`/`struct`/`unsigned`/
+  modifiers) ; pointeurs `*`→réf opaque ; `printf`/`fprintf`→`cprintf`.
+- **Runtime** `cfn.rs` : `cprintf` — `%d %s %x %f %c %%.` ;
+  enregistré `builtins.rs` + `corefns.rs` (`n @ "cprintf"`).
+- **Vocabulaire tags** (appris) : `If`/`While` = `test`/`body`/`ore` ;
+  `IfExp` = `b`/`test`/`o` ; `Compare` ops = noms de tags (`Lt`…) ;
+  `Dict.ks` = nœuds `Const` ; `For.tg` = nœud `List` ; bitops →
+  builtins `shl`/`shr`/`bor`/`band`/`bxor`/`bnot`.
+- **Bug Juv découvert** : un ifexp en position *condition* d'un
+  autre ifexp → "bool non appelable" au run. Workaround dans
+  `pyexpr3::boolop` (partagé tous front-ends) : `or`/`and` émettent
+  la condition en `not(...)` — sémantique identique. Régression
+  attrapée : `ingest_js3_tests` assertait l'ancienne forme texte →
+  attendus mis à jour.
+- Tests `ingest_c_tests.rs` (`c_v0_procedural`, `c_v0_members_assign`).
+  Suite workspace verte (68 binaires, 0 échec).

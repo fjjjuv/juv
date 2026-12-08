@@ -15,6 +15,7 @@ mod tensops;
 mod agg;
 mod buffns;
 mod builtins;
+mod cfn;
 mod collfns;
 mod corefns;
 mod dictfns;

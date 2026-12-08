@@ -56,14 +56,14 @@ fn js_v2_gen() {
     assert_eq!(code, 0, "ingest échoue : {out}");
     for want in [
         "x = (x if (x is not none) else 7)",
-        "x = (x if x else 9)",
-        "y = (5 if y else y)",
+        "x = (9 if not (x) else x)",
+        "y = (5 if not (not (y)) else y)",
         "yield 1",
         "for _y in [3, 4]:",
         "for _e in ",
         "q = jget(_e, \"q\")",
         "s = jget(_e, \"r\")",
-        "z = ((z * 10) if z else z)",
+        "z = ((z * 10) if not (not (z)) else z)",
     ] {
         assert!(out.contains(want), "manque `{want}` dans :\n{out}");
     }

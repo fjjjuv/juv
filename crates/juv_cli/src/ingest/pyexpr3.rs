@@ -80,10 +80,12 @@ pub fn boolop(j: &Json) -> Result<String, String> {
     let mut it = ps?.into_iter().rev();
     let Some(mut acc) = it.next() else { return Err("BoolOp vide".into()) };
     for v in it {
+        // `v`를 조건 자리에 직접 두면 `v`가 if-exp일 때 Juv
+        // 파서가 꼬인다 → `not`으로 감싼다 (의미 동일).
         acc = if or {
-            format!("({v} if {v} else {acc})")
+            format!("({acc} if not ({v}) else {v})")
         } else {
-            format!("({acc} if {v} else {v})")
+            format!("({acc} if not (not ({v})) else {v})")
         };
     }
     Ok(acc)
