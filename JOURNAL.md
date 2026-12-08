@@ -1443,3 +1443,43 @@ endswith/sorted/enumerate/zip`, fix `not x in l`.
   erreurs FR) ; e2e verifie : 0.1+0.3 -> 0.4000000059604645.
 - Suite : 74 suites ok, 0 echec. GPU absent ici : chaque chemin
   s'auto-valide au 1er dispatch ou rend None -> CPU.
+
+### M5 — zero-copie memoire via codegen (shm_tptr/shm_tinfo)
+
+- `shm_tptr("t", off)` -> Int : pointeur brut sur la premiere
+  case de donnees du bloc TMAD — l'ABI i64 `foreign`/codegen le
+  passe tel quel a C qui indexe DANS le segment (aucune copie).
+- `shm_tinfo("t", off)` -> `[dtype, ndim, dims...]` : l'appelant
+  borne lui-meme (prod(dims) cellules ; dtype 1=i64, 2=f64 bits).
+- `shmzt.rs` : header() valide TM+dtype+dims+bornes, erreurs FR.
+- Test e2e foreign_tests : lib C `sum64`/`fsum64` lisent le bloc
+  i64 et f64 EN PLACE via le ptr -> 100 et 4.0 ; case vide ->
+  erreur propre. Invalide apres shm_close (documente).
+
+### Fix majeur — retour implicite non cristallisable
+
+- `emit_fn` exigeait `ends_return` = `Return` explicite : l'idiome
+  canonique Juv (`def sq(n): n*n`, `if...else` terminal) restait
+  SILENCIEUSEMENT interprete (cgen 0ms, zero fn emise).
+- `ends_return` accepte `ExprStmt` (queue valorisee) ; nouveau
+  `emit_tail.rs` : `stmts_tail` propage la position de retour
+  dans `ExprStmt`/`If`/`Seq` ; la branche Return factorisee en
+  `ret_val` (emit_stmt 208 -> 141 lignes).
+- `If` sans `else` reste refuse (fallthrough = none, non codable
+  en i64) ; queue `print` (none) refusee naturellement.
+- Mesure (i7-870, release) : fib(25)x20 — VM seq ~1.65s ->
+  cristal **eval 21ms** (x78) ; genere : `return (n * n);`.
+- Test cgen_tests +1 (implicit_return_compiles : sq/sgn/dbl en
+  natif, queue none reste interpretee) — 11/11.
+
+### Juv-870 — mesures publiees (i7-870, `juv metrics`)
+
+| Bench | wall | pic RSS | phases |
+|---|---|---|---|
+| fib(27) VM | ~200ms | 4.0 Mio | eval ~195ms |
+| fib(25)x20 VM seq | ~1.65s | — | eval ~1.65s |
+| fib(25)x20 cristal | 2.9s | 4.8 Mio | cgen 2.86s (gcc) + **eval 21ms** |
+| tenseur 100k n_mul+n_sum x20 | 132ms | 13.1 Mio | eval 132ms |
+
+Note : le cgen recompile via gcc a chaque run (~2.9s sur cette
+machine) — la perf cristal se lit dans la phase `eval`.

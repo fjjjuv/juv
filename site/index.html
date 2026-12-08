@@ -49,19 +49,20 @@ ou existant, web/embarqué/IA.</li>
 <table>
 <tr><th>Jalon</th><th>Preuve</th></tr>
 <tr><td class="ok">Parallélisme causal</td><td>fib(27) ×2.9 sur i7-870</td></tr>
-<tr><td class="ok">Codegen C</td><td>fib(25)×20 : ≈×150, scalaires + 4 types de listes + str, arité illimitée</td></tr>
-<tr><td class="ok">Cristallisation + déopt douce</td><td><code>juv trace</code> → natif, signature inconnue → re-trace</td></tr>
-<tr><td class="ok">Interop</td><td>FFI C (<code>foreign</code>), workers Python/Node + objets distants, <strong>Wasm</strong>, ruby/php, mémoire partagée inter-processus, PPS <code>capable()</code></td></tr>
-<tr><td class="ok">Langage</td><td>POO, exceptions, match, fermetures, TCO, contrats requires/ensures (interprété <em>et</em> natif), bignum</td></tr>
+<tr><td class="ok">Codegen C + VM registres</td><td>fib(25)×20 : ≈×150 ; VM bytecode = moteur par défaut (registres typés Int/Float, inline cache, superinstructions)</td></tr>
+<tr><td class="ok">Cristallisation + déopt douce</td><td><code>juv trace</code> → natif, signature inconnue → re-trace ; recristal à chaud par watcher (I-7)</td></tr>
+<tr><td class="ok">Interop</td><td>FFI C (<code>foreign</code>), workers Python/Node + objets distants, <strong>hôte Wasm maison</strong> (MVP + post-MVP + exceptions + Component Model), ruby/php/JVM/.NET, shm inter-processus <strong>zéro-copie</strong> (<code>shm_tptr</code>), PPS <code>capable()</code></td></tr>
+<tr><td class="ok">Ingest X1</td><td><code>juv ingest</code> : Python (parité stdlib), JS (~97% idiomes + regex maison), Lua, C, Rust, Julia, R, Elixir — parseurs maison zéro-dep</td></tr>
+<tr><td class="ok">GPU + tenseurs</td><td>SPIR-V Vulkan f64/i32/f32 : <code>n_add/n_mul/n_dot/n_sum</code>, staging device-local, async/fences, fallback CPU auto-validé</td></tr>
+<tr><td class="ok">Langage</td><td>POO, exceptions, match, fermetures, TCO, contrats requires/ensures (interprété <em>et</em> natif), bignum exact, IR polyédrique <code>juv poly</code></td></tr>
 </table>
 
 <h2>Trajectoire</h2>
 <ul>
-<li class="next">VM bytecode (listing <code>juv bytecode</code> posé), JIT/LLVM</li>
+<li class="next">JIT/LLVM au-delà du cristal C</li>
 <li class="next">TMAD complet compatible Arrow + shm workers</li>
-<li class="next">JVM/.NET/BEAM/Lua/R/Julia, GPU CUDA/Vulkan</li>
-<li class="next">Germe : binaire auto-adaptatif optimal-par-CPU (I-7)</li>
-<li class="next">X1 : code étranger abaissé dans le GSP (Truffle-like)</li>
+<li class="next">GPU : Metal/CUDA (bloqué par la règle zéro-dep aujourd'hui)</li>
+<li class="next">Neuro-symbolique : preuves + coût appris guidant l'exécution</li>
 </ul>
 
 <p><a href="https://github.com/fjjjuv/juv">github.com/fjjjuv/juv</a> —

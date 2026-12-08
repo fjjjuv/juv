@@ -50,19 +50,19 @@ langages — pas besoin d'un pont par langage :
 |---|---|---|
 | **ABI C / bibliothèques natives** (`.so`, `.dll`, `.dylib`) | C, C++, Rust, Zig, Go, Fortran, Nim, D, Swift, .NET natif… | **livré** — `foreign "lib.dll": f(a,b) -> int` |
 | **Workers runtimes dynamiques** (process persistant + objets distants) | Python (tout pip installé), Node.js (tout npm, natifs `node:`) | **livré** — `foreign "python:math"`, `foreign "node:crypto"` |
-| **Tissu mémoire canonique zéro-copie** (TMAD, layout compatible Arrow) | échange de données et tenseurs en mémoire partagée — IPC, `mmap`, pointeurs bruts — sans sérialisation ni copie | **v0 fichiers livré** ; mémoire partagée = prochain jalon |
-| **WebAssembly / Component Model** | Rust, C/C++, Go, C#, Kotlin, AssemblyScript… en mode sandboxé et portable | trajectoire |
-| **VMs & runtimes managés** | JNI/FFM → JVM (Java, Kotlin, Scala, Clojure) ; C-API/embeddings (Python) ; V8 (JS/TS) ; .NET (C#/F#) ; BEAM (Erlang/Elixir) ; Lua, Ruby, PHP, R, Julia | trajectoire — même patron que les workers |
-| **GPU & matériel** | Vulkan compute (SPIR-V assemblé, f64) — CUDA, Metal en trajectoire | **v0 livré** — `n_add`/`n_mul` routés GPU si `gpu_probe()`, fallback CPU auto-validé |
+| **Tissu mémoire canonique zéro-copie** (TMAD, layout compatible Arrow) | échange de données et tenseurs en mémoire partagée — IPC, `mmap`, pointeurs bruts — sans sérialisation ni copie | **livré** — `shm_*` segments typés + `shm_tptr` ptr brut vers `foreign` C |
+| **WebAssembly / Component Model** | Rust, C/C++, Go, C#, Kotlin, AssemblyScript… en mode sandboxé et portable | **livré** — hôte maison MVP+post-MVP+exceptions, composants `with`/instances/canon |
+| **VMs & runtimes managés** | JNI/FFM → JVM (Java, Kotlin, Scala, Clojure) ; C-API/embeddings (Python) ; V8 (JS/TS) ; .NET (C#/F#) ; BEAM (Erlang/Elixir) ; Lua, Ruby, PHP, R, Julia | **livré** — `java:`/`dotnet:`/ruby/php + workers Python/Node |
+| **GPU & matériel** | Vulkan compute (SPIR-V assemblé, f64/i32/f32) — CUDA, Metal en trajectoire | **livré** — `n_*` routés GPU si `gpu_probe()`, staging device-local + async/fences, fallback CPU auto-validé |
 
 Une **seule surface syntaxique** : `foreign "lang:mod": f(x) -> ty`.
 La complexité du runtime reste sous le capot.
 
 ## Ce qui est livré et mesuré aujourd'hui
 
-Perf mesurée (i7-870) : fib(27) interprété 2.35 s → **0.82 s en
-parallèle (×2.9, zéro annotation)** ; fib(25)×20 : 103 s →
-**0.69 s compilé C (≈×150)**.
+Perf mesurée (i7-870, release) : fib(27) VM **~200 ms** ;
+fib(25)×20 VM séq. ~1.65 s → **cristal eval 21 ms (≈×78)** ;
+tenseur 100k `n_mul`+`n_sum` ×20 : **132 ms**, pic RSS 13.1 Mio.
 
 - **M1** — langage complet + interpréteur + parallélisme causal auto
 - **M2** — modules, méthodes, pool de threads, persistance JUVG2
@@ -85,29 +85,38 @@ parallèle (×2.9, zéro annotation)** ; fib(25)×20 : 103 s →
   **objets distants** (`h.m(a)`, `h[k]`, `h[k]=v`, `h.attr`, `h(args)`
   via `__call__`, kwargs distants)
 - **M5** — TMAD v0 : buffers auto-descriptifs `TMAD1` + lecteurs
-  C/Python de référence (zéro-copie mémoire = suite)
+  C/Python de référence ; **zéro-copie mémoire via codegen** :
+  `shm_tptr`/`shm_tinfo` exposent le pointeur brut du segment —
+  `foreign` C indexe en place, aucune copie
 - **M8** — bignum exact (`big_*`, `bigf_*`) + tenseurs `n_tensor`,
   `n_add`/`n_mul`/`n_dot`, `n_shape`/`n_get`/`n_set`
 - **T1** — mémoire partagée nommée zéro-copie `shm_init/put/get`
-  (segment inter-processus, layout TMAD)
-- **T2** — `foreign "wasm:mod.wasm"` — host Wasm maison zéro-dep
+  (segment inter-processus, layout TMAD) + blocs typés
+  `shm_put_t/get_t` + `shm_sweep` pids morts
+- **T2** — `foreign "wasm:mod.wasm"` — host Wasm maison zéro-dep :
+  MVP + post-MVP + exceptions + **Component Model** (`with`,
+  instances imbriquées, canon lift/lower ABI)
 - **T3** — ponts managés génériques `langworker`/`langbridge`
   (`foreign "php:f"` — patron process lignes-JSON + objets distants)
+  + JVM `java:` + .NET
 - **I-4** — `capable(cap, arité)` : appels par capacité déclarative
 - **I-6** — preuves `PRF` accumulées dans `.gspdb`, seuil de chaleur
   du JIT (`HOT=8`)
 - **I-7** — `juv germe` : binaire auto-adaptatif (GSP + coûts + preuves
   écloses par-CPU à l'installation)
-- **T4 v0** — Vulkan compute : `n_add`/`n_mul` routés GPU quand
-  `gpu_probe()`, SPIR-V f64 assemblé à la main, fallback CPU
+- **T4** — Vulkan compute complet : `n_add`/`n_mul`/`n_dot`/`n_sum`
+  routés GPU quand `gpu_probe()`, SPIR-V f64/i32/f32 assemblé à la
+  main, réduction multi-pass, **staging device-local**,
+  **async/fences** (`n_*_async`/`n_await` jetons), fallback CPU
   **auto-validé** (le GPU ne peut pas renvoyer un résultat faux)
 - **F6** — grammaire TextMate `editors/vscode/` ; **H6** — site +
-  `GOVERNANCE.md` ; **Juv-870** — `juv metrics` (consommation i7-870)
+  `GOVERNANCE.md` + `docs/api/builtins.md` + workflow Pages ;
+  **Juv-870** — `juv metrics` (consommation i7-870, mesures JOURNAL)
 - **X1** — `juv ingest` : exécuter du code étranger **sans son
-  runtime**. **Python** : parseur maison, parité stdlib totale.
-  **JS** : ~90 % des idiomes (classes, destructuring, spread,
-  gabarits, switch fallthrough, `arguments`, `?.`/`??`, bitwise…) —
-  le `.juv` émis passe par le même GSP et cristallise en C pareil
+  runtime**, parseurs maison zéro-dep. **Python** : parité stdlib
+  totale. **JS** : ~97 % des idiomes (+ regex maison). **Lua, C,
+  Rust, Julia, R, Elixir** : fronts v0 — le `.juv` émis passe par
+  le même GSP et cristallise en C pareil
 
 Le langage au quotidien : fonctions, `class`+héritage,
 `try/except/finally`, `match`, décorateurs, lambdas, fermetures,

@@ -18,7 +18,7 @@ fn ends_return(g: &Graph, body: &[NodeId]) -> bool {
     use NodeKind::*;
     match body.last() {
         Some(&s) => match g.kind(s) {
-            Return(_) => true,
+            Return(_) | ExprStmt(_) => true, // ExprStmt = retour implicite
             If { arms, else_ } => {
                 !else_.is_empty()
                     && ends_return(g, else_)
@@ -116,9 +116,11 @@ pub fn emit_fn(
             w += &format!("  {ct} {l};\n");
         }
     }
-    for s in body {
+    let (last, head) = body.split_last().unwrap();
+    for s in head {
         stmts(&mut ctx, *s, &mut w, 1)?;
     }
+    crate::emit_tail::stmts_tail(&mut ctx, *last, &mut w, 1)?;
     w += "}\n";
     Some((w, ctx.ret?))
 }

@@ -23,6 +23,7 @@ mod emit_rcomp;
 mod emit_rcol;
 mod emit_ret;
 mod emit_stmt;
+mod emit_tail;
 mod emit_vars;
 mod gpu;
 mod gpu2;

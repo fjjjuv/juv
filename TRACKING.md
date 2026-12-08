@@ -5,19 +5,21 @@ Seule la case compte. Le **détail complet** de chaque salve
 (mécanismes, mesures, fichiers) vit dans **`JOURNAL.md`** — ce
 fichier ne garde que les résumés et la liste des ouverts.
 
-Perf mesurée (i7-870) : fib(27) interprété 2.35s → parallèle **0.82s
-(×2.9)** ; fib(25)×20 : 103s interprété → **0.69s compilé C (≈×150)**.
+Perf mesurée (i7-870, release) : fib(27) VM **~200ms** ; fib(25)×20
+VM seq ~1.65s → **cristal eval 21ms (≈×78)** ; tenseur 100k
+`n_mul`+`n_sum` ×20 : **132ms**, pic RSS 13.1 Mio.
 Rust stable-gnu, zéro dépendance externe, Apache-2.0.
 Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
 
 ## État de session
 
-- **Dernier commit** : **T2 Component Model complet** (`wasm/comp*`
-  + `wlink` — `with`, canon/ABI, composants imbriqués).
-- **En cours** : — (« À FAIRE » = uniquement les résidus T4).
-- **Prochaine étape** : résidus T4 (staging/async/f32 dès qu'un
-  device Vulkan est dispo pour auto-valider) ; Metal/CUDA restent
-  bloqués par la règle zéro-dep.
+- **Dernier commit** : **M5 zéro-copie** (`shm_tptr`/`shm_tinfo`)
+  + **fix retour implicite cristallisable** (`emit_tail`) +
+  mesures Juv-870 publiées + site à jour + docs API.
+- **En cours** : — (« À FAIRE » = vide hors règles permanentes).
+- **Prochaine étape** : résidus T4 hardware-only (vérifier les
+  chemins staging/async/f32 sur un device Vulkan réel) ;
+  Metal/CUDA restent bloqués par la règle zéro-dep.
 
 ## En un coup d'œil (tout livré)
 
@@ -28,7 +30,9 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
 - [x] **E2** codegen C (scalaires→listes→dicts/sets→structs→retours,
   ×150) ; **VM bytecode** = moteur par défaut de `juv run`
 - [x] **B8** `foreign` C : bloc multi-décl, callbacks Juv→C, structs
-- [x] **M5** TMAD v0 · **M6** contrats + `state:` + erreurs causales
+- [x] **M5** TMAD v0 + **zéro-copie codegen** (`shm_tptr`/`shm_tinfo`
+  → ptr brut du segment vers `foreign` C) · **M6** contrats +
+  `state:` + erreurs causales
 - [x] **M7** ponts Python/Node : workers persistants + objets distants
 - [x] **M8** bignum exact + tenseurs · **T4** Vulkan compute GPU
 - [x] **T1** shm zéro-copie inter-processus · **T2** host wasm maison
@@ -72,11 +76,13 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
 - `delete a[i]` → trou `none`, longueur conservée (choix JS v10)
 - `+` JS sur dict/objet → `[object Object]` (jadd, concat str)
 
-### Continu (règles permanentes — jamais « finis »)
-- [ ] Docs/README + TRACKING à jour à chaque salve (GOVERNANCE)
-- [ ] Juv-870 : publier les mesures par jalon
-- [ ] H6 : déploiement du site, docs API
-- [ ] M5 : zéro-copie mémoire via codegen (suite TMAD)
+### Continu — jalons livrés (les règles restent permanentes)
+- [x] Docs/README + TRACKING à jour à chaque salve (GOVERNANCE)
+- [x] Juv-870 : mesures publiées (JOURNAL — fib/tenseur, phases)
+- [x] H6 : site à jour + `docs/api/builtins.md` + workflow Pages
+  (Settings → Pages = un clic pour publier `site/`)
+- [x] M5 : zéro-copie mémoire via codegen — `shm_tptr`/`shm_tinfo`
+  (ptr brut du segment TMAD → `foreign` indexe sans copie)
 
 ## FAIT — résumé par jalon
 
@@ -104,7 +110,8 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
 - [x] **T1** : `shm_init/put/get/getlist/close/refs/free` + `juvshm`
   Py ; **blocs typés Arrow/TMAD** `shm_put_t/get_t` (magic `'TM'` +
   dtype+dims row-major) + **sweep** refs des pids morts (registre
-  @24 — >5 attachés simultanés = non suivis, limite doc)
+  @24 — >5 attachés simultanés = non suivis, limite doc) ;
+  **M5 zéro-copie** `shm_tptr`/`shm_tinfo` (ptr brut → `foreign`)
 - [x] **T2** : host maison (MVP + tail-call/sign-ext/trunc_sat/
   exceptions/multi-mémoire/bulk/tables), `wasm_read/write/setg/imp`,
   fallback worker Node ; **Component Model** (`wasm/comp*` +
@@ -117,7 +124,13 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
 - [x] **T4** : SPIR-V assemblé `n_add`/`n_mul`/`n_dot` f64,
   auto-validation CPU au 1er dispatch, fallback transparent ;
   **réduction multi-pass** `n_sum` (arbre ping-pong `spv3`/`vkn`)
-  + **dtype i32** (`shader_i`/`vki32`, tenseurs `Int`<2³¹)
+  + **dtype i32** (`shader_i`/`vki32`, tenseurs `Int`<2³¹) ;
+  **staging device-local** (`vks`+copies+barrières), **async/fences**
+  (`vka::Job`+jetons `n_*_async`/`n_await`), **f32 opt-in**
+  (`n_add32`/`n_mul32`/`n_sum32`, palier CPU = parité bits)
+- [x] **E2 fix** — **retour implicite cristallisable** : `ExprStmt`
+  terminal ≡ `return` (`emit_tail`, propagation `If`/`Seq`) ;
+  l'idiome `def f(n): n*n` partait silencieusement en interprété
 - [x] **X1 Python** : `python -c ast` → Json → .juv puis parseur
   maison (parité stdlib 3.14 top-level, succès et refus)
 - [x] **X1 JS v1→v18** : lexer/Pratt/stmts → Json pyast partagé ;
@@ -138,7 +151,11 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   chaîne If+`when`, `|>` via `call_of`, `case`/`cond`/`for`/`try`/
   `with`→walrus, `&f/N`→Lambda, `defstruct`→class, `defmodule`
   aplati) ; fix assoc. Pratt `rb>lb` partagé
-- [x] **Juv-870** : wall/cpu/RSS + phases load/cgen/eval
+- [x] **Juv-870** : wall/cpu/RSS + phases load/cgen/eval —
+  mesures publiées JOURNAL (fib VM/cristal, tenseur 100k)
+- [x] **H6** : site `site/` à jour + `docs/api/builtins.md` +
+  workflow `.github/workflows/pages.yml` (déploiement = activer
+  Pages dans Settings)
 
 ## Décisions figées (le « pourquoi »)
 

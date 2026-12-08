@@ -295,3 +295,32 @@ fn list_oob_native_errors() {
     std::fs::remove_dir_all(&ok).ok();
     std::fs::remove_dir_all(&d).ok();
 }
+
+/// Retour implicite (idiome Juv `def f(n): n*n`, `if` terminal) —
+/// l'`ExprStmt` de queue ≡ `return` ; `If`/`Seq` propagent la queue.
+/// Une queue sans valeur (`print`) reste interprétée, sortie égale.
+#[test]
+fn implicit_return_compiles() {
+    if !have_cc() {
+        return;
+    }
+    let d = dir("imp");
+    std::fs::write(
+        d.join("f.juv"),
+        "def sq(n): n * n\n\
+         def sgn(n):\n    if n >= 0:\n        1\n    else:\n        0 - 1\n\
+         def dbl(n):\n    x = n * 2\n    x + 1\n\
+         def sh(n):\n    print(\"sh\", n)\n\
+         print(sq(6), sgn(-3), sgn(9), dbl(20), sh(7))\n\
+         for i in range(9):\n    sq(i)\n    sgn(i)\n    dbl(i)\n    sh(i)\n",
+    )
+    .unwrap();
+    let (i_out, _, i_ok) = run(&d, &["run", "f.juv"]);
+    assert!(i_ok);
+    run(&d, &["trace", "f.juv"]);
+    let (c_out, c_err, c_ok) = run(&d, &["run", "--crystal", "f.juv"]);
+    assert_eq!(c_out, i_out, "sortie native ≠ interprétée");
+    // sq + sgn + dbl cristallisent ; sh (queue `print` = none) non.
+    assert!(c_ok && c_err.contains("3 fn compilées"), "err: {c_err}");
+    std::fs::remove_dir_all(&d).ok();
+}

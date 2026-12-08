@@ -51,65 +51,7 @@ pub(crate) fn stmts(
             .extend(b.iter().map(|e| unexpr(ctx.g, *e))),
         State(_) => return None,
         Return(e) => {
-            // `return [a, b, ..]` / `{k: v}` / `{e}` — littéraux →
-            // buffer statique juv_rb (paires entrelacées pour dict).
-            match ctx.g.kind(*e) {
-                List(items) => {
-                    return crate::emit_ret::ret_list(ctx, items, w, ind);
-                }
-                Dict(items) => {
-                    return crate::emit_rcol::ret_dict(ctx, items, w, ind);
-                }
-                Set(items) => {
-                    return crate::emit_rcol::ret_set(ctx, items, w, ind);
-                }
-                SComp { expr, vars, iter, cond } => {
-                    return crate::emit_rcomp::ret_scomp(
-                        ctx, *expr, vars, *iter, *cond, w, ind,
-                    );
-                }
-                _ => {}
-            }
-            let (s, t) = expr(ctx, *e)?;
-            if !crate::ty::is_num(t)
-                && crate::ty::elem(t).is_none()
-                && crate::ty::dkv(t).is_none()
-                && t != Ty::CStr
-            {
-                return None;
-            }
-            match ctx.ret {
-                None => ctx.ret = Some(t),
-                Some(r) if r == t => {}
-                _ => return None, // types de retour mixtes → refus
-            }
-            pad(w, ind);
-            // `ensures:` : `result` lié (type du retour), `juv_err=4`
-            // si un contrat échoue — vérifié côté Juv post-appel.
-            if !ctx.ens.is_empty() {
-                let (ct, vs) = if t == Ty::Float {
-                    ("double", s.clone())
-                } else {
-                    ("int64_t", format!("(int64_t)({s})"))
-                };
-                *w += &format!("{{ {ct} result = {vs};\n");
-                ctx.vars.insert("result".into(), t);
-                for e in ctx.ens.clone() {
-                    let (es, _) = expr(ctx, e)?;
-                    pad(w, ind + 1);
-                    *w += &format!("if(!({es})){{juv_err=4;return 0;}}\n");
-                }
-                pad(w, ind);
-                *w += "}\n";
-                pad(w, ind);
-            }
-            if t == Ty::Float {
-                *w += &format!("return juv_d2i({s});\n");
-            } else if t == Ty::CStr {
-                *w += &format!("return (int64_t){s};\n"); // `char*`
-            } else {
-                *w += &format!("return {s};\n"); // liste : `s` = ptr
-            }
+            return crate::emit_tail::ret_val(ctx, *e, w, ind);
         }
         Assign { name, value, .. } => {
             let (s, t) = expr(ctx, *value)?;

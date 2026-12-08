@@ -36,6 +36,10 @@ pub fn crystal_codegen(g: &Graph, lib_path: &Path) -> usize {
     // **et CHAUDE** : la cristallisation se mérite — sous `HOT`
     // preuves cumulées (PRF du `.gspdb`) la fn reste interprétée
     // (une fn appelée une fois au trace ne paie pas gcc).
+    let dbg = std::env::var("JUV_CG_DEBUG").is_ok();
+    if dbg {
+        eprintln!("[cg] fns={:?} crystal={:?}", fns.iter().map(|f| &f.name).collect::<Vec<_>>(), crystal.keys().collect::<Vec<_>>());
+    }
     let mut ptys: BTreeMap<String, Vec<Ty>> = BTreeMap::new();
     for f in &fns {
         let ok = !f.gen
@@ -53,6 +57,9 @@ pub fn crystal_codegen(g: &Graph, lib_path: &Path) -> usize {
             .get(&f.name)
             .filter(|s| s.len() == 1)
             .and_then(|s| parse_sig(s.iter().next().unwrap()));
+        if dbg {
+            eprintln!("[cg] {} ok={} sig={:?} cs={:?}", f.name, ok, sig_num.is_some(), crate::traces::cs_proofs(&f.name));
+        }
         if ok {
             if let Some(t) = sig_num.filter(|t| t.len() == f.params.len()) {
                 ptys.insert(f.name.clone(), t);
