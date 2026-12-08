@@ -28,6 +28,17 @@ mod rcs5;
 mod rch;
 mod rlx;
 mod rlx2;
+mod rrp;
+mod rrpb;
+mod rrpe;
+mod rrpe2;
+mod rrpe3;
+mod rrpe4;
+mod rrpe5;
+mod rrpe6;
+mod rrps;
+mod rrps2;
+mod rrx;
 mod rmet;
 mod ccd;
 mod ccd2;
@@ -136,6 +147,8 @@ pub fn ingest(path: Option<&String>, run: bool) -> i32 {
         ast_rs(path)
     } else if path.ends_with(".jl") {
         ast_jl(path)
+    } else if path.ends_with(".r") || path.ends_with(".R") {
+        ast_r(path)
     } else {
         ast(path)
     } {
@@ -206,6 +219,17 @@ fn ast_jl(path: &str) -> Result<Json, String> {
     let src = std::fs::read_to_string(path)
         .map_err(|_| format!("ingest : {path} illisible"))?;
     jlp::file(&src)
+}
+
+/// `.r`/`.R` : parseur R v0 `rrp::file` (T3).
+fn ast_r(path: &str) -> Result<Json, String> {
+    let src = std::fs::read_to_string(path)
+        .map_err(|_| format!("ingest : {path} illisible"))?;
+    let j = rrp::file(&src)?;
+    if std::env::var("JUV_AST").is_ok() {
+        eprintln!("{j:?}");
+    }
+    Ok(j)
 }
 
 fn ast_js(path: &str) -> Result<Json, String> {

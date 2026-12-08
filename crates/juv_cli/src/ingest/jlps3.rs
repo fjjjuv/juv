@@ -78,7 +78,9 @@ fn params(p: &mut P) -> Result<(Vec<Json>, Vec<Json>, Json), String> {
     let defs: Vec<Json> = ps
         .iter()
         .skip_while(|(_, d)| d.is_none())
-        .map(|(_, d)| d.clone().unwrap_or(Json::Null))
+        .map(|(_, d)| {
+            d.clone().unwrap_or(obj("Const", &[("v", Json::Null)]))
+        })
         .collect();
     Ok((args, defs, star))
 }

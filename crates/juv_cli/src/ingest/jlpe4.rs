@@ -82,7 +82,10 @@ pub fn postfix(p: &mut P, mut e: Json) -> Result<Json, String> {
             p.nl();
             while !p.at_p(b']') {
                 let i = super::jlpe5::index_expr(p, &e)?;
-                e = call(name("lget"), vec![e, i]);
+                e = match super::jlpe5::slice_of(&e, &i) {
+                    Some(s) => s, // `v[a:b]` → Slice
+                    None => call(name("lget"), vec![e, i]),
+                };
                 p.nl();
                 if !p.at_op(",") {
                     break;

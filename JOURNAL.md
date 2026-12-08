@@ -1288,3 +1288,31 @@ endswith/sorted/enumerate/zip`, fix `not x in l`.
   lset/ternaire/parse + items struct/while/let/try/comp/elseif/
   isa/broadcast/enumerate — sortie e2e exacte. Suite : **421**,
   0 échec.
+
+## Salve — X1-R v0 (T3, parseur maison `rr*`) + fix assoc. Pratt
+
+- Front R : `rrx` lexer (`#`, idents pointés `a.b`, `%x%`,
+  `<-`/`<<-`/`=`/`->`/`->>`, backticks, `.5` nombre) ; `rrp`/`rrpb`
+  (`{…}` ou stmt unique, `else` post-newline) ; `rrpe` Pratt +
+  chaîne d'assign (`a<-b<-v` droite, `v->a->b` gauche) ; `rrpe2`
+  atomes (`if`→IfExp, `function`→Lambda) ; `rrpe3` infix
+  (`a:b`→range incl., `%x%`, `|`/`&`→BoolOp, `|>`) + postfixe
+  (`[`/`[[`/`$`/`@`/`::`/`|>`) ; `rrpe4`/`rrpe5` routage
+  (`cat`/`paste`/`substr`/`head`/`ncol`/`mean`/`names`/`unlist`/
+  `seq*`/`rep`/`sort`/`is.*`/`as.*`/`sapply`+swap) ; `rrpe6`
+  index (`lget` 1-base, `v[a:b]`→Slice, `lget` chaîné) ;
+  `rrps`/`rrps2` (if/while/for/repeat→`while true`, `function`→
+  Fn `tailify` retour implicite, `...`→`*args`, `k=v`→defs).
+- **Bug Pratt trouvé** : ma convention bp (`rb<lb`) rendait
+  TOUS les ops assoc. droite (`10-3-2`→9). Corrigé `rrpe`+
+  `jlpe` (rb>lb = gauche ; `^`/`?`/`:` Julia restent droite/
+  manuel). C `cce` et Rust `rce` (schéma `pr+1`) déjà corrects.
+- Autres fixes : `->` jamais détecté (`starts_with('>')` sur
+  `-`!) ; `sapply(it,fn)`→`map(fn,it)` (ordre Juv) ; `...`
+  lexé `Id` en R (point dans les idents) ; `defs` Null brut →
+  `Const` (crash `expr` — `jlps3` aussi patché) ; `v[a:b]`
+  slice via détection `Call range` (R + Julia `jlpe5::slice_of`).
+- Tests `ingest_r_tests` (+2) : corpus fib/for/lget/dict/paste/
+  ternaire/sapply + items while/repeat/next/elseif/`->`/`a<-b<-v`/
+  paste0/seq+by/rep/slices/substr/is.*/as.int/`[[`/k=v+`...`/
+  if→lambda/`|>` — sortie e2e exacte. Suite : **423**, 0 échec.
