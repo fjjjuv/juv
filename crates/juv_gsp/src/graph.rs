@@ -8,7 +8,7 @@ use crate::node::{Node, NodeId, NodeKind};
 use std::collections::HashMap;
 
 /// Graphe sémantique : table de nœuds + index de déduplication.
-#[derive(Debug, Default)]
+#[derive(Debug, Default, Clone)]
 pub struct Graph {
     nodes: Vec<Node>,
     /// hash du kind → NodeId (content-addressing)

@@ -57,7 +57,7 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   f32/int
 - [x] **VM** : registres typés (Int/Float en slots, sans enum `Value`)
 - [ ] **M8** : IR polyèdres (fondation GPU/T4)
-- [ ] **I-2** : exploration d'équivalences en tâche de fond
+- [x] **I-2** : exploration d'équivalences en tâche de fond
 
 ### Écarts acceptés (documentés, pas des bugs)
 - `typeof null` JS → `"undefined"` (`none` couvre null+undefined)

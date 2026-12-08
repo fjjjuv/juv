@@ -290,6 +290,13 @@ pub fn trace(path: Option<&String>, text: bool, vm: bool) -> i32 {
                 .parent()
                 .unwrap_or(Path::new("."))
                 .to_path_buf();
+            // I-2 : exploration d'équivalences en tâche de fond —
+            // pendant l'eval, un worker (fold+grow+saturate+rebuild)
+            // cherche la forme canonique sur un snapshot ; à la fin
+            // le `.gspdb` écrit embarque cette forme + les coûts
+            // traduits par la map composée (métadonnées conservées).
+            let gsnap = g.clone();
+            let xw = std::thread::spawn(move || juv_gsp::explore(&gsnap));
             if let Err(e) = run_module_at(&mut g, root, &base) {
                 eprintln!("erreur: {e}");
                 return 1;
@@ -350,14 +357,23 @@ pub fn trace(path: Option<&String>, text: bool, vm: bool) -> i32 {
                 e.0 += ns;
                 e.1 += n;
             }
+            // I-2 : le worker d'équivalences fini → le graphe
+            // persisté = forme canonique, métadonnées transplantées,
+            // `costs` traduites (id source → id canonique).
+            let (mut pg, xmap, ncls) = xw.join().unwrap_or_else(|_| {
+                let n = g.len() as u32;
+                (g.clone(), (0..n).collect(), 0)
+            });
+            juv_gsp::merge_explored(&mut g, &mut pg, &xmap);
+            eprintln!("[explore : {ncls} classes, {} nœuds]", pg.len());
             match std::fs::File::create(&gp)
                 .map(std::io::BufWriter::new)
                 .map_err(|e| e.to_string())
                 .and_then(|mut w| {
                     if text {
-                        juv_gsp::persist::save(&g, &mut w).map_err(|e| e.to_string())
+                        juv_gsp::persist::save(&pg, &mut w).map_err(|e| e.to_string())
                     } else {
-                        juv_gsp::persist::save_bin(&g, &mut w)
+                        juv_gsp::persist::save_bin(&pg, &mut w)
                             .map_err(|e| e.to_string())
                     }
                 }) {

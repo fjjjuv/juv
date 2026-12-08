@@ -1190,3 +1190,28 @@ endswith/sorted/enumerate/zip`, fix `not x in l`.
   fr.top` ; `fpos >= top` appelant → `ret` conserve les registres.
 - Perf debug : boucle while 3M `(s += i*i)` : ~4.4s → ~3.8s
   (**−10/15%**). Suite workspace verte (407 tests, 0 échec).
+
+## I-2 : exploration d'équivalences en tâche de fond
+
+- Règles d'équivalence **dans la signature** (`esig::sig_depth`)
+  — pas de croissance de graphe : les formes équivalentes
+  s'internent au **même** nœud → fusion native en une classe.
+  Inconditionnelles uniquement (même ordre d'éval, pureté non
+  requise) : `not(cmp)`→cmp inversé, `a+(-b)`→`a-b`, `0-x`→`-x`
+  (entier seul, `0.0-x` préservé), `Ternary` cond niée → branches
+  swap, `-(-x)`→x ; `*`/comparaisons commutées sur opérandes
+  `escore::pure` seuls (impurs gardent l'ordre).
+- `explore(g)` (`rewrite`) : `fold_map` → `EClasses::saturate` →
+  `rebuild_map` ; retourne (graphe canonique, map **composée**
+  ancien→nouvel id, nb classes). `optimize` = `explore.0`.
+- `merge_explored` : transplant traces/preuves/errs/pwins/
+  capcosts + `costs` traduites par la map (id source→canonique).
+- `juv trace` : worker `explore` sur snapshot `g.clone()` pendant
+  l'eval ; au join → graphe canonique + métadonnées persistées
+  dans `.gspdb` ; report `[explore : N classes, M nœuds]`.
+- Scissions ≤150 : `signature`→`esig.rs`, `rebuild(_map)`→
+  `erebuild.rs`, `fold_binary`/`simplify*`→`rfold.rs`.
+- Tests `egraph_tests` (+5) : `not_cmp_inverts`(3 paires),
+  `not_cmp_inverts_impure`, `add_neg_is_sub`,
+  `ternary_negated_cond`, `zero_sub_is_neg`. E2e `juv opt` :
+  `u=a<b / v=b>a` fusionnés, `23→20 nœuds`. Suite : 411, 0 échec.

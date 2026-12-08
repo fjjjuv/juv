@@ -9,133 +9,63 @@
 
 use crate::children::map_children;
 use crate::graph::Graph;
-use crate::node::{NodeId, NodeKind};
+use crate::node::NodeId;
 
-/// Reconstruit le graphe : pliage constant + saturation d'égalité
-/// (e-classes → extraction canonique).
+/// Reconstruit le graphe : pliage constant + croissance des
+/// équivalences (I-2) + saturation d'égalité → extraction
+/// canonique guidée par le coût appris.
 pub fn optimize(g: &Graph) -> Graph {
-    let folded = fold(g);
-    crate::egraph::EClasses::saturate(&folded).rebuild(&folded)
+    explore(g).0
+}
+
+/// `optimize` complet + artefacts pour le worker en tâche de fond
+/// (I-2) : graphe exploré, correspondance **composée** ancien→
+/// nouvel id (pour traduire `costs`), nombre de classes (report).
+pub fn explore(g: &Graph) -> (Graph, Vec<u32>, usize) {
+    let (folded, mf) = fold_map(g);
+    let mut ec = crate::egraph::EClasses::saturate(&folded);
+    let n = ec.n_classes();
+    let (og, mr) = ec.rebuild_map(&folded);
+    // Compose g → folded → explored.
+    let map = (0..g.len() as u32)
+        .map(|i| mr[mf[i as usize] as usize])
+        .collect();
+    (og, map, n)
+}
+
+/// I-2 — après `join` du worker : transplante les métadonnées
+/// runtime (traces/preuves/erreurs/fenêtres) du graphe évalué
+/// dans le graphe exploré, en traduisant `costs` par la map.
+/// À appeler juste avant la persistance `.gspdb`.
+pub fn merge_explored(g: &mut Graph, pg: &mut Graph, xmap: &[u32]) {
+    pg.traces = std::mem::take(&mut g.traces);
+    pg.proofs = std::mem::take(&mut g.proofs);
+    pg.errs = std::mem::take(&mut g.errs);
+    pg.pwins = std::mem::take(&mut g.pwins);
+    pg.capcosts = std::mem::take(&mut g.capcosts);
+    for (t, n) in std::mem::take(&mut g.costs) {
+        if let Some(&d) = xmap.get(t as usize) {
+            *pg.costs.entry(d).or_insert(0) += n;
+        }
+    }
 }
 
 /// Passe 1 : pliage bottom-up des littéraux et conditions constantes.
 pub fn fold(g: &Graph) -> Graph {
+    fold_map(g).0
+}
+
+/// `fold` + correspondance ancien→nouvel id (composition I-2).
+pub fn fold_map(g: &Graph) -> (Graph, Vec<u32>) {
     let mut out = Graph::new();
     let mut map = vec![0u32; g.len()];
     for i in 0..g.len() {
         let node = g.get(i as NodeId);
         let kind = map_children(&node.kind, &mut |c| map[c as usize]);
-        let kind = simplify(kind, &mut out);
+        let kind = crate::rfold::simplify(kind, &mut out);
         map[i] = out.intern(kind, node.line);
     }
     out.root = g.root.map(|r| map[r as usize]);
-    out
+    (out, map)
 }
 
-/// Règles locales sur un nœud déjà remappé. Peut interner de nouveaux
-/// nœuds (littéraux produits par le pliage).
-fn simplify(kind: NodeKind, g: &mut Graph) -> NodeKind {
-    use NodeKind::*;
-    match kind {
-        // `-lit` → lit ; `not true` → false
-        Unary { op: 0, operand } => match g.kind(operand) {
-            Int(v) => Int(-*v),
-            Float(b) => Float((-f64::from_bits(*b)).to_bits()),
-            _ => Unary { op: 0, operand },
-        },
-        Unary { op: 1, operand } => match g.kind(operand) {
-            Bool(b) => Bool(!*b),
-            _ => Unary { op: 1, operand },
-        },
-        Binary { op, lhs, rhs } => fold_binary(g, op, lhs, rhs),
-        // `x if true else y` → x — le nœud DEVIENT la branche (internée)
-        Ternary { cond, then, else_ } => match g.kind(cond) {
-            Bool(true) => g.kind(then).clone(),
-            Bool(false) => g.kind(else_).clone(),
-            _ => Ternary { cond, then, else_ },
-        },
-        // `if cond: ...` — bras false supprimés, true absorbe le reste
-        If { arms, else_ } => simplify_if(arms, else_, g),
-        // `while false:` → corps jamais exécuté → pass
-        While { cond, body: _, else_ } if matches!(g.kind(cond), Bool(false)) => {
-            if else_.is_empty() { Pass } else { Seq { body: else_ } }
-        }
-        // `for x in []` → rien (else éventuel)
-        For { iter, else_, .. } if matches!(g.kind(iter), List(xs) if xs.is_empty()) => {
-            if else_.is_empty() { Pass } else { Seq { body: else_ } }
-        }
-        other => other,
-    }
-}
-
-/// `If` avec bras de conditions constantes :
-/// `if false` → bras mort supprimé ; premier `if/elif true` absorbe la
-/// fin de la chaîne (devient le else_ — ou le corps si i==0).
-fn simplify_if(arms: Vec<NodeId>, mut else_: Vec<NodeId>, g: &mut Graph) -> NodeKind {
-    use NodeKind::*;
-    let mut kept = Vec::new();
-    for a in &arms {
-        if let Arm { cond, body } = g.kind(*a).clone() {
-            match g.kind(cond) {
-                Bool(false) => continue, // bras mort
-                Bool(true) => {
-                    // `elif true:` absorbe la fin de chaîne (et les
-                    // bras suivants sont morts) — non poussé dans kept
-                    else_ = body;
-                    break;
-                }
-                _ => {}
-            }
-        }
-        kept.push(*a);
-    }
-    if kept.is_empty() {
-        if else_.is_empty() { Pass } else { Seq { body: else_ } }
-    } else {
-        If { arms: kept, else_ }
-    }
-}
-
-/// Pliage arithmétique/comparaison sur littéraux.
-fn fold_binary(g: &Graph, op: u8, lhs: NodeId, rhs: NodeId) -> NodeKind {
-    use NodeKind::*;
-    // op : 0=+ 1=- 2=* 3=/ 4=% 5= 6=≠ 7< 8> 9≤ 10≥ 13=** 14=//
-    let (lk, rk) = (g.kind(lhs), g.kind(rhs));
-    if let (Int(a), Int(b)) = (lk, rk) {
-        let (a, b) = (*a, *b);
-        let v = match op {
-            0 => a.checked_add(b).map(Int),
-            1 => a.checked_sub(b).map(Int),
-            2 => a.checked_mul(b).map(Int),
-            3 if b != 0 => Some(Float(((a as f64) / (b as f64)).to_bits())),
-            4 if b != 0 => Some(Int(a % b)),
-            13 => (b as u32 <= 63 && b >= 0).then(|| a.checked_pow(b as u32)).flatten().map(Int),
-            14 if b != 0 => Some(Int(a.div_euclid(b))),
-            _ => None,
-        };
-        if let Some(k) = v {
-            return k;
-        }
-        let c = match op {
-            5 => Some(a == b),
-            6 => Some(a != b),
-            7 => Some(a < b),
-            8 => Some(a > b),
-            9 => Some(a <= b),
-            10 => Some(a >= b),
-            _ => None,
-        };
-        if let Some(c) = c {
-            return Bool(c);
-        }
-    }
-    // "a" + "b" → concat littérale (petite seulement)
-    if op == 0 {
-        if let (Str(a), Str(b)) = (lk, rk) {
-            if a.len() + b.len() <= 256 {
-                return Str(format!("{a}{b}"));
-            }
-        }
-    }
-    Binary { op, lhs, rhs }
-}

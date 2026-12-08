@@ -11,15 +11,18 @@
 
 pub mod children;
 pub mod egraph;
+mod erebuild;
+mod esig;
 mod escore;
 pub mod graph;
 pub mod lower;
 pub mod node;
 pub mod persist;
 pub mod rewrite;
+mod rfold;
 pub mod ufind;
 
 pub use graph::Graph;
 pub use lower::lower_module;
 pub use node::{NodeId, NodeKind};
-pub use rewrite::optimize;
+pub use rewrite::{explore, merge_explored, optimize};

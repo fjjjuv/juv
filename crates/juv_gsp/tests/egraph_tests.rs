@@ -127,3 +127,45 @@ fn impure_mul_not_commuted() {
     ));
     assert_eq!(distinct_assign_values(&g), 2);
 }
+
+/// I-2 — équivalences « exploration » : `not(cmp)`, `a+(-b)`,
+/// `Ternary` à condition niée — toutes sûres sans pureté (même
+/// ordre d'évaluation dans les deux formes).
+#[test]
+fn not_cmp_inverts() {
+    for (a, b) in [
+        ("u = not (a < b)", "v = a >= b"),
+        ("u = not (a == b)", "v = a != b"),
+        ("u = not (a <= b)", "v = a > b"),
+    ] {
+        let g = optimize(&gsp(&format!("{a}
+{b}")));
+        assert_eq!(distinct_assign_values(&g), 1, "{a} ≡ {b}");
+    }
+}
+
+#[test]
+fn not_cmp_inverts_impure() {
+    // `not f() < g()` — sûr même si impur : `not` n'évalue rien.
+    let g = optimize(&gsp(
+        "def f(): return 1
+def g(): return 2
+u = not (f() < g())
+v = f() >= g()",
+    ));
+    assert_eq!(distinct_assign_values(&g), 1);
+}
+
+#[test]
+fn add_neg_is_sub() {
+    let g = optimize(&gsp("u = a - b
+v = a + (-b)"));
+    assert_eq!(distinct_assign_values(&g), 1);
+}
+
+#[test]
+fn ternary_negated_cond() {
+    let g = optimize(&gsp("p = x if not c else y
+q = y if c else x"));
+    assert_eq!(distinct_assign_values(&g), 1);
+}
