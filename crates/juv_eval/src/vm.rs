@@ -40,11 +40,18 @@ pub(crate) fn run_at(
     c: &'static Compiled,
     base: usize,
     v: &mut Vec<Value>,
+    regs: &mut Vec<crate::vmty::TSlot>,
     depth: u32,
     line: u32,
 ) -> Result<Value, EvalError> {
     let mut frames = crate::vmstk::Frames(Vec::new());
-    let mut fr = Fr { v, base, top: base + c.nslots as usize, iters: Vec::new() };
+    let mut fr = Fr {
+        v,
+        regs,
+        base,
+        top: base + c.nslots as usize,
+        iters: Vec::new(),
+    };
     // Frame courante (TCall la remplace — `&'static` : copie directe,
     // l'env reste en Cow car son Owned est requis).
     let mut cur: &'static Compiled = c;

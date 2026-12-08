@@ -44,7 +44,8 @@ pub(crate) fn num_binop_i(
     })
 }
 
-/// Binop slot×slot : fast-path numérique sinon `apply_binop`.
+/// Binop slot×slot : registres typés d'abord (`i64`/`f64` bruts,
+/// zéro `Value` ni clone), sinon fast-path `Value`/`apply_binop`.
 #[inline]
 pub(crate) fn slot_bin(
     op: BinOp,
@@ -53,11 +54,20 @@ pub(crate) fn slot_bin(
     b: u16,
     line: u32,
 ) -> Result<Value, EvalError> {
-    let l = &fr.v[fr.base + a as usize];
-    let r = &fr.v[fr.base + b as usize];
-    match num_binop(op, l, r, line) {
+    let (ra, rb) = (fr.ts(a), fr.ts(b));
+    if ra.t != 0 && rb.t != 0 {
+        let la = if ra.t == 1 { ra.i as f64 } else { ra.f };
+        let lb = if rb.t == 1 { rb.i as f64 } else { rb.f };
+        if ra.t == 1 && rb.t == 1 {
+            return int_op(op, ra.i, rb.i, line);
+        }
+        return float_op(op, la, lb, line);
+    }
+    let l = fr.get(a);
+    let r = fr.get(b);
+    match num_binop(op, &l, &r, line) {
         Some(x) => x,
-        None => apply_binop(op, l.clone(), r.clone(), line),
+        None => apply_binop(op, l, r, line),
     }
 }
 
@@ -70,10 +80,16 @@ pub(crate) fn slot_bin_i(
     k: i64,
     line: u32,
 ) -> Result<Value, EvalError> {
-    let l = &fr.v[fr.base + a as usize];
-    match num_binop_i(op, l, k, line) {
+    let ra = fr.ts(a);
+    match ra.t {
+        1 => return int_op(op, ra.i, k, line),
+        2 => return float_op(op, ra.f, k as f64, line),
+        _ => {}
+    }
+    let l = fr.get(a);
+    match num_binop_i(op, &l, k, line) {
         Some(x) => x,
-        None => apply_binop(op, l.clone(), Value::Int(k), line),
+        None => apply_binop(op, l, Value::Int(k), line),
     }
 }
 

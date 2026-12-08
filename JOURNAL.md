@@ -1169,3 +1169,24 @@ endswith/sorted/enumerate/zip`, fix `not x in l`.
   + bras dispatch `corefns.rs`).
 - Tests `ingest_rust_tests.rs` (`rust_v0_procedural`,
   `rust_v0_methods`). Suite workspace verte (0 échec).
+
+## VM : registres typés (Int/Float sans `Value`)
+
+- `TSlot {i:i64, f:f64, t:u8}` (`vmty`) : `t` 0=canonique dans
+  `v[]`, 1=i64 brut, 2=f64 brut. Registres indexés en **absolu**
+  (`regs[base+s]`) — un `Vec<TSlot>` parallèle à la pile partagée
+  `STK` → **zéro alloc par appel** (resize/fill amortis).
+- `Fr.regs` (`vmi`) + accesseurs : `get`/`set` réécrits en lecture/
+  écriture typée — TOUT le trafic slots (`Load`/`Store`/`Next`/
+  `SBin*St`/`CmpJ*`) passe par là : conversion faite en un point.
+  `iset` = écriture i64 directe (compteur `IterRange` → `Nx::I` —
+  `for i in range` ne matérialise JAMAIS `Value`).
+- `nump::slot_bin*` : `ra.t`/`rb.t` typés → `int_op`/`float_op`
+  bruts (mixte int/float géré) ; sinon `get`+`num_binop`/`apply_binop`.
+- Fenêtres : `vmt::call` zero-fill `[b2, e2)` (poison d'ancienne
+  frame) ; `vmt::tcall`/`vmstk::ret` truncate+resize ; `vmf::REGS`
+  thread-local parallèle à `STK` (même protocole `mem::replace`).
+- `iter_*` extraits → `vmi2.rs` (≤150). Invariant : `regs.len() >=
+  fr.top` ; `fpos >= top` appelant → `ret` conserve les registres.
+- Perf debug : boucle while 3M `(s += i*i)` : ~4.4s → ~3.8s
+  (**−10/15%**). Suite workspace verte (407 tests, 0 échec).

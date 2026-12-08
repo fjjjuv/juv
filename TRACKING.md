@@ -55,7 +55,7 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
 - [ ] **T4** : réductions multi-pass/tuiles, staging, async ;
   Metal/CUDA = **bloqué zéro-dep** (pas de Rust-objc/CUDA sans crate) ;
   f32/int
-- [ ] **VM** : registres typés (Int/Float en slots, sans enum `Value`)
+- [x] **VM** : registres typés (Int/Float en slots, sans enum `Value`)
 - [ ] **M8** : IR polyèdres (fondation GPU/T4)
 - [ ] **I-2** : exploration d'équivalences en tâche de fond
 
@@ -79,7 +79,8 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
 - [x] **B8** : marshalling int/bool/float/str/list/struct-ptr,
   callbacks 8 slots, deadlock FFI corrigé
 - [x] **VM** : pile partagée, `TCall`, superinstructions, inline cache,
-  top-level compilé, flatten call −38%, chemins num −25%, for-slot
+  top-level compilé, flatten call −38%, chemins num −25%, for-slot,
+  **registres typés** `TSlot` Int/Float en index absolu (−10/15% boucle)
 - [x] **Lazy `range`** dans `for` : −94% RSS
 - [x] **I-4** : argmin coût réel + fenêtre `Cw` + poids localité +
   `CPC` persisté + re-sonde 1/64

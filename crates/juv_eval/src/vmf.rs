@@ -25,6 +25,10 @@ std::thread_local! {
     /// `mem::replace` (le niveau imbriqué repart d'un Vec neuf).
     static STK: std::cell::RefCell<Vec<Value>> =
         std::cell::RefCell::new(Vec::with_capacity(256));
+    /// Registres typés parallèles à `STK` (index absolu) — même
+    /// protocole de réentrée que la pile de valeurs.
+    static REGS: std::cell::RefCell<Vec<crate::vmty::TSlot>> =
+        std::cell::RefCell::new(Vec::with_capacity(256));
 }
 
 /// Fn compilée — chemin chaud = 1 load atomique, zéro verrou ni
@@ -84,19 +88,29 @@ pub(crate) fn run_compiled(
     line: u32,
 ) -> Result<Value, EvalError> {
     STK.with(|s| {
-        // `Vec::new()` (pas with_capacity) : la cell garde une pile
-        // VIDE pendant l'appel — les appels imbriqués créent la
-        // leur ; au retour la plus grande reste poolée.
-        let mut v = std::mem::replace(&mut *s.borrow_mut(), Vec::new());
-        let base = v.len();
-        v.extend_from_slice(args);
-        v.resize(base + c.nslots as usize, Value::None);
-        let r = run_at(ctx, env, c, base, &mut v, 0, line);
-        v.truncate(base);
-        let mut cell = s.borrow_mut();
-        if v.capacity() > cell.capacity() {
-            *cell = v;
-        }
-        r
+        REGS.with(|g| {
+            // `Vec::new()` (pas with_capacity) : la cell garde une pile
+            // VIDE pendant l'appel — les appels imbriqués créent la
+            // leur ; au retour la plus grande reste poolée.
+            let mut v = std::mem::replace(&mut *s.borrow_mut(), Vec::new());
+            let mut rg = std::mem::replace(&mut *g.borrow_mut(), Vec::new());
+            let base = v.len();
+            v.extend_from_slice(args);
+            v.resize(base + c.nslots as usize, Value::None);
+            rg.truncate(base);
+            rg.resize(base + c.nslots as usize, crate::vmty::TSlot::Z);
+            let r = run_at(ctx, env, c, base, &mut v, &mut rg, 0, line);
+            v.truncate(base);
+            rg.truncate(base);
+            let mut cell = s.borrow_mut();
+            if v.capacity() > cell.capacity() {
+                *cell = v;
+            }
+            let mut gcell = g.borrow_mut();
+            if rg.capacity() > gcell.capacity() {
+                *gcell = rg;
+            }
+            r
+        })
     })
 }

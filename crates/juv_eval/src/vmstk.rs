@@ -61,6 +61,7 @@ impl Frames {
     ) -> Option<(&'static Compiled, Cow<'static, Env>, usize)> {
         let f = self.0.pop()?;
         fr.v.truncate(f.fpos);
+        fr.regs.truncate(f.fpos);
         fr.push(x);
         fr.base = f.base;
         fr.top = f.base + f.cur.nslots as usize;

@@ -3,10 +3,7 @@
 //! la liste n'est jamais construite), `Next`, `PopIter`.
 //! `IterSt::R` = curseur int (cur, stop, step) — mémoire O(1).
 
-use crate::env::Env;
-use crate::error::EvalError;
 use crate::value::Value;
-use crate::vm::{err, Compiled, Instr};
 
 /// Itérateur d'un `for` de la frame : `V` = items matérialisés +
 /// curseur ; `R` = `range` PARESSEUX (cur, stop, step) — le `for x
@@ -20,8 +17,11 @@ pub enum IterSt {
 /// `[top, len)` = opérandes. `pop` ne descend jamais sous `top`.
 /// `iters` = itérateurs des `for` de la frame — owned : suspendus
 /// dans le record `Fsv` pendant les appels aplaties (flatten call).
+/// `regs` = registres typés PARALLÈLES à `v` (index absolu) : un
+/// slot Int/Float vit dans `regs[base+s]` sans passer par `Value`.
 pub struct Fr<'a> {
     pub v: &'a mut Vec<Value>,
+    pub regs: &'a mut Vec<crate::vmty::TSlot>,
     pub base: usize,
     pub top: usize,
     pub iters: Vec<IterSt>,
@@ -40,104 +40,39 @@ impl Fr<'_> {
     pub fn drain(&mut self, n: usize) -> Vec<Value> {
         self.v.drain(self.v.len() - n..).collect()
     }
+    /// Registre du slot `s` (copie — `TSlot` est `Copy`).
     #[inline]
-    pub fn get(&self, s: u16) -> Value { self.v[self.base + s as usize].clone() }
+    pub fn ts(&self, s: u16) -> crate::vmty::TSlot {
+        self.regs[self.base + s as usize]
+    }
+    /// Lecture d'un slot — brut typé → `Value` à la frontière.
     #[inline]
-    pub fn set(&mut self, s: u16, x: Value) { self.v[self.base + s as usize] = x; }
-}
-
-/// Item suivant de l'itérateur courant (partagé `Next`/`NextG`).
-enum Nx {
-    Done,
-    V(Value),
-}
-fn iter_next(fr: &mut Fr, line: u32) -> Result<Nx, EvalError> {
-    match fr.iters.last_mut() {
-        Some(IterSt::V(items, ix)) => {
-            if *ix >= items.len() {
-                Ok(Nx::Done)
-            } else {
-                let x = items[*ix].clone();
-                *ix += 1;
-                Ok(Nx::V(x))
-            }
+    pub fn get(&self, s: u16) -> Value {
+        let r = self.ts(s);
+        match r.t {
+            1 => Value::Int(r.i),
+            2 => Value::Float(r.f),
+            _ => self.v[self.base + s as usize].clone(),
         }
-        Some(IterSt::R(cur, stop, step)) => {
-            let go = if *step > 0 { *cur < *stop } else { *cur > *stop };
-            if !go {
-                Ok(Nx::Done)
-            } else {
-                let x = Value::Int(*cur);
-                // Débordement du curseur → fin de boucle (comme Done).
-                *cur = cur.checked_add(*step).unwrap_or(*stop);
-                Ok(Nx::V(x))
-            }
+    }
+    /// Écriture d'un slot — Int/Float vivent en brut dans `regs`.
+    #[inline]
+    pub fn set(&mut self, s: u16, x: Value) {
+        let r = &mut self.regs[self.base + s as usize];
+        match x {
+            Value::Int(i) => { r.i = i; r.t = 1; }
+            Value::Float(f) => { r.f = f; r.t = 2; }
+            _ => { r.t = 0; self.v[self.base + s as usize] = x; }
         }
-        None => Err(err("itérateur manquant", line)),
+    }
+    /// Écriture Int directe — zéro `Value` (compteur `range`).
+    #[inline]
+    pub fn iset(&mut self, s: u16, i: i64) {
+        let r = &mut self.regs[self.base + s as usize];
+        r.i = i;
+        r.t = 1;
     }
 }
 
-/// Retourne `Some(saut)` ou `None` = `pc += 1`.
-pub(super) fn iter_arm(
-    op: &Instr,
-    fr: &mut Fr,
-    env: &Env,
-    c: &Compiled,
-    line: u32,
-) -> Result<Option<usize>, EvalError> {
-    match op {
-        Instr::Iter | Instr::IterP => {
-            // Mêmes sémantiques que l'interpréteur : liste/str/
-            // dict (clés, ou paires si `IterP`) /set — helper partagé.
-            let v = fr.pop();
-            let items = crate::eval_stmt::iter_items(
-                &v,
-                line,
-                matches!(op, Instr::IterP),
-            )?;
-            fr.iters.push(IterSt::V(items, 0));
-        }
-        Instr::IterRange(k) => {
-            let pi = |fr: &mut Fr| match fr.pop() {
-                Value::Int(i) => Ok(i),
-                o => Err(err(format!("range : {} n'est pas int", o.type_name()), line)),
-            };
-            let (lo, hi, st) = match *k {
-                1 => (0, pi(fr)?, 1),
-                2 => {
-                    let hi = pi(fr)?;
-                    (pi(fr)?, hi, 1)
-                }
-                _ => {
-                    let st = pi(fr)?;
-                    let hi = pi(fr)?;
-                    (pi(fr)?, hi, st)
-                }
-            };
-            if st == 0 {
-                return Err(err("range() : pas nul interdit", line));
-            }
-            fr.iters.push(IterSt::R(lo, hi, st));
-        }
-        Instr::Next(s, end) | Instr::NextG(s, end) => {
-            match iter_next(fr, line)? {
-                Nx::Done => {
-                    fr.iters.pop();
-                    return Ok(Some(*end as usize));
-                }
-                Nx::V(x) => {
-                    if matches!(op, Instr::NextG(_, _)) {
-                        env.set(&c.names[*s as usize], x);
-                    } else {
-                        fr.set(*s, x);
-                    }
-                }
-            }
-        }
-        Instr::PopIter => {
-            fr.iters.pop();
-        }
-        _ => return Err(err("instruction iter inconnue", line)),
-    }
-    Ok(None)
-}
+
+pub(crate) use crate::vmi2::iter_arm;

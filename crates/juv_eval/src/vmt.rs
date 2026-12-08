@@ -69,6 +69,13 @@ pub(super) fn call(
             {
                 let b2 = fpos + 1;
                 fr.v.resize(b2 + c2.nslots as usize, Value::None);
+                // Fenêtre registres de la callee à zéro (les tags
+                // d'une frame morte à ces adresses sont du poison).
+                let e2 = b2 + c2.nslots as usize;
+                if fr.regs.len() < e2 {
+                    fr.regs.resize(e2, crate::vmty::TSlot::Z);
+                }
+                fr.regs[b2..e2].fill(crate::vmty::TSlot::Z);
                 let fe = cap.unwrap_or_else(|| c2.home.clone());
                 return Ok(Ck::Push(c2, fe, fpos));
             }
@@ -120,6 +127,9 @@ pub(super) fn tcall(
             fr.v.truncate(base + n);
             fr.v.resize(base + c2.nslots as usize, Value::None);
             fr.top = base + c2.nslots as usize;
+            // Frame réutilisée : registres de la fenêtre réinitialisés.
+            fr.regs.truncate(base);
+            fr.regs.resize(fr.top, crate::vmty::TSlot::Z);
             fr.iters.clear();
             return Ok(Tc::Tail(c2, fenv)); // frame réutilisée
         }

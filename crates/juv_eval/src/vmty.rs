@@ -22,6 +22,20 @@ pub enum Instr {
     Ret, Pop, Iter, IterP, IterRange(u8), Next(u16, u32), PopIter, Nop,
 }
 
+/// Registre typé d'un slot local : `t` 0 = valeur canonique dans
+/// `v[base+s]`, 1 = `i64` brut dans `i`, 2 = `f64` brut dans `f`.
+/// Les chemins numériques lisent/écrivent le brut — `Value`
+/// n'est matérialisé qu'aux frontières (Load, appels, conteneurs).
+#[derive(Clone, Copy)]
+pub struct TSlot {
+    pub i: i64,
+    pub f: f64,
+    pub t: u8,
+}
+impl TSlot {
+    pub const Z: TSlot = TSlot { i: 0, f: 0.0, t: 0 };
+}
+
 pub struct Compiled {
     pub ops: Vec<Instr>,
     pub nslots: u16,
