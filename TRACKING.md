@@ -53,7 +53,12 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
 - [x] **T1** : layout Arrow/TMAD complet dans shm (`shm_put_t`/
   `shm_get_t`) ; `shm_sweep` réclame les refs des pids morts
   (registre @24 — >5 attachés simultanés = non suivis, limite doc)
-- [ ] **T2** : Component Model
+- [x] **T2** : Component Model v0 (`wasm/comp*`) — conteneur
+  `0x0d 0x00 0x01 0x00` : sections, modules core embarqués via
+  `bin::parse`, instanciation feuille (`with` = erreur nette),
+  alias/inline-exports résolus, `export (core func)` → `call_st`
+  de l'hôte maison. Hors v0 : canon/ABI canonique, `with`,
+  instances composant (notes explicites, jamais de faux)
 - [x] **T3** : **Julia + R + BEAM(Elixir) v0 faits** (`jlp*`/`rr*`/
   `el*`, parseurs maison — zéro dep)
 - [~] **T4** : **réduction multi-pass** `n_sum` (`spv3`/`vkn` —

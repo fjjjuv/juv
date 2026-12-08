@@ -15,6 +15,12 @@ pub fn inst(path: &str) -> Result<Inst, EvalError> {
     let b = std::fs::read(path)
         .map_err(|_| EvalError::new(format!("wasm : « {path} » illisible"), 0))?;
     let m = super::bin::parse(&b).map_err(|e| EvalError::new(e, 0))?;
+    inst_mod(m, path)
+}
+
+/// `m` déjà parsé → `Inst` (partagé par `inst` fichier et `comp`
+/// — modules core embarqués ; `label` = clé des globales importées).
+pub fn inst_mod(m: super::bin::Mod, label: &str) -> Result<Inst, EvalError> {
     let mut mems = Vec::with_capacity(m.mems.len());
     for &(mn, _) in &m.mems {
         if (mn as usize) << 16 > MAX_MEM {
@@ -26,13 +32,11 @@ pub fn inst(path: &str) -> Result<Inst, EvalError> {
     for (off, seg) in &m.dsegs {
         if let Some((mi, off)) = off {
             let Some(mem) = mems.get_mut(*mi as usize) else {
-                return Err(EvalError::new(
-                    "wasm : data mémoire inconnue", 0));
+                return Err(EvalError::new("wasm : data mémoire inconnue", 0));
             };
             let (o, e) = (*off as usize, *off as usize + seg.len());
             if e > mem.len() {
-                return Err(EvalError::new(
-                    "wasm : segment data hors mémoire", 0));
+                return Err(EvalError::new("wasm : segment data hors mémoire", 0));
             }
             mem[o..e].copy_from_slice(seg);
         }
@@ -44,8 +48,7 @@ pub fn inst(path: &str) -> Result<Inst, EvalError> {
         if let Some(off) = off {
             let (o, e) = (*off as usize, *off as usize + fs.len());
             if e > tab.len() {
-                return Err(EvalError::new(
-                    "wasm : segment elem hors table", 0));
+                return Err(EvalError::new("wasm : segment elem hors table", 0));
             }
             tab[o..e].copy_from_slice(fs);
         }
@@ -55,11 +58,10 @@ pub fn inst(path: &str) -> Result<Inst, EvalError> {
     // puis locales — espace index unifié.
     let mut globs: Vec<V> = Vec::new();
     let gmap = super::run3::GLOBALS
-        .get_or_init(|| Mutex::new(BTreeMap::new()))
-        .lock().unwrap();
+        .get_or_init(|| Mutex::new(BTreeMap::new())).lock().unwrap();
     for (_md, nm, t, _mu) in &m.gimps {
         globs.push(
-            gmap.get(&(path.to_string(), nm.clone())).copied()
+            gmap.get(&(label.to_string(), nm.clone())).copied()
                 .unwrap_or_else(|| if nm == "__stack_pointer" {
                     V::I32(mems.first().map_or(0, |mm| mm.len()) as i32)
                 } else {
@@ -74,7 +76,7 @@ pub fn inst(path: &str) -> Result<Inst, EvalError> {
     }
     drop(gmap);
     globs.extend(m.globs.iter().map(|g| g.1));
-    let mut st = Inst { path: path.to_string(), globs, m, mems,
+    let mut st = Inst { path: label.to_string(), globs, m, mems,
         tab, pelems, pdata };
     // Section `start` : `()->()` lancée après init (mémoire,
     // tables, globales prêtes — comme `Instance` Node).

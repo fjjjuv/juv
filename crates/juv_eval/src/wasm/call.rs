@@ -15,12 +15,27 @@ use std::sync::Mutex;
 pub fn call(path: &str, f: &str, a: &[Value], wstr: bool)
     -> Result<Json, EvalError>
 {
+    // En-tête `\0asm 0x0d 0x00 0x01 0x00` = binaire *composant*
+    // (Component Model) — résolution via `comp2` (T2).
+    if let Ok(h) = std::fs::read(path) {
+        if h.len() >= 8 && h[..8] == [0x00, 0x61, 0x73, 0x6d, 0x0d, 0x00, 0x01, 0x00] {
+            return super::comp2::ccall(path, f, a, wstr);
+        }
+    }
     let insts = INSTS.get_or_init(|| Mutex::new(BTreeMap::new()));
     let mut map = insts.lock().unwrap();
     if !map.contains_key(path) {
         map.insert(path.to_string(), super::run2::inst(path)?);
     }
     let st = map.get_mut(path).unwrap();
+    call_st(st, f, a, wstr)
+}
+
+/// Corps de `call` sur une `Inst` déjà montée — partagé avec
+/// `comp2` (export composant → export core de l'instance résolue).
+pub fn call_st(st: &mut Inst, f: &str, a: &[Value], wstr: bool)
+    -> Result<Json, EvalError>
+{
     let Some(&(0, idx)) = st.m.exps.get(f) else {
         return Err(EvalError::new(format!("wasm : export « {f} » absent"), 0));
     };

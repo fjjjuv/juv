@@ -1362,3 +1362,27 @@ endswith/sorted/enumerate/zip`, fix `not x in l`.
   async/fences, f32 (divergence précision/`type()` vs CPU),
   Metal/CUDA (zéro-dep). Non vérifiables ici : `gpu_probe()`=0.
 - Test `tensor_n_sum` (+1) ; suite : **426**, 0 échec.
+
+## Salve — T2 : Component Model v0 (`wasm/comp*`)
+
+- `call.rs` : détection en-tête `\0asm 0x0d 0x00 0x01 0x00` →
+  `comp2::ccall` ; corps extrait en `call_st(st,…)` partagé.
+- `comp.rs` : types `Comp`/`CInst` (Real/Inline), décodeurs
+  `nameattributes`/`semversuffix`/`sort`/`sortidx`, `resolve_core`
+  + `inst_export` (alias d'instances Inline chaînés).
+- `comp2.rs` : boucle de sections bornée (`r.need(sz)` par
+  section — jamais de lecture hors trame) ; sec 1 → `bin::parse`
+  (`mods: Option` — `inst_mod` consomme) ; sec 2 → `inst_mod`
+  feuille (`with` → Err) + inline exports ; sec 5 → idem niveau
+  composant ; `ccall` + cache `CCOMP` par path.
+- `comp3.rs` : alias (`sort kind idx name` — `0x01` direct,
+  `0x00` via inst_export, `0x02` outer noté), imports listés,
+  exports `(core func)` reliés + `externtype?` spéculatif
+  (retour arrière si l'entrée suivante ne s'ouvre pas).
+- `run2.rs` : `inst` → `inst_mod(m, label)` factorisé (modules
+  embarqués hors fichier ; `label` = clé globales).
+- Hors v0 documenté : canon/ABI, `with`, instances composant,
+  alias outer — notes explicites, jamais de résultat faux.
+- Tests `comp_tests` (+2) : composant synthétisé octet par octet
+  (add 20+22=42), erreur export-absent liste les vus, tronqué →
+  Err propre, sec canon ignorée. Suite : **428**, 0 échec.

@@ -14,7 +14,7 @@ impl<'a> R<'a> {
     pub fn done(&self) -> bool {
         self.i >= self.b.len()
     }
-    fn need(&self, n: usize) -> Result<(), String> {
+    pub fn need(&self, n: usize) -> Result<(), String> {
         if self.i + n <= self.b.len() {
             Ok(())
         } else {
