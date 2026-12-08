@@ -1,0 +1,90 @@
+//! Parseur Julia v0 (T3) → Json AST-Python. `end` ferme les
+//! blocs (`function`/`if`/`while`/`for`/`let`/`begin`/`try`/
+//! `struct`) ; `Nl`/`;` séparent les stmts. Exprs `jlpe`.
+
+use super::jsl::T;
+use juv_eval::json_parse::Json;
+
+pub struct P {
+    pub t: Vec<T>,
+    pub i: usize,
+}
+
+impl P {
+    pub fn peek(&self) -> &T {
+        self.t.get(self.i).unwrap_or(&T::Eof)
+    }
+    pub fn bump(&mut self) -> T {
+        let t = self.peek().clone();
+        if !matches!(t, T::Eof) {
+            self.i += 1;
+        }
+        t
+    }
+    pub fn nl(&mut self) {
+        while matches!(self.peek(), T::Nl) {
+            self.i += 1;
+        }
+    }
+    pub fn kw(&self, k: &str) -> bool {
+        matches!(self.peek(), T::Id(s) if s == k)
+    }
+    pub fn at_op(&self, o: &str) -> bool {
+        matches!(self.peek(), T::Op(x) if *x == o)
+    }
+    pub fn op(&mut self, o: &str) -> Result<(), String> {
+        if self.at_op(o) {
+            self.i += 1;
+            Ok(())
+        } else {
+            Err(format!("`{o}` attendu, vu {:?}", self.peek()))
+        }
+    }
+    pub fn at_p(&self, p: u8) -> bool {
+        matches!(self.peek(), T::P(c) if *c == p)
+    }
+    pub fn p(&mut self, c: u8) -> Result<(), String> {
+        if self.at_p(c) {
+            self.i += 1;
+            Ok(())
+        } else {
+            Err(format!("`{}` attendu", c as char))
+        }
+    }
+    /// `;`/`Nl` vides entre statements.
+    pub fn semi(&mut self) {
+        loop {
+            self.nl();
+            if self.at_op(";") {
+                self.i += 1;
+            } else {
+                return;
+            }
+        }
+    }
+    /// Mot-clé fermant un bloc (`else`/`elseif`/`catch`/`finally`
+    /// inclus — le `stmt` parent les consomme).
+    pub fn at_end(&self) -> bool {
+        ["end", "else", "elseif", "catch", "finally", "until"]
+            .iter()
+            .any(|k| self.kw(k))
+            || matches!(self.peek(), T::Eof)
+    }
+}
+
+pub fn file(src: &str) -> Result<Json, String> {
+    let t = super::jlx::lex(src)?;
+    let mut p = P { t, i: 0 };
+    let mut body = vec![];
+    loop {
+        p.semi();
+        if matches!(p.peek(), T::Eof) {
+            break;
+        }
+        if p.at_end() {
+            return Err(format!("`{:?}` sans bloc ouvrant", p.peek()));
+        }
+        body.extend(super::jlpb::stmt(&mut p)?);
+    }
+    Ok(super::jsj::obj("Module", &[("body", Json::Arr(body))]))
+}

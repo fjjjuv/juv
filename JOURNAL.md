@@ -1259,3 +1259,32 @@ endswith/sorted/enumerate/zip`, fix `not x in l`.
 - Tests `shm_tests` (+2) : `typed_block` (2-D int/float,
   scalaire, ragged/non-typé rejetés) + `sweep_dead_pid` (proc
   attaché tué → refs 2, sweep réclame 1). Suite : 419, 0 échec.
+
+## T3-Julia v0 — `juv ingest f.jl` (parseur maison, zéro dep)
+
+- 13 fichiers `crates/juv_cli/src/ingest/jl*.rs` (~1490 l.) :
+  `jlx` (lexer `#`, `#= =#`), `jlp`+`jlpb` (P, `file`, `block`,
+  `stmt`), `jlpe`/`jlpe2..7` (Pratt, routage builtins, atomes,
+  postfixe, args/indices, infix+isa, stmt/assign), `jlps`,
+  `jlps2..4` (if, while/for/let/try, fn+params, struct→class).
+- Mappage : `a:b`/`a:s:b` → `range(a,b+1[,s])` (bornes incluses),
+  `? :`→IfExp (then à bp 5 — `:`/`?` exclus, assoc. droite),
+  `x isa T` → `type(x)=="…"`, `.op` → `n_add`/`n_mul` ou
+  `map(lambda __e: __e op r, l)`, `v[i]`→`lget` (1-base, `end`→
+  `len(v)`), `x.y`→`jget`, `f(x)=e`→Fn (Call sur Name), `;` kwargs
+  = positionnels, `let`→assigns+bloc, `try`→Try `hs=[null|nom,
+  body]`, `struct`→`class`+`init(self,f…)` (champs sans types v0),
+  `[e for x in it (if c)]`→Comp, `enumerate`→`zip(1:len,v)`
+  (1-base), `println(a,b)`→`print(str(a)+str(b))` (pas de sép).
+- Divergences v0 : types `::` effacés, `//`→Div (pas de
+  rationnels), kwargs `;`→positionnels, `.+` promote float via
+  n_add, macros/`using`/`export`/`module` ignorés, `do`/
+  constructeurs internes/`f(x...)`/`where` non supportés.
+- Bugs corrigés en route : `?`+`:` conflit de précédence (then
+  absorbait le `:` range) ; `jtypeof` attend un *nom* (typeof JS)
+  → `type(v)` ; `println` routé `rprintln` (fmt `{}` Rust) →
+  concat `str`; `enumerate` 0-base→`zip(range(1,len+1),v)`.
+- Tests `ingest_julia_tests` (+2) : corpus fonction/ranges/dict/
+  lset/ternaire/parse + items struct/while/let/try/comp/elseif/
+  isa/broadcast/enumerate — sortie e2e exacte. Suite : **421**,
+  0 échec.

@@ -40,6 +40,20 @@ mod ccs3;
 mod ccsr;
 mod clx;
 mod clx2;
+mod jlp;
+mod jlpb;
+mod jlpe;
+mod jlpe2;
+mod jlpe3;
+mod jlpe4;
+mod jlpe5;
+mod jlpe6;
+mod jlpe7;
+mod jlps;
+mod jlps2;
+mod jlps3;
+mod jlps4;
+mod jlx;
 mod jse;
 mod jse2;
 mod jse3;
@@ -120,6 +134,8 @@ pub fn ingest(path: Option<&String>, run: bool) -> i32 {
         ast_c(path)
     } else if path.ends_with(".rs") {
         ast_rs(path)
+    } else if path.ends_with(".jl") {
+        ast_jl(path)
     } else {
         ast(path)
     } {
@@ -183,6 +199,13 @@ fn ast_lua(path: &str) -> Result<Json, String> {
     let src = std::fs::read_to_string(path)
         .map_err(|_| format!("ingest : {path} illisible"))?;
     lp::file(&src)
+}
+
+/// `.jl` : parseur Julia v0 `jlp::file` (T3) — même forme Json.
+fn ast_jl(path: &str) -> Result<Json, String> {
+    let src = std::fs::read_to_string(path)
+        .map_err(|_| format!("ingest : {path} illisible"))?;
+    jlp::file(&src)
 }
 
 fn ast_js(path: &str) -> Result<Json, String> {

@@ -52,7 +52,8 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   `shm_get_t`) ; `shm_sweep` réclame les refs des pids morts
   (registre @24 — >5 attachés simultanés = non suivis, limite doc)
 - [ ] **T2** : Component Model
-- [ ] **T3** : BEAM, R, Julia (JSON stdlib absent → parseur maison)
+- [~] **T3** : **Julia v0 fait** (`jlp*`, parseur maison) ;
+  reste BEAM, R
 - [ ] **T4** : réductions multi-pass/tuiles, staging, async ;
   Metal/CUDA = **bloqué zéro-dep** (pas de Rust-objc/CUDA sans crate) ;
   f32/int
