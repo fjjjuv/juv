@@ -28,6 +28,25 @@ mod rcs5;
 mod rch;
 mod rlx;
 mod rlx2;
+mod elp;
+mod elpb;
+mod elpe;
+mod elpe2;
+mod elpe2b;
+mod elpe3;
+mod elpe4;
+mod elpe5;
+mod elps;
+mod elps2;
+mod elps3;
+mod elps4;
+mod elps5;
+mod elps6;
+mod elps7;
+mod elps8;
+mod elps9;
+mod elx;
+mod elx2;
 mod rrp;
 mod rrpb;
 mod rrpe;
@@ -149,6 +168,8 @@ pub fn ingest(path: Option<&String>, run: bool) -> i32 {
         ast_jl(path)
     } else if path.ends_with(".r") || path.ends_with(".R") {
         ast_r(path)
+    } else if path.ends_with(".ex") || path.ends_with(".exs") {
+        ast_ex(path)
     } else {
         ast(path)
     } {
@@ -226,6 +247,17 @@ fn ast_r(path: &str) -> Result<Json, String> {
     let src = std::fs::read_to_string(path)
         .map_err(|_| format!("ingest : {path} illisible"))?;
     let j = rrp::file(&src)?;
+    if std::env::var("JUV_AST").is_ok() {
+        eprintln!("{j:?}");
+    }
+    Ok(j)
+}
+
+/// `.ex`/`.exs` : parseur Elixir v0 `elp::file` (T3-BEAM).
+fn ast_ex(path: &str) -> Result<Json, String> {
+    let src = std::fs::read_to_string(path)
+        .map_err(|_| format!("ingest : {path} illisible"))?;
+    let j = elp::file(&src)?;
     if std::env::var("JUV_AST").is_ok() {
         eprintln!("{j:?}");
     }

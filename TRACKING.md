@@ -41,7 +41,9 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   maison) ; **JS** v1→v18 (~97% idiomes, corpus node-vs-juv vert) ;
   **Lua** v0 (tables, boucles, fonctions) ; **C** v0 (structs,
   `for`→`range`, `switch`, `printf` — corpus vert) ; **Rust**
-  v0 (struct/impl→class, `match`, macros, méthodes std→builtins)
+  v0 (struct/impl→class, `match`, macros, méthodes std→builtins) ;
+  **Julia** v0 + **R** v0 + **Elixir** v0 (T3 — patterns, pipes,
+  routage stdlib→builtins)
 - [x] **F6** grammaire TextMate · **H6** site + gouvernance ·
   **Juv-870** `juv metrics` par phase
 
@@ -52,8 +54,8 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   `shm_get_t`) ; `shm_sweep` réclame les refs des pids morts
   (registre @24 — >5 attachés simultanés = non suivis, limite doc)
 - [ ] **T2** : Component Model
-- [~] **T3** : **Julia v0 + R v0 faits** (`jlp*`/`rr*`, parseurs
-  maison) ; reste BEAM
+- [x] **T3** : **Julia + R + BEAM(Elixir) v0 faits** (`jlp*`/`rr*`/
+  `el*`, parseurs maison — zéro dep)
 - [ ] **T4** : réductions multi-pass/tuiles, staging, async ;
   Metal/CUDA = **bloqué zéro-dep** (pas de Rust-objc/CUDA sans crate) ;
   f32/int

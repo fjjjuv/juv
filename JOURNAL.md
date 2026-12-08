@@ -1316,3 +1316,25 @@ endswith/sorted/enumerate/zip`, fix `not x in l`.
   ternaire/sapply + items while/repeat/next/elseif/`->`/`a<-b<-v`/
   paste0/seq+by/rep/slices/substr/is.*/as.int/`[[`/k=v+`...`/
   if→lambda/`|>` — sortie e2e exacte. Suite : **423**, 0 échec.
+
+## Salve — X1-Elixir v0 (T3 terminé, parseur maison `el*`)
+
+- Front Elixir `.ex`/`.exs` : `elx` lexer (atomes `:a`, `..`,
+  `<-`, `\`, `?a`, `|>`) + `elx2` (`num` préserve `1..5`) ;
+  `elp`/`elpb` (dispatch stmts) ; `elpe` Pratt + `=`→Assign,
+  `and`/`or`/`in` mots-ops ; `elpe2*` atomes (listes/tuples/
+  `%{}`/`#{…}`/`not`/`!`) ; `elpe3` `|>`→routage `call_of` ;
+  `elpe4`/`elpe5` routage String/List/Map/Kernel/Integer/`:math`
+  (`tycmp` factorise `is_*`) ; `elps*` items `def`/`defmodule`
+  (aplatis, `p.mods` strip `M.`), patterns multi-clauses→
+  chaîne If (`subst_name` garde `when`), `case`/`cond`/`for`/
+  `try`/`with`/`receive`, `fn`→Lambda, `&f/N`→Lambda `_aN`,
+  `defstruct`→`class _s`.
+- Fixes : `\` lexer 2-chars vs `param` ; corps de clause
+  avalait le `pat` suivant (lookahead `expr`+`->`) ; `tailify`
+  retiré des `case`/`for`/`with`/`then_else` top-level ;
+  `List` clé `elts` ; `For.tg` brut ; `Try.hs` tableaux ;
+  `IO.puts`→`print` ; `Enum.join` pipe 3-arg ; `with`→
+  `__walrus`+`Sub(-1)` ; stubs `send`/`self`/`spawn`.
+- Tests `ingest_elixir_tests` (+2) ; suite : **425**, 0 échec.
+  Tous `el*` ≤150.
