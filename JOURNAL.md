@@ -58,8 +58,13 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   `Ma_Calculette.exe` (78 Mio) s'exécute et imprime le code
   embarqué. Cible étrangère → manifests générés + abstention
   nommée (cross-toolchain requise). `juv build android` →
-  projet gradle + assets ; `ios` → `.app` + Info.plist ;
-  SDK/Xcode absents → abstention nommée (exit 0, livrés).
+  projet gradle **complet** : manifeste + `JuvActivity.java`
+  généré (`bkt` — `requestPermissions` des perms du manifeste,
+  `onCreate`/`onResume`/`onPause` → `juvLifecycle("on_start"|…)`,
+  USB OTG `UsbManager.EXTRA_DEVICE`) + `build.gradle` +
+  assets ; `ios` → `.app` + `Info.plist` + `AppDelegate.swift`
+  (vraies signatures UIKit) ; SDK/Xcode absents → abstention
+  nommée (exit 0, livrés).
 - **M9.3** (`juv_rt::perm` + eval) : `has_permission`/
   `ask_permission` — routeur desktop honnête (libre→true :
   stockage/reseau/notifications/serial/usb ; gatée→false :

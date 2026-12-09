@@ -123,7 +123,10 @@ scanne le projet multi-langages (garde-fou collisions), génère
 `AndroidManifest.xml`/`Info.plist`, produit sur l'OS hôte un
 **exe auto-extractible** (payload `JUVAPP1` en queue lu au
 démarrage → extraction `.juvapp-<pid>/` → run). Mobile : projet
-gradle / `.app` générés + abstention nommée sans SDK/Xcode.
+gradle **complet** (`JuvActivity.java` : `requestPermissions`
+du manifeste, cycle de vie → hooks Juv, USB OTG `UsbManager`)
+ou `.app`+`AppDelegate.swift` générés — abstention nommée sans
+SDK/Xcode. `juv dev` : probe `adb` + message nommé.
 
 ## Interop
 

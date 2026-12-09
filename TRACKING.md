@@ -56,13 +56,12 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
 ## À FAIRE — le vrai reste
 
 ### Résidus SDK-plateforme (bloqués par l'environnement, pas le code)
-- `.apk`/`.xapk` réels → exigent le SDK Android (le projet gradle
-  est généré par `juv build android` — `gradle assembleRelease`
-  sur une machine équipée)
-- `.ipa` signé → exige macOS/Xcode (squelette `.app` généré par
-  `juv build ios`)
-- `on_pause`/`on_resume` → émis par les lanceurs mobiles générés
-  (`on_start` déjà émis par `juv run`)
+- `.apk`/`.xapk` réels → exigent le SDK Android (projet gradle
+  COMPLET généré : manifeste + `JuvActivity.java` permissions/
+  lifecycle/USB + assets + gradle — `gradle assembleRelease`
+  sur machine équipée)
+- `.ipa` signé → exige macOS/Xcode (`.app` + Info.plist +
+  `AppDelegate.swift` cycle de vie générés)
 - `juv dev` hot-reload → exige `adb` (platform-tools)
 
 ### Écarts acceptés (documentés, pas des bugs)
@@ -99,8 +98,11 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   complètes + wired USB) → **exe auto-extractible** vérifié :
   payload `JUVAPP1` en queue → `main` extrait et lance
   l'app (test e2e vert) · `juv build android` → projet
-  gradle + assets ; `ios` → `.app` + Info.plist ; cibles
-  étrangères/SDK absents → abstention nommée propre ·
+  gradle COMPLET (`JuvActivity.java` généré :
+  `requestPermissions` du manifeste, lifecycle → hooks Juv,
+  USB OTG `UsbManager`) ; `ios` → `.app` + `Info.plist` +
+  `AppDelegate.swift` ; cibles étrangères/SDK absents →
+  abstention nommée propre ·
   **M9.3 runtime** : `has_permission`/`ask_permission`
   (routeur desktop honnête) + `wired_open/read/write/close`
   (série/USB via fichiers OS) + hook `on_start` émis par le

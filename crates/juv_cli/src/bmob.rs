@@ -2,7 +2,7 @@
 //! squelettes de projet + manifestes générés, abstention nommée
 //! quand le SDK manque (la génération elle-même ne plante jamais).
 
-use crate::{bgen, bman, bscan};
+use crate::{bgen, bkt, bman, bscan};
 use std::path::Path;
 
 pub fn write_gen(path: &Path, s: &str) {
@@ -45,6 +45,12 @@ pub fn android(m: &bman::Manifest, dir: &Path, jb: &Path) -> i32 {
         &jb.join("app/build.gradle"),
         "// généré par juv — branche le runtime juv + assets .juv\n",
     );
+    // Lanceur Java : permissions runtime + cycle de vie + USB OTG.
+    let pkg_dir = m.id.replace('.', "/");
+    write_gen(
+        &jb.join(format!("app/src/main/java/{pkg_dir}/JuvActivity.java")),
+        &bkt::juv_activity(m),
+    );
     let files = bundle(dir, &scan);
     seed(&jb.join("app/src/main/assets"), &files);
     eprintln!("  [généré] {}/app/src/main/assets/ ({} sources)", jb.display(), files.len());
@@ -65,6 +71,7 @@ pub fn ios(m: &bman::Manifest, dir: &Path, jb: &Path) -> i32 {
     let scan = bscan::scan(dir);
     let appdir = jb.join(format!("{}.app", m.name.replace(' ', "_")));
     write_gen(&appdir.join("Info.plist"), &bgen::info_plist(m));
+    write_gen(&appdir.join("AppDelegate.swift"), &bkt::app_delegate(m));
     let files = bundle(dir, &scan);
     seed(&appdir.join("Payload"), &files);
     eprintln!(

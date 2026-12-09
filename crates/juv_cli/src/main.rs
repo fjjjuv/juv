@@ -7,6 +7,7 @@
 //!   juv repl                                boucle interactive
 
 mod bgen;
+mod bkt;
 mod blex;
 mod bman;
 mod bmob;
