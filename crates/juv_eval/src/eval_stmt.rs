@@ -20,7 +20,7 @@ use std::sync::Arc;
 /// Pose les hooks GPU (`set_thook`) une fois par processus —
 /// appelé par `run_module_inner` : couvre `run_module` ET
 /// `run_module_at` (l'entrée réelle de `juv run`).
-fn install_gpu_hooks() {
+pub(crate) fn install_gpu_hooks() {
     static GPU: std::sync::Once = std::sync::Once::new();
     GPU.call_once(|| {
         juv_rt::set_thook((
@@ -113,21 +113,31 @@ fn run_module_inner(
     let ctx = Ctx { g, fns: &fns, resolve: &resolve, rt };
     let env = Env::root();
     register_fn_values(&env, g, &fns);
-    // M9.3 — cycle de vie : `on_start` (si défini) est appelé par le
-    // lanceur AVANT le corps du module. `on_pause`/`on_resume` sont
-    // émis par les lanceurs mobiles générés (pas d'équivalent desktop).
+    run_module_body(&ctx, &env, root)
+}
+
+/// Corps du module : hook `on_start` (si défini — émis par le
+/// lanceur AVANT le corps ; `on_pause`/`on_resume` viennent des
+/// lanceurs mobiles générés) puis exécution (VM si le corps tient
+/// dans le sous-ensemble compilable, sinon interpréteur).
+/// Partagé par `run_module*` et `appsession` (apps natives M9).
+pub(crate) fn run_module_body(
+    ctx: &Ctx,
+    env: &Env,
+    root: NodeId,
+) -> Result<(), EvalError> {
     if let Some(f @ (Value::Func(_) | Value::Closure(_))) = env.get("on_start") {
-        call_fn(&ctx, &env, f, Vec::new(), 0)?;
+        call_fn(ctx, env, f, Vec::new(), 0)?;
     }
-    if let NodeKind::Module(stmts) = g.kind(root) {
+    if let NodeKind::Module(stmts) = ctx.g.kind(root) {
         // VM : le corps du module est compilé en pseudo-fn
         // (variables = globales via StoreG/NextG ; stmts hors
         // sous-ensemble → Interp → interpréteur à la demande).
         let run = if crate::vm::enabled() {
-            crate::vmg::compile_module(&ctx, &env, stmts).map(|c| {
+            crate::vmg::compile_module(ctx, env, stmts).map(|c| {
                 crate::vm::run_compiled(
-                    &ctx,
-                    &env,
+                    ctx,
+                    env,
                     // Fuite volontaire (1/module — cache `Compiled`
                     // vit autant que le processus, flatten call
                     // exige `&'static`).
@@ -142,7 +152,7 @@ fn run_module_inner(
         };
         let fl = match run {
             Some(r) => r,
-            None => run_block(&ctx, &env, stmts),
+            None => run_block(ctx, env, stmts),
         }
         .map_err(|e| {
             // sentinelle `x?` atteignant le top-level : pas de fonction

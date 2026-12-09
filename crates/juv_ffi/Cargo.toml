@@ -1,0 +1,12 @@
+[package]
+name = "juv_ffi"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "libjuv — pont natif C ABI/JNI des apps Juv embarquées (M9)"
+
+[lib]
+crate-type = ["cdylib", "staticlib"]
+
+[dependencies]
+juv_eval = { path = "../juv_eval" }

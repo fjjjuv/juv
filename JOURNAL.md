@@ -19,6 +19,35 @@ Perf mesurée (i7-870) : fib(27) interprété 2.35s → parallèle **0.82s
 Rust stable-gnu, zéro dépendance externe, Apache-2.0.
 Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
 
+## Pont natif `libjuv` — apps natives réelles (M9.3 complété)
+
+- **Pourquoi** : les lanceurs générés (Java/Swift) appelaient des
+  natives inexistants — la pièce manquante était le runtime embarqué.
+- **`juv_eval::appsession`** (124 l.) : `AppSession::start(dir,main)`
+  → thread dédié 128 Mio : parse + pré-passe imports + fuites
+  `'static` (g/rt/fns/resolve — une session vit autant que le
+  processus hôte) → `run_module_body` (refactor de
+  `run_module_inner` : `on_start` + corps, partagé) → **pompe à
+  hooks** : chaque message du canal appelle la fn Juv du même nom
+  si définie (erreurs → stderr, jamais fatales). `hook("on_pause")`
+  /`stop()`/`Drop`. Boot synchrone : erreurs de chargement remontent
+  en `Err` avant retour.
+- **`crates/juv_ffi`** (`cdylib`+`staticlib`, zéro-dep) : API C
+  `juv_app_start/hook/stop`/`juv_last_error` + symboles JNI fixes
+  `Java_com_juv_runtime_JuvBridge_*` — **sans crate jni** : vtable
+  `JNIEnv` lue directement (indices figés spec : 167 NewStringUTF,
+  169/170 GetStringUTFChars/Release).
+- **Générés** : `JuvBridge.java` (paquet fixe `com.juv.runtime` →
+  noms JNI stables) + `JuvActivity.java` réécrit : `extractAssets`
+  (assets → `filesDir/juvapp`, assets: read-only dans l'apk) →
+  `JuvBridge.juvStart` ; `juvapp.h` bridging header iOS +
+  `AppDelegate.swift` → `juv_app_start(Bundle.resourcePath)`.
+- **Vérifié** : test e2e `appsession_tests` (2/2) — corps exécuté,
+  `on_pause`/`on_resume` écrivent réellement, hook inconnu = no-op,
+  boot error → `Err`. Suite complète verte, tailles ≤150.
+- **Reste** : `libjuv.so` aarch64 = `cargo build -p juv_ffi
+  --target aarch64-linux-android` (NDK requis — résidu outil hôte).
+
 ## DX livré + M9 livré — « tout À FAIRE codé »
 
 - **DX.1 fs/path** (`juv_rt::fsfns`+`fscsv`) : `basename`/`dirname`/

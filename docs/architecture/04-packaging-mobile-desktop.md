@@ -91,10 +91,17 @@ app.juv → scan fichiers → plan par langue → compile parallèle
         → vérif signatures (keystore debug auto-généré, Android) + taille
 ```
 
-Le lanceur C minimal est le même sur toutes les cibles (il existe
-déjà : le binaire `juv` est un C ABI chargeur de la VM — embarqué
-tel quel). Absence de SDK cible → erreur nommée avec la commande
-d'installation suggérée, jamais un crash mi-build.
+Le lanceur natif est **implémenté** (`libjuv` = crate `juv_ffi`,
+cdylib+staticlib, zéro-dep) : API C `juv_app_start(dir,main)` →
+`juv_eval::AppSession` (thread dédié : boot → `on_start` → corps →
+pompe à hooks), `juv_app_hook("on_pause")` appelle la fn Juv du
+même nom, `juv_app_stop`/`juv_last_error`. Android : JNI
+`com.juv.runtime.JuvBridge` (vtable JNIEnv directe — pas de crate
+jni) via `JuvBridge.java` généré + `JuvActivity.java` (extraction
+assets → `filesDir`, `requestPermissions`, `UsbManager`). iOS :
+`AppDelegate.swift` + `juvapp.h` (bridging header). Absence de SDK
+cible → erreur nommée avec la commande d'installation suggérée,
+jamais un crash mi-build.
 
 ## API runtime unifiée
 

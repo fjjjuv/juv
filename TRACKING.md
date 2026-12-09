@@ -13,14 +13,17 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
 
 ## État de session
 
-- **Dernier commit** : **DX + M9 complets** — builtins tâches
-  masquées (fs/csv/flux/sys/http) + `juv build` (manifeste
-  `app {}`, générateurs, exe auto-extractible vérifié,
-  permissions + série/USB + `on_start`).
+- **Dernier commit** : **pont natif `libjuv`** — apps natives
+  réelles : `juv_eval::AppSession` (thread dédié + pompe à hooks
+  `on_pause`/`on_resume`/`on_usb`…), crate `juv_ffi` (cdylib :
+  API C `juv_app_start/hook/stop` + JNI `com.juv.runtime.JuvBridge`
+  zéro-dep), `JuvBridge.java` + extraction assets + `juvapp.h`
+  générés. DX + M9 poussés avant (`89d5ad4`/`ca66b00`).
 - **En cours** : rien de bloquant — résidus = outils hôtes
-  (SDK Android → `.apk`, Xcode → `.ipa`, `adb` → `juv dev`).
-- **Prochaine étape** : `.apk` réel sur machine équipée, ou
-  branchement du runtime natif dans le lanceur gradle.
+  (SDK Android → `.apk`+`libjuv.so`, Xcode → `.ipa`, `adb` → `juv dev`).
+- **Prochaine étape** : `.apk` réel sur machine équipée —
+  `cargo build -p juv_ffi --target aarch64-linux-android` +
+  `gradle assembleRelease`.
 
 ## En un coup d'œil (tout livré)
 
@@ -56,12 +59,14 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
 ## À FAIRE — le vrai reste
 
 ### Résidus SDK-plateforme (bloqués par l'environnement, pas le code)
-- `.apk`/`.xapk` réels → exigent le SDK Android (projet gradle
-  COMPLET généré : manifeste + `JuvActivity.java` permissions/
-  lifecycle/USB + assets + gradle — `gradle assembleRelease`
-  sur machine équipée)
+- `.apk`/`.xapk` réels → exigent le SDK Android + NDK (projet
+  gradle COMPLET généré : manifeste + `JuvActivity.java`
+  permissions/lifecycle/USB/extraction assets + `JuvBridge.java`
+  JNI fixe + assets + gradle ; `libjuv.so` = `cargo build -p
+  juv_ffi --target aarch64-linux-android` — NDK requis)
 - `.ipa` signé → exige macOS/Xcode (`.app` + Info.plist +
-  `AppDelegate.swift` cycle de vie générés)
+  `AppDelegate.swift` → `juv_app_*` + `juvapp.h` générés ;
+  `libjuv.a` = `cargo build -p juv_ffi --target aarch64-apple-ios`)
 - `juv dev` hot-reload → exige `adb` (platform-tools)
 
 ### Écarts acceptés (documentés, pas des bugs)
@@ -106,7 +111,14 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   **M9.3 runtime** : `has_permission`/`ask_permission`
   (routeur desktop honnête) + `wired_open/read/write/close`
   (série/USB via fichiers OS) + hook `on_start` émis par le
-  lanceur + `juv dev` (adb probé)
+  lanceur + `juv dev` (adb probé) ·
+  **pont natif `libjuv`** : `juv_eval::AppSession` (thread dédié,
+  corps exécuté puis pompe à hooks `on_pause`/`on_resume`/`on_usb`
+  → fns Juv, vérifié e2e) + crate `juv_ffi` (cdylib/staticlib :
+  API C `juv_app_start/hook/stop` + JNI `com.juv.runtime.JuvBridge`
+  zéro-dep — vtable JNIEnv directe) + `JuvBridge.java` fixe et
+  extraction d'assets générés · `ios` → `AppDelegate.swift` →
+  `juv_app_*` + `juvapp.h` bridging
 - [x] **T2** : Component Model complet — modules core embarqués,
   instanciation **avec `with`** (liens fn/global inter-instances
   via pool `wlink`), alias tous sorts, **instances composant**

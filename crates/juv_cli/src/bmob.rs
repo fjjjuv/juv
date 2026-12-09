@@ -2,7 +2,7 @@
 //! squelettes de projet + manifestes générés, abstention nommée
 //! quand le SDK manque (la génération elle-même ne plante jamais).
 
-use crate::{bgen, bkt, bman, bscan};
+use crate::{bgen, bjni, bkt, bman, bscan};
 use std::path::Path;
 
 pub fn write_gen(path: &Path, s: &str) {
@@ -43,13 +43,20 @@ pub fn android(m: &bman::Manifest, dir: &Path, jb: &Path) -> i32 {
     write_gen(&jb.join("settings.gradle"), "rootProject.name = 'juv-app'\ninclude ':app'\n");
     write_gen(
         &jb.join("app/build.gradle"),
-        "// généré par juv — branche le runtime juv + assets .juv\n",
+        "// généré par juv — runtime : `cargo build -p juv_ffi --target\n\
+         // aarch64-linux-android --release` puis copier libjuv.so dans\n\
+         // app/src/main/jniLibs/arm64-v8a/ avant `gradle assembleRelease`\n",
     );
-    // Lanceur Java : permissions runtime + cycle de vie + USB OTG.
+    // Lanceur Java : permissions runtime + cycle de vie + USB OTG,
+    // + pont JNI fixe `com.juv.runtime.JuvBridge` → libjuv.so.
     let pkg_dir = m.id.replace('.', "/");
     write_gen(
         &jb.join(format!("app/src/main/java/{pkg_dir}/JuvActivity.java")),
         &bkt::juv_activity(m),
+    );
+    write_gen(
+        &jb.join("app/src/main/java/com/juv/runtime/JuvBridge.java"),
+        &bjni::juv_bridge(),
     );
     let files = bundle(dir, &scan);
     seed(&jb.join("app/src/main/assets"), &files);
@@ -71,7 +78,8 @@ pub fn ios(m: &bman::Manifest, dir: &Path, jb: &Path) -> i32 {
     let scan = bscan::scan(dir);
     let appdir = jb.join(format!("{}.app", m.name.replace(' ', "_")));
     write_gen(&appdir.join("Info.plist"), &bgen::info_plist(m));
-    write_gen(&appdir.join("AppDelegate.swift"), &bkt::app_delegate(m));
+    write_gen(&appdir.join("AppDelegate.swift"), &bjni::app_delegate(m));
+    write_gen(&appdir.join("juvapp.h"), &bjni::juvapp_h());
     let files = bundle(dir, &scan);
     seed(&appdir.join("Payload"), &files);
     eprintln!(

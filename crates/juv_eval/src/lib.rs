@@ -8,6 +8,7 @@
 //! Budget de parallélisme borné (≈2× cœurs) : sur 1 cœur, l'exécution
 //! est simplement séquentielle — la scalabilité n'est pas une décision.
 
+mod appsession;
 mod binop;
 mod env;
 mod error;
@@ -89,6 +90,7 @@ pub use pwin::snapshot_pwin;
 pub use cgen::crystal_codegen;
 pub use env::Env;
 pub use error::EvalError;
+pub use appsession::AppSession;
 pub use eval_stmt::{run_module, run_module_at};
 pub use session::Session;
 pub use juv_rt::set_script_args;
