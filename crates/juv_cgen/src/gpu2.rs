@@ -75,42 +75,50 @@ pub fn await_tok(tok: u64) -> Option<Vec<f64>> {
 
 /// `a[i] OP b[i]` **f32** (opt-in) — auto-validé contre le palier
 /// CPU arrondi (`x as f32` — sémantique identique, précision f32).
+/// Ordre : Vulkan → CUDA (CC≥3.0) → OpenCL (GeForce 210 ici !).
 pub fn ew_f32(a: &[f32], b: &[f32], mul: bool) -> Option<Vec<f32>> {
-    let g = super::gpu::gpu_ref()?;
-    if a.len() != b.len() || a.is_empty() {
-        return None;
+    if let Some(g) = super::gpu::gpu_ref() {
+        if a.len() != b.len() || a.is_empty() {
+            return None;
+        }
+        if F32TEST.load(Ordering::Relaxed) == 0 {
+            let add = super::vkf::run_f(g, false, &[1.0, 2.5], &[4.0, 0.5])
+                .map(|v| v == [5.0, 3.0])
+                .unwrap_or(false);
+            let mu = super::vkf::run_f(g, true, &[1.5, -2.0], &[2.0, 3.0])
+                .map(|v| v == [3.0, -6.0])
+                .unwrap_or(false);
+            F32TEST.store(if add && mu { 1 } else { 2 }, Ordering::Relaxed);
+        }
+        if F32TEST.load(Ordering::Relaxed) != 1 {
+            return None;
+        }
+        let _lk = super::gpu::guard().ok()?;
+        return super::vkf::run_f(g, mul, a, b);
     }
-    if F32TEST.load(Ordering::Relaxed) == 0 {
-        let add = super::vkf::run_f(g, false, &[1.0, 2.5], &[4.0, 0.5])
-            .map(|v| v == [5.0, 3.0])
-            .unwrap_or(false);
-        let mu = super::vkf::run_f(g, true, &[1.5, -2.0], &[2.0, 3.0])
-            .map(|v| v == [3.0, -6.0])
-            .unwrap_or(false);
-        F32TEST.store(if add && mu { 1 } else { 2 }, Ordering::Relaxed);
-    }
-    if F32TEST.load(Ordering::Relaxed) != 1 {
-        return None;
-    }
-    let _lk = super::gpu::guard().ok()?;
-    super::vkf::run_f(g, mul, a, b)
+    super::cops::ew32(a, b, mul)
+        .or_else(|| super::clops::ew32(a, b, mul))
 }
 
 /// `Σ a[i]` **f32** par réduction multi-pass (`vkn::run_red_f32`).
+/// Ordre : Vulkan → CUDA → OpenCL (partiels + somme hôte).
 pub fn red_f32(a: &[f32]) -> Option<f32> {
-    let g = super::gpu::gpu_ref()?;
-    if a.is_empty() {
-        return None;
+    if let Some(g) = super::gpu::gpu_ref() {
+        if a.is_empty() {
+            return None;
+        }
+        let _lk = super::gpu::guard().ok()?;
+        if R32TEST.load(Ordering::Relaxed) == 0 {
+            let ok = super::vkn::run_red_f32(g, &[1.0, 2.0, 3.0, 4.0, 5.0])
+                .map(|v| v == 15.0)
+                .unwrap_or(false);
+            R32TEST.store(if ok { 1 } else { 2 }, Ordering::Relaxed);
+        }
+        if R32TEST.load(Ordering::Relaxed) != 1 {
+            return None;
+        }
+        return super::vkn::run_red_f32(g, a);
     }
-    let _lk = super::gpu::guard().ok()?;
-    if R32TEST.load(Ordering::Relaxed) == 0 {
-        let ok = super::vkn::run_red_f32(g, &[1.0, 2.0, 3.0, 4.0, 5.0])
-            .map(|v| v == 15.0)
-            .unwrap_or(false);
-        R32TEST.store(if ok { 1 } else { 2 }, Ordering::Relaxed);
-    }
-    if R32TEST.load(Ordering::Relaxed) != 1 {
-        return None;
-    }
-    super::vkn::run_red_f32(g, a)
+    super::cops::red32(a)
+        .or_else(|| super::clops2::red32(a))
 }

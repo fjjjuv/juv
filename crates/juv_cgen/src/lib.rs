@@ -12,6 +12,21 @@
 //! Float en bit-pattern (`juv_i2d`/`juv_d2i`), pointeurs à venir.
 
 mod build;
+mod cl;
+mod cld;
+mod clfn;
+mod clh;
+mod clops;
+mod clops2;
+mod clprobe;
+mod clsrc;
+mod cops;
+mod cops2;
+mod cu;
+mod cud;
+mod cuprobe;
+mod cuptx;
+mod cuptx2;
 mod emit;
 mod emit_call;
 mod emit_dict;
@@ -60,6 +75,8 @@ pub use gpu2::{
     await_tok as gpu_await, ew_f32 as gpu_ew32, ew_f64_async as gpu_ewa,
     red_f32 as gpu_red32,
 };
+pub use cuprobe::probe as cuda_probe_report;
+pub use clprobe::probe as cl_probe_report;
 pub use emit::{emit_fn, Sigs};
 pub use native::{
     foreign_sig, load_and_register, native_sig, register_foreign,

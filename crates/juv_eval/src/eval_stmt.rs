@@ -17,7 +17,10 @@ use std::sync::Arc;
 /// L'évaluation tourne dans un thread à pile large (64 Mo) : un
 /// interpréteur récursif a besoin de profondeur — la garde MAX_DEPTH
 /// transforme le débordement en erreur propre, pas en crash.
-pub fn run_module(g: &Graph, root: NodeId) -> Result<(), EvalError> {
+/// Pose les hooks GPU (`set_thook`) une fois par processus —
+/// appelé par `run_module_inner` : couvre `run_module` ET
+/// `run_module_at` (l'entrée réelle de `juv run`).
+fn install_gpu_hooks() {
     static GPU: std::sync::Once = std::sync::Once::new();
     GPU.call_once(|| {
         juv_rt::set_thook((
@@ -33,6 +36,9 @@ pub fn run_module(g: &Graph, root: NodeId) -> Result<(), EvalError> {
             juv_cgen::gpu_await,
         ));
     });
+}
+
+pub fn run_module(g: &Graph, root: NodeId) -> Result<(), EvalError> {
     let g = &*g;
     std::thread::scope(|s| {
         std::thread::Builder::new()
@@ -98,6 +104,7 @@ fn run_module_inner(
     rt: &crate::rt::Rt,
 ) -> Result<(), EvalError> {
     crate::init_parallelism();
+    install_gpu_hooks();
     let fns = collect_fns(g);
     let resolve = build_resolve(g, &fns);
     let ctx = Ctx { g, fns: &fns, resolve: &resolve, rt };

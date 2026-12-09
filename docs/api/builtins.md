@@ -69,11 +69,11 @@ lift/lower).
 | Builtin | Rôle |
 |---|---|
 | `n_tensor/n_shape/n_get/n_set` | tenseur f64/i64 n-dim |
-| `n_add/n_mul/n_dot/n_sum` | elementwise + réduction arbre (SPIR-V f64/i32, fallback CPU) |
-| `n_add32/n_mul32/n_sum32` | **f32 opt-in** — arrondi f32 des deux côtés |
-| `n_add_async/n_mul_async` | submit + jeton (fence GPU / immédiat CPU) |
+| `n_add/n_mul/n_dot/n_sum` | elementwise + réduction arbre (Vulkan SPIR-V / CUDA PTX / OpenCL f64 où dispo, fallback CPU) |
+| `n_add32/n_mul32/n_sum32` | **f32 opt-in** — arrondi f32 des deux côtés (GPU vérifié GeForce 210) |
+| `n_add_async/n_mul_async` | submit + jeton (fence Vulkan / immédiat CPU) |
 | `n_await(jeton)` | attente — jeton consommé, erreur nette sinon |
-| `gpu_probe/gpu_device` | device dispo + nom |
+| `gpu_probe/gpu_device` | backend GPU dispo (Vulkan→CUDA→OpenCL) + nom |
 
 ## Interop
 

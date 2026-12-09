@@ -17,9 +17,9 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   + **fix retour implicite cristallisable** (`emit_tail`) +
   mesures Juv-870 publiées + site à jour + docs API.
 - **En cours** : — (« À FAIRE » = vide hors règles permanentes).
-- **Prochaine étape** : résidus T4 hardware-only (vérifier les
-  chemins staging/async/f32 sur un device Vulkan réel) ;
-  Metal/CUDA restent bloqués par la règle zéro-dep.
+- **Prochaine étape** : — (GPU : Vulkan + CUDA CC≥3.0 + OpenCL
+  **vérifiés** — GeForce 210 f32 réelle ; Metal = Apple-only,
+  impossible sur cette machine Windows — hors scope matériel).
 
 ## En un coup d'œil (tout livré)
 
@@ -34,7 +34,8 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   → ptr brut du segment vers `foreign` C) · **M6** contrats +
   `state:` + erreurs causales
 - [x] **M7** ponts Python/Node : workers persistants + objets distants
-- [x] **M8** bignum exact + tenseurs · **T4** Vulkan compute GPU
+- [x] **M8** bignum exact + tenseurs · **T4** GPU compute
+  (Vulkan + CUDA + **OpenCL vérifié hardware**)
 - [x] **T1** shm zéro-copie inter-processus · **T2** host wasm maison
   (MVP + post-MVP + WASI-lite + exceptions) · **T3** ruby/php/java/dotnet
 - [x] **I-2** coût appris · **I-4** `capable` coût+localité ·
@@ -68,8 +69,17 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   `n_await` jetons ; CPU = jeton résultat prêt) + **f32 opt-in**
   (`spv4`/`vkf`/`vkn::run_red_f32` + `n_add32`/`n_mul32`/`n_sum32`
   — palier CPU arrondi f32→f64 = parité bits). Tout auto-validé
-  au 1er dispatch (`*_TEST` atomic) ; Metal/CUDA restent bloqués
-  par la règle zéro-dep
+  au 1er dispatch (`*_TEST` atomic) ; **+ CUDA** (pilote API
+  `cu*.rs`/`cuptx` — PTX assemblé `.target sm_30`, exige CC≥3.0 :
+  la GeForce 210=1.2 s'abstient proprement, sm_1x a perdu son
+  JIT depuis les pilotes 356+ — sondé, matrice ISA = 209) **+
+  OpenCL** (`cl*.rs`/`clsrc` — DLL vendeur DriverStore,
+  compilateur pilote : **vérifié sur vrai hardware** — GeForce
+  210 f32 : `n_add32`/`n_mul32`/`n_sum32`/`jv_dot`/`jv_sum` +
+  i32, 500 launches stables RSS 42,9 Mio) ; Metal = Apple-only
+  (impossible sur Windows — pas du code manquant, de la
+  plateforme absente). **Bug corrigé** : `juv run` ne posait
+  jamais les hooks GPU → tout GPU était fallback CPU silencieux
 
 ### Écarts acceptés (documentés, pas des bugs)
 - `typeof null` JS → `"undefined"` (`none` couvre null+undefined)

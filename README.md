@@ -53,7 +53,7 @@ langages — pas besoin d'un pont par langage :
 | **Tissu mémoire canonique zéro-copie** (TMAD, layout compatible Arrow) | échange de données et tenseurs en mémoire partagée — IPC, `mmap`, pointeurs bruts — sans sérialisation ni copie | **livré** — `shm_*` segments typés + `shm_tptr` ptr brut vers `foreign` C |
 | **WebAssembly / Component Model** | Rust, C/C++, Go, C#, Kotlin, AssemblyScript… en mode sandboxé et portable | **livré** — hôte maison MVP+post-MVP+exceptions, composants `with`/instances/canon |
 | **VMs & runtimes managés** | JNI/FFM → JVM (Java, Kotlin, Scala, Clojure) ; C-API/embeddings (Python) ; V8 (JS/TS) ; .NET (C#/F#) ; BEAM (Erlang/Elixir) ; Lua, Ruby, PHP, R, Julia | **livré** — `java:`/`dotnet:`/ruby/php + workers Python/Node |
-| **GPU & matériel** | Vulkan compute (SPIR-V assemblé, f64/i32/f32) — CUDA, Metal en trajectoire | **livré** — `n_*` routés GPU si `gpu_probe()`, staging device-local + async/fences, fallback CPU auto-validé |
+| **GPU & matériel** | Vulkan compute (SPIR-V assemblé, f64/i32/f32) + CUDA (PTX sm_30, CC≥3.0) + OpenCL (tout pilote — vérifié GeForce 210) ; Metal = Apple-only | **livré** — `n_*` routés GPU si `gpu_probe()`, staging device-local + async/fences, fallback CPU auto-validé |
 
 Une **seule surface syntaxique** : `foreign "lang:mod": f(x) -> ty`.
 La complexité du runtime reste sous le capot.
@@ -104,11 +104,15 @@ tenseur 100k `n_mul`+`n_sum` ×20 : **132 ms**, pic RSS 13.1 Mio.
   du JIT (`HOT=8`)
 - **I-7** — `juv germe` : binaire auto-adaptatif (GSP + coûts + preuves
   écloses par-CPU à l'installation)
-- **T4** — Vulkan compute complet : `n_add`/`n_mul`/`n_dot`/`n_sum`
-  routés GPU quand `gpu_probe()`, SPIR-V f64/i32/f32 assemblé à la
-  main, réduction multi-pass, **staging device-local**,
-  **async/fences** (`n_*_async`/`n_await` jetons), fallback CPU
-  **auto-validé** (le GPU ne peut pas renvoyer un résultat faux)
+- **T4** — GPU compute **3 backends** : Vulkan (SPIR-V assemblé
+  f64/i32/f32, staging device-local, async/fences `n_*_async`),
+  **CUDA** (pilote API via dlopen, PTX assemblé `.target sm_30`,
+  exige CC ≥ 3.0 — sm_1x hors JIT depuis les pilotes 356+),
+  **OpenCL** (DLL vendeur, compilateur pilote — **vérifié sur
+  GeForce 210 réelle**, f32/i32) ; `n_*` routés Vulkan→CUDA→
+  OpenCL quand `gpu_probe()`, fallback CPU **auto-validé** (le
+  GPU ne peut pas renvoyer un résultat faux) ; Metal =
+  Apple-only (plateforme absente sur Windows, hors scope)
 - **F6** — grammaire TextMate `editors/vscode/` ; **H6** — site +
   `GOVERNANCE.md` + `docs/api/builtins.md` + workflow Pages ;
   **Juv-870** — `juv metrics` (consommation i7-870, mesures JOURNAL)

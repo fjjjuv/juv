@@ -19,6 +19,37 @@ Perf mesurée (i7-870) : fib(27) interprété 2.35s → parallèle **0.82s
 Rust stable-gnu, zéro dépendance externe, Apache-2.0.
 Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
 
+## T4 — GPU 3 backends : Vulkan + CUDA + OpenCL **vérifié hardware**
+
+- **Bug majeur trouvé** : les hooks GPU (`juv_rt::set_thook`)
+  n'étaient posés que dans `run_module` — or `juv run` passe par
+  `run_module_at` → **tout GPU était CPU-fallback silencieux**
+  (`gpu_probe()` = false toujours en `juv run`). Déplacé dans
+  `run_module_inner` (partagé) → `gpu_probe()`/device réels.
+- **CUDA** (`cu*.rs`, `cuptx*.rs`, `cud.rs`, `cops*.rs`) :
+  API pilote `nvcuda.dll` via `sysdl` (zéro crate), PTX assemblé
+  à la main `.version 6.5 .target sm_30` (ew f32/f64/i32, dot
+  fma.rn, réduction partiels→somme hôte). Exige **CC ≥ 3.0** —
+  la GeForce 210 (CC 1.2) s'abstient proprement : sondé, le JIT
+  PTX sm_1x est mort depuis les pilotes 356+ (matrice
+  `.version×.target` 32 combos → `mod_load=209` partout).
+- **OpenCL** (`cl*.rs`, `clh.rs`, `cld.rs`, `clsrc.rs`,
+  `clops*.rs`) : DLL vendeur trouvée par scan DriverStore
+  (`OpenCL64.dll` — le `nvopencl.dll` de System32 n'est qu'un
+  stub ICD sans les vrais `cl*`), compilateur C **dans le
+  pilote** — aucun JIT PTX requis. **Vérifié sur hardware
+  réel** : GeForce 210, `n_add32`/`n_mul32`/`n_sum32`/i32/
+  `jv_dot`/`jv_sum` tournent ; 500 launches, RSS stable
+  42,9 Mio, résultats exacts. f64 derrière `cl_khr_fp64`
+  (absent sur 210 → abstention propre, CPU garde la main).
+- **Dispatch** (`gpu.rs`/`gpu2.rs`) : Vulkan → CUDA → OpenCL
+  par dtype ; `gpu_probe()`/`gpu_device()` = premier backend
+  actif ; auto-validation CPU au 1er appel partout ; debug
+  `JUV_GPUDEBUG=1` affiche les 3 backend live.
+- **Metal** : framework Apple-only — impossible en principe sur
+  Windows (ni lib à dlopen ni device) — hors scope matériel,
+  documenté honnêtement, pas de code mort écrit.
+
 ## JS v18 — `export *` par nom + `export * as ns`
 
 - `P` gagne `dir` (dossier source), `exports` (noms exportés),
