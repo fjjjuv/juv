@@ -61,19 +61,27 @@ pub fn android(m: &bman::Manifest, dir: &Path, jb: &Path) -> i32 {
     let files = bundle(dir, &scan);
     seed(&jb.join("app/src/main/assets"), &files);
     eprintln!("  [généré] {}/app/src/main/assets/ ({} sources)", jb.display(), files.len());
-    if std::env::var("ANDROID_HOME").is_err() && std::env::var("ANDROID_SDK_ROOT").is_err() {
-        eprintln!(
-            "SDK Android absent → projet généré dans {}\n\
-             \x20 installez Android SDK puis `gradle assembleRelease` (.apk/.xapk)",
-            jb.display()
-        );
-        return 0;
+    // Pipeline réel : SDK auto-installé dans ~/.juvsdk si absent —
+    // javac→d8→aapt→zipalign→apksigner + libjuv.so (cargo+NDK).
+    match crate::bapk::real_apk(m, jb) {
+        Ok(apk) => {
+            eprintln!("  [apk] {} — installable (signature debug)", apk);
+        }
+        Err(e) => {
+            eprintln!(
+                "  [abstention] .apk non produit : {e}\n  \
+                 projet gradle complet conservé dans {} (gradle assembleRelease)",
+                jb.display()
+            );
+        }
     }
-    eprintln!("SDK Android détecté — chaîne gradle à brancher (M9.2 suite)");
     0
 }
 
-/// `.juvbuild/ios/` : squelette `.app` + Info.plist + payload.
+/// `.juvbuild/ios/` : squelette `.app` + Info.plist + payload +
+/// `.ipa` NON SIGNÉ (conteneur Payload/ réel — à signer via un Mac,
+/// CI, ou service de signature ; Mach-O arm64 exige le SDK Apple,
+/// non redistribuable — abstention nommée pour cette seule étape).
 pub fn ios(m: &bman::Manifest, dir: &Path, jb: &Path) -> i32 {
     let scan = bscan::scan(dir);
     let appdir = jb.join(format!("{}.app", m.name.replace(' ', "_")));
@@ -82,10 +90,22 @@ pub fn ios(m: &bman::Manifest, dir: &Path, jb: &Path) -> i32 {
     write_gen(&appdir.join("juvapp.h"), &bjni::juvapp_h());
     let files = bundle(dir, &scan);
     seed(&appdir.join("Payload"), &files);
-    eprintln!(
-        "cible ios : signature/Xcode requis → squelette .app généré dans {}\n\
-         \x20 (abstention nommée — exécutez `juv build ios` sous macOS)",
-        jb.display()
-    );
+    // .ipa = ZIP contenant Payload/<App>.app/** — produit réel,
+    // signature déléguée (SDK Apple non redistribuable).
+    let mut ents = Vec::new();
+    let app = m.name.replace(' ', "_");
+    for rel in ["Info.plist", "AppDelegate.swift", "juvapp.h"] {
+        if let Ok(d) = std::fs::read(appdir.join(rel)) {
+            ents.push(crate::zipw::Entry::new(format!("Payload/{app}.app/{rel}"), d));
+        }
+    }
+    for (rel, data) in &files {
+        ents.push(crate::zipw::Entry::new(format!("Payload/{app}.app/{rel}"), data.clone()));
+    }
+    let ipa = jb.join(format!("{app}.ipa"));
+    match std::fs::write(&ipa, crate::zipw::build(&ents, 0)) {
+        Ok(()) => eprintln!("  [ipa] {} (non signé — à signer)", ipa.display()),
+        Err(e) => eprintln!("  [erreur] ipa : {e}"),
+    }
     0
 }

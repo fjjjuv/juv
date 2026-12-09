@@ -6,6 +6,8 @@
 //!   juv test  [dir]                         golden tests
 //!   juv repl                                boucle interactive
 
+mod bapk;
+mod bapk2;
 mod bgen;
 mod bjni;
 mod bkt;
@@ -14,13 +16,17 @@ mod bman;
 mod bmob;
 mod bscan;
 mod build;
+mod bx;
 mod bytecode;
 mod cmd;
 mod eclore;
 mod germe;
 mod ingest;
+mod jsdk;
+mod jsdki;
 mod metrics;
 mod pkg;
+mod zipw;
 mod repl;
 mod testcmd;
 

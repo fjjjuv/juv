@@ -132,7 +132,7 @@ pub fn probe_d() -> Result<Mt, String> {
             if p == 0 {
                 String::new()
             } else {
-                std::ffi::CStr::from_ptr(p as *const i8)
+                std::ffi::CStr::from_ptr(p as *const std::ffi::c_char)
                     .to_string_lossy()
                     .into_owned()
             }

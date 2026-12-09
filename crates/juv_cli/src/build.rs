@@ -2,7 +2,7 @@
 //! générateurs → paquet natif quand l'OS le permet (abstention
 //! nommée sinon : le `.juvbuild/` reste livré).
 
-use crate::{bgen, bman, bmob, bscan, pkg};
+use crate::{bgen, bman, bmob, bscan, bx, pkg};
 use std::path::{Path, PathBuf};
 
 fn read_manifest(dir: &Path) -> Result<bman::Manifest, i32> {
@@ -28,18 +28,22 @@ fn host_ok(target: &str) -> bool {
 fn desktop(m: &bman::Manifest, dir: &Path, target: &str, jb: &Path) -> i32 {
     bmob::write_gen(&jb.join("AndroidManifest.xml"), &bgen::android_manifest(m));
     bmob::write_gen(&jb.join("Info.plist"), &bgen::info_plist(m));
-    if !host_ok(target) {
-        eprintln!(
-            "cible '{target}' : cross-compilation — exécutez `juv build {target}`\n\
-             \x20 sur une machine {target} (le .juvbuild/ est prêt ici)"
-        );
-        return 0;
-    }
     let scan = bscan::scan(dir);
     let files = bmob::bundle(dir, &scan);
     if files.is_empty() {
         eprintln!("aucune source .juv à embarquer");
         return 1;
+    }
+    if !host_ok(target) {
+        if target == "linux" {
+            // musl = self-contained dans rustup → vrai ELF possible
+            return bx::try_linux(m, &files, jb);
+        }
+        eprintln!(
+            "cible '{target}' : cross-compilation — exécutez `juv build {target}`\n\
+             \x20 sur une machine {target} (le .juvbuild/ est prêt ici)"
+        );
+        return 0;
     }
     let exe = std::env::current_exe().expect("current_exe");
     let out = jb.join(format!(

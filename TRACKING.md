@@ -13,17 +13,18 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
 
 ## État de session
 
-- **Dernier commit** : **pont natif `libjuv`** — apps natives
-  réelles : `juv_eval::AppSession` (thread dédié + pompe à hooks
-  `on_pause`/`on_resume`/`on_usb`…), crate `juv_ffi` (cdylib :
-  API C `juv_app_start/hook/stop` + JNI `com.juv.runtime.JuvBridge`
-  zéro-dep), `JuvBridge.java` + extraction assets + `juvapp.h`
-  générés. DX + M9 poussés avant (`89d5ad4`/`ca66b00`).
-- **En cours** : rien de bloquant — résidus = outils hôtes
-  (SDK Android → `.apk`+`libjuv.so`, Xcode → `.ipa`, `adb` → `juv dev`).
-- **Prochaine étape** : `.apk` réel sur machine équipée —
-  `cargo build -p juv_ffi --target aarch64-linux-android` +
-  `gradle assembleRelease`.
+- **Dernier commit** : **vrais artefacts multi-OS** —
+  `juv build android` produit un **`.apk` signé réel**
+  (javac→d8→aapt→zipalign→apksigner, v1+v2+v3 vérifié par
+  `apksigner verify`; `libjuv.so` aarch64 via NDK clang.exe) ;
+  `juv build linux` → **ELF musl réel x86_64+aarch64**
+  (self-contained rustup, zéro toolchain externe) ; `juv build ios`
+  → `.ipa` conteneur `Payload/` réel (non signé). SDK Android +
+  NDK auto-installés dans `~/.juvsdk` via `jsdk`/`jsdki`.
+- **En cours** : rien de bloquant — résidus = SDK Apple pour
+  Mach-O (non redistribuable) et `adb` pour `juv dev`.
+- **Prochaine étape** : `.xapk` (zip du .apk + métadonnées) ;
+  tester l'`.apk` sur émulateur/appareil.
 
 ## En un coup d'œil (tout livré)
 
@@ -59,15 +60,16 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
 ## À FAIRE — le vrai reste
 
 ### Résidus SDK-plateforme (bloqués par l'environnement, pas le code)
-- `.apk`/`.xapk` réels → exigent le SDK Android + NDK (projet
-  gradle COMPLET généré : manifeste + `JuvActivity.java`
-  permissions/lifecycle/USB/extraction assets + `JuvBridge.java`
-  JNI fixe + assets + gradle ; `libjuv.so` = `cargo build -p
-  juv_ffi --target aarch64-linux-android` — NDK requis)
-- `.ipa` signé → exige macOS/Xcode (`.app` + Info.plist +
-  `AppDelegate.swift` → `juv_app_*` + `juvapp.h` générés ;
-  `libjuv.a` = `cargo build -p juv_ffi --target aarch64-apple-ios`)
-- `juv dev` hot-reload → exige `adb` (platform-tools)
+- `.ipa` **signé** → exige le SDK Apple/macOS/Xcode (Mach-O arm64
+  non redistribuable). `.ipa` NON SIGNÉ produit déjà : conteneur
+  `Payload/<App>.app/` réel via `zipw` — signable sur Mac/CI/service.
+- `.xapk` → trivial : zip du `.apk` + métadonnées (même `zipw`).
+- `juv dev` hot-reload → exige `adb` (platform-tools — sdkmanager
+  peut l'installer dans `~/.juvsdk`).
+- **Résolus** : `.apk` réel (pipeline javac→d8→aapt→zipalign→
+  apksigner + `libjuv.so` NDK — vérifié `apksigner verify` v1+v2+v3) ;
+  ELF Linux x86_64+aarch64 (musl self-contained, zéro toolchain) ;
+  SDK Android + NDK auto-installés sous `~/.juvsdk`.
 
 ### Écarts acceptés (documentés, pas des bugs)
 - `typeof null` JS → `"undefined"` (`none` couvre null+undefined)

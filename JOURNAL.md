@@ -19,6 +19,38 @@ Perf mesurée (i7-870) : fib(27) interprété 2.35s → parallèle **0.82s
 Rust stable-gnu, zéro dépendance externe, Apache-2.0.
 Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
 
+## Artefacts multi-OS réels — apk signé, ELF Linux, ipa (SDK auto-installé)
+
+- **SDK hôte auto-installé** (`jsdk`/`jsdki`, `~/.juvsdk`) : cmdline-tools
+  Google → `sdkmanager` → `platforms;android-34`, `build-tools;34.0.0`,
+  `ndk;26.1.10909125` (~2 Gio total, licences auto-acceptées). JDK 21
+  déjà présent sur la machine détecté (`javac`/`keytool`).
+- **`.apk` RÉEL signé** — pipeline classique sans gradle (`bapk`/`bapk2`) :
+  `cargo -p juv_ffi --target aarch64-linux-android` (linker =
+  `clang.exe` NDK direct — les `.cmd` batch explosent sur les chemins
+  avec espaces) → `javac --release 11` (d8 ≤ class v64) → `d8` →
+  `aapt package` + `aapt add classes.dex lib/arm64-v8a/libjuv.so`
+  (chemins relatifs au CWD) → `zipalign -f 4` → `apksigner` avec
+  keystore debug `keytool`-généré. **Vérifié `apksigner verify`** :
+  v1+v2+v3 signés, 1,08 Mio, `AndroidManifest.xml` binaire +
+  `assets/*.juv` + `libjuv.so` 2,4 Mo. Bug réel trouvé : javac exige
+  `android.Manifest.permission.X` qualifié (corrigé dans `bkt`).
+- **ELF Linux réel ×2** (`bx.rs`) : `x86_64-` et
+  `aarch64-unknown-linux-musl` = self-contained rustup (rust-lld +
+  std musl, zéro toolchain externe). Recette : `-C linker=rust-lld
+  -C linker-flavor=ld.lld` + `~/.juvsdk/compat/lib{dl,m,pthread,rt,util}.a`
+  archives vides `!<arch>\n` (musl : tout dans libc). Payload
+  `JUVAPP1` append identique → `Ma_Calculette-*-musl` auto-extractible.
+  Bug portabilité trouvé : `*const i8` au lieu de `c_char` cassait
+  aarch64 (c_char=u8) — corrigé dans mtl/shmos/ffcall/ffstruct.
+- **`.ipa` non signé** : `zipw.rs` (ZIP store minimal, zéro-dep) —
+  conteneur `Payload/<App>.app/` réel lisible par zipfile ; signature
+  Mach-O impossible hors SDK Apple (non redistribuable) — le seul
+  vrai résidu. Bug trouvé : en-tête central ZIP mal structuré
+  (5×u16 au lieu de 3×u16+u32) — corrigé, vérifié zipfile.
+- **Reste** : `.xapk` (zip du .apk, trivial) ; test de l'apk sur
+  appareil/émulateur ; `.ipa` signé exige Mac/Xcode ou service.
+
 ## Pont natif `libjuv` — apps natives réelles (M9.3 complété)
 
 - **Pourquoi** : les lanceurs générés (Java/Swift) appelaient des

@@ -50,8 +50,8 @@ pub mod imp {
 #[cfg(unix)]
 pub mod imp {
     extern "C" {
-        fn shm_open(n: *const i8, f: i32, m: u32) -> i32;
-        fn shm_unlink(n: *const i8) -> i32;
+        fn shm_open(n: *const std::ffi::c_char, f: i32, m: u32) -> i32;
+        fn shm_unlink(n: *const std::ffi::c_char) -> i32;
         fn close(fd: i32) -> i32;
         fn ftruncate(fd: i32, l: i64) -> i32;
         fn mmap(a: usize, l: usize, p: i32, f: i32, fd: i32, o: i64) -> *mut u8;

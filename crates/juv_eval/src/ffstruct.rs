@@ -100,7 +100,7 @@ pub fn decode_struct(
             Ty::Float => Value::Float(f64::from_bits(*slot as u64)),
             Ty::Bool => Value::Bool(*slot != 0),
             Ty::CStr => {
-                let p = *slot as *const i8;
+                let p = *slot as *const std::ffi::c_char;
                 if p.is_null() {
                     Value::None
                 } else {

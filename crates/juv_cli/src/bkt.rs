@@ -9,14 +9,14 @@ use crate::bman::Manifest;
 /// Juv → constante `Manifest.permission.*` Android.
 fn perm_const(n: &str) -> Option<&'static str> {
     Some(match n {
-        "camera" => "Manifest.permission.CAMERA",
-        "micro" => "Manifest.permission.RECORD_AUDIO",
-        "gps" => "Manifest.permission.ACCESS_FINE_LOCATION",
-        "gps_background" => "Manifest.permission.ACCESS_BACKGROUND_LOCATION",
-        "stockage" => "Manifest.permission.READ_EXTERNAL_STORAGE",
-        "bluetooth" => "Manifest.permission.BLUETOOTH_CONNECT",
-        "reseau" => "Manifest.permission.INTERNET",
-        "notifications" => "Manifest.permission.POST_NOTIFICATIONS",
+        "camera" => "android.Manifest.permission.CAMERA",
+        "micro" => "android.Manifest.permission.RECORD_AUDIO",
+        "gps" => "android.Manifest.permission.ACCESS_FINE_LOCATION",
+        "gps_background" => "android.Manifest.permission.ACCESS_BACKGROUND_LOCATION",
+        "stockage" => "android.Manifest.permission.READ_EXTERNAL_STORAGE",
+        "bluetooth" => "android.Manifest.permission.BLUETOOTH_CONNECT",
+        "reseau" => "android.Manifest.permission.INTERNET",
+        "notifications" => "android.Manifest.permission.POST_NOTIFICATIONS",
         _ => return None,
     })
 }

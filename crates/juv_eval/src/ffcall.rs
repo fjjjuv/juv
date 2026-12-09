@@ -130,7 +130,7 @@ pub fn call_foreign(
         Ty::Float => Value::Float(f64::from_bits(r as u64)),
         // `-> str` : copie du char* C (mémoire au callee).
         Ty::CStr => unsafe {
-            let p = r as *const i8;
+            let p = r as *const std::ffi::c_char;
             if p.is_null() {
                 Value::None
             } else {

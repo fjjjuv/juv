@@ -123,8 +123,17 @@ avec logs filtrés sur le process.
 
 1. Manifeste `app.juv` (parse sandbox) + détection fichiers +
    recyclage `ui=web` desktop + générateurs `AndroidManifest.xml` /
-   `Info.plist` (testés par snapshots, sans SDK).
-2. `juv build windows/linux/macos` (binaire embarqué, SDK libres)
-   puis `android` apk/xapk (garde-fous toolchain absent).
-3. `ask_permission`/`has_permission` + `wired_open` usb/serial.
-4. iOS `.ipa` (exige macOS — abstention nommée ailleurs).
+   `Info.plist` (testés par snapshots, sans SDK). **[livré]**
+2. `juv build windows` exe auto-extractible **[livré]** ;
+   `linux` → ELF musl réel x86_64+aarch64 (rustup self-contained +
+   rust-lld, zéro toolchain — `bx.rs`) **[livré]** ; `macos` →
+   abstention (SDK Apple).
+3. `ask_permission`/`has_permission` + `wired_open` usb/serial +
+   hooks lifecycle + `juv dev` **[livré]** ; pont `libjuv`
+   (`juv_ffi` JNI/C ABI + `AppSession`) **[livré]**.
+4. `android` `.apk` réel signé — SDK auto-installé `~/.juvsdk`
+   (cmdline-tools→sdkmanager→platform+build-tools+NDK), pipeline
+   javac→d8→aapt→zipalign→apksigner + `libjuv.so` via clang.exe NDK
+   **[livré, vérifié `apksigner verify`]** ; `.xapk` = zip du .apk.
+5. iOS `.ipa` non signé via `zipw` (Payload/ réel) **[livré]** ;
+   `.ipa` signé exige SDK Apple — seul résidu.
