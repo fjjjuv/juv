@@ -26,6 +26,7 @@ counterparts.
 
 ## Root documents
 
+- `WIKI.md` / `WIKI_FR.md` — full guide + troubleshooting (EN/FR)
 - `README.md` / `README_FR.md` — project presentation (EN/FR)
 - `TRACKING.md` — roadmap (FR) · `JOURNAL.md` — session log (FR)
 - `GOVERNANCE.md` — repo rules · `AGENTS.md` — agent rules

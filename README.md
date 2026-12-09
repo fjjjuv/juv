@@ -71,6 +71,7 @@ uses is either embedded, generated, or auto-installed.
   eval/VM (`juv_eval`), runtime builtins (`juv_rt`), GSP kernel
   (`juv_gsp`), codegen (`juv_cgen`), CLI (`juv_cli`), FFI bridge
   (`juv_ffi`). ~520 lines of `.juv` examples/tests.
+- **Wiki (guide + troubleshooting): [WIKI.md](WIKI.md) ([FR](WIKI_FR.md))**
 - Full documentation map: [docs/INDEX.md](docs/INDEX.md)
   ([FR](docs/INDEX_FR.md)) · API: [docs/api/builtins.md](docs/api/builtins.md)
 - Editor support (icon, theme, syntax): [editors/README.md](editors/README.md)

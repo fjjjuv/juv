@@ -1,0 +1,105 @@
+# Wiki Juv — guide complet & dépannage
+
+[English](WIKI.md) · **Français** · [README](README_FR.md) · [Index des docs](docs/INDEX_FR.md)
+
+Tout ce qu'il faut pour installer, exécuter, produire des apps,
+configurer l'éditeur et réparer chaque souci connu — rien d'autre
+à télécharger.
+
+---
+
+## 1. Installation & exécution
+
+`juv.exe` est autonome : **aucun runtime, aucune dépendance, rien
+d'autre à installer** pour exécuter des `.juv`.
+
+```bash
+juv run fichier.juv        # moteur VM par défaut
+juv run --seq fichier.juv  # moteur séquentiel
+juv run --no-vm fichier.juv # moteur tree-walk
+juv repl                   # boucle interactive
+juv test tests/golden      # 17 suites golden
+```
+
+## 2. Éditeur — `juv ide`
+
+```bash
+juv ide        # installe icône+syntaxe dans chaque IDE détecté
+```
+
+Détecte `.vscode`, `.windsurf`, `.devin`, `.cursor`, `.vscodium`,
+`.vscode-oss`, `.windsurf-next` — les fichiers de l'extension sont
+embarqués dans le binaire, zéro téléchargement. Puis :
+
+1. `Ctrl+Shift+P` → `Developer: Reload Window`
+2. `Ctrl+Shift+P` → `File Icon Theme` → **Juv Icons**
+   (le thème d'icônes est un choix utilisateur — aucune extension
+   ne peut le forcer)
+
+## 3. Produire des apps — `juv build <cible>`
+
+Un `app.juv` dans le dossier de l'app (syntaxe : `clé = valeur`) :
+
+```juv
+app {
+    name = "Ma_Calculette"
+    id = "com.juv.calc"
+    version = "1.0"
+    main = "src/main.juv"
+    ui = "native"
+    perms = ["network", "storage"]
+}
+```
+
+| Commande | Produit | Requiert |
+|---|---|---|
+| `juv build windows` | `.exe` auto-extractible | rien |
+| `juv build linux` | ELF musl x86_64 **+** aarch64 | cibles musl rustup |
+| `juv build android` | `.apk` **+** `.xapk` signés | JDK ; SDK+NDK auto-installés dans `~/.juvsdk` |
+| `juv build ios` | `.ipa` non signé + workflow CI | `.ipa` signé via runner GitHub `macos-14` gratuit |
+
+L'app peut vivre dans **n'importe quel dossier** — le workspace juv
+est auto-détecté depuis l'emplacement du binaire (surcharge : env
+`JUV_WS`).
+
+## 4. Aide-mémoire du langage
+
+`def f(x):` · `mut x` · `lambda x: expr` · retour implicite ·
+`match x: case [a,"+",b]:` · `try:/except e:/finally:` · `raise` ·
+f-strings `f"{expr}"` · `class P: def init(self,...)` ·
+`x in d`, `len(x)`, `for k,v in d:`
+
+Builtins DX (1 appel = 1 tâche masquée) : `basename dirname extname
+join_path mkdir rm cp mv ls is_dir csv_read csv_write` ·
+`pmap pfilter retry timeout memoize` · `run_cmd sh date fmt_time
+read_stdin` · `http_get http_post` · `jparse jstr` ·
+`has_permission ask_permission` · `wired_open/read/write/close` ·
+hooks `on_start on_pause on_resume on_usb`.
+
+## 5. Dépannage — chaque souci connu + solution
+
+| Symptôme | Cause | Solution |
+|---|---|---|
+| `illisible — app.juv requis` | mauvais dossier | cd dans le dossier contenant `app.juv` |
+| `manifeste: '=' attendu` | syntaxe du manifeste | `name = "x"` (avec `=`), pas `name "x"` |
+| `cargo could not find Cargo.toml` | build lancé hors du repo | corrigé — workspace auto-détecté ; sinon `JUV_WS` |
+| linker NDK `.cmd` échoue | espaces dans le chemin | corrigé — `clang.exe` + `--target=` direct |
+| javac : `cannot find symbol Manifest` | import manquant | corrigé — `android.Manifest.permission.*` qualifié |
+| d8 : `class file version 65` | JDK21 sort v65 | corrigé — javac `--release 11` |
+| `aapt add` n'ouvre pas l'apk | chemin relatif + cwd | corrigé — apk passé par file_name (cwd=jb) |
+| `.ipa` illisible | en-tête ZIP central faux | corrigé dans `zipw` (3×u16+u32) |
+| aarch64 échoue `*const i8` | `c_char` diffère | corrigé — `c_char` unifié |
+| `Accès refusé` au rebuild | ancien `juv.exe` en cours | `taskkill //PID <pid> //F` |
+| lien musl : `lld` absent | mauvais binaire | corrigé — `rust-lld` de rustup |
+| lien musl : `-ldl` manquant | libdl.a absente | corrigé — archives vides `~/.juvsdk/compat` |
+| Pas d'icône `.juv` dans l'IDE | extension non installée / thème non choisi | `juv ide` + Reload Window + « Juv Icons » |
+| `.ipa` non signé | `codesign`/Xcode absents | prévu — lancer le workflow `juv-ios.yml` généré |
+| clash `sdkmanager` | deux installs parallèles | corrigé — install séquentielle dans `~/.juvsdk` |
+| `juv dev` inerte | `adb` absent | installer platform-tools (sdkmanager le peut) |
+
+## 6. Hygiène du dépôt
+
+Fichiers ≤150 lignes (scindés au-delà) · zéro dépendance externe ·
+messages d'erreur en français · commits uniquement `fjjjuv` · tests :
+`cargo test --workspace` + `juv test tests/golden` (17/17 dont
+`full.juv` couvrant tout le langage, identique sur 3 moteurs).

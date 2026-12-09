@@ -27,6 +27,7 @@ versions françaises.
 
 ## Documents racine
 
+- `WIKI.md` / `WIKI_FR.md` — guide complet + dépannage (EN/FR)
 - `README.md` / `README_FR.md` — présentation du projet (EN/FR)
 - `TRACKING.md` — feuille de route · `JOURNAL.md` — journal des sessions
 - `GOVERNANCE.md` — règles du dépôt · `AGENTS.md` — règles agent

@@ -68,6 +68,7 @@ pipeline est soit embarqué, soit généré, soit auto-installé.
   éval/VM (`juv_eval`), builtins runtime (`juv_rt`), noyau GSP
   (`juv_gsp`), codegen (`juv_cgen`), CLI (`juv_cli`), pont FFI
   (`juv_ffi`). ~520 lignes d'exemples/tests `.juv`.
+- **Wiki (guide + dépannage) : [WIKI_FR.md](WIKI_FR.md) ([EN](WIKI.md))**
 - Carte complète de la doc : [docs/INDEX_FR.md](docs/INDEX_FR.md)
   ([EN](docs/INDEX.md)) · API : [docs/api/builtins.md](docs/api/builtins.md)
 - Support éditeurs (icône, thème, syntaxe) :

@@ -1,0 +1,102 @@
+# Juv Wiki — complete guide & troubleshooting
+
+**[Français](WIKI_FR.md)** · English · [README](README.md) · [Docs index](docs/INDEX.md)
+
+Everything you need to install, run, build apps, set up your editor,
+and fix every known issue — nothing else to download.
+
+---
+
+## 1. Install & run
+
+`juv.exe` is self-contained: **no runtime, no deps, nothing else to
+install** to run `.juv` programs.
+
+```bash
+juv run file.juv           # default VM engine
+juv run --seq file.juv     # sequential engine
+juv run --no-vm file.juv   # tree-walk engine
+juv repl                   # interactive loop
+juv test tests/golden      # 17 golden suites
+```
+
+## 2. Editor setup — `juv ide`
+
+```bash
+juv ide        # installs icon+syntax into every detected IDE
+```
+
+Detects `.vscode`, `.windsurf`, `.devin`, `.cursor`, `.vscodium`,
+`.vscode-oss`, `.windsurf-next` — extension files are embedded in
+the binary, zero download. Then:
+
+1. `Ctrl+Shift+P` → `Developer: Reload Window`
+2. `Ctrl+Shift+P` → `File Icon Theme` → **Juv Icons**
+   (icon theme is a user choice — no extension can force it)
+
+## 3. Build apps — `juv build <target>`
+
+Needs `app.juv` in the app dir (syntax: `key = value`):
+
+```juv
+app {
+    name = "Ma_Calculette"
+    id = "com.juv.calc"
+    version = "1.0"
+    main = "src/main.juv"
+    ui = "native"
+    perms = ["network", "storage"]
+}
+```
+
+| Command | Produces | Needs |
+|---|---|---|
+| `juv build windows` | self-extracting `.exe` | nothing |
+| `juv build linux` | musl ELF x86_64 **+** aarch64 | rustup musl targets |
+| `juv build android` | signed `.apk` **+** `.xapk` | JDK; SDK+NDK auto-install into `~/.juvsdk` |
+| `juv build ios` | unsigned `.ipa` + CI workflow | signed `.ipa` via free `macos-14` GitHub runner |
+
+App can live in **any folder** — the juv workspace is auto-detected
+from the binary location (`JUV_WS` env var overrides).
+
+## 4. Language cheat-sheet
+
+`def f(x):` · `mut x` · `lambda x: expr` · implicit return ·
+`match x: case [a,"+",b]:` · `try:/except e:/finally:` · `raise` ·
+f-strings `f"{expr}"` · `class P: def init(self,...)` ·
+`x in d`, `len(x)`, `for k,v in d:`
+
+DX builtins (one call = one masked task): `basename dirname extname
+join_path mkdir rm cp mv ls is_dir csv_read csv_write` ·
+`pmap pfilter retry timeout memoize` · `run_cmd sh date fmt_time
+read_stdin` · `http_get http_post` · `jparse jstr` ·
+`has_permission ask_permission` · `wired_open/read/write/close` ·
+hooks `on_start on_pause on_resume on_usb`.
+
+## 5. Troubleshooting — every known issue + fix
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| `illisbile — app.juv requis` | not in app dir | cd into the folder containing `app.juv` |
+| `manifeste: '=' attendu` | manifest syntax | use `name = "x"` (with `=`), not `name "x"` |
+| `cargo could not find Cargo.toml` | build run from app dir | fixed — workspace auto-detected; else set `JUV_WS` |
+| NDK `.cmd` linker fails | spaces in project path | fixed — `clang.exe` + `--target=` used directly |
+| javac: `cannot find symbol Manifest` | permission import | fixed — fully-qualified `android.Manifest.permission.*` |
+| d8: `class file version 65` | JDK21 emits v65 | fixed — javac runs `--release 11` |
+| `aapt add` can't open apk | relative path + cwd | fixed — apk passed by file_name (cwd=jb) |
+| `.ipa` unreadable | bad ZIP central header | fixed in `zipw` (3×u16+u32) |
+| aarch64 build fails `*const i8` | `c_char` differs | fixed — unified `c_char` |
+| `Accès refusé` on rebuild | old `juv.exe` still running | `taskkill //PID <pid> //F` |
+| musl link: `lld` not found | wrong binary | fixed — uses rustup `rust-lld` |
+| musl link: `-ldl` missing | no libdl.a self-contained | fixed — empty `!<arch>` archives in `~/.juvsdk/compat` |
+| No `.juv` icon in IDE | extension not installed / theme not chosen | `juv ide` + Reload Window + pick « Juv Icons » |
+| `.ipa` unsigned | `codesign`/Xcode absent | expected — run generated `juv-ios.yml` GitHub workflow |
+| `sdkmanager` clash | two parallel installs | fixed — sequential install in `~/.juvsdk` |
+| `juv dev` does nothing | `adb` absent | install platform-tools (sdkmanager can) |
+
+## 6. Repo hygiene
+
+Files ≤150 lines (split beyond) · zero external deps · French error
+messages · commits only as `fjjjuv` · tests: `cargo test --workspace`
++ `juv test tests/golden` (17/17 incl. `full.juv` covering the whole
+language identically on 3 engines).
