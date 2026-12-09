@@ -1753,3 +1753,15 @@ endswith/sorted/enumerate/zip`, fix `not x in l`.
 
 Note : le cgen recompile via gcc a chaque run (~2.9s sur cette
 machine) — la perf cristal se lit dans la phase `eval`.
+
+## Publication v0.1.0 — installateur + release GitHub (dépôt privé)
+
+- **Installateur Windows** `juv-setup.exe` (crate `juv_setup`, 5,5 Mo) :
+  assistant console FR — licence affichée + acceptée, choix du dossier
+  (défaut `%LOCALAPPDATA%\Programs\Juv`), extraction `juv.exe`+LICENSE+
+  LISEZMOI+icône **embarqués**, ajout PATH utilisateur via `reg add`
+  HKCU REG_EXPAND_SZ (pas de troncature setx), proposition `juv ide`.
+  Testé : le `juv.exe` posé exécute des programmes.
+- **Release `v0.1.0`** créée sur GitHub (privé) + asset
+  `juv-setup-0.1.0.exe` téléchargeable ; **20 topics** max posés ;
+  tag poussé. Aucun chemin en dur dans le code — audit fait.
