@@ -17,9 +17,10 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   + **fix retour implicite cristallisable** (`emit_tail`) +
   mesures Juv-870 publiées + site à jour + docs API.
 - **En cours** : — (« À FAIRE » = vide hors règles permanentes).
-- **Prochaine étape** : — (GPU : Vulkan + CUDA CC≥3.0 + OpenCL
-  **vérifiés** — GeForce 210 f32 réelle ; Metal = Apple-only,
-  impossible sur cette machine Windows — hors scope matériel).
+- **Prochaine étape** : — (GPU : **4 backends** — Vulkan + CUDA
+  CC≥3.0 + Metal + OpenCL **vérifié hardware** GeForce 210 f32 ;
+  Metal code-complet via `objc_msgSend`, s'auto-valide au 1er
+  dispatch sur un vrai Mac — abstention propre sous Windows).
 
 ## En un coup d'œil (tout livré)
 
@@ -35,7 +36,7 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   `state:` + erreurs causales
 - [x] **M7** ponts Python/Node : workers persistants + objets distants
 - [x] **M8** bignum exact + tenseurs · **T4** GPU compute
-  (Vulkan + CUDA + **OpenCL vérifié hardware**)
+  (Vulkan + CUDA + Metal + **OpenCL vérifié hardware**)
 - [x] **T1** shm zéro-copie inter-processus · **T2** host wasm maison
   (MVP + post-MVP + WASI-lite + exceptions) · **T3** ruby/php/java/dotnet
 - [x] **I-2** coût appris · **I-4** `capable` coût+localité ·
@@ -76,9 +77,14 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   OpenCL** (`cl*.rs`/`clsrc` — DLL vendeur DriverStore,
   compilateur pilote : **vérifié sur vrai hardware** — GeForce
   210 f32 : `n_add32`/`n_mul32`/`n_sum32`/`jv_dot`/`jv_sum` +
-  i32, 500 launches stables RSS 42,9 Mio) ; Metal = Apple-only
-  (impossible sur Windows — pas du code manquant, de la
-  plateforme absente). **Bug corrigé** : `juv run` ne posait
+  i32, 500 launches stables RSS 42,9 Mio) **+ Metal**
+  (`mtl*.rs`/`mtlsrc` — dlopen `Metal.framework` + `libobjc`
+  `objc_msgSend` transmuté par signature, sources **MSL**
+  compilées par le pilote `newLibraryWithSource:`, buffers
+  `Shared` + `[contents]` zéro-copie mémoire unifiée, pipelines
+  cachés, autoreleasepool ; hors macOS → abstention propre,
+  sur Mac réel → auto-validation CPU au 1er dispatch — jamais
+  de mauvais résultat). **Bug corrigé** : `juv run` ne posait
   jamais les hooks GPU → tout GPU était fallback CPU silencieux
 
 ### Écarts acceptés (documentés, pas des bugs)

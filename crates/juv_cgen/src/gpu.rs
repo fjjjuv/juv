@@ -29,25 +29,6 @@ pub(super) fn guard() -> Result<std::sync::MutexGuard<'static, ()>, ()> {
     GUARD.lock().map_err(|_| ())
 }
 
-/// Vrai si **un** backend GPU est utilisable (Vulkan, CUDA
-/// CC≥3.0, ou OpenCL — GeForce 210 f32 inclus).
-pub fn probe() -> bool {
-    let (v, cu_, cl_) =
-        (gpu().is_some(), super::cud::probe(), super::clops::probe());
-    if std::env::var("JUV_GPUDEBUG").is_ok() {
-        eprintln!("[gpu] vk={v} cuda={cu_} opencl={cl_}");
-    }
-    v || cu_ || cl_
-}
-
-/// Nom du premier device retenu (pour `gpu_device`).
-pub fn device_name() -> Option<String> {
-    gpu()
-        .map(|g| g.name.clone())
-        .or_else(super::cud::device_name)
-        .or_else(super::clops::device_name)
-}
-
 /// `a[i] OP b[i]` élément par élément f64 sur GPU ; `None` = CPU.
 /// Ne renvoie `Some` que si la validation initiale a réussi.
 /// Ordre : Vulkan → CUDA (CC≥3.0) → OpenCL (cl_khr_fp64).
@@ -77,6 +58,7 @@ pub fn ew_f64(a: &[f64], b: &[f64], mul: bool) -> Option<Vec<f64>> {
         return super::vkc::run(g, mul, a, b);
     }
     super::cops::ew64(a, b, mul)
+        .or_else(|| super::mtlops2::ew64(a, b, mul))
         .or_else(|| super::clops2::ew64(a, b, mul))
 }
 
@@ -101,6 +83,7 @@ pub fn dot_f64(a: &[f64], m: usize, k: usize, b: &[f64], n: usize) -> Option<Vec
         return super::vkm::run_mm(g, a, m, k, b, n);
     }
     super::cops2::dot64(a, m, k, b, n)
+        .or_else(|| super::mtlops2::dot64(a, m, k, b, n))
         .or_else(|| super::clops2::dot64(a, m, k, b, n))
 }
 
@@ -125,6 +108,7 @@ pub fn red_f64(a: &[f64]) -> Option<f64> {
         return super::vkn::run_red(g, a);
     }
     super::cops::red64(a)
+        .or_else(|| super::mtlops2::red64(a))
         .or_else(|| super::clops2::red64(a))
 }
 
@@ -152,5 +136,6 @@ pub fn ew_i32(a: &[i32], b: &[i32], mul: bool) -> Option<Vec<i32>> {
         return super::vki32::run_i(g, mul, a, b);
     }
     super::cops::ewi(a, b, mul)
+        .or_else(|| super::mtlops::ewi(a, b, mul))
         .or_else(|| super::clops::ewi(a, b, mul))
 }

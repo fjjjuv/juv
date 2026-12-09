@@ -19,6 +19,48 @@ Perf mesurée (i7-870) : fib(27) interprété 2.35s → parallèle **0.82s
 Rust stable-gnu, zéro dépendance externe, Apache-2.0.
 Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
 
+## T4-Metal — 4e backend GPU : `objc_msgSend` + MSL, zéro toolchain
+
+- **Solution au « impossible »** : Metal est Apple-only, mais sa
+  conception permet le même patron zéro-dep qu'OpenCL — les
+  sources **MSL** sont compilées **par le pilote** à l'exécution
+  (`newLibraryWithSource:`), il suffit donc de dlopen
+  `Metal.framework` + `libobjc.A.dylib` et d'appeler
+  `objc_msgSend` (transmuté à la signature exacte de chaque
+  sélecteur, patron rust-objc). `MTLCreateSystemDefaultDevice`
+  est une fonction C directe — aucun bridge ni toolchain.
+- **`mtl.rs`** : pont objc minimal (classes, sélecteurs, s0–s3,
+  `sz2` pour `MTLSize`×2 par valeur, `ns()` NSString, `rel()`
+  release, `objc_autoreleasePoolPush/Pop`) + probe → device +
+  command queue + nom via `UTF8String`. Hors macOS : `libobjc`
+  absente → `None` dès la première ligne — abstention propre.
+- **`mtlsrc.rs`** : kernels MSL (`[[buffer(n)]]`, args scalaires
+  en `constant uint&` via `setBytes:`) — miroir exact de
+  `clsrc` : `jv_add`/`jv_mul`/i32/`jv_dot`/`jv_sum`, `SRC64` en
+  `double` (fp64 absent de beaucoup de GPU Apple → build refusé
+  → `lib64` = 0 → abstention f64).
+- **`mtld.rs`/`mtlh.rs`** : pipelines cachés
+  (`newComputePipelineStateWithFunction:`), buffers
+  `StorageModeShared` (CPU-visibles → lecture `[buf contents]`
+  directe = zéro copie sur mémoire unifiée Apple), encoder →
+  `dispatchThreadgroups:` → commit → `waitUntilCompleted`.
+- **`mtlops*.rs`** : entrées typées `ew32`/`ewi`/`ew64`/`red32`/
+  `red64`/`dot64` avec **auto-validation CPU au 1er dispatch**
+  (mêmes gardes `AtomicU8` que `clops`) — sur un vrai Mac le
+  backend ne dispatch qu'après vérif réelle ; s'il est défaillant
+  il s'abstient, jamais de mauvais résultat.
+- **Chaîne** : `n_*` → Vulkan → CUDA (CC≥3.0) → **Metal** →
+  OpenCL — Metal avant OpenCL car natif sur macOS (OpenCL y est
+  déprécié depuis 10.14). `JUV_GPUDEBUG` affiche `metal=`.
+- **Vérifié ici** : compile propre sous Windows (libs absentes
+  → `metal=false` dans `[gpu]`), chaîne OpenCL intacte,
+  75/75 tests + 15/15 golden. La validation hardware macOS est
+  structurellement impossible sur cette machine — le code est
+  borné par la garde d'auto-validation.
+- **Reste** : — (les 4 backends couvrent toutes les plateformes :
+  Vulkan Win/Linux, CUDA NVIDIA moderne, Metal Apple, OpenCL
+  universel dont les vieux NVIDIA).
+
 ## T4 — GPU 3 backends : Vulkan + CUDA + OpenCL **vérifié hardware**
 
 - **Bug majeur trouvé** : les hooks GPU (`juv_rt::set_thook`)

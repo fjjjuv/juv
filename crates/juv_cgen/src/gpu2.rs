@@ -10,6 +10,30 @@ static F32TEST: AtomicU8 = AtomicU8::new(0); // ew f32
 static R32TEST: AtomicU8 = AtomicU8::new(0); // réduction f32
 static ATEST: AtomicU8 = AtomicU8::new(0); // chemin async
 
+/// Vrai si **un** backend GPU est utilisable (Vulkan, CUDA
+/// CC≥3.0, Metal macOS, ou OpenCL — GeForce 210 f32 inclus).
+pub fn probe() -> bool {
+    let (v, cu_, mt_, cl_) = (
+        super::gpu::gpu_ref().is_some(),
+        super::cud::probe(),
+        super::mtlops::probe(),
+        super::clops::probe(),
+    );
+    if std::env::var("JUV_GPUDEBUG").is_ok() {
+        eprintln!("[gpu] vk={v} cuda={cu_} metal={mt_} opencl={cl_}");
+    }
+    v || cu_ || mt_ || cl_
+}
+
+/// Nom du premier device retenu (pour `gpu_device`).
+pub fn device_name() -> Option<String> {
+    super::gpu::gpu_ref()
+        .map(|g| g.name.clone())
+        .or_else(super::cud::device_name)
+        .or_else(super::mtlops::device_name)
+        .or_else(super::clops::device_name)
+}
+
 /// Jeton → job Vulkan en vol (`vka::Job` + données de rappel).
 static JOBS: Mutex<Vec<Option<Pending>>> = Mutex::new(Vec::new());
 /// Le `Job` n'est pas `Send` à cause de `cb: *mut c_void` — la
@@ -75,7 +99,7 @@ pub fn await_tok(tok: u64) -> Option<Vec<f64>> {
 
 /// `a[i] OP b[i]` **f32** (opt-in) — auto-validé contre le palier
 /// CPU arrondi (`x as f32` — sémantique identique, précision f32).
-/// Ordre : Vulkan → CUDA (CC≥3.0) → OpenCL (GeForce 210 ici !).
+/// Ordre : Vulkan → CUDA (CC≥3.0) → Metal (macOS) → OpenCL.
 pub fn ew_f32(a: &[f32], b: &[f32], mul: bool) -> Option<Vec<f32>> {
     if let Some(g) = super::gpu::gpu_ref() {
         if a.len() != b.len() || a.is_empty() {
@@ -97,11 +121,12 @@ pub fn ew_f32(a: &[f32], b: &[f32], mul: bool) -> Option<Vec<f32>> {
         return super::vkf::run_f(g, mul, a, b);
     }
     super::cops::ew32(a, b, mul)
+        .or_else(|| super::mtlops::ew32(a, b, mul))
         .or_else(|| super::clops::ew32(a, b, mul))
 }
 
 /// `Σ a[i]` **f32** par réduction multi-pass (`vkn::run_red_f32`).
-/// Ordre : Vulkan → CUDA → OpenCL (partiels + somme hôte).
+/// Ordre : Vulkan → CUDA → Metal → OpenCL (partiels + somme hôte).
 pub fn red_f32(a: &[f32]) -> Option<f32> {
     if let Some(g) = super::gpu::gpu_ref() {
         if a.is_empty() {
@@ -120,5 +145,6 @@ pub fn red_f32(a: &[f32]) -> Option<f32> {
         return super::vkn::run_red_f32(g, a);
     }
     super::cops::red32(a)
+        .or_else(|| super::mtlops2::red32(a))
         .or_else(|| super::clops2::red32(a))
 }

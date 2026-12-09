@@ -42,6 +42,12 @@ mod emit_tail;
 mod emit_vars;
 mod gpu;
 mod gpu2;
+mod mtl;
+mod mtld;
+mod mtlh;
+mod mtlops;
+mod mtlops2;
+mod mtlsrc;
 mod native;
 mod native_call;
 mod sig;
@@ -68,11 +74,12 @@ mod vkt;
 
 pub use build::{build_lib, lib_path_for};
 pub use gpu::{
-    device_name as gpu_device, dot_f64 as gpu_dot, ew_f64 as gpu_ew,
-    ew_i32 as gpu_ewi, probe as gpu_probe, red_f64 as gpu_red,
+    dot_f64 as gpu_dot, ew_f64 as gpu_ew, ew_i32 as gpu_ewi,
+    red_f64 as gpu_red,
 };
 pub use gpu2::{
-    await_tok as gpu_await, ew_f32 as gpu_ew32, ew_f64_async as gpu_ewa,
+    await_tok as gpu_await, device_name as gpu_device,
+    ew_f32 as gpu_ew32, ew_f64_async as gpu_ewa, probe as gpu_probe,
     red_f32 as gpu_red32,
 };
 pub use cuprobe::probe as cuda_probe_report;
