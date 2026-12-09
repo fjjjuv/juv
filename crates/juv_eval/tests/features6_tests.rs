@@ -72,6 +72,30 @@ fn sorted_with_key() {
     );
 }
 
+#[test]
+fn sorted_kwargs() {
+    // `sorted(l, key=, reverse=)` — kwargs routés vers hofsort.
+    assert_eq!(eval_str("sorted([3, 1, 2], reverse=true)"), "[3, 2, 1]");
+    assert_eq!(eval_str("sorted([3, 1, 2], reverse=false)"), "[1, 2, 3]");
+    assert_eq!(
+        eval_str("sorted([\"bb\", \"a\", \"ccc\"], key=lambda w: len(w))"),
+        "[a, bb, ccc]"
+    );
+    assert_eq!(
+        eval_str(
+            "sorted([[2, \"b\"], [1, \"a\"]], key=lambda p: p[0], reverse=true)"
+        ),
+        "[[2, b], [1, a]]"
+    );
+    // key + reverse : tri par clé puis retourné (sémantique Python).
+    assert_eq!(
+        eval_str("sorted([1, -3, 2], key=abs, reverse=true)"),
+        "[-3, 2, 1]"
+    );
+    // Kwarg inconnu → erreur nette.
+    assert!(!runs_ok("print(sorted([1], bogus=1))\n"));
+}
+
 // ---- Multi-assign ----
 
 #[test]

@@ -1146,6 +1146,13 @@ pub(crate) fn call_fn_named(
     named: Vec<(String, Value)>,
     line: u32,
 ) -> Result<Value, EvalError> {
+    // `sorted` accepte `key`/`reverse` en kwargs — routé vers
+    // `hofs::sorted_named` (le builtin n'a pas de table de noms).
+    if !named.is_empty()
+        && matches!(&f, Value::Builtin(n) if *n == "sorted")
+    {
+        return crate::hofsort::sorted_named(&args, &named, ctx, env, line);
+    }
     // Kwargs : Func, BoundFn (Closure) et Class les acceptent ; les
     // bras internes gèrent (lambda → erreur explicite).
     if !named.is_empty()

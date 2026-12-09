@@ -74,44 +74,11 @@ fn hof(
             Ok(acc)
         }
         ("sorted", [it, key]) => {
-            // Décoré : (clé, index, item) → tri stable par clé mixte
-            let items = iter_items(it, line, false)?;
-            let mut decorated = Vec::with_capacity(items.len());
-            for (i, v) in items.into_iter().enumerate() {
-                let k = call_fn(ctx, env, key.clone(), vec![v.clone()], line)?;
-                decorated.push((k, i, v));
-            }
-            decorated.sort_by(|a, b| {
-                crate::hofs::cmp_keys(&a.0, &b.0).then(a.1.cmp(&b.1))
-            });
-            Ok(Value::list(decorated.into_iter().map(|d| d.2).collect()))
+            crate::hofsort::sorted_key(it, key, ctx, env, line)
         }
         _ => Err(EvalError::new(
             format!("{name} : arguments invalides ({})", args.len()),
             line,
         )),
-    }
-}
-
-/// Ordre total mixte pour les clés de tri : nombres < chaînes < autres
-/// (cohérent avec `sorted` de juv_rt).
-pub fn cmp_keys(a: &Value, b: &Value) -> std::cmp::Ordering {
-    use std::cmp::Ordering::*;
-    let rank = |v: &Value| match v {
-        Value::Int(_) | Value::Float(_) => 0,
-        Value::Str(_) => 1,
-        _ => 2,
-    };
-    let (ra, rb) = (rank(a), rank(b));
-    if ra != rb {
-        return ra.cmp(&rb);
-    }
-    match (a, b) {
-        (Value::Int(x), Value::Int(y)) => x.cmp(y),
-        (Value::Int(x), Value::Float(y)) => (*x as f64).partial_cmp(y).unwrap_or(Equal),
-        (Value::Float(x), Value::Int(y)) => x.partial_cmp(&(*y as f64)).unwrap_or(Equal),
-        (Value::Float(x), Value::Float(y)) => x.partial_cmp(y).unwrap_or(Equal),
-        (Value::Str(x), Value::Str(y)) => x.cmp(y),
-        _ => Equal,
     }
 }

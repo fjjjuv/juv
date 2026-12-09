@@ -43,6 +43,7 @@ mod ffcall;
 mod ffstruct;
 mod foreign;
 mod hofs;
+mod hofsort;
 mod jsbridge;
 mod jsadd;
 mod jsprop;

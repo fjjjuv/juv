@@ -1,9 +1,6 @@
 //! Générateurs eager : `yield` produit une liste de retour.
 use juv_eval::Session;
 
-fn evals(src: &str) -> Option<String> {
-    Session::new().eval_source(src).ok()?
-}
 fn evals_in(s: &mut Session, src: &str) -> Option<String> {
     s.eval_source(src).unwrap()
 }

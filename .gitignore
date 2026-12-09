@@ -2,6 +2,7 @@
 *.juvtraces
 *.gspdb
 *.cg.c
+*.cg_*.c
 *.dll
 
 # fichiers de scratch de tests manuels
