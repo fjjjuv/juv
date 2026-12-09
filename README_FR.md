@@ -1,0 +1,78 @@
+# Juv
+
+[English](README.md) · **Français**
+
+> Un petit langage qui masque le travail complexe et répétitif
+> derrière un seul appel — et produit de vraies apps installables
+> pour tous les OS.
+
+## Pour tout le monde (sans connaître le code)
+
+Juv repose sur une idée : **une tâche longue, complexe ou répétitive
+ailleurs = un seul mot en Juv.**
+
+- Fichiers, JSON, CSV, HTTP, travail parallèle, retries, timeouts,
+  cache mémoire — chacun est un appel intégré.
+- `juv build` transforme un dossier d'app en **vrai fichier
+  installable** : `.exe` (Windows), binaires ELF statiques (Linux
+  x86_64 + ARM64), **`.apk` / `.xapk` signés** (Android), `.ipa` (iOS).
+
+Lancer un programme :
+
+```juv
+print(http_get("https://api.example.com/meteo")["body"])
+```
+
+Une ligne. Zéro plugin, zéro fichier de config, zéro boilerplate.
+
+## Pour les développeurs
+
+```bash
+cargo build --release          # produit target/release/juv.exe
+juv run examples/calc.juv      # démo calculatrice REPL
+juv test tests/golden          # 17 suites golden e2e
+juv build windows              # .exe auto-extractible natif
+juv build android              # .apk + .xapk signés (SDK auto-installé)
+juv build linux                # vrais ELF musl x86_64 + aarch64
+juv build ios                  # .ipa + workflow CI de signature
+```
+
+Juv ressemble à Python mais ajoute le retour implicite, le `match`
+destructurant et un runtime parallèle — le tout avec **zéro
+dépendance externe** dans le workspace Rust.
+
+```juv
+def calc(line):
+    match line.split(" "):
+        case [a, "+", b]: float(a) + float(b)
+        case _: "usage : a op b"
+```
+
+## Tout est inclus — audit honnête d'autonomie
+
+| Besoin | État |
+|---|---|
+| Exécuter des `.juv` | `juv.exe` seul — rien d'autre à installer |
+| `build windows` | `.exe` auto-extractible, zéro outillage |
+| `build linux` | cibles musl rustup (proposées auto), zéro toolchain externe |
+| `build android` | SDK + NDK auto-installés dans `~/.juvsdk` ; JDK requis |
+| `build ios` | `.ipa` non signé en local ; `.ipa` signé via le workflow GitHub `macos` généré — aucun Mac requis |
+
+Aucun autre téléchargement ni manipulation : chaque outil du
+pipeline est soit embarqué, soit généré, soit auto-installé.
+
+## Projet
+
+- **~60 300 lignes de Rust**, 7 crates — parseur (`juv_syntax`),
+  éval/VM (`juv_eval`), builtins runtime (`juv_rt`), noyau GSP
+  (`juv_gsp`), codegen (`juv_cgen`), CLI (`juv_cli`), pont FFI
+  (`juv_ffi`). ~520 lignes d'exemples/tests `.juv`.
+- Carte complète de la doc : [docs/INDEX_FR.md](docs/INDEX_FR.md)
+  ([EN](docs/INDEX.md)) · API : [docs/api/builtins.md](docs/api/builtins.md)
+- Support éditeurs (icône, thème, syntaxe) :
+  [editors/README.md](editors/README.md)
+- Journal des sessions : [JOURNAL.md](JOURNAL.md) · Feuille de route :
+  [TRACKING.md](TRACKING.md) · Gouvernance : [GOVERNANCE.md](GOVERNANCE.md)
+
+Règles du dépôt : fichiers ≤150 lignes, zéro dépendance externe,
+messages d'erreur en français, commits au nom de `fjjjuv`.

@@ -1,0 +1,143 @@
+# full.juv — test général : exerce tout le langage en un fichier.
+# Couvre : valeurs, opérateurs, strings, listes, dicts, sets,
+# contrôle, fonctions, lambdas, match, classes, erreurs,
+# fichiers, JSON, CSV, DX (fs/pmap/retry/memoize/cmd/perms).
+# Sortie strictement déterministe → golden test.
+
+# --- valeurs & opérateurs ---
+a = 7 * 6
+print("arith:", a, a / 2, a % 5, a ** 2)
+print("cmp:", 3 < 5, 3 == 3, "x" != "y")
+print("bool:", true and false, true or false, not false)
+print("bits:", band(6, 3), bor(4, 1), bxor(7, 3), shl(1, 4), shr(32, 2))
+
+# --- strings ---
+s = "Juv Lang"
+print("str:", len(s), upper(s), lower(s))
+print("split:", split(s, " ")[1], "| join:", join(["a", "b"], "-"))
+print("strip:", strip("  x  "), "| replace:", replace(s, "Lang", "!"))
+print("subs:", s[0:3], "| find:", find(s, "Lang"), "| sw:", startswith(s, "J"))
+print(f"interp: a={a} s={s}")
+
+# --- listes ---
+mut xs = [5, 3, 1, 4]
+push(xs, 2)
+xs = sorted(xs)
+print("list:", xs, len(xs), xs[0], at(xs, -1))
+print("map:", map(lambda v: v * 10, xs))
+print("filter:", filter(lambda v: v > 2, xs))
+print("reduce:", reduce(lambda acc, v: acc + v, xs, 0))
+print("zip:", zip([1, 2], ["a", "b"]))
+print("enum:", enumerate(["p", "q"]))
+
+# --- dicts & sets ---
+mut d = {"k": 1, "j": 2}
+d["z"] = 3
+print("dict:", d["k"], "j" in d, len(d.keys()))
+print("get:", d.get("absent", "?"), "| del:", d.del("z"), len(d))
+st = {1, 2, 3}
+print("set:", 2 in st, len(st), len(union(st, {4})), len(inter(st, {2, 9})))
+
+# --- contrôle ---
+for x in [1, 2, 3]:
+    if x == 2:
+        continue
+print("for ok")
+mut i = 0
+while i < 3:
+    i += 1
+print("while:", i)
+for k, v in {"b": 2, "a": 1}:
+    pass
+print("for-dict ok")
+
+# --- match destructurant ---
+match [10, "+", 20]:
+    case [x, "+", y]: print("match add:", x + y)
+    case _: print("no")
+def grade(n):
+    match n:
+        case 0: "zero"
+        case x if x > 10: "grand"
+        case _: "petit"
+print("match:", grade(0), grade(42), grade(5))
+
+# --- fonctions, lambdas, retour implicite ---
+def add(x, y):
+    x + y
+def fact(n):
+    if n <= 1: 1
+    else: n * fact(n - 1)
+print("def:", add(2, 3), fact(5))
+double = lambda x: x * 2
+def make_adder(n):
+    lambda x: x + n
+print("lambda:", double(5), make_adder(10)(5))
+
+# --- classes ---
+class Point:
+    def init(self, x, y):
+        self.x = x
+        self.y = y
+    def norm2(self):
+        return self.x * self.x + self.y * self.y
+p = Point(3, 4)
+print("class:", p.norm2())
+p.x = 6
+print("class2:", p.norm2())
+
+# --- erreurs ---
+def risky(x):
+    if x < 0:
+        raise f"neg: {x}"
+    x * 2
+try:
+    print(risky(5))
+    print(risky(-1))
+except e:
+    print(f"except: {e}")
+finally:
+    print("finally")
+
+# --- DX.1 : fs/path + csv + fichiers ---
+print("path:", basename("/a/b/c.txt"), dirname("/a/b/c.txt"),
+      extname("/a/b/c.txt"), join_path("a", "b", "c"))
+tdir = join_path(env_var("TEMP"), "juv_full_t")
+mkdir(tdir)
+tf = join_path(tdir, "t.txt")
+write_file(tf, "ligne1\nligne2\n")
+print("fs:", exists(tf), read_lines(tf)[1])
+csv_write(join_path(tdir, "t.csv"), [["n", "v"], ["a", "1"], ["b", "2"]])
+print("csv:", len(csv_read(join_path(tdir, "t.csv"))))
+rm(tdir)
+print("rm:", exists(tdir))
+
+# --- DX.2 : pmap/pfilter/retry/memoize/timeout ---
+print("pmap:", pmap(lambda v: v * v, [1, 2, 3]))
+print("pfilter:", pfilter(lambda v: v % 2 == 0, range(6)))
+calls = [0]
+def flaky(i):
+    calls[0] = calls[0] + 1
+    if i < 2: 1 / 0
+    "ok"
+print("retry:", retry(flaky, 4))
+def fib2(n):
+    if n < 2: n
+    else: mf2(n - 1) + mf2(n - 2)
+mf2 = memoize(fib2)
+print("memo:", mf2(25))
+print("timeout:", timeout(lambda: 6 * 7, 5000))
+
+# --- DX.3 : run_cmd / date / env ---
+g = run_cmd("git", ["--version"])
+print("cmd:", g["code"], "git" in g["out"])
+print("date:", len(date()) > 8, "| env:", len(sys_args()) >= 0)
+
+# --- JSON ---
+j = jparse("{\"a\": [1, 2], \"b\": \"x\"}")
+print("json:", j["a"][1], "ok" in jstr({"ok": true}))
+
+# --- permissions (routeur desktop) ---
+print("perms:", has_permission("stockage"), has_permission("camera"))
+
+print("FULL OK")

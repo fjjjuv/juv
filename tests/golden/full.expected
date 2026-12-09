@@ -1,0 +1,44 @@
+arith: 42 21.0 2 1764
+cmp: true true true
+bool: false true true
+bits: 2 5 4 16 8
+str: 8 JUV LANG juv lang
+split: Lang | join: a-b
+strip: x | replace: Juv !
+subs: Juv | find: 4 | sw: true
+interp: a=42 s=Juv Lang
+list: [1, 2, 3, 4, 5] 5 1 5
+map: [10, 20, 30, 40, 50]
+filter: [3, 4, 5]
+reduce: 15
+zip: [[1, a], [2, b]]
+enum: [[0, p], [1, q]]
+dict: 1 true 3
+get: ? | del: none 2
+set: true 3 4 1
+for ok
+while: 3
+for-dict ok
+match add: 30
+match: zero grand petit
+def: 5 120
+lambda: 10 15
+class: 25
+class2: 52
+10
+except: neg: -1
+finally
+path: c.txt /a/b txt a\b\c
+fs: true ligne2
+csv: 3
+rm: false
+pmap: [1, 4, 9]
+pfilter: [0, 2, 4]
+retry: ok
+memo: 75025
+timeout: 42
+cmd: 0 true
+date: true | env: true
+json: 2 true
+perms: true false
+FULL OK

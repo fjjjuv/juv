@@ -1,4 +1,6 @@
-# Coloration syntaxique Juv (F6)
+# Juv editor support — coloration syntaxique (F6)
+
+[English](README_EN.md) · **Français**
 
 Grammaire TextMate (`vscode/syntaxes/juv.tmLanguage.json`) — le format
 standard lu par VS Code, Sublime Text, TextMate, Zed et la plupart des
