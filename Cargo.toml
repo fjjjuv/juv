@@ -8,6 +8,7 @@ members = [
     "crates/juv_cgen",
     "crates/juv_cli",
     "crates/juv_ffi",
+    "crates/juv_setup",
 ]
 
 [workspace.package]

@@ -1,0 +1,8 @@
+[package]
+name = "juv_setup"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "juv-setup"
+path = "src/main.rs"
