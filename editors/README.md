@@ -2,6 +2,21 @@
 
 [English](README_EN.md) · **Français**
 
+## Installation en une commande
+
+```bash
+juv ide
+```
+
+Les fichiers de l'extension sont **embarqués dans le binaire
+`juv`** — la commande détecte tous les IDE de la famille VS Code
+sur la machine (`.vscode`, `.windsurf`, `.devin`, `.cursor`,
+`.vscodium`…) et écrit `fjjjuv.juv-language-0.1.0/` dans chaque
+dossier `extensions/`. Rien à télécharger, rien à copier à la main.
+
+Puis : `Ctrl+Shift+P` → `Developer: Reload Window`, et
+`File Icon Theme` → **Juv Icons** pour les icônes de l'explorateur.
+
 Grammaire TextMate (`vscode/syntaxes/juv.tmLanguage.json`) — le format
 standard lu par VS Code, Sublime Text, TextMate, Zed et la plupart des
 éditeurs modernes.

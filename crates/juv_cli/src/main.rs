@@ -23,6 +23,7 @@ mod bytecode;
 mod cmd;
 mod eclore;
 mod germe;
+mod ide;
 mod ingest;
 mod jsdk;
 mod jsdki;
@@ -60,6 +61,7 @@ fn main() {
         ),
         Some("build") => build::build(&args[1..]),
         Some("dev") => build::dev(&args[1..]),
+        Some("ide") => ide::ide(&args[1..]),
         Some("test") => testcmd::test(args.get(1)),
         Some("repl") => repl::repl(),
         Some("--help") | Some("-h") | None => {
@@ -92,6 +94,8 @@ fn print_usage() {
          \x20 juv metrics <file.juv>                 run + pic RSS/cpu (Juv-870)\n\
          \x20 juv ingest [--run] <f.py>              abaisse du Python en .juv (X1)\n\
          \x20 juv test  [dir]                         lance les golden tests\n\
+         \x20 juv build <os>                          app installable (exe/apk/xapk/ELF/ipa)\n\
+         \x20 juv ide                                 installe coloration + icône .juv dans l'IDE\n\
          \x20 juv repl                                boucle interactive\n"
     );
 }

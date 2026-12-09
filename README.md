@@ -38,6 +38,7 @@ juv build windows              # self-extracting native .exe
 juv build android              # signed .apk + .xapk (auto-installs SDK)
 juv build linux                # real musl ELF x86_64 + aarch64
 juv build ios                  # .ipa + signed-CI workflow
+juv ide                        # installs .juv icon+syntax into your IDE
 ```
 
 Juv looks familiar (Python-like syntax) but adds an implicit-return
