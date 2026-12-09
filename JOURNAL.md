@@ -19,6 +19,38 @@ Perf mesurée (i7-870) : fib(27) interprété 2.35s → parallèle **0.82s
 Rust stable-gnu, zéro dépendance externe, Apache-2.0.
 Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
 
+## Ergonomie + M9 spec + F6 icône — chantier DX
+
+- **Audit simplicité** (Partie 0, fil rouge = calculatrice) :
+  déjà plus simple que Python → retour implicite (`def f: if c: e`
+  — Python exige `return`), `if: expr` une ligne, **match
+  destructurant** (`case [a,"+",b]` remplace `xs[0]`+dispatch),
+  méthodes chaînées (`xs.push(4)`, `"a,b".split(",")`, `d.get`),
+  zéro `if __name__`, erreurs en français. Cérémonie restante
+  assumée : `mut` explicite (choix de lisibilité documenté) et
+  `float()`/`int()` de conversion. Pas de sucre nouveau nécessaire
+  — `examples/calc.juv` fait 21 lignes et passe sur les 3 moteurs.
+- **`examples/calc.juv`** : REPL `input("> ")` → `match` sur
+  `split(" ")` destructuré, `q`/vide pour quitter. Vérifié
+  VM/`--seq`/`--no-vm` identiques.
+- **`docs/architecture/04-packaging-mobile-desktop.md`** (M9) :
+  manifeste `app {}` en syntaxe Juv sandbox, table permissions
+  → Android/iOS/Windows/macOS/Linux (y.c. `wired` usb/serial),
+  détection multi-langages + anti-conflits (namespaces, frontière
+  mémoire i64, types, arch, cache incrémental `.juvbuild/`),
+  recyclage UI (`ui=web` WebView native, `ui=native` traduction),
+  pipeline `.so`/lanceur C minimal → apk/xapk/ipa/exe/app/Linux
+  via SDK locaux (zéro dep dans le compilateur), `ask_permission`/
+  `has_permission`/`wired_open`/hooks/`juv dev`.
+- **F6 icône** : `editors/vscode/icons/juv-icon.svg` (J stylisé
+  = flux de nœuds, cyan/ambre sur slate, lisible 16px) +
+  `icon-theme.json` associé à `.juv`/`app.juv` + `languages.icon`
+  (barre de langue auto) — doc d'activation dans `editors/README`.
+- **TRACKING** : M9.1→M9.4 ajoutés dans À FAIRE (étapes
+  incrémentales testables, iOS abstention nommée hors macOS) ;
+  F6 mis à jour ; `examples/calc.juv` livré.
+- **Reste** : M9.1 → M9.4 (spécifiés).
+
 ## T4-forçage — `JUV_GPU` : filtre manuel des backends GPU
 
 - **Gap constaté** : l'adaptation était partout automatique

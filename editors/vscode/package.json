@@ -13,7 +13,11 @@
         "id": "juv",
         "aliases": ["Juv", "juv"],
         "extensions": [".juv"],
-        "configuration": "./language-configuration.json"
+        "configuration": "./language-configuration.json",
+        "icon": {
+          "light": "./icons/juv-icon.svg",
+          "dark": "./icons/juv-icon.svg"
+        }
       }
     ],
     "grammars": [
@@ -21,6 +25,13 @@
         "language": "juv",
         "scopeName": "source.juv",
         "path": "./syntaxes/juv.tmLanguage.json"
+      }
+    ],
+    "iconThemes": [
+      {
+        "id": "juv-icons",
+        "label": "Juv Icons",
+        "path": "./icon-theme.json"
       }
     ]
   }

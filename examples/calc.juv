@@ -1,0 +1,21 @@
+# calc.juv — calculatrice minimale : "2 + 3" → 5
+# "q" (ou ligne vide) pour quitter.
+#
+# Ce que Juv rend naturel ici :
+#   - match destructurant sur split() — pas d'indices a[0]/a[1]
+#   - retour implicite : le corps de calc vaut son match
+#   - pas de if __name__ == "__main__" : le script s'exécute, point.
+
+def calc(line):
+    match line.split(" "):
+        case [a, "+", b]: float(a) + float(b)
+        case [a, "-", b]: float(a) - float(b)
+        case [a, "*", b]: float(a) * float(b)
+        case [a, "/", b]: float(a) / float(b)
+        case _: "usage : a op b"
+
+while true:
+    s = input("> ")
+    if s == "" or s == "q":
+        break
+    print(calc(s))

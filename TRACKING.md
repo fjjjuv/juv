@@ -16,11 +16,8 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
 - **Dernier commit** : **M5 zéro-copie** (`shm_tptr`/`shm_tinfo`)
   + **fix retour implicite cristallisable** (`emit_tail`) +
   mesures Juv-870 publiées + site à jour + docs API.
-- **En cours** : — (« À FAIRE » = vide hors règles permanentes).
-- **Prochaine étape** : — (GPU : **4 backends** — Vulkan + CUDA
-  CC≥3.0 + Metal + OpenCL **vérifié hardware** GeForce 210 f32 ;
-  Metal code-complet via `objc_msgSend`, s'auto-valide au 1er
-  dispatch sur un vrai Mac — abstention propre sous Windows).
+- **En cours** : **M9.1** (manifeste `app.juv` + générateurs).
+- **Prochaine étape** : M9.2 `juv build` desktop → Android.
 
 ## En un coup d'œil (tout livré)
 
@@ -48,7 +45,9 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   v0 (struct/impl→class, `match`, macros, méthodes std→builtins) ;
   **Julia** v0 + **R** v0 + **Elixir** v0 (T3 — patterns, pipes,
   routage stdlib→builtins)
-- [x] **F6** grammaire TextMate · **H6** site + gouvernance ·
+- [x] **F6** grammaire TextMate + **identité visuelle** (icône
+  `editors/vscode/icons/juv-icon.svg` + thème `icon-theme.json`
+  associé à `.juv`/`app.juv`) · **H6** site + gouvernance ·
   **Juv-870** `juv metrics` par phase
 
 ## À FAIRE — le vrai reste
@@ -89,6 +88,22 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   **Forçage manuel** : `JUV_GPU=vulkan|cuda|metal|opencl|off`
   (`gpupick` — liste à virgules admise, valeur inconnue → warning
   + auto ; `probe`/`device_name` y vivent)
+
+### M9 — Packaging multi-OS, orchestration & permissions
+Spec complète : `docs/architecture/04-packaging-mobile-desktop.md`
+(manifeste `app.juv`, table permissions, anti-conflits, pipeline).
+- [ ] **M9.1** — manifeste `app {}` (bloc Juv sandbox) + scan
+  auto des fichiers (`*.juv`/`*.c`/`*.java`/`*.html`…) + générateurs
+  `AndroidManifest.xml` et `Info.plist` — tests par snapshots,
+  zéro SDK requis
+- [ ] **M9.2** — `juv build windows|linux|macos` (binaire +
+  lanceur embarqué, SDK libres) puis `juv build android`
+  (.apk/.xapk — garde-fou nommé si toolchain absent)
+- [ ] **M9.3** — `ask_permission`/`has_permission` runtime
+  (routeur par OS via `foreign`) + `wired_open` usb/serial
+  + hooks `on_start`/`on_pause`/`on_resume` + `juv dev` USB
+- [ ] **M9.4** — `juv build ios` (.ipa — exige macOS/Xcode ;
+  abstention nommée ailleurs)
 
 ### Écarts acceptés (documentés, pas des bugs)
 - `typeof null` JS → `"undefined"` (`none` couvre null+undefined)

@@ -117,9 +117,15 @@ tenseur 100k `n_mul`+`n_sum` ×20 : **132 ms**, pic RSS 13.1 Mio.
   forçage manuel `JUV_GPU=vulkan|cuda|metal|opencl|off` (liste
   à virgules admise), fallback CPU **auto-validé** (le GPU ne
   peut pas renvoyer un résultat faux)
-- **F6** — grammaire TextMate `editors/vscode/` ; **H6** — site +
-  `GOVERNANCE.md` + `docs/api/builtins.md` + workflow Pages ;
-  **Juv-870** — `juv metrics` (consommation i7-870, mesures JOURNAL)
+- **F6** — grammaire TextMate + **icône** `.juv` + thème
+  `editors/vscode/` ; **H6** — site + `GOVERNANCE.md` +
+  `docs/api/builtins.md` + workflow Pages ; **Juv-870** —
+  `juv metrics` (consommation i7-870, mesures JOURNAL)
+- **M9** *(spécifié)* — `juv build <cible>` : manifeste `app.juv`
+  unique (permissions unifiées, périphériques filaires,
+  recyclage UI, orchestration multi-langages) → `.apk`/`.ipa`/
+  `.exe`/`.app`/Linux — spec `docs/architecture/04-…`. Exemple
+  fil rouge d'ergonomie : `examples/calc.juv`
 - **X1** — `juv ingest` : exécuter du code étranger **sans son
   runtime**, parseurs maison zéro-dep. **Python** : parité stdlib
   totale. **JS** : ~97 % des idiomes (+ regex maison). **Lua, C,

@@ -30,6 +30,18 @@ Puis recharger la fenêtre (`Ctrl+Shift+P` → *Reload Window*). Les
 `.juv` sont colorés ; indentation automatique après `:` et paires
 de crochets/chaînes configurées (`language-configuration.json`).
 
+## Icône `.juv`
+
+`icons/juv-icon.svg` — J stylisé en flux de nœuds (graphe GSP),
+cyan `#22d3ee` + ambre `#facc15` sur slate `#1e293b` : lisible à
+16 px, fond propre → un seul fichier pour thèmes clair et sombre.
+
+- **Barre de langue / sélecteur** : automatique
+  (`contributes.languages[].icon` — aucun réglage).
+- **Explorateur de fichiers** : `Ctrl+Shift+P` → *File Icon Theme*
+  → **Juv Icons** (thème `icon-theme.json`, associé à `.juv` et
+  `app.juv`).
+
 ## Sublime Text
 
 Convertir en `.sublime-syntax` (PackageDev) ou copier le JSON dans

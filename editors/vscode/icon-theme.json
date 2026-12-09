@@ -1,0 +1,11 @@
+{
+  "iconDefinitions": {
+    "juv-file": { "iconPath": "./icons/juv-icon.svg" }
+  },
+  "fileExtensions": {
+    "juv": "juv-file"
+  },
+  "fileNames": {
+    "app.juv": "juv-file"
+  }
+}
