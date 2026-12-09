@@ -102,11 +102,13 @@ pub fn real_apk(m: &crate::bman::Manifest, jb: &Path) -> Result<String, String> 
         &[],
     )?;
     // `aapt add` résout les chemins depuis le CWD → courir dans jb
-    // (noms d'entrées zip = chemins relatifs corrects).
+    // (noms d'entrées zip = chemins relatifs corrects) : l'apk cible
+    // s'y nomme par son simple `file_name`.
     run_cwd(
         &aapt,
         &[
-            "add".into(), unsigned.display().to_string(),
+            "add".into(),
+            unsigned.file_name().unwrap().to_string_lossy().into_owned(),
             "classes.dex".into(),
             format!("lib/arm64-v8a/{}", so.file_name().unwrap().to_string_lossy()),
         ],

@@ -5,17 +5,35 @@ use std::path::{Path, PathBuf};
 
 use crate::jsdk;
 
+/// Racine du workspace juv : ancêtre de `current_exe()` contenant
+/// `crates/juv_ffi/Cargo.toml` (juv.exe vit sous `<ws>/target/<prof>/`).
+/// Surcharge possible : `JUV_WS`.
+pub(crate) fn workspace() -> Result<PathBuf, String> {
+    if let Ok(w) = std::env::var("JUV_WS") {
+        return Ok(PathBuf::from(w));
+    }
+    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+    exe.ancestors()
+        .find(|p| p.join("crates/juv_ffi/Cargo.toml").exists())
+        .map(|p| p.to_path_buf())
+        .ok_or_else(|| {
+            "workspace juv introuvable depuis le binaire — définir JUV_WS".into()
+        })
+}
+
 /// `libjuv.so` pour Android : `cargo -p juv_ffi --target
 /// aarch64-linux-android`. Linker = `clang.exe` du NDK DIRECTEMENT
 /// (les `.cmd` batch explosent sur les chemins avec espaces) +
-/// `--target=aarch64-linux-android24` en link-arg.
+/// `--target=aarch64-linux-android24` en link-arg. Le build tourne
+/// depuis la racine du workspace (le `.juv` de l'app vit ailleurs).
 pub fn build_libjuv(jb: &Path) -> Result<PathBuf, String> {
     let clang = jsdk::ndk_clang_exe()
         .ok_or("clang.exe NDK absent")?;
+    let ws = workspace()?;
     let cargo = std::env::var("USERPROFILE")
         .map(|u| format!("{u}/.cargo/bin/cargo.exe"))
         .unwrap_or_else(|_| "cargo".into());
-    crate::bapk::run(
+    crate::bapk::run_cwd(
         Path::new(&cargo),
         &[
             "build".into(),
@@ -34,10 +52,11 @@ pub fn build_libjuv(jb: &Path) -> Result<PathBuf, String> {
                 "-C link-arg=--target=aarch64-linux-android24".into(),
             ),
         ],
+        Some(&ws),
     )?;
     let so = ["libjuv_ffi.so", "libjuv.so"]
         .iter()
-        .map(|n| PathBuf::from(format!("target/aarch64-linux-android/release/{n}")))
+        .map(|n| ws.join(format!("target/aarch64-linux-android/release/{n}")))
         .find(|p| p.exists())
         .ok_or("libjuv.so produite introuvable")?;
     // `aapt add` : nom d'entrée = chemin relatif au CWD → `lib/…`

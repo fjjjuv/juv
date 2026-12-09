@@ -19,6 +19,26 @@ Perf mesurée (i7-870) : fib(27) interprété 2.35s → parallèle **0.82s
 Rust stable-gnu, zéro dépendance externe, Apache-2.0.
 Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
 
+## `.ipa` signé résolu + `.xapk` réel (CI macOS gratuite)
+
+- **`.ipa` signé** (`bipa.rs`) — pipeline complet actif dès que
+  `codesign` existe : stub C `juvapp_main` → `xcrun -sdk iphoneos
+  clang -arch arm64` (+`libjuv.a`) → Mach-O → `codesign -fs -`
+  (ad-hoc → TrollStore/jailbreak/AltStore re-sign ; identité réelle
+  branchable) → `zip Payload/`. Hors macOS : abstention nommée +
+  **workflow GitHub `juv-ios.yml` généré** dans `.github/workflows/` —
+  runner `macos-14` gratuit fait checkout → rust target ios →
+  `cargo -p juv_ffi` → `juv build ios` (qui signe) → artifact
+  `ipa-signe`. Zéro Mac requis : push + télécharger l'artifact.
+- **`.xapk` réel** (`bxpk.rs`) : zip `{manifest.json v2, *.apk}`
+  via `zipw` — produit automatiquement après chaque `.apk`.
+- **Bug réel corrigé** : `cargo -p juv_ffi`/`--bin juv` tournaient
+  depuis le cwd de l'app (sans Cargo.toml) → `workspace()` dérive la
+  racine depuis `current_exe()` (`<ws>/target/<prof>/juv`), env
+  `JUV_WS` en surcharge ; appliqué à `bapk2` + `bx`.
+- **Bug réel corrigé** : `aapt add` (cwd=jb) recevait le chemin apk
+  relatif au cwd d'invocation → `file_name` seul.
+
 ## Artefacts multi-OS réels — apk signé, ELF Linux, ipa (SDK auto-installé)
 
 - **SDK hôte auto-installé** (`jsdk`/`jsdki`, `~/.juvsdk`) : cmdline-tools

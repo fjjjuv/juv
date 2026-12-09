@@ -66,6 +66,11 @@ pub fn android(m: &bman::Manifest, dir: &Path, jb: &Path) -> i32 {
     match crate::bapk::real_apk(m, jb) {
         Ok(apk) => {
             eprintln!("  [apk] {} — installable (signature debug)", apk);
+            // .xapk = zip réel {manifest.json, apk} — trivial via zipw.
+            match crate::bxpk::xapk(m, Path::new(&apk), jb) {
+                Ok(x) => eprintln!("  [xapk] {x}"),
+                Err(e) => eprintln!("  [avertissement] xapk : {e}"),
+            }
         }
         Err(e) => {
             eprintln!(
@@ -104,8 +109,19 @@ pub fn ios(m: &bman::Manifest, dir: &Path, jb: &Path) -> i32 {
     }
     let ipa = jb.join(format!("{app}.ipa"));
     match std::fs::write(&ipa, crate::zipw::build(&ents, 0)) {
-        Ok(()) => eprintln!("  [ipa] {} (non signé — à signer)", ipa.display()),
+        Ok(()) => eprintln!("  [ipa] {} (non signé)", ipa.display()),
         Err(e) => eprintln!("  [erreur] ipa : {e}"),
+    }
+    // Signature : réelle sur macOS (xcrun clang + codesign ad-hoc) ;
+    // ailleurs → workflow GitHub `macos-14` généré = la solution sans Mac.
+    match crate::bipa::signed_ipa(m, &appdir, jb) {
+        Ok(p) => eprintln!("  [ipa signé] {p}"),
+        Err(e) => {
+            eprintln!("  [abstention signature] {e}");
+            let wf = crate::bipa::workflows_dir(dir).join("juv-ios.yml");
+            write_gen(&wf, &crate::bipa::ios_workflow(dir));
+            eprintln!("  → push ce workflow : l'artifact `ipa-signe` contient le .ipa");
+        }
     }
     0
 }

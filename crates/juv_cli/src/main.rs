@@ -9,6 +9,7 @@
 mod bapk;
 mod bapk2;
 mod bgen;
+mod bipa;
 mod bjni;
 mod bkt;
 mod blex;
@@ -17,6 +18,7 @@ mod bmob;
 mod bscan;
 mod build;
 mod bx;
+mod bxpk;
 mod bytecode;
 mod cmd;
 mod eclore;

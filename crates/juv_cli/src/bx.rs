@@ -65,6 +65,7 @@ fn compat_dir() -> Result<PathBuf, String> {
 fn cross_bin(triple: &str, name: &str, files: &[(String, Vec<u8>)], jb: &Path) -> Result<PathBuf, String> {
     let lld = rust_lld().ok_or("rust-lld introuvable (rustup)")?;
     let compat = compat_dir()?;
+    let ws = crate::bapk2::workspace()?;
     let rustflags = format!(
         "-C linker={} -C linker-flavor=ld.lld -L {}",
         lld.display(),
@@ -73,12 +74,13 @@ fn cross_bin(triple: &str, name: &str, files: &[(String, Vec<u8>)], jb: &Path) -
     let st = Command::new(cargo())
         .args(["build", "--release", "--target", triple, "--bin", "juv"])
         .env("RUSTFLAGS", rustflags)
+        .current_dir(&ws)
         .status()
         .map_err(|e| format!("cargo : {e}"))?;
     if !st.success() {
         return Err(format!("cargo --target {triple} a échoué (cible rustup installée ?)"));
     }
-    let elf = PathBuf::from(format!("target/{triple}/release/juv"));
+    let elf = ws.join(format!("target/{triple}/release/juv"));
     if !elf.exists() {
         return Err(format!("{} introuvable", elf.display()));
     }

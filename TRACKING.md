@@ -21,10 +21,12 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   (self-contained rustup, zéro toolchain externe) ; `juv build ios`
   → `.ipa` conteneur `Payload/` réel (non signé). SDK Android +
   NDK auto-installés dans `~/.juvsdk` via `jsdk`/`jsdki`.
-- **En cours** : rien de bloquant — résidus = SDK Apple pour
-  Mach-O (non redistribuable) et `adb` pour `juv dev`.
-- **Prochaine étape** : `.xapk` (zip du .apk + métadonnées) ;
-  tester l'`.apk` sur émulateur/appareil.
+- **En cours** : rien de bloquant — `.ipa` signé = workflow GitHub
+  `macos-14` généré par `juv build ios` (Xcode+codesign sur runner
+  gratuit → artifact `ipa-signe`) ; `bipa::signed_ipa` fait le même
+  pipeline sur tout Mac local (xcrun clang → codesign ad-hoc → zip).
+- **Prochaine étape** : tester l'`.apk` sur émulateur/appareil ;
+  lancer le workflow `juv-ios` une fois pour valider bout-en-bout.
 
 ## En un coup d'œil (tout livré)
 
@@ -60,16 +62,16 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
 ## À FAIRE — le vrai reste
 
 ### Résidus SDK-plateforme (bloqués par l'environnement, pas le code)
-- `.ipa` **signé** → exige le SDK Apple/macOS/Xcode (Mach-O arm64
-  non redistribuable). `.ipa` NON SIGNÉ produit déjà : conteneur
-  `Payload/<App>.app/` réel via `zipw` — signable sur Mac/CI/service.
-- `.xapk` → trivial : zip du `.apk` + métadonnées (même `zipw`).
 - `juv dev` hot-reload → exige `adb` (platform-tools — sdkmanager
   peut l'installer dans `~/.juvsdk`).
-- **Résolus** : `.apk` réel (pipeline javac→d8→aapt→zipalign→
-  apksigner + `libjuv.so` NDK — vérifié `apksigner verify` v1+v2+v3) ;
-  ELF Linux x86_64+aarch64 (musl self-contained, zéro toolchain) ;
-  SDK Android + NDK auto-installés sous `~/.juvsdk`.
+- **Résolus** : `.apk` réel signé v1+v2+v3 (`apksigner verify`) ;
+  `.xapk` réel (manifest.json + apk via `zipw`) ; ELF Linux
+  x86_64+aarch64 (musl self-contained) ; `.ipa` signé = pipeline
+  `bipa` (xcrun clang → codesign ad-hoc → zip) actif sur macOS
+  + workflow `juv-ios.yml` généré (runner `macos-14` gratuit →
+  artifact). SDK Android + NDK auto-installés sous `~/.juvsdk`.
+  Seule étape externe restante : identité Apple réelle (cert .p12
+  via secrets) pour distribution hors sideload.
 
 ### Écarts acceptés (documentés, pas des bugs)
 - `typeof null` JS → `"undefined"` (`none` couvre null+undefined)

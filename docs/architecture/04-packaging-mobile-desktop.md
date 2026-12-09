@@ -134,6 +134,9 @@ avec logs filtrés sur le process.
 4. `android` `.apk` réel signé — SDK auto-installé `~/.juvsdk`
    (cmdline-tools→sdkmanager→platform+build-tools+NDK), pipeline
    javac→d8→aapt→zipalign→apksigner + `libjuv.so` via clang.exe NDK
-   **[livré, vérifié `apksigner verify`]** ; `.xapk` = zip du .apk.
+   **[livré, vérifié `apksigner verify`]** ; `.xapk` réel via `zipw`.
 5. iOS `.ipa` non signé via `zipw` (Payload/ réel) **[livré]** ;
-   `.ipa` signé exige SDK Apple — seul résidu.
+   `.ipa` **signé** = `bipa::signed_ipa` (xcrun clang + `codesign
+   -fs -` ad-hoc + zip) sur macOS, workflow `juv-ios.yml` généré
+   (runner `macos-14` → artifact) **[livré]** — seule étape externe :
+   identité Apple réelle pour distribution hors sideload.
