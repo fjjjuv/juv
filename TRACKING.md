@@ -54,43 +54,6 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
 
 ## À FAIRE — le vrai reste
 
-### Interop & runtime — résidus documentés
-- [x] **T2** : Component Model complet — modules core embarqués,
-  instanciation **avec `with`** (liens fn/global inter-instances
-  via pool `wlink`), alias tous sorts, **instances composant**
-  (sec 5 → `Nested` + `with` → `provided` récursif), **canon
-  lift/lower** : functypes sec 7, opts memory/realloc/post-return,
-  ABI scalaires + string (ptr+len utf8, retptr si >1 résultat).
-  Hors scope honnête : canon resource.* (noté), types
-  component/instance (Err explicite)
-- [x] **T4** : Vulkan complet — SPIR-V `n_add`/`n_mul`/`n_dot`/
-  `n_sum` f64 + réduction multi-pass + dtype i32 + **staging
-  device-local** (`vks` — staging HOST + copies `cmd_copy` +
-  barrières, auto-choisi si `has_dl`) + **async/fences**
-  (`vka::Job` — submit non-bloquant, `n_add_async`/`n_mul_async`/
-  `n_await` jetons ; CPU = jeton résultat prêt) + **f32 opt-in**
-  (`spv4`/`vkf`/`vkn::run_red_f32` + `n_add32`/`n_mul32`/`n_sum32`
-  — palier CPU arrondi f32→f64 = parité bits). Tout auto-validé
-  au 1er dispatch (`*_TEST` atomic) ; **+ CUDA** (pilote API
-  `cu*.rs`/`cuptx` — PTX assemblé `.target sm_30`, exige CC≥3.0 :
-  la GeForce 210=1.2 s'abstient proprement, sm_1x a perdu son
-  JIT depuis les pilotes 356+ — sondé, matrice ISA = 209) **+
-  OpenCL** (`cl*.rs`/`clsrc` — DLL vendeur DriverStore,
-  compilateur pilote : **vérifié sur vrai hardware** — GeForce
-  210 f32 : `n_add32`/`n_mul32`/`n_sum32`/`jv_dot`/`jv_sum` +
-  i32, 500 launches stables RSS 42,9 Mio) **+ Metal**
-  (`mtl*.rs`/`mtlsrc` — dlopen `Metal.framework` + `libobjc`
-  `objc_msgSend` transmuté par signature, sources **MSL**
-  compilées par le pilote `newLibraryWithSource:`, buffers
-  `Shared` + `[contents]` zéro-copie mémoire unifiée, pipelines
-  cachés, autoreleasepool ; hors macOS → abstention propre,
-  sur Mac réel → auto-validation CPU au 1er dispatch — jamais
-  de mauvais résultat). **Bug corrigé** : `juv run` ne posait
-  jamais les hooks GPU → tout GPU était fallback CPU silencieux.
-  **Forçage manuel** : `JUV_GPU=vulkan|cuda|metal|opencl|off`
-  (`gpupick` — liste à virgules admise, valeur inconnue → warning
-  + auto ; `probe`/`device_name` y vivent)
-
 ### M9 — Packaging multi-OS, orchestration & permissions
 Spec complète : `docs/architecture/04-packaging-mobile-desktop.md`
 (manifeste `app.juv`, table permissions, anti-conflits, pipeline).
@@ -136,6 +99,41 @@ Chaque étape = builtins purs testables en unitaire + golden.
 
 ## FAIT — résumé par jalon
 
+- [x] **T2** : Component Model complet — modules core embarqués,
+  instanciation **avec `with`** (liens fn/global inter-instances
+  via pool `wlink`), alias tous sorts, **instances composant**
+  (sec 5 → `Nested` + `with` → `provided` récursif), **canon
+  lift/lower** : functypes sec 7, opts memory/realloc/post-return,
+  ABI scalaires + string (ptr+len utf8, retptr si >1 résultat).
+  Hors scope honnête : canon resource.* (noté), types
+  component/instance (Err explicite)
+- [x] **T4** : Vulkan complet — SPIR-V `n_add`/`n_mul`/`n_dot`/
+  `n_sum` f64 + réduction multi-pass + dtype i32 + **staging
+  device-local** (`vks` — staging HOST + copies `cmd_copy` +
+  barrières, auto-choisi si `has_dl`) + **async/fences**
+  (`vka::Job` — submit non-bloquant, `n_add_async`/`n_mul_async`/
+  `n_await` jetons ; CPU = jeton résultat prêt) + **f32 opt-in**
+  (`spv4`/`vkf`/`vkn::run_red_f32` + `n_add32`/`n_mul32`/`n_sum32`
+  — palier CPU arrondi f32→f64 = parité bits). Tout auto-validé
+  au 1er dispatch (`*_TEST` atomic) ; **+ CUDA** (pilote API
+  `cu*.rs`/`cuptx` — PTX assemblé `.target sm_30`, exige CC≥3.0 :
+  la GeForce 210=1.2 s'abstient proprement, sm_1x a perdu son
+  JIT depuis les pilotes 356+ — sondé, matrice ISA = 209) **+
+  OpenCL** (`cl*.rs`/`clsrc` — DLL vendeur DriverStore,
+  compilateur pilote : **vérifié sur vrai hardware** — GeForce
+  210 f32 : `n_add32`/`n_mul32`/`n_sum32`/`jv_dot`/`jv_sum` +
+  i32, 500 launches stables RSS 42,9 Mio) **+ Metal**
+  (`mtl*.rs`/`mtlsrc` — dlopen `Metal.framework` + `libobjc`
+  `objc_msgSend` transmuté par signature, sources **MSL**
+  compilées par le pilote `newLibraryWithSource:`, buffers
+  `Shared` + `[contents]` zéro-copie mémoire unifiée, pipelines
+  cachés, autoreleasepool ; hors macOS → abstention propre,
+  sur Mac réel → auto-validation CPU au 1er dispatch — jamais
+  de mauvais résultat). **Bug corrigé** : `juv run` ne posait
+  jamais les hooks GPU → tout GPU était fallback CPU silencieux.
+  **Forçage manuel** : `JUV_GPU=vulkan|cuda|metal|opencl|off`
+  (`gpupick` — liste à virgules admise, valeur inconnue → warning
+  + auto ; `probe`/`device_name` y vivent)
 - [x] **Codegen C** : int/float/bool/str, `list<T>`×4 mutables,
   `dict<K,V>`/`set<T>`/`struct:Nom` entrée+retour — ABI i64, codes
   `err`, write-back ; sigs monomorphes tracées
