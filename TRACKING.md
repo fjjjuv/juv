@@ -16,8 +16,10 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
 - **Dernier commit** : **M5 zéro-copie** (`shm_tptr`/`shm_tinfo`)
   + **fix retour implicite cristallisable** (`emit_tail`) +
   mesures Juv-870 publiées + site à jour + docs API.
-- **En cours** : **M9.1** (manifeste `app.juv` + générateurs).
-- **Prochaine étape** : M9.2 `juv build` desktop → Android.
+- **En cours** : **M9.1** (manifeste `app.juv`) · **DX.1** (fs/
+  path + csv) — deux chantiers ouverts.
+- **Prochaine étape** : au choix — M9.2 `juv build` desktop →
+  Android, ou DX.2 flux `pmap`/`retry`/`memoize`.
 
 ## En un coup d'œil (tout livré)
 
@@ -104,6 +106,20 @@ Spec complète : `docs/architecture/04-packaging-mobile-desktop.md`
   + hooks `on_start`/`on_pause`/`on_resume` + `juv dev` USB
 - [ ] **M9.4** — `juv build ios` (.ipa — exige macOS/Xcode ;
   abstention nommée ailleurs)
+
+### DX — Tâches répétitives masquées (batteries 1-appel)
+But : une tâche longue/verbeuse en Python = **un builtin Juv**.
+Chaque étape = builtins purs testables en unitaire + golden.
+- [ ] **DX.1** — fs/path : `basename`/`dirname`/`extname`/
+  `join_path`/`mkdir`/`rm`/`cp`/`mv`/`ls` (glob simple `*`) +
+  `csv_read`/`csv_write` (→ `list<list>` / dicts)
+- [ ] **DX.2** — flux : `pmap`/`pfilter` (pool masqué, ordre
+  préservé) + `retry(f, n)`/`timeout(f, ms)`/`memoize(f)`
+- [ ] **DX.3** — système : `run_cmd`/`sh` (spawn → stdout/err/
+  code) + `date`/`fmt_time` + `read_stdin`
+- [ ] **DX.4** — `http_get`/`http_post` via `sysdl` (`wininet.dll`
+  Windows / `libcurl` Unix — probe → abstention nommée, https si
+  le backend le permet)
 
 ### Écarts acceptés (documentés, pas des bugs)
 - `typeof null` JS → `"undefined"` (`none` couvre null+undefined)
