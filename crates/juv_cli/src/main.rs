@@ -6,16 +6,28 @@
 //!   juv test  [dir]                         golden tests
 //!   juv repl                                boucle interactive
 
+mod bgen;
+mod blex;
+mod bman;
+mod bmob;
+mod bscan;
+mod build;
 mod bytecode;
 mod cmd;
 mod eclore;
 mod germe;
 mod ingest;
 mod metrics;
+mod pkg;
 mod repl;
 mod testcmd;
 
 fn main() {
+    // M9.2 — exe auto-extractible : payload `JUVAPP1` en queue →
+    // extraction `.juvapp-<pid>/` + run (paquet `juv build`).
+    if let Some(files) = pkg::payload() {
+        std::process::exit(build::run_payload(&files));
+    }
     let args: Vec<String> = std::env::args().skip(1).collect();
     let code = match args.first().map(String::as_str) {
         Some("run") => cmd::run(&args[1..]),
@@ -36,6 +48,8 @@ fn main() {
             args.iter().skip(1).find(|a| !a.starts_with("--")),
             args.iter().any(|a| a == "--run"),
         ),
+        Some("build") => build::build(&args[1..]),
+        Some("dev") => build::dev(&args[1..]),
         Some("test") => testcmd::test(args.get(1)),
         Some("repl") => repl::repl(),
         Some("--help") | Some("-h") | None => {

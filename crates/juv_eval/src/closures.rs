@@ -19,6 +19,10 @@ pub enum ClosureBody {
     /// `def` exécuté → capture d'env ; la définition vit dans
     /// `ctx.fns[fn_index]` (params/defaults/corps partagés).
     BoundFn(u32),
+    /// Enveloppe `memoize(f)` (DX.2) — l'env capturé porte
+    /// `__memo_f` (fn interne) et `__memo_c` (dict cache) ; les
+    /// args passent bruts, sans liaison de params.
+    Memo,
 }
 
 /// Définition d'une closure : params + corps + env capturé (les noms

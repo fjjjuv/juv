@@ -12,3 +12,4 @@ crates/*/x.txt
 crates/*/io_tmp.txt
 io_tmp.txt
 t_e2e/
+.juvbuild

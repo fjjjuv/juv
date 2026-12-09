@@ -1,0 +1,44 @@
+# DX — tâches masquées : fs/path, csv, flux parallèles,
+# retry/timeout/memoize, permissions (résultats déterministes).
+print(basename("/a/b/c.txt"))
+print(dirname("/a/b/c.txt"))
+print(extname("/a/b/c.txt"))
+print(join_path("a", "b", "c").replace("\\", "/"))
+
+# csv : écriture + relecture (dans TEMP — hors du dépôt)
+d = join_path(env_var("TEMP"), "juv_dx_golden")
+mkdir(d)
+p = join_path(d, "t.csv")
+csv_write(p, [["nom", "age"], ["julien", 30], ["a,b", 1]])
+for r in csv_read(p):
+    print(r)
+print(ls(join_path(d, "*.csv")))
+cp(p, join_path(d, "t2.csv"))
+print(exists(join_path(d, "t2.csv")), is_dir(d))
+rm(d)
+print(exists(d))
+
+# flux : pool masqué, ordre préservé
+print(pmap(lambda x: x * 3, [1, 2, 3, 4]))
+print(pfilter(lambda x: x % 2 == 1, range(8)))
+
+# retry : 2 échecs puis succès
+calls = [0]
+def flaky(i):
+    calls[0] = calls[0] + 1
+    if i < 2: 1 / 0
+    "ok"
+print(retry(flaky, 4))
+
+# memoize : fib mémoïsée (récursion via le nom global)
+def fib(n):
+    if n < 2: n
+    else: mf(n - 1) + mf(n - 2)
+mf = memoize(fib)
+print(mf(30))
+
+# timeout : chemin OK
+print(timeout(lambda: 7 * 6, 5000))
+
+# permissions desktop : libre → true, gatée → false
+print(has_permission("stockage"), has_permission("camera"))

@@ -141,6 +141,15 @@ pub(crate) fn run_at(
             pc = 0;
             continue;
         }
-        pc = jmp.unwrap_or(pc + 1);
+        // DX.2 — deadline `timeout` : vérifiée sur les sauts en
+        // arrière (back-edges = boucles) + appels (vmt/call_fn).
+        if let Some(t) = jmp {
+            if t < pc && crate::deadline::hit() {
+                return Err(err("délai dépassé (timeout)", line));
+            }
+            pc = t;
+        } else {
+            pc += 1;
+        }
     }
 }

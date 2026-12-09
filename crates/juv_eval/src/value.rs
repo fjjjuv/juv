@@ -9,6 +9,11 @@ use std::sync::Arc;
 /// Alias pratique : la valeur runtime.
 pub type Value = juv_rt::RtValue;
 
+/// Clé de cache `memoize` — string → `RtKey` (DX.2).
+pub fn memo_key(s: &str) -> juv_rt::RtKey {
+    juv_rt::RtKey::Str(s.to_string())
+}
+
 /// Définition de fonction extraite du GSP (passe de collecte).
 #[derive(Debug)]
 pub struct FnDef {

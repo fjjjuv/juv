@@ -35,6 +35,9 @@ fn install_gpu_hooks() {
             juv_cgen::gpu_ewa,
             juv_cgen::gpu_await,
         ));
+        // DX.2 — les builtins bloquants (sleep/run_cmd) sondent la
+        // deadline `timeout` via ce hook (kill réel pour run_cmd).
+        juv_rt::set_dhook(crate::deadline::hit);
     });
 }
 
@@ -110,6 +113,12 @@ fn run_module_inner(
     let ctx = Ctx { g, fns: &fns, resolve: &resolve, rt };
     let env = Env::root();
     register_fn_values(&env, g, &fns);
+    // M9.3 — cycle de vie : `on_start` (si défini) est appelé par le
+    // lanceur AVANT le corps du module. `on_pause`/`on_resume` sont
+    // émis par les lanceurs mobiles générés (pas d'équivalent desktop).
+    if let Some(f @ (Value::Func(_) | Value::Closure(_))) = env.get("on_start") {
+        call_fn(&ctx, &env, f, Vec::new(), 0)?;
+    }
     if let NodeKind::Module(stmts) = g.kind(root) {
         // VM : le corps du module est compilé en pseudo-fn
         // (variables = globales via StoreG/NextG ; stmts hors
@@ -641,6 +650,9 @@ fn run_while(
 ) -> Result<Flow, EvalError> {
     let mut broke = false;
     while eval_expr(ctx, env, cond)?.truthy() {
+        if crate::deadline::hit() {
+            return Err(EvalError::new("délai dépassé (timeout)", 0));
+        }
         match run_block(ctx, env, body)? {
             Flow::Normal(_) | Flow::Continue => {}
             Flow::Break => {
@@ -676,6 +688,9 @@ fn run_for(
         let mut broke = false;
         let mut i = start;
         while if step > 0 { i < stop } else { i > stop } {
+            if crate::deadline::hit() {
+                return Err(EvalError::new("délai dépassé (timeout)", line));
+            }
             bind_vars(env, vars, Value::Int(i), line, false)?;
             match run_block(ctx, env, body)? {
                 Flow::Normal(_) | Flow::Continue => {}
@@ -699,6 +714,9 @@ fn run_for(
     for item in items {
         // Les variables de boucle sont liées dans le scope COURANT :
         // elles persistent après la boucle (sémantique famille Python).
+        if crate::deadline::hit() {
+            return Err(EvalError::new("délai dépassé (timeout)", line));
+        }
         bind_vars(env, vars, item, line, false)?;
         match run_block(ctx, env, body)? {
             Flow::Normal(_) | Flow::Continue => {}
@@ -1153,6 +1171,11 @@ pub(crate) fn call_fn_named(
     named: Vec<(String, Value)>,
     line: u32,
 ) -> Result<Value, EvalError> {
+    // DX.2 — deadline `timeout(f, ms)` : vérifiée aux points de
+    // contrôle (appel + boucle). Un load atomique ~1ns.
+    if crate::deadline::hit() {
+        return Err(EvalError::new("délai dépassé (timeout)", line));
+    }
     // `sorted` accepte `key`/`reverse` en kwargs — routé vers
     // `hofs::sorted_named` (le builtin n'a pas de table de noms).
     if !named.is_empty()
@@ -1427,6 +1450,23 @@ pub(crate) fn call_fn_named(
                         Some(cap),
                         j as u64 | ((i as u64 + 1) << 32),
                     )
+                }
+                crate::closures::ClosureBody::Memo => {
+                    // `memoize(f)` — cache dict sur la clé
+                    // debug-repr des args (voir hofx).
+                    let Some(inner) = cap.get("__memo_f") else {
+                        return Err(EvalError::new("memoize sans fn", line));
+                    };
+                    let Some(Value::Dict(cache)) = cap.get("__memo_c") else {
+                        return Err(EvalError::new("memoize sans cache", line));
+                    };
+                    let key = format!("{args:?}");
+                    if let Some(v) = cache.lock().unwrap().get(&crate::value::memo_key(&key)) {
+                        return Ok(v.clone());
+                    }
+                    let v = call_fn(ctx, env, inner, args, line)?;
+                    cache.lock().unwrap().insert(crate::value::memo_key(&key), v.clone());
+                    return Ok(v);
                 }
                 crate::closures::ClosureBody::Lambda(body) => {
                     if !named.is_empty() {

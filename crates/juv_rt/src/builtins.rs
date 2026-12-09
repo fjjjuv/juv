@@ -29,6 +29,13 @@ pub const BUILTINS: &[&str] = &[
     "rremove", "rinsert", "rclear", "rparse",
     "read_file", "write_file", "append_file", "read_lines",
     "exists", "env_var", "sys_args", "eprint",
+    "basename", "dirname", "extname", "join_path",
+    "mkdir", "rm", "cp", "mv", "ls", "is_dir",
+    "csv_read", "csv_write",
+    "run_cmd", "sh", "date", "fmt_time", "read_stdin",
+    "http_get", "http_post",
+    "has_permission", "ask_permission",
+    "wired_open", "wired_read", "wired_write", "wired_close",
     "ord", "chr", "hex", "bin", "oct", "round", "floor", "ceil",
     "divmod", "sqrt", "sign",
     "band", "bor", "bxor", "bnot", "shl", "shr", "ushr",
@@ -50,6 +57,7 @@ pub const BUILTINS: &[&str] = &[
     "n_sum", "n_add32", "n_mul32", "n_sum32",
     "n_add_async", "n_mul_async", "n_await",
     "gpu_probe", "gpu_device",
+    "pmap", "pfilter", "retry", "timeout", "memoize",
 ];
 
 /// Exécute un builtin. Erreur = message (le caller ajoute la ligne).
@@ -68,6 +76,21 @@ pub fn call_builtin(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
     }
     if crate::iofns::IO_FNS.contains(&name) {
         return crate::iofns::call_io(name, args);
+    }
+    if crate::fsfns::FS_FNS.contains(&name) {
+        return crate::fsfns::call_fs(name, args);
+    }
+    if crate::fscsv::CSV_FNS.contains(&name) {
+        return crate::fscsv::call_csv(name, args);
+    }
+    if crate::sysfns::SYS_FNS.contains(&name) {
+        return crate::sysfns::call_sys(name, args);
+    }
+    if crate::httpfns::HTTP_FNS.contains(&name) {
+        return crate::httpfns::call_http(name, args);
+    }
+    if crate::perm::PERM_FNS.contains(&name) {
+        return crate::perm::call_perm(name, args);
     }
     if crate::numfns::NUM_FNS.contains(&name) {
         return crate::numfns::call_num(name, args);

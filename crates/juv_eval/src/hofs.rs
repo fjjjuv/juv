@@ -22,7 +22,8 @@ pub fn call_hof(
         "map" | "filter" | "reduce" => hof(name, args, ctx, env, line).map(Some),
         // `sorted(l, key)` à 2 args seulement ; `sorted(l)` → builtin.
         "sorted" if args.len() == 2 => hof(name, args, ctx, env, line).map(Some),
-        _ => Ok(None),
+        // DX.2 : pmap/pfilter/retry/timeout/memoize (hofx.rs).
+        _ => crate::hofx::call(name, args, ctx, env, line),
     }
 }
 

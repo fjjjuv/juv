@@ -13,13 +13,14 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
 
 ## État de session
 
-- **Dernier commit** : **M5 zéro-copie** (`shm_tptr`/`shm_tinfo`)
-  + **fix retour implicite cristallisable** (`emit_tail`) +
-  mesures Juv-870 publiées + site à jour + docs API.
-- **En cours** : **M9.1** (manifeste `app.juv`) · **DX.1** (fs/
-  path + csv) — deux chantiers ouverts.
-- **Prochaine étape** : au choix — M9.2 `juv build` desktop →
-  Android, ou DX.2 flux `pmap`/`retry`/`memoize`.
+- **Dernier commit** : **DX + M9 complets** — builtins tâches
+  masquées (fs/csv/flux/sys/http) + `juv build` (manifeste
+  `app {}`, générateurs, exe auto-extractible vérifié,
+  permissions + série/USB + `on_start`).
+- **En cours** : rien de bloquant — résidus = outils hôtes
+  (SDK Android → `.apk`, Xcode → `.ipa`, `adb` → `juv dev`).
+- **Prochaine étape** : `.apk` réel sur machine équipée, ou
+  branchement du runtime natif dans le lanceur gradle.
 
 ## En un coup d'œil (tout livré)
 
@@ -54,35 +55,15 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
 
 ## À FAIRE — le vrai reste
 
-### M9 — Packaging multi-OS, orchestration & permissions
-Spec complète : `docs/architecture/04-packaging-mobile-desktop.md`
-(manifeste `app.juv`, table permissions, anti-conflits, pipeline).
-- [ ] **M9.1** — manifeste `app {}` (bloc Juv sandbox) + scan
-  auto des fichiers (`*.juv`/`*.c`/`*.java`/`*.html`…) + générateurs
-  `AndroidManifest.xml` et `Info.plist` — tests par snapshots,
-  zéro SDK requis
-- [ ] **M9.2** — `juv build windows|linux|macos` (binaire +
-  lanceur embarqué, SDK libres) puis `juv build android`
-  (.apk/.xapk — garde-fou nommé si toolchain absent)
-- [ ] **M9.3** — `ask_permission`/`has_permission` runtime
-  (routeur par OS via `foreign`) + `wired_open` usb/serial
-  + hooks `on_start`/`on_pause`/`on_resume` + `juv dev` USB
-- [ ] **M9.4** — `juv build ios` (.ipa — exige macOS/Xcode ;
-  abstention nommée ailleurs)
-
-### DX — Tâches répétitives masquées (batteries 1-appel)
-But : une tâche longue/verbeuse en Python = **un builtin Juv**.
-Chaque étape = builtins purs testables en unitaire + golden.
-- [ ] **DX.1** — fs/path : `basename`/`dirname`/`extname`/
-  `join_path`/`mkdir`/`rm`/`cp`/`mv`/`ls` (glob simple `*`) +
-  `csv_read`/`csv_write` (→ `list<list>` / dicts)
-- [ ] **DX.2** — flux : `pmap`/`pfilter` (pool masqué, ordre
-  préservé) + `retry(f, n)`/`timeout(f, ms)`/`memoize(f)`
-- [ ] **DX.3** — système : `run_cmd`/`sh` (spawn → stdout/err/
-  code) + `date`/`fmt_time` + `read_stdin`
-- [ ] **DX.4** — `http_get`/`http_post` via `sysdl` (`wininet.dll`
-  Windows / `libcurl` Unix — probe → abstention nommée, https si
-  le backend le permet)
+### Résidus SDK-plateforme (bloqués par l'environnement, pas le code)
+- `.apk`/`.xapk` réels → exigent le SDK Android (le projet gradle
+  est généré par `juv build android` — `gradle assembleRelease`
+  sur une machine équipée)
+- `.ipa` signé → exige macOS/Xcode (squelette `.app` généré par
+  `juv build ios`)
+- `on_pause`/`on_resume` → émis par les lanceurs mobiles générés
+  (`on_start` déjà émis par `juv run`)
+- `juv dev` hot-reload → exige `adb` (platform-tools)
 
 ### Écarts acceptés (documentés, pas des bugs)
 - `typeof null` JS → `"undefined"` (`none` couvre null+undefined)
@@ -99,6 +80,31 @@ Chaque étape = builtins purs testables en unitaire + golden.
 
 ## FAIT — résumé par jalon
 
+- [x] **DX** : tâches répétitives masquées — fs/path
+  (`basename`/`dirname`/`extname`/`join_path`/`mkdir`/`rm`/`cp`/
+  `mv`/`ls` glob `*`/`is_dir` + `csv_read`/`csv_write` maison) ·
+  flux (`pmap`/`pfilter` sur pool M2 **ordre préservé** +
+  `retry`/`timeout`/`memoize` — deadline coopérative : appels,
+  boucles interpréteur ET back-edges VM ; `sleep`/`run_cmd`
+  sondent → `run_cmd` **tué** ; `memoize` = `ClosureBody::Memo`
+  + cache dict) · système (`run_cmd`/`sh` → `{out,err,code}`,
+  `date`/`fmt_time` ISO UTC civil maison, `read_stdin`) ·
+  `http_get`/`http_post` → `{code,body}` via `rdl`
+  (`wininet.dll`/`libcurl` dlopen — **vérifié réseau réel** :
+  example.com 200 + httpbin POST 200)
+- [x] **M9** : `juv build` — manifeste `app {}` littéral
+  (parseur `blex` sandbox, zéro code exécuté) → scan projet
+  multi-langages + garde-fou collisions → générateurs
+  `AndroidManifest.xml`/`Info.plist` (tables permissions
+  complètes + wired USB) → **exe auto-extractible** vérifié :
+  payload `JUVAPP1` en queue → `main` extrait et lance
+  l'app (test e2e vert) · `juv build android` → projet
+  gradle + assets ; `ios` → `.app` + Info.plist ; cibles
+  étrangères/SDK absents → abstention nommée propre ·
+  **M9.3 runtime** : `has_permission`/`ask_permission`
+  (routeur desktop honnête) + `wired_open/read/write/close`
+  (série/USB via fichiers OS) + hook `on_start` émis par le
+  lanceur + `juv dev` (adb probé)
 - [x] **T2** : Component Model complet — modules core embarqués,
   instanciation **avec `with`** (liens fn/global inter-instances
   via pool `wlink`), alias tous sorts, **instances composant**

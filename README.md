@@ -121,11 +121,21 @@ tenseur 100k `n_mul`+`n_sum` ×20 : **132 ms**, pic RSS 13.1 Mio.
   `editors/vscode/` ; **H6** — site + `GOVERNANCE.md` +
   `docs/api/builtins.md` + workflow Pages ; **Juv-870** —
   `juv metrics` (consommation i7-870, mesures JOURNAL)
-- **M9** *(spécifié)* — `juv build <cible>` : manifeste `app.juv`
-  unique (permissions unifiées, périphériques filaires,
-  recyclage UI, orchestration multi-langages) → `.apk`/`.ipa`/
-  `.exe`/`.app`/Linux — spec `docs/architecture/04-…`. Exemple
-  fil rouge d'ergonomie : `examples/calc.juv`
+- **DX — tâches masquées** *(livrées)* : une tâche verbeuse en
+  Python = un builtin — fs/path (`basename`/`join_path`/`mkdir`/
+  `cp`/`mv`/`ls` glob) + `csv_read`/`csv_write`, flux
+  `pmap`/`pfilter` (pool, ordre préservé) + `retry`/`timeout`
+  (deadline réelle : `sleep` interrompu, `run_cmd` **tué**) +
+  `memoize`, `run_cmd`/`sh`/`date`/`read_stdin`, `http_get`/
+  `http_post` (`wininet`/`libcurl` dlopen — vérifié réseau réel)
+- **M9** *(livré)* — `juv build <cible>` : manifeste `app {}`
+  littéral (sandbox) → scan multi-langages + générateurs
+  `AndroidManifest.xml`/`Info.plist` → **exe auto-extractible**
+  vérifié (payload en queue relu au démarrage) ; android/ios →
+  projet généré + abstention nommée sans SDK/Xcode. Runtime :
+  `has_permission`/`ask_permission`, `wired_*` série/USB, hook
+  `on_start`. Spec `docs/architecture/04-…`, exemple
+  `examples/calc.juv`
 - **X1** — `juv ingest` : exécuter du code étranger **sans son
   runtime**, parseurs maison zéro-dep. **Python** : parité stdlib
   totale. **JS** : ~97 % des idiomes (+ regex maison). **Lua, C,

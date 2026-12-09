@@ -79,6 +79,52 @@ lift/lower).
 (liste à virgules admise) n'autorise que ces backends — l'ordre
 auto est conservé entre eux. `JUV_GPUDEBUG=1` affiche le probe.
 
+## Tâches masquées (DX) — un appel = une tâche verbeuse
+
+| Builtin | Rôle |
+|---|---|
+| `basename/dirname/extname` | composants de chemin |
+| `join_path(a, b, …)` | chemin portable (séparateur OS) |
+| `mkdir/rm/cp/mv` | dossiers récursifs, copie, déplacement cross-fs |
+| `ls(pat)` | entrées de dossier — glob `*`/`?` maison |
+| `is_dir` | test dossier |
+| `csv_read/csv_write` | CSV (guillemets/`""`, delim opt.) → `list<list>` |
+| `run_cmd(exe, [args])` | spawn → `{out, err, code}` (sans shell) |
+| `sh("cmd")` | idem via le shell OS (`cmd /C` / `sh -c`) |
+| `date()/fmt_time(ts)` | ISO UTC `YYYY-MM-DD HH:MM:SSZ` |
+| `read_stdin()` | tout le flux stdin → str |
+| `pmap(f, xs)`/`pfilter` | map/filter sur le pool M2 — **ordre préservé** |
+| `retry(f, n[, delay])` | n tentatives ; `f` reçoit le n° d'essai |
+| `timeout(f, ms)` | deadline coopérative (appels + boucles + back-edges VM) — `sleep`/`run_cmd` interrompus (run_cmd tué) |
+| `memoize(f)` | closure emballée à cache (`Value::Closure(Memo)`) |
+| `http_get/http_post` | → `{code, body}` — `wininet.dll`/`libcurl` dlopen |
+
+## Permissions & filaire (M9.3)
+
+`has_permission(n)`/`ask_permission(n)` — routeur par OS :
+sur desktop, libre (`stockage`, `reseau`, `notifications`,
+`serial`, `usb`) → `true`, gatée (`camera`, `micro`, `gps`,
+`gps_background`, `bluetooth`) → `false` honnête ; permission
+inconnue → erreur nommée. Les lanceurs générés appellent
+l'API native de l'OS cible.
+
+`wired_open(port)` (`"COM3"`→`\\.\COM3`, `/dev/ttyUSB0`) →
+handle int ; `wired_write(h, s)`, `wired_read(h[, n])`,
+`wired_close(h)` — série/USB via les fichiers OS.
+
+Cycle de vie : `def on_start()` est appelé par le lanceur avant
+le corps du module (`on_pause`/`on_resume` : lanceurs mobiles).
+
+## Packaging (M9)
+
+`juv build windows|linux|macos|android|ios [dir]` — lit
+`dir/app.juv` (bloc `app {}` littéral, zéro code exécuté),
+scanne le projet multi-langages (garde-fou collisions), génère
+`AndroidManifest.xml`/`Info.plist`, produit sur l'OS hôte un
+**exe auto-extractible** (payload `JUVAPP1` en queue lu au
+démarrage → extraction `.juvapp-<pid>/` → run). Mobile : projet
+gradle / `.app` générés + abstention nommée sans SDK/Xcode.
+
 ## Interop
 
 `foreign "lib|py:mod|node:mod|wasm:f|java:C|dotnet:C|ruby:…|php:…"

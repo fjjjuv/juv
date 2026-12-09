@@ -101,7 +101,8 @@ pub(crate) fn fast_builtin(nm: &str, n: usize, args: &[Value]) -> bool {
         | "wasm_read" | "wasm_write" | "wasm_setg" | "wasm_imp"
         | "refondre" | "getattr" | "setattr" | "hasattr" | "isinstance"
         | "jget" | "jdel" | "jset" | "jadd" | "jtypeof"
-        | "type" | "map" | "filter" | "reduce" => false,
+        | "type" | "map" | "filter" | "reduce"
+        | "pmap" | "pfilter" | "retry" | "timeout" | "memoize" => false,
         "sorted" => n != 2, // `sorted(l, key)` à 2 args = HOF
         "str" | "print" => {
             // dunder quand un arg est un Object

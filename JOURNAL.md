@@ -19,6 +19,63 @@ Perf mesurée (i7-870) : fib(27) interprété 2.35s → parallèle **0.82s
 Rust stable-gnu, zéro dépendance externe, Apache-2.0.
 Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
 
+## DX livré + M9 livré — « tout À FAIRE codé »
+
+- **DX.1 fs/path** (`juv_rt::fsfns`+`fscsv`) : `basename`/`dirname`/
+  `extname`/`join_path`/`mkdir` (récursif)/`rm`/`cp`/`mv` (rename
+  + fallback copie cross-fs)/`ls` (glob `*`/`?` maison)/`is_dir`
+  + `csv_read`/`csv_write` (guillemets, `""`, delim optionnel).
+- **DX.2 flux** (`juv_eval::hofx`) : `pmap`/`pfilter` réutilisent
+  le pool M2 (`submit_scoped` — ordre préservé, saturation →
+  inline comme `par`) ; `retry(f, n[, delay])` ; **`timeout(f,
+  ms)` = deadline coopérative** (`deadline.rs` — AtomicU64 µs)
+  vérifiée aux points de contrôle : entrée `call_fn_named`,
+  `run_while`/`run_for` interpréteur, **back-edges VM**
+  (`vm.rs` : saut `Jmp` arrière → check). Les builtins
+  bloquants sondent via `set_dhook` : `sleep` par tranches
+  50ms, `run_cmd`/`sh` en `try_wait` → **processus tué**
+  (timeout dur réel). `memoize(f)` = `ClosureBody::Memo` +
+  `__memo_f`/`__memo_c` dans l'env capturé — la récursion par
+  le nom global passe par le cache (mfib(30) instantané).
+- **DX.3 système** (`juv_rt::sysfns`) : `run_cmd`/`sh` →
+  `{out,err,code}` ; `date`/`fmt_time` = ISO UTC (civil de
+  Hinnant — std n'a pas de fuseau) ; `read_stdin`.
+- **DX.4 http** (`rdl` + `httpw`/`httpc`) : `http_get`/`http_post`
+  → `{code,body}` — `wininet.dll` dlopen Windows, `libcurl`
+  dlopen Unix (abstention nommée). **Vérifié réseau réel** :
+  `example.com` → 200/577o, `httpbin.org/post` HTTPS → 200.
+- **M9.1** (`juv_cli::bman`/`blex`/`bscan`/`bgen`) : manifeste
+  `app {}` = littéraux uniquement (parseur dédié — aucune
+  exécution, sandbox par construction) ; scan multi-langages
+  + garde-fou collisions de stems ; générateurs
+  `AndroidManifest.xml` (permissions + `usb.host` + intent-
+  filter `USB_DEVICE_ATTACHED`) et `Info.plist`
+  (UsageDescriptions + messages custom dict + ATS réseau).
+- **M9.2** (`pkg`/`build`/`bmob`) : `juv build windows|linux|macos`
+  = **exe auto-extractible** — l'exe lit sa propre queue
+  (`JUVAPP1` magic + u64 len + records nom/contenu) → extraction
+  `.juvapp-<pid>/` → `main` du manifeste → run. **Vérifié e2e** :
+  `Ma_Calculette.exe` (78 Mio) s'exécute et imprime le code
+  embarqué. Cible étrangère → manifests générés + abstention
+  nommée (cross-toolchain requise). `juv build android` →
+  projet gradle + assets ; `ios` → `.app` + Info.plist ;
+  SDK/Xcode absents → abstention nommée (exit 0, livrés).
+- **M9.3** (`juv_rt::perm` + eval) : `has_permission`/
+  `ask_permission` — routeur desktop honnête (libre→true :
+  stockage/reseau/notifications/serial/usb ; gatée→false :
+  camera/micro/gps/bt — les lanceurs natifs appellent l'API
+  OS) ; `wired_open`/`wired_read`/`wired_write`/`wired_close`
+  = série/USB via fichiers OS (`COM3`→`\\.\COM3`) ; hook
+  `on_start` émis par `run_module_inner` avant le corps ;
+  `juv dev` → probe `adb` + message nommé.
+- **Reste** : résidus SDK-plateforme (`.apk` réel = gradle sur
+  machine équipée, `.ipa` = Xcode, `juv dev` = adb,
+  `on_pause`/`on_resume` = lanceurs générés) — documentés dans
+  TRACKING « À FAIRE » (pas des bugs, des outils hôtes).
+- **Vérifications** : 77/77 binaires, 16/16 golden (dx.juv
+  ajouté), 3/3 `dx_tests` e2e (timeout tue, on_start, exe
+  auto-extractible), 0 warning, tous fichiers ≤150 lignes.
+
 ## Ergonomie + M9 spec + F6 icône — chantier DX
 
 - **Audit simplicité** (Partie 0, fil rouge = calculatrice) :

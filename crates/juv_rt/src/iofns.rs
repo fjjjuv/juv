@@ -15,6 +15,32 @@ pub fn set_script_args(a: Vec<String>) {
     *SCRIPT_ARGS.lock().unwrap() = a;
 }
 
+/// Secondes Unix courantes (partagé avec `sysfns::date`).
+pub fn now_secs() -> f64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs_f64())
+        .unwrap_or(0.0)
+}
+
+/// Sonde deadline posée par juv_eval (`timeout` DX.2) — les
+/// builtins bloquants sondent entre leurs tranches d'attente.
+static DHOOK: std::sync::OnceLock<fn() -> bool> = std::sync::OnceLock::new();
+
+pub fn set_dhook(f: fn() -> bool) {
+    let _ = DHOOK.set(f);
+}
+
+/// `true` si la deadline `timeout` est dépassée.
+pub fn deadline_hit() -> bool {
+    DHOOK.get().map(|f| f()).unwrap_or(false)
+}
+
+/// Erreur standard quand la deadline est atteinte.
+pub fn deadline_err() -> String {
+    "délai dépassé (timeout)".into()
+}
+
 fn one_path(name: &str, args: &[RtValue]) -> Result<String, String> {
     match args {
         [RtValue::Str(p)] => Ok(p.clone()),
@@ -81,13 +107,7 @@ pub fn call_io(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
             Ok(RtValue::None)
         }
         // `now()` — secondes Unix (float) ; `clock()` — mono µs-approx
-        "now" => {
-            let t = std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .map(|d| d.as_secs_f64())
-                .unwrap_or(0.0);
-            Ok(RtValue::Float(t))
-        }
+        "now" => Ok(RtValue::Float(now_secs())),
         "clock" => {
             // Instant n'est pas sérialisable : base arbitraire stable
             // (durée depuis le lancement du processus).
@@ -96,12 +116,22 @@ pub fn call_io(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
             let t0 = T0.get_or_init(std::time::Instant::now);
             Ok(RtValue::Float(t0.elapsed().as_secs_f64()))
         }
-        // `sleep(ms)` — dort n millisecondes, retourne none
+        // `sleep(ms)` — dort n millisecondes par tranches de 50ms
+        // (sonde deadline `timeout` — interrompable, DX.2).
         "sleep" => match args {
             [RtValue::Int(ms)] => {
-                std::thread::sleep(std::time::Duration::from_millis(
-                    (*ms).max(0) as u64,
-                ));
+                let mut left = (*ms).max(0) as u64;
+                while left > 0 {
+                    if deadline_hit() {
+                        return Err(deadline_err());
+                    }
+                    let slice = left.min(50);
+                    std::thread::sleep(std::time::Duration::from_millis(slice));
+                    left -= slice;
+                }
+                if deadline_hit() {
+                    return Err(deadline_err());
+                }
                 Ok(RtValue::None)
             }
             [v] => Err(format!("sleep attend int, pas {}", v.type_name())),
