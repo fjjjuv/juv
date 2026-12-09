@@ -4,6 +4,7 @@
 //! réel est vérifié contre la référence CPU. Échec → GPU
 //! désactivé pour le processus : jamais de mauvais résultat.
 
+use super::gpupick::pick;
 use std::sync::atomic::{AtomicU8, Ordering};
 use std::sync::{Mutex, OnceLock};
 
@@ -15,6 +16,9 @@ static RDTEST: AtomicU8 = AtomicU8::new(0); // idem, réduction multi-pass
 static I32TEST: AtomicU8 = AtomicU8::new(0); // idem, shader ew i32
 
 fn gpu() -> Option<&'static super::vki::Gpu> {
+    if !super::gpupick::on("vulkan") {
+        return None;
+    }
     GPU.get_or_init(|| super::vki::init()).as_ref()
 }
 
@@ -57,9 +61,9 @@ pub fn ew_f64(a: &[f64], b: &[f64], mul: bool) -> Option<Vec<f64>> {
         }
         return super::vkc::run(g, mul, a, b);
     }
-    super::cops::ew64(a, b, mul)
-        .or_else(|| super::mtlops2::ew64(a, b, mul))
-        .or_else(|| super::clops2::ew64(a, b, mul))
+    pick("cuda", || super::cops::ew64(a, b, mul))
+        .or_else(|| pick("metal", || super::mtlops2::ew64(a, b, mul)))
+        .or_else(|| pick("opencl", || super::clops2::ew64(a, b, mul)))
 }
 
 /// Matmul `a`(m·k) × `b`(k·n) → `m·n` f64 sur GPU ; `None` = CPU.
@@ -82,9 +86,9 @@ pub fn dot_f64(a: &[f64], m: usize, k: usize, b: &[f64], n: usize) -> Option<Vec
         }
         return super::vkm::run_mm(g, a, m, k, b, n);
     }
-    super::cops2::dot64(a, m, k, b, n)
-        .or_else(|| super::mtlops2::dot64(a, m, k, b, n))
-        .or_else(|| super::clops2::dot64(a, m, k, b, n))
+    pick("cuda", || super::cops2::dot64(a, m, k, b, n))
+        .or_else(|| pick("metal", || super::mtlops2::dot64(a, m, k, b, n)))
+        .or_else(|| pick("opencl", || super::clops2::dot64(a, m, k, b, n)))
 }
 
 /// `Σ a[i]` f64 par **réduction multi-pass** GPU (arbre ping-pong,
@@ -107,9 +111,9 @@ pub fn red_f64(a: &[f64]) -> Option<f64> {
         }
         return super::vkn::run_red(g, a);
     }
-    super::cops::red64(a)
-        .or_else(|| super::mtlops2::red64(a))
-        .or_else(|| super::clops2::red64(a))
+    pick("cuda", || super::cops::red64(a))
+        .or_else(|| pick("metal", || super::mtlops2::red64(a)))
+        .or_else(|| pick("opencl", || super::clops2::red64(a)))
 }
 
 /// `a[i] OP b[i]` **i32** sur GPU (`spv::shader_i` — fil natif
@@ -135,7 +139,7 @@ pub fn ew_i32(a: &[i32], b: &[i32], mul: bool) -> Option<Vec<i32>> {
         }
         return super::vki32::run_i(g, mul, a, b);
     }
-    super::cops::ewi(a, b, mul)
-        .or_else(|| super::mtlops::ewi(a, b, mul))
-        .or_else(|| super::clops::ewi(a, b, mul))
+    pick("cuda", || super::cops::ewi(a, b, mul))
+        .or_else(|| pick("metal", || super::mtlops::ewi(a, b, mul)))
+        .or_else(|| pick("opencl", || super::clops::ewi(a, b, mul)))
 }

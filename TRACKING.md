@@ -85,7 +85,10 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   cachés, autoreleasepool ; hors macOS → abstention propre,
   sur Mac réel → auto-validation CPU au 1er dispatch — jamais
   de mauvais résultat). **Bug corrigé** : `juv run` ne posait
-  jamais les hooks GPU → tout GPU était fallback CPU silencieux
+  jamais les hooks GPU → tout GPU était fallback CPU silencieux.
+  **Forçage manuel** : `JUV_GPU=vulkan|cuda|metal|opencl|off`
+  (`gpupick` — liste à virgules admise, valeur inconnue → warning
+  + auto ; `probe`/`device_name` y vivent)
 
 ### Écarts acceptés (documentés, pas des bugs)
 - `typeof null` JS → `"undefined"` (`none` couvre null+undefined)

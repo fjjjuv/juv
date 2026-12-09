@@ -69,11 +69,15 @@ lift/lower).
 | Builtin | Rôle |
 |---|---|
 | `n_tensor/n_shape/n_get/n_set` | tenseur f64/i64 n-dim |
-| `n_add/n_mul/n_dot/n_sum` | elementwise + réduction arbre (Vulkan SPIR-V / CUDA PTX / OpenCL f64 où dispo, fallback CPU) |
+| `n_add/n_mul/n_dot/n_sum` | elementwise + réduction arbre (Vulkan SPIR-V / CUDA PTX / Metal MSL / OpenCL f64 où dispo, fallback CPU) |
 | `n_add32/n_mul32/n_sum32` | **f32 opt-in** — arrondi f32 des deux côtés (GPU vérifié GeForce 210) |
 | `n_add_async/n_mul_async` | submit + jeton (fence Vulkan / immédiat CPU) |
 | `n_await(jeton)` | attente — jeton consommé, erreur nette sinon |
-| `gpu_probe/gpu_device` | backend GPU dispo (Vulkan→CUDA→OpenCL) + nom |
+| `gpu_probe/gpu_device` | backend GPU dispo (auto : Vulkan→CUDA→Metal→OpenCL) + nom |
+
+`JUV_GPU=off` désactive tout GPU ; `JUV_GPU=vulkan|cuda|metal|opencl`
+(liste à virgules admise) n'autorise que ces backends — l'ordre
+auto est conservé entre eux. `JUV_GPUDEBUG=1` affiche le probe.
 
 ## Interop
 

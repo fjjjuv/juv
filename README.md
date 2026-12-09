@@ -114,8 +114,9 @@ tenseur 100k `n_mul`+`n_sum` ×20 : **132 ms**, pic RSS 13.1 Mio.
   propre hors macOS), **OpenCL** (DLL vendeur, compilateur
   pilote — **vérifié sur GeForce 210 réelle**, f32/i32) ;
   `n_*` routés Vulkan→CUDA→Metal→OpenCL quand `gpu_probe()`,
-  fallback CPU **auto-validé** (le GPU ne peut pas renvoyer
-  un résultat faux)
+  forçage manuel `JUV_GPU=vulkan|cuda|metal|opencl|off` (liste
+  à virgules admise), fallback CPU **auto-validé** (le GPU ne
+  peut pas renvoyer un résultat faux)
 - **F6** — grammaire TextMate `editors/vscode/` ; **H6** — site +
   `GOVERNANCE.md` + `docs/api/builtins.md` + workflow Pages ;
   **Juv-870** — `juv metrics` (consommation i7-870, mesures JOURNAL)

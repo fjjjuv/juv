@@ -3,36 +3,13 @@
 //! (`ew_f32`/`red_f32` — auto-validés `F32TEST`/`R32TEST` contre
 //! le palier CPU arrondi f32 : même sémantique, jamais de surprise).
 
+use super::gpupick::pick;
 use std::sync::atomic::{AtomicU8, Ordering};
 use std::sync::Mutex;
 
 static F32TEST: AtomicU8 = AtomicU8::new(0); // ew f32
 static R32TEST: AtomicU8 = AtomicU8::new(0); // réduction f32
 static ATEST: AtomicU8 = AtomicU8::new(0); // chemin async
-
-/// Vrai si **un** backend GPU est utilisable (Vulkan, CUDA
-/// CC≥3.0, Metal macOS, ou OpenCL — GeForce 210 f32 inclus).
-pub fn probe() -> bool {
-    let (v, cu_, mt_, cl_) = (
-        super::gpu::gpu_ref().is_some(),
-        super::cud::probe(),
-        super::mtlops::probe(),
-        super::clops::probe(),
-    );
-    if std::env::var("JUV_GPUDEBUG").is_ok() {
-        eprintln!("[gpu] vk={v} cuda={cu_} metal={mt_} opencl={cl_}");
-    }
-    v || cu_ || mt_ || cl_
-}
-
-/// Nom du premier device retenu (pour `gpu_device`).
-pub fn device_name() -> Option<String> {
-    super::gpu::gpu_ref()
-        .map(|g| g.name.clone())
-        .or_else(super::cud::device_name)
-        .or_else(super::mtlops::device_name)
-        .or_else(super::clops::device_name)
-}
 
 /// Jeton → job Vulkan en vol (`vka::Job` + données de rappel).
 static JOBS: Mutex<Vec<Option<Pending>>> = Mutex::new(Vec::new());
@@ -120,9 +97,9 @@ pub fn ew_f32(a: &[f32], b: &[f32], mul: bool) -> Option<Vec<f32>> {
         let _lk = super::gpu::guard().ok()?;
         return super::vkf::run_f(g, mul, a, b);
     }
-    super::cops::ew32(a, b, mul)
-        .or_else(|| super::mtlops::ew32(a, b, mul))
-        .or_else(|| super::clops::ew32(a, b, mul))
+    pick("cuda", || super::cops::ew32(a, b, mul))
+        .or_else(|| pick("metal", || super::mtlops::ew32(a, b, mul)))
+        .or_else(|| pick("opencl", || super::clops::ew32(a, b, mul)))
 }
 
 /// `Σ a[i]` **f32** par réduction multi-pass (`vkn::run_red_f32`).
@@ -144,7 +121,7 @@ pub fn red_f32(a: &[f32]) -> Option<f32> {
         }
         return super::vkn::run_red_f32(g, a);
     }
-    super::cops::red32(a)
-        .or_else(|| super::mtlops2::red32(a))
-        .or_else(|| super::clops2::red32(a))
+    pick("cuda", || super::cops::red32(a))
+        .or_else(|| pick("metal", || super::mtlops2::red32(a)))
+        .or_else(|| pick("opencl", || super::clops2::red32(a)))
 }

@@ -19,6 +19,28 @@ Perf mesurée (i7-870) : fib(27) interprété 2.35s → parallèle **0.82s
 Rust stable-gnu, zéro dépendance externe, Apache-2.0.
 Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
 
+## T4-forçage — `JUV_GPU` : filtre manuel des backends GPU
+
+- **Gap constaté** : l'adaptation était partout automatique
+  (cœurs → pool/budget, backend GPU par dtype, mémoire device-
+  local vs unifiée, HOT→cristal, `capable` par coût mesuré) sauf
+  **un réglage manuel GPU** — impossible de forcer/couper un
+  backend pour diagnostiquer ou contourner un pilote cassé.
+- **`gpupick.rs`** : `JUV_GPU=vulkan|cuda|metal|opencl|off`
+  (virgules/espaces admis, `off`/`none`/`0` coupent tout,
+  valeur inconnue → warning stderr + auto complet — jamais de
+  GPU coupé par une faute de frappe). `on(name)`/`pick(name, f)`
+  filtrent la chaîne ; `gpu()` gate Vulkan à la source (couvre
+  async + f32 gratuitement) ; `probe`/`device_name` déplacés ici
+  (les flags debug reflètent le filtre : `JUV_GPU=vulkan` →
+  `opencl=false` même si OpenCL est là).
+- **Tests** `gpu_pick_tests.rs` (spawn `juv run`) : `off` →
+  probe false + calcul CPU correct ; whitelist `vulkan` → les
+  autres flags forcés false ; whitelist complète = auto ;
+  `bogus` → warning + auto. Piège trouvé : les tests partagent
+  `temp_dir` par pid → tag par test obligatoire.
+- **Reste** : — .
+
 ## T4-Metal — 4e backend GPU : `objc_msgSend` + MSL, zéro toolchain
 
 - **Solution au « impossible »** : Metal est Apple-only, mais sa
