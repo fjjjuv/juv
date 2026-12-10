@@ -109,6 +109,9 @@ pub fn crystal_codegen(g: &Graph, lib_path: &Path) -> usize {
         }
     }
     if emitted.is_empty() {
+        if dbg {
+            eprintln!("[cg] emitted vide — fns hors périmètre");
+        }
         return 0;
     }
     let mut c = String::from(crate::cgen_preamble::PREAMBLE);
@@ -129,7 +132,8 @@ pub fn crystal_codegen(g: &Graph, lib_path: &Path) -> usize {
     for (_, src, _) in &emitted {
         c += src;
     }
-    if juv_cgen::build_lib(&c, lib_path).is_err() {
+    if let Err(e) = juv_cgen::build_lib(&c, lib_path) {
+        eprintln!("cristal: compilation C : {e}");
         return 0;
     }
     let syms: Vec<(String, String, Vec<Ty>, Ty)> = alive
