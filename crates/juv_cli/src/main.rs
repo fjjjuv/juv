@@ -32,6 +32,9 @@ mod pkg;
 mod zipw;
 mod repl;
 mod testcmd;
+mod upd;
+mod upda;
+mod updp;
 
 fn main() {
     // M9.2 — exe auto-extractible : payload `JUVAPP1` en queue →
@@ -40,6 +43,7 @@ fn main() {
         std::process::exit(build::run_payload(&files));
     }
     let args: Vec<String> = std::env::args().skip(1).collect();
+    updp::passive_check();
     let code = match args.first().map(String::as_str) {
         Some("run") => cmd::run(&args[1..]),
         Some("graph") => cmd::graph(args.get(1)),
@@ -62,6 +66,11 @@ fn main() {
         Some("build") => build::build(&args[1..]),
         Some("dev") => build::dev(&args[1..]),
         Some("ide") => ide::ide(&args[1..]),
+        Some("version") | Some("--version") | Some("-V") => {
+            println!("juv {}", env!("CARGO_PKG_VERSION"));
+            0
+        }
+        Some("update") => upd::update(&args[1..]),
         Some("test") => testcmd::test(args.get(1)),
         Some("repl") => repl::repl(),
         Some("--help") | Some("-h") | None => {
@@ -96,6 +105,8 @@ fn print_usage() {
          \x20 juv test  [dir]                         lance les golden tests\n\
          \x20 juv build <os>                          app installable (exe/apk/xapk/ELF/ipa)\n\
          \x20 juv ide                                 installe coloration + icône .juv dans l'IDE\n\
+         \x20 juv version                             affiche la version\n\
+         \x20 juv update [--apply]                    vérifie (+ applique) la dernière version\n\
          \x20 juv repl                                boucle interactive\n"
     );
 }

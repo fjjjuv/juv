@@ -36,6 +36,7 @@ juv build android              # .apk + .xapk signés (SDK auto-installé)
 juv build linux                # vrais ELF musl x86_64 + aarch64
 juv build ios                  # .ipa + workflow CI de signature
 juv ide                        # installe icône+syntaxe .juv dans l'IDE
+juv update                     # vérifie les nouvelles versions (--apply installe)
 ```
 
 Juv ressemble à Python mais ajoute le retour implicite, le `match`

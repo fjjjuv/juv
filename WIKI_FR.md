@@ -22,7 +22,24 @@ juv run --seq fichier.juv  # moteur séquentiel
 juv run --no-vm fichier.juv # moteur tree-walk
 juv repl                   # boucle interactive
 juv test tests/golden      # 17 suites golden
+juv update                 # vérifie si une release plus récente existe
+juv update --apply         # télécharge et remplace juv.exe en place
 ```
+
+### Garder Juv à jour
+
+`juv update` lit `latest.json` depuis un **gist public** (le dépôt
+reste privé — seule la bannière de version est publique). Une fois par
+24 h, `juv run` vérifie aussi silencieusement et affiche une ligne
+discrète si une release est plus récente — jamais bloquant
+(cache : `~/.juv/update.flag`).
+
+- `juv update --apply` télécharge le nouveau `juv.exe` et remplace le
+  binaire en place de façon atomique (l'ancien reste `juv.old.exe`,
+  retour arrière en cas d'échec). Sur dépôt privé, le téléchargement
+  s'authentifie avec le token de ton credential-manager git.
+- Réinstallation propre préférée ? L'installateur Inno Setup de la
+  nouvelle version met à jour en place (même AppId).
 
 ## 2. Éditeur — `juv ide`
 

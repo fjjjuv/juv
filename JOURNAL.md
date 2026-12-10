@@ -1765,3 +1765,16 @@ machine) — la perf cristal se lit dans la phase `eval`.
 - **Release `v0.1.0`** créée sur GitHub (privé) + asset
   `juv-setup-0.1.0.exe` téléchargeable ; **20 topics** max posés ;
   tag poussé. Aucun chemin en dur dans le code — audit fait.
+
+## Salve — système de mise à jour (`juv update`)
+
+- `juv update` : compare semver au canal de version public ; `--apply`
+  télécharge `juv.exe` et le pose atomiquement (`juv.old.exe`, rollback).
+- **Canal** : Gist public `latest.json` via `api.github.com/gists`
+  (dépôt privé préservé — l'API releases exige un token, le raw du gist
+  est caché CDN des heures → API Gist = seule source fraîche sans auth).
+  Pages testé puis rejeté : feature payante sur dépôt privé (422).
+- Notif passive 1×/24 h sur `juv run` (cache `~/.juv/update.flag`) :
+  une ligne jaune, jamais bloquante — style rustup/deno.
+- Download `--apply` : anonyme d'abord, fallback token credential-manager
+  (repo privé). Testé en vrai : gist bumpé 9.9.9 → détection + notif OK.

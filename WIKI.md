@@ -20,7 +20,23 @@ juv run --seq file.juv     # sequential engine
 juv run --no-vm file.juv   # tree-walk engine
 juv repl                   # interactive loop
 juv test tests/golden      # 17 golden suites
+juv update                 # check for a newer release
+juv update --apply         # download & swap juv.exe in place
 ```
+
+### Keeping Juv up to date
+
+`juv update` reads `latest.json` from a **public gist** (the repo stays
+private — only the version banner is public). Once every 24 h, `juv run`
+also checks silently and prints one discreet line if a release is newer —
+never blocking (cache: `~/.juv/update.flag`).
+
+- `juv update --apply` downloads the new `juv.exe` and replaces the
+  running binary atomically (old one kept as `juv.old.exe`, rollback on
+  failure). On a private repo the download authenticates with your
+  `git` credential-manager token.
+- Prefer a clean reinstall? The Inno Setup installer of the new release
+  upgrades in place (same AppId).
 
 ## 2. Editor setup — `juv ide`
 
