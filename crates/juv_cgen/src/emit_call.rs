@@ -5,7 +5,7 @@
 use crate::emit_expr::expr;
 use crate::emit_stmt::Ctx;
 use crate::ty::Ty;
-use juv_gsp::NodeKind::*;
+use juv_gsp::NodeKind::{self, *};
 
 /// `Call { func, args }` → `(code, Ty)` ; `None` = non compilable.
 pub(crate) fn call(
@@ -28,6 +28,52 @@ pub(crate) fn call(
             _ => return None,
         };
         return Some((format!("({f}, 0LL)"), Ty::Int));
+    }
+    // `n_tensor([d], v)` — dims littéral 1-D + fill Float → buffer
+    // f64 alloué. Fill Int produit des Ints en Juv → refus (le
+    // programme reste interprété, comportement strictement égal).
+    if n == "n_tensor" && args.len() == 2 {
+        let NodeKind::List(dims) = ctx.g.kind(args[0]) else {
+            return None;
+        };
+        if dims.len() != 1 {
+            return None; // 1-D seulement en natif
+        }
+        let NodeKind::Int(d) = ctx.g.kind(dims[0]) else {
+            return None; // dims non constantes → interprété
+        };
+        let (fs, ft) = expr(ctx, args[1])?;
+        if ft != Ty::Float {
+            return None;
+        }
+        return Some((format!("juv_nt1({d}, {fs})"), Ty::ListF));
+    }
+    // `n_mul`/`n_add` : list<float>×list<float> ou broadcast
+    // scalaire — `n_sum` : réduction f64.
+    if (n == "n_mul" || n == "n_add") && args.len() == 2 {
+        let (as_, at) = expr(ctx, args[0])?;
+        let (bs, bt) = expr(ctx, args[1])?;
+        if at != Ty::ListF {
+            return None;
+        }
+        let s = match bt {
+            Ty::ListF => {
+                let f = if n == "n_mul" { "juv_nmul" } else { "juv_nadd" };
+                return Some((format!("{f}({as_}, {bs})"), Ty::ListF));
+            }
+            Ty::Float => bs,
+            Ty::Int => format!("(double)({bs})"),
+            _ => return None,
+        };
+        let m = if n == "n_mul" { 1 } else { 0 };
+        return Some((format!("juv_nmuls({as_}, {s}, {m})"), Ty::ListF));
+    }
+    if n == "n_sum" && args.len() == 1 {
+        let (as_, at) = expr(ctx, args[0])?;
+        if at != Ty::ListF {
+            return None;
+        }
+        return Some((format!("juv_nsum({as_})"), Ty::Float));
     }
     // `len(xs)` → en-tête `[err|len|cap|data]` (len = slot 1) ;
     // `len(s)` sur `char*` → strlen.

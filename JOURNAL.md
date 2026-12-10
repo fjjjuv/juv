@@ -34,10 +34,27 @@ Résultats mesurés (cette machine, release, cache chaud) :
 | tenseur 100k×20 | 2014ms | ~1800ms | 357ms | 138ms |
 
 Juv sous Python ET Node sur loop/calls/fib. `par` garde l'avance
-(pmap interprété → appels natifs). Reste : builtins `n_*` (tens
-~30× au-dessus de Python — buffers bruts natifs à émettre ou
-builtins Rust à dé-boxer), `cgen_hot` qui re-tente les fns déjà
-natives, périmètre `juv_main` à étendre (str concat, listes…).
+(pmap interprété → appels natifs). Reste : `cgen_hot` qui re-tente
+les fns déjà natives, périmètre `juv_main` à étendre (str concat,
+listes littérales, n-D tenseurs).
+
+**Suite — `n_*` 1-D en C + `juv_pflt` fidèle.** `n_tensor([d], f64)`
+(dims littérales constantes extraites à la compile), `n_mul`/`n_add`
+list<float>×list<float> ou broadcast scalaire, `n_sum` → doubles
+sur buffers `[err|len|cap|data]` malloc-és (helpers préambule :
+`juv_nt1`/`juv_nmul`/`juv_nadd`/`juv_nmuls`/`juv_nsum`, err=6 =
+« tenseurs de formes différentes »). Fill Int → refus (Juv crée
+des Ints — coercer changerait le type des éléments). `juv_pflt`
+réécrit : `%.1f` si entier (Display `{:.1}` de Juv), sinon plus
+court round-trip `strtod` + **expansion décimale** (Rust Display
+n'écrit jamais d'exponentielle — `%g` si). Codes natifs mappés
+aux messages FR dans `cmd.rs` (3 requires, 4 ensures, 5 i64 neg,
+6 shapes). Bug include : `<stdlib.h>` remonté en tête (strtod/
+atoi/malloc étaient implicitement déclarés → conflit).
+
+**tens 100k×20 : 2014ms → 24.5ms** (Python 357ms, Node 138ms) —
+TOUS les benchs sous Python 3.14 ET Node 22. Golden 17/17,
+cgen_tests 11/11.
 
 Tests : cgen_tests 11/11, emit_tests 18/18 (`print` devient
 supporté — `yield` le remplace dans les refusés + test positif

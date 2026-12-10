@@ -183,7 +183,14 @@ pub fn run(args: &[String]) -> i32 {
             match juv_cgen::last_err() {
                 0 => Ok(()),
                 e => {
-                    eprintln!("erreur: contrat natif violé ({e})");
+                    let m = match e {
+                        3 => "contrat 'requires' violé",
+                        4 => "contrat 'ensures' violé",
+                        5 => "débordement i64 (neg)",
+                        6 => "tenseurs de formes différentes",
+                        _ => "erreur native",
+                    };
+                    eprintln!("erreur: {m} (code natif)");
                     Err(1)
                 }
             }
