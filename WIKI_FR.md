@@ -134,7 +134,7 @@ hooks `on_start on_pause on_resume on_usb`.
 | aarch64 échoue `*const i8` | `c_char` diffère | corrigé — `c_char` unifié |
 | `Accès refusé` au rebuild | ancien `juv.exe` en cours | `taskkill //PID <pid> //F` |
 | lien musl : `lld` absent | mauvais binaire | corrigé — `rust-lld` de rustup |
-| lien musl : `-ldl` manquant | libdl.a absente | corrigé — archives vides `~/.juvsdk/compat` |
+| lien musl : `-ldl` manquant | libdl.a absente | corrigé — archives vides `!<arch>` dans `~/.juvsdk/compat` |
 | Pas d'icône `.juv` dans l'IDE | extension non installée / thème non choisi | `juv ide` + Reload Window + « Juv Icons » |
 | `.ipa` non signé | `codesign`/Xcode absents | prévu — lancer le workflow `juv-ios.yml` généré |
 | clash `sdkmanager` | deux installs parallèles | corrigé — install séquentielle dans `~/.juvsdk` |

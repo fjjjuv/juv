@@ -30,7 +30,10 @@ Text, TextMate, Zed and most modern editors.
 - Literals: `true false none`, numbers `1_000`, `3.14`
 - Strings `'…'` `"…"`, f-strings `f"…"` with `{expr}` interpolation
   (escaped `{{`/`}}` braces recognized)
-- Builtins + `app {}` manifest keys highlighted
+- Comments `#`, decorators `@d`, operators (`** // -> ? …`)
+- Builtins `print len range enumerate map filter …` (full table)
+  + `app {}` manifest keys highlighted
+- `def`/`class` color the declared name (function/class)
 
 ## File icon — `.juv` brand mark
 
@@ -46,6 +49,26 @@ own background → a single file works on light and dark themes.
 Works in every VS Code-family IDE (VS Code, Windsurf, Devin Desktop,
 Cursor, VSCodium) — install the `vscode/` folder as an extension
 (folder copy or `vsce package` → `.vsix`).
+
+## VS Code — manual/dev install
+
+```powershell
+# symlink the extension for dev (Windows admin):
+cmd /c mklink /D "%USERPROFILE%\.vscode\extensions\juv-language" ^
+  "...\juv\editors\vscode"
+# or copy editors/vscode → %USERPROFILE%\.vscode\extensions\juv-language
+```
+
+Then reload the window. `.juv` files are colorized; auto-indent
+after `:` and bracket/string pairs are configured
+(`language-configuration.json`).
+
+## Daily update check
+
+`extension.js` runs once a day (shared flag `~/.juv/update.flag`
+with the CLI — one fetch serves both). If a newer release exists
+it proposes « Mettre à jour » → `juv update --apply` in a terminal
+(or opens the release page when `juv` isn't on PATH).
 
 ## Sublime Text
 

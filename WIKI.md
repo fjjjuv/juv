@@ -117,7 +117,7 @@ hooks `on_start on_pause on_resume on_usb`.
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| `illisbile — app.juv requis` | not in app dir | cd into the folder containing `app.juv` |
+| `unreadable — app.juv requis` | not in app dir | cd into the folder containing `app.juv` |
 | `manifeste: '=' attendu` | manifest syntax | use `name = "x"` (with `=`), not `name "x"` |
 | `cargo could not find Cargo.toml` | build run from app dir | fixed — workspace auto-detected; else set `JUV_WS` |
 | NDK `.cmd` linker fails | spaces in project path | fixed — `clang.exe` + `--target=` used directly |

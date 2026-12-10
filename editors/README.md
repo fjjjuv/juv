@@ -31,7 +31,8 @@ standard lu par VS Code, Sublime Text, TextMate, Zed et la plupart des
 - Chaînes `'…'` `"…"`, f-strings `f"…"` avec interpolation `{expr}`
   (accolades échappées `{{`/`}}` reconnues)
 - Commentaires `#`, décorateurs `@d`, opérateurs (`** // -> ? …`)
-- Builtins : `print len range enumerate map filter …` (table complète)
+- Builtins : `print len range enumerate map filter …` (table
+  complète) + clés du manifeste `app {}` colorées
 - `def`/`class` colorent le nom déclaré (fonction/classe)
 
 ## VS Code
@@ -58,6 +59,17 @@ cyan `#22d3ee` + ambre `#facc15` sur slate `#1e293b` : lisible à
 - **Explorateur de fichiers** : `Ctrl+Shift+P` → *File Icon Theme*
   → **Juv Icons** (thème `icon-theme.json`, associé à `.juv` et
   `app.juv`).
+
+Fonctionne dans tout IDE de la famille VS Code (VS Code, Windsurf,
+Devin Desktop, Cursor, VSCodium) — `juv ide` fait l'installation.
+
+## Vérification de mise à jour quotidienne
+
+`extension.js` vérifie **une fois par jour** (flag partagé
+`~/.juv/update.flag` avec le CLI — un fetch sert aux deux). Si une
+release plus récente existe, il propose « Mettre à jour » →
+`juv update --apply` dans un terminal (ou ouvre la page de release
+si `juv` n'est pas sur le PATH).
 
 ## Sublime Text
 
