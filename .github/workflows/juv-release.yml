@@ -41,7 +41,7 @@ jobs:
           mkdir -p pkg
           for T in x86_64 aarch64; do
             cp target/$T-unknown-linux-musl/release/juv juv
-            tar -czf "pkg/juv-${VER}-linux-$T.tar.gz" juv LICENSE README.md README_FR.md WIKI.md WIKI_FR.md
+            tar -czf "pkg/juv-${VER#v}-linux-$T.tar.gz" juv LICENSE README.md README_FR.md WIKI.md WIKI_FR.md
             D=$([ $T = x86_64 ] && echo amd64 || echo arm64)
             mkdir -p deb/usr/local/bin deb/usr/local/share/juv deb/DEBIAN
             cp juv deb/usr/local/bin/
@@ -74,10 +74,10 @@ jobs:
             target/x86_64-apple-darwin/release/juv
           cp LICENSE README.md README_FR.md WIKI.md WIKI_FR.md stage/root/usr/local/share/juv/ 2>/dev/null || true
           cp stage/root/usr/local/bin/juv juv
-          tar -czf "pkg/juv-${VER}-macos-universal.tar.gz" juv LICENSE README.md README_FR.md WIKI.md WIKI_FR.md
+          tar -czf "pkg/juv-${VER#v}-macos-universal.tar.gz" juv LICENSE README.md README_FR.md WIKI.md WIKI_FR.md
           pkgbuild --root stage/root --identifier dev.juv.cli \
             --version "${VER#v}" --install-location / \
-            "pkg/Juv-${VER}.pkg"
+            "pkg/Juv-${VER#v}.pkg"
       - name: upload
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
