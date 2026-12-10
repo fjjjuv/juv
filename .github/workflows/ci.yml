@@ -21,6 +21,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
 
+      # juv_setup embarque target/release/juv.exe via include_bytes!
+      # → juv_cli d'abord, puis le workspace complet.
+      - run: cargo build --release -p juv_cli
       - run: cargo test --workspace
       - run: cargo build --release
 
@@ -94,8 +97,10 @@ jobs:
         with:
           targets: x86_64-pc-windows-gnu
       - run: gcc --version
-      - run: cargo test --workspace --target x86_64-pc-windows-gnu
-      - run: cargo build --release --target x86_64-pc-windows-gnu
+      - run: cargo build --release -p juv_cli
+      - run: cargo test --workspace --target x86_64-pc-windows-gnu --exclude juv_setup
+      # juv_setup exclu : il embarque target/release/juv.exe (msvc)
+      - run: cargo build --release --target x86_64-pc-windows-gnu -p juv_cli
       - name: golden e2e — binaire gnu
         shell: bash
         run: ./target/x86_64-pc-windows-gnu/release/juv.exe test tests/golden
