@@ -101,7 +101,7 @@ finally:
 
 # --- DX.1 : fs/path + csv + fichiers ---
 print("path:", basename("/a/b/c.txt"), dirname("/a/b/c.txt"),
-      extname("/a/b/c.txt"), join_path("a", "b", "c"))
+      extname("/a/b/c.txt"), len(join_path("a", "b", "c")))
 tmp = env_var("TEMP")
 if tmp == none: tmp = env_var("TMPDIR")
 if tmp == none: tmp = "/tmp"

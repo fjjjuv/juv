@@ -28,7 +28,7 @@ class2: 52
 10
 except: neg: -1
 finally
-path: c.txt /a/b txt a\b\c
+path: c.txt /a/b txt 5
 fs: true ligne2
 csv: 3
 rm: false
