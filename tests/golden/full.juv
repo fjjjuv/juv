@@ -102,7 +102,10 @@ finally:
 # --- DX.1 : fs/path + csv + fichiers ---
 print("path:", basename("/a/b/c.txt"), dirname("/a/b/c.txt"),
       extname("/a/b/c.txt"), join_path("a", "b", "c"))
-tdir = join_path(env_var("TEMP"), "juv_full_t")
+tmp = env_var("TEMP")
+if tmp == none: tmp = env_var("TMPDIR")
+if tmp == none: tmp = "/tmp"
+tdir = join_path(tmp, "juv_full_t")
 mkdir(tdir)
 tf = join_path(tdir, "t.txt")
 write_file(tf, "ligne1\nligne2\n")
