@@ -21,8 +21,12 @@ fn run(dir: &std::path::Path, args: &[&str]) -> (String, String, bool) {
     let o = Command::new(juv())
         .args(args)
         .current_dir(dir)
+        .env("JUV_CG_DEBUG", "1")
         .output()
         .unwrap();
+    eprintln!("── juv {args:?}\n[out] {}\n[err] {}",
+        String::from_utf8_lossy(&o.stdout),
+        String::from_utf8_lossy(&o.stderr));
     (
         String::from_utf8_lossy(&o.stdout).into_owned(),
         String::from_utf8_lossy(&o.stderr).into_owned(),

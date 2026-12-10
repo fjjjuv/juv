@@ -13,7 +13,7 @@ print(somme_carres(10))          # 385
 
 # conditions, listes, boucle while
 mut xs = [1, 2, 3]
-xs = push(xs, 4)
+push(xs, 4)
 print(len(xs))                   # 4
 
 mut i = 0
