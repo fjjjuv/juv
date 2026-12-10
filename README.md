@@ -2,105 +2,166 @@
 
 **[Français](README_FR.md)** · English
 
-> A small programming language that hides complex, repetitive work
-> behind single calls — and ships real, installable apps for every OS.
+> A universal language: Python-simple syntax, a causal parallel
+> runtime, and `juv build` — real installable apps for Windows,
+> Linux, Android, iOS and macOS from a single folder.
 
-![Rust](https://img.shields.io/badge/core-Rust-orange)
-[![ci](https://github.com/fjjjuv/juv/actions/workflows/ci.yml/badge.svg)](https://github.com/fjjjuv/juv/actions/workflows/ci.yml)
-![Deps](https://img.shields.io/badge/deps-0-brightgreen)
-![Targets](https://img.shields.io/badge/targets-Windows%20%C2%B7%20Linux%20%C2%B7%20Android%20%C2%B7%20iOS-blue)
+![ci](https://github.com/fjjjuv/juv/actions/workflows/ci.yml/badge.svg)
+[![license](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
+![core](https://img.shields.io/badge/core-Rust-orange)
+![deps](https://img.shields.io/badge/deps-0-brightgreen)
 
-## For everyone (no code knowledge needed)
+## Why Juv
 
-Juv is a language designed around one idea: **a task that is long,
-complex or repetitive elsewhere should be one word in Juv.**
+Juv is a programming language **and** a toolchain. The bet: whatever
+is long, complex or repetitive in other languages becomes a single
+call — while the engine underneath stays radically simple.
 
-- Read/write files, JSON, CSV, HTTP calls, parallel work, retries,
-  timeouts, caching — each is a single built-in call.
-- `juv build` turns an app folder into a **real installable file**:
-  `.exe` (Windows), static ELF binaries (Linux x86_64 + ARM64),
-  **signed `.apk` / `.xapk`** (Android), `.ipa` (iOS).
+- **Syntax you already know** — Python-like `def`/`class`/`match`,
+  implicit return, f-strings, destructuring. No `if __name__`,
+  no boilerplate, no plugin, no config file.
+- **Parallel by default** — the causal runtime executes independent
+  work on its own; `seq` is the *only* explicit ordering keyword.
+- **One binary does everything** — run scripts, run tests, package
+  apps for 5 OSes, self-update, configure your IDE.
+- **Zero external dependencies** — the whole workspace is ~60k
+  lines of Rust, Apache-2.0, error messages in French.
 
-Just run a program:
+## Batteries included
 
-```juv
-print(http_get("https://api.example.com/weather")["body"])
-```
+The boring 90% of real programs is one call away:
 
-One line. No plugins, no config files, no boilerplate.
+| Domain | Builtins |
+|---|---|
+| Files & paths | read/write, `basename`/`dirname`/`join_path`/`mkdir`/`rm`/`cp`/`mv`/`ls` (glob), `is_dir`, `csv_read`/`csv_write` |
+| Network | `http_get`/`http_post` → `{code, body}` via the OS TLS stack |
+| Robustness | `retry`, `timeout`, `memoize`, `pmap`/`pfilter` (ordered, thread pool) |
+| Time & system | `now`/`date`/`fmt_time`, `sleep`, `run_cmd`/`sh` → `{out, err, code}` |
+| Strings & data | `split`/`strip`/`replace`, `map`/`filter`/`reduce`, sets, dicts |
+| Compute | n-dim tensors (`n_*`), **GPU auto** (Vulkan→CUDA→Metal→OpenCL, CPU fallback), bignum exact, shared memory `shm_*` zero-copy |
+| Interop | `foreign` C + callbacks, Python/Node bridges, own wasm host + Component Model |
 
-## Install — one package per OS
+## Ship real apps — `juv build`
 
-**[📦 All releases & files](https://github.com/fjjjuv/juv/releases)** — click a package below to download it directly.
+An `app {}` manifest plus your `.juv` files becomes an installable
+artifact — no toolchain to install by hand:
 
-| OS | Download (click = file) | Install |
+| Target | Output |
+|---|---|
+| Windows | self-extracting `.exe` (GUI installer available) |
+| Linux x86_64 / ARM64 | static musl ELF binaries |
+| Android | **signed** `.apk` + `.xapk` — javac→d8→aapt→zipalign→apksigner; SDK/NDK/JDK auto-installed in `~/.juvsdk` |
+| iOS | `.ipa` — unsigned locally, signed via the generated GitHub `macos` workflow (or any Mac) |
+| macOS | universal `.pkg` + `tar.gz` — built by the release CI |
+
+Every tool the pipeline needs is embedded, generated or
+auto-installed: rustup musl targets for Linux, `~/.juvsdk` for
+Android. Nothing to download, nothing to configure.
+
+## Quick start
+
+**[📦 Releases](https://github.com/fjjjuv/juv/releases)** — one
+package per OS, click to download:
+
+| OS | Package | Install |
 |---|---|---|
-| **Windows** | [**Juv-Setup-0.1.0.exe**](https://github.com/fjjjuv/juv/releases/latest/download/Juv-Setup-0.1.0.exe) | **GUI wizard**: license → PATH → IDE setup, all checked by default |
-| **Windows** | [juv.exe](https://github.com/fjjjuv/juv/releases/latest/download/juv.exe) | standalone — run `.juv` with nothing else |
-| **Linux x86_64** | [**juv-0.1.0-linux-x86_64.run**](https://github.com/fjjjuv/juv/releases/latest/download/juv-0.1.0-linux-x86_64.run) | **self-extracting installer**: `sh juv-*.run` → `~/.local/bin` + PATH |
-| **Linux ARM64** | [juv-0.1.0-linux-aarch64.run](https://github.com/fjjjuv/juv/releases/latest/download/juv-0.1.0-linux-aarch64.run) | same — Raspberry Pi, ARM servers |
-| **Debian/Ubuntu** | [juv_0.1.0_amd64.deb](https://github.com/fjjjuv/juv/releases/latest/download/juv_0.1.0_amd64.deb) / [_arm64](https://github.com/fjjjuv/juv/releases/latest/download/juv_0.1.0_arm64.deb) | double-click → **Software GUI** or `sudo dpkg -i` |
-| **macOS** | `Juv-0.1.0.pkg` / `juv-0.1.0-macos-universal.tar.gz` | **.pkg GUI** (universal arm64+x86_64) — built by the release CI (`macos-14`) |
-| **Linux (archives)** | [.tar.gz x86_64](https://github.com/fjjjuv/juv/releases/latest/download/juv-0.1.0-linux-x86_64.tar.gz) / [aarch64](https://github.com/fjjjuv/juv/releases/latest/download/juv-0.1.0-linux-aarch64.tar.gz) / [install.sh](https://github.com/fjjjuv/juv/releases/latest/download/install.sh) | `tar -xzf` + `sh install.sh` — rustup/deno style |
+| Windows | [Juv-Setup-0.1.0.exe](https://github.com/fjjjuv/juv/releases/latest/download/Juv-Setup-0.1.0.exe) | GUI wizard: license → PATH → IDE |
+| Windows | [juv.exe](https://github.com/fjjjuv/juv/releases/latest/download/juv.exe) | standalone — runs `.juv` with nothing else |
+| Linux x86_64 | [juv-0.1.0-linux-x86_64.run](https://github.com/fjjjuv/juv/releases/latest/download/juv-0.1.0-linux-x86_64.run) | `sh juv-*.run` → `~/.local/bin` + PATH |
+| Linux ARM64 | [juv-0.1.0-linux-aarch64.run](https://github.com/fjjjuv/juv/releases/latest/download/juv-0.1.0-linux-aarch64.run) | same — Raspberry Pi, ARM servers |
+| Debian/Ubuntu | [amd64.deb](https://github.com/fjjjuv/juv/releases/latest/download/juv_0.1.0_amd64.deb) / [arm64.deb](https://github.com/fjjjuv/juv/releases/latest/download/juv_0.1.0_arm64.deb) | double-click → Software, or `sudo dpkg -i` |
+| macOS | `Juv-0.1.0.pkg` / `tar.gz` | release CI (`macos-14`) |
+| Linux (archives) | [.tar.gz](https://github.com/fjjjuv/juv/releases/latest/download/juv-0.1.0-linux-x86_64.tar.gz) / [install.sh](https://github.com/fjjjuv/juv/releases/latest/download/install.sh) | rustup/deno style |
 
-After install: `juv --version`, `juv run file.juv`, `juv ide`
-(icon+syntax in every detected IDE), `juv update` (self-update).
-
-## For developers
+Then:
 
 ```bash
-cargo build --release          # produces target/release/juv.exe
-juv run examples/calc.juv      # REPL calculator demo
-juv test tests/golden          # 17 golden e2e suites
-juv build windows              # self-extracting native .exe
-juv build android              # signed .apk + .xapk (auto-installs SDK)
-juv build linux                # real musl ELF x86_64 + aarch64
-juv build ios                  # .ipa + signed-CI workflow
-juv ide                        # installs .juv icon+syntax into your IDE
-juv update                     # checks for a newer release (--apply installs it)
+juv --version
+juv run hello.juv      # execute a script — the VM is the default engine
+juv test tests/golden  # 17 golden e2e suites
+juv build windows      # package an app folder → real .exe
+juv ide                # syntax + icon in every detected IDE
+juv update             # check for a newer release (--apply installs it)
 ```
 
-Juv looks familiar (Python-like syntax) but adds an implicit-return
-model, destructuring `match`, and a parallel runtime — all with
-**zero external dependencies** in the Rust workspace.
+The smallest program:
 
 ```juv
-def calc(line):
-    match line.split(" "):
-        case [a, "+", b]: float(a) + float(b)
-        case _: "usage : a op b"
+print("hello, juv")
 ```
 
-## Everything included — honest self-containment audit
+## Examples
 
-| Need | Status |
+Runnable demos — `juv run examples/<file>.juv`:
+
+| File | Shows |
 |---|---|
-| Run `.juv` programs | `juv.exe` alone — nothing else to install |
-| `build windows` | Self-extracting `.exe`, zero tooling |
-| `build linux` | rustup musl targets auto-installed, no external toolchain |
+| `hello.juv` | smallest program |
+| `fib.juv` | recursion + implicit return |
+| `calc.juv` | REPL calculator — destructuring `match`, `input()` |
+| `features.juv` | language feature tour |
+| `m1_plus.juv` | runtime features |
 
-Every push is validated by [`ci.yml`](.github/workflows/ci.yml) on
-**windows-latest / ubuntu-latest / macos-latest** (+ windows-gnu):
-`cargo test`, the 3 run engines, 17 golden e2e, `juv build` natif
-and cross — see the badge above.
-| `build android` | SDK + NDK **+ JDK (Temurin 21) + rust target** auto-installed into `~/.juvsdk` — nothing to install by hand |
-| `build ios` | Unsigned `.ipa` locally; signed `.ipa` via generated GitHub `macos` workflow — no Mac needed |
+Full coverage check: `tests/golden/full.juv`.
 
-No other downloads or manual steps: every tool the build pipeline
-uses is either embedded, generated, or auto-installed.
+## Under the hood
+
+```
+file.juv → juv_syntax → AST → juv_gsp → GSP → juv_eval → output
+                                     ▲
+                               juv_rt (builtins, RtValue)
+```
+
+The **GSP is hash-consed**: each unique sub-expression exists once —
+the foundation for incremental compilation. Three execution engines:
+bytecode **VM** (default for compilable functions), tree-walking
+interpreter, and **C codegen** (`juv build`/`--opt`, ≈×150 measured
+on fib(25)). A "crystal" path (`refondre`, `.gspdb` traces) learns
+real signatures and recompiles hot code natively.
+
+| Crate | Role |
+|---|---|
+| `juv_syntax` | lexer + parser → AST |
+| `juv_gsp` | AST → deduplicated causal graph |
+| `juv_rt` | `RtValue` + all builtins |
+| `juv_eval` | causal/parallel evaluation |
+| `juv_cgen` | native C codegen |
+| `juv_ffi` | C ABI / JNI bridge (`libjuv`) |
+| `juv_cli` | `juv` command-line |
+
+Front-ends too: `juv ingest` lowers foreign code (Python with full
+stdlib parity, JS v1→v18, Lua, C, Rust, Julia, R, Elixir…) into the
+same GSP — interoperability by construction, not by binding.
+
+## Develop
+
+```bash
+cargo build --release     # target/release/juv(.exe)
+cargo test --workspace    # all tests
+juv run examples/calc.juv # try it
+juv test tests/golden     # golden e2e
+```
+
+House rules: files ≤150 lines, zero external dependencies,
+French error messages, every feature ships with unit + golden +
+stress tests. See [GOVERNANCE.md](GOVERNANCE.md) for the workflow.
+
+## Documentation
+
+- **[WIKI.md](WIKI.md)** / [WIKI_FR.md](WIKI_FR.md) — full guide + troubleshooting
+- **[docs/INDEX.md](docs/INDEX.md)** — complete documentation map
+- [docs/api/builtins.md](docs/api/builtins.md) — builtin reference
+- [docs/architecture/](docs/architecture/) — vision, GSP, causal model, interop, packaging
+- [docs/tmad/SPEC.md](docs/tmad/SPEC.md) — language spec
+- [editors/README.md](editors/README.md) — IDE setup (`juv ide`)
+- [TRACKING.md](TRACKING.md) — roadmap · [JOURNAL.md](JOURNAL.md) — session log
 
 ## Project
 
-- **~60 300 lines of Rust**, 7 crates — parser (`juv_syntax`),
-  eval/VM (`juv_eval`), runtime builtins (`juv_rt`), GSP kernel
-  (`juv_gsp`), codegen (`juv_cgen`), CLI (`juv_cli`), FFI bridge
-  (`juv_ffi`). ~520 lines of `.juv` examples/tests.
-- **Wiki (guide + troubleshooting): [WIKI.md](WIKI.md) ([FR](WIKI_FR.md))**
-- Full documentation map: [docs/INDEX.md](docs/INDEX.md)
-  ([FR](docs/INDEX_FR.md)) · API: [docs/api/builtins.md](docs/api/builtins.md)
-- Editor support (icon, theme, syntax): [editors/README.md](editors/README.md)
-- Changelog of work sessions: [JOURNAL.md](JOURNAL.md) · Roadmap:
-  [TRACKING.md](TRACKING.md) · Governance: [GOVERNANCE.md](GOVERNANCE.md)
-
-Repo rules: files ≤150 lines, zero external deps, French error
-messages, commits as `fjjjuv`.
+- **~60 300 lines of Rust**, 7 crates — parser, evaluator/VM,
+  runtime builtins, GSP kernel, C codegen, CLI, FFI bridge.
+- Every push is validated by CI on windows/ubuntu/macos
+  (+ windows-gnu): `cargo test`, 3 run engines, 17 golden e2e,
+  native and cross `juv build`.
+- Repo rules: files ≤150 lines, zero external deps, commits as
+  `fjjjuv`. License: [Apache-2.0](LICENSE).

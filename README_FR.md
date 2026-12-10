@@ -2,104 +2,170 @@
 
 [English](README.md) · **Français**
 
-[![ci](https://github.com/fjjjuv/juv/actions/workflows/ci.yml/badge.svg)](https://github.com/fjjjuv/juv/actions/workflows/ci.yml)
+> Un langage universel : syntaxe simple comme Python, runtime
+> parallèle causal, et `juv build` — de vraies apps installables
+> pour Windows, Linux, Android, iOS et macOS depuis un seul dossier.
 
-> Un petit langage qui masque le travail complexe et répétitif
-> derrière un seul appel — et produit de vraies apps installables
-> pour tous les OS.
+![ci](https://github.com/fjjjuv/juv/actions/workflows/ci.yml/badge.svg)
+[![license](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
+![core](https://img.shields.io/badge/core-Rust-orange)
+![deps](https://img.shields.io/badge/deps-0-brightgreen)
 
-## Pour tout le monde (sans connaître le code)
+## Pourquoi Juv
 
-Juv repose sur une idée : **une tâche longue, complexe ou répétitive
-ailleurs = un seul mot en Juv.**
+Juv est un langage de programmation **et** une toolchain. Le pari :
+tout ce qui est long, complexe ou répétitif ailleurs devient un
+seul appel — pendant que le moteur en dessous reste radicalement
+simple.
 
-- Fichiers, JSON, CSV, HTTP, travail parallèle, retries, timeouts,
-  cache mémoire — chacun est un appel intégré.
-- `juv build` transforme un dossier d'app en **vrai fichier
-  installable** : `.exe` (Windows), binaires ELF statiques (Linux
-  x86_64 + ARM64), **`.apk` / `.xapk` signés** (Android), `.ipa` (iOS).
+- **Une syntaxe déjà connue** — `def`/`class`/`match` façon Python,
+  retour implicite, f-strings, déstructuration. Pas de
+  `if __name__`, pas de boilerplate, pas de plugin, pas de config.
+- **Parallèle par défaut** — le runtime causal exécute seul le
+  travail indépendant ; `seq` est le *seul* mot-clé d'ordre explicite.
+- **Un seul binaire fait tout** — exécuter des scripts, tester,
+  packager des apps pour 5 OS, self-update, configurer l'IDE.
+- **Zéro dépendance externe** — tout le workspace tient en ~60k
+  lignes de Rust, Apache-2.0, messages d'erreur en français.
 
-Lancer un programme :
+## Tout est inclus
 
-```juv
-print(http_get("https://api.example.com/meteo")["body"])
-```
+Les 90 % ennuyeux des vrais programmes tiennent en un appel :
 
-Une ligne. Zéro plugin, zéro fichier de config, zéro boilerplate.
+| Domaine | Builtins |
+|---|---|
+| Fichiers & chemins | lecture/écriture, `basename`/`dirname`/`join_path`/`mkdir`/`rm`/`cp`/`mv`/`ls` (glob), `is_dir`, `csv_read`/`csv_write` |
+| Réseau | `http_get`/`http_post` → `{code, body}` via la pile TLS de l'OS |
+| Robustesse | `retry`, `timeout`, `memoize`, `pmap`/`pfilter` (ordonné, pool de threads) |
+| Temps & système | `now`/`date`/`fmt_time`, `sleep`, `run_cmd`/`sh` → `{out, err, code}` |
+| Textes & données | `split`/`strip`/`replace`, `map`/`filter`/`reduce`, sets, dicts |
+| Calcul | tenseurs n-dim (`n_*`), **GPU auto** (Vulkan→CUDA→Metal→OpenCL, fallback CPU), bignum exact, mémoire partagée `shm_*` zéro-copie |
+| Interop | `foreign` C + callbacks, ponts Python/Node, hôte wasm maison + Component Model |
 
-## Installation — un paquet par OS
+## De vraies apps — `juv build`
 
-**[📦 Toutes les releases & fichiers](https://github.com/fjjjuv/juv/releases)** — clique un paquet pour le télécharger directement.
+Un manifeste `app {}` plus tes fichiers `.juv` devient un
+artefact installable — aucune toolchain à installer à la main :
 
-| OS | Téléchargement (clic = fichier) | Installation |
+| Cible | Résultat |
+|---|---|
+| Windows | `.exe` auto-extractible (installateur GUI disponible) |
+| Linux x86_64 / ARM64 | binaires ELF statiques musl |
+| Android | **`.apk` + `.xapk` signés** — javac→d8→aapt→zipalign→apksigner ; SDK/NDK/JDK auto-installés dans `~/.juvsdk` |
+| iOS | `.ipa` — non signé en local, signé via le workflow GitHub `macos` généré (ou n'importe quel Mac) |
+| macOS | `.pkg` universel + `tar.gz` — produits par la CI de release |
+
+Chaque outil du pipeline est embarqué, généré ou auto-installé :
+cibles musl via rustup pour Linux, `~/.juvsdk` pour Android.
+Rien à télécharger, rien à configurer.
+
+## Démarrage rapide
+
+**[📦 Releases](https://github.com/fjjjuv/juv/releases)** — un
+paquet par OS, clique pour télécharger :
+
+| OS | Paquet | Installation |
 |---|---|---|
-| **Windows** | [**Juv-Setup-0.1.0.exe**](https://github.com/fjjjuv/juv/releases/latest/download/Juv-Setup-0.1.0.exe) | **assistant GUI** : licence → PATH → IDE, tout coché par défaut |
-| **Windows** | [juv.exe](https://github.com/fjjjuv/juv/releases/latest/download/juv.exe) | autonome — exécute du `.juv` sans rien d'autre |
-| **Linux x86_64** | [**juv-0.1.0-linux-x86_64.run**](https://github.com/fjjjuv/juv/releases/latest/download/juv-0.1.0-linux-x86_64.run) | **installateur auto-extractible** : `sh juv-*.run` → `~/.local/bin` + PATH |
-| **Linux ARM64** | [juv-0.1.0-linux-aarch64.run](https://github.com/fjjjuv/juv/releases/latest/download/juv-0.1.0-linux-aarch64.run) | pareil — Raspberry Pi, serveurs ARM |
-| **Debian/Ubuntu** | [juv_0.1.0_amd64.deb](https://github.com/fjjjuv/juv/releases/latest/download/juv_0.1.0_amd64.deb) / [_arm64](https://github.com/fjjjuv/juv/releases/latest/download/juv_0.1.0_arm64.deb) | double-clic → **GUI Software** ou `sudo dpkg -i` |
-| **macOS** | `Juv-0.1.0.pkg` / `juv-0.1.0-macos-universal.tar.gz` | **.pkg GUI** (universel arm64+x86_64) — produits par la CI release (`macos-14`) |
-| **Linux (archives)** | [.tar.gz x86_64](https://github.com/fjjjuv/juv/releases/latest/download/juv-0.1.0-linux-x86_64.tar.gz) / [aarch64](https://github.com/fjjjuv/juv/releases/latest/download/juv-0.1.0-linux-aarch64.tar.gz) / [install.sh](https://github.com/fjjjuv/juv/releases/latest/download/install.sh) | `tar -xzf` + `sh install.sh` — style rustup/deno |
+| Windows | [Juv-Setup-0.1.0.exe](https://github.com/fjjjuv/juv/releases/latest/download/Juv-Setup-0.1.0.exe) | assistant GUI : licence → PATH → IDE |
+| Windows | [juv.exe](https://github.com/fjjjuv/juv/releases/latest/download/juv.exe) | autonome — exécute du `.juv` sans rien d'autre |
+| Linux x86_64 | [juv-0.1.0-linux-x86_64.run](https://github.com/fjjjuv/juv/releases/latest/download/juv-0.1.0-linux-x86_64.run) | `sh juv-*.run` → `~/.local/bin` + PATH |
+| Linux ARM64 | [juv-0.1.0-linux-aarch64.run](https://github.com/fjjjuv/juv/releases/latest/download/juv-0.1.0-linux-aarch64.run) | pareil — Raspberry Pi, serveurs ARM |
+| Debian/Ubuntu | [amd64.deb](https://github.com/fjjjuv/juv/releases/latest/download/juv_0.1.0_amd64.deb) / [arm64.deb](https://github.com/fjjjuv/juv/releases/latest/download/juv_0.1.0_arm64.deb) | double-clic → Software, ou `sudo dpkg -i` |
+| macOS | `Juv-0.1.0.pkg` / `tar.gz` | CI de release (`macos-14`) |
+| Linux (archives) | [.tar.gz](https://github.com/fjjjuv/juv/releases/latest/download/juv-0.1.0-linux-x86_64.tar.gz) / [install.sh](https://github.com/fjjjuv/juv/releases/latest/download/install.sh) | style rustup/deno |
 
-Après install : `juv --version`, `juv run fichier.juv`, `juv ide`
-(icône+syntaxe dans chaque IDE détecté), `juv update` (self-update).
-
-## Pour les développeurs
+Puis :
 
 ```bash
-cargo build --release          # produit target/release/juv.exe
-juv run examples/calc.juv      # démo calculatrice REPL
-juv test tests/golden          # 17 suites golden e2e
-juv build windows              # .exe auto-extractible natif
-juv build android              # .apk + .xapk signés (SDK auto-installé)
-juv build linux                # vrais ELF musl x86_64 + aarch64
-juv build ios                  # .ipa + workflow CI de signature
-juv ide                        # installe icône+syntaxe .juv dans l'IDE
-juv update                     # vérifie les nouvelles versions (--apply installe)
+juv --version
+juv run hello.juv      # exécute un script — la VM est le moteur par défaut
+juv test tests/golden  # 17 suites golden e2e
+juv build windows      # package un dossier d'app → vrai .exe
+juv ide                # syntaxe + icône dans chaque IDE détecté
+juv update             # vérifie les nouveautés (--apply installe)
 ```
 
-Juv ressemble à Python mais ajoute le retour implicite, le `match`
-destructurant et un runtime parallèle — le tout avec **zéro
-dépendance externe** dans le workspace Rust.
+Le plus petit programme :
 
 ```juv
-def calc(line):
-    match line.split(" "):
-        case [a, "+", b]: float(a) + float(b)
-        case _: "usage : a op b"
+print("hello, juv")
 ```
 
-## Tout est inclus — audit honnête d'autonomie
+## Exemples
 
-| Besoin | État |
+Démos exécutables — `juv run examples/<fichier>.juv` :
+
+| Fichier | Montre |
 |---|---|
-| Exécuter des `.juv` | `juv.exe` seul — rien d'autre à installer |
-| `build windows` | `.exe` auto-extractible, zéro outillage |
-| `build linux` | cibles musl rustup auto-installées, zéro toolchain externe |
+| `hello.juv` | le plus petit programme |
+| `fib.juv` | récursion + retour implicite |
+| `calc.juv` | calculatrice REPL — `match` destructurant, `input()` |
+| `features.juv` | tour des fonctionnalités du langage |
+| `m1_plus.juv` | fonctionnalités du runtime |
 
-Chaque push est validé par [`ci.yml`](.github/workflows/ci.yml) sur
-**windows-latest / ubuntu-latest / macos-latest** (+ windows-gnu) :
-`cargo test`, les 3 moteurs d'exécution, 17 golden e2e, `juv build`
-natif et cross — voir le badge ci-dessus.
-| `build android` | SDK + NDK **+ JDK (Temurin 21) + cible rust** auto-installés dans `~/.juvsdk` — rien à installer à la main |
-| `build ios` | `.ipa` non signé en local ; `.ipa` signé via le workflow GitHub `macos` généré — aucun Mac requis |
+Couverture complète : `tests/golden/full.juv`.
 
-Aucun autre téléchargement ni manipulation : chaque outil du
-pipeline est soit embarqué, soit généré, soit auto-installé.
+## Sous le capot
+
+```
+fichier.juv → juv_syntax → AST → juv_gsp → GSP → juv_eval → sortie
+                                     ▲
+                               juv_rt (builtins, RtValue)
+```
+
+Le **GSP est hash-consé** : chaque sous-expression unique
+n'existe qu'une fois — la base de la compilation incrémentale.
+Trois moteurs d'exécution : **VM** bytecode (défaut pour les
+fonctions compilables), interpréteur, et **codegen C**
+(`juv build`/`--opt`, ≈×150 mesuré sur fib(25)). Une voie
+« cristal » (`refondre`, traces `.gspdb`) apprend les signatures
+réelles et recompile le code chaud en natif.
+
+| Crate | Rôle |
+|---|---|
+| `juv_syntax` | lexer + parser → AST |
+| `juv_gsp` | AST → graphe causal dédupliqué |
+| `juv_rt` | `RtValue` + tous les builtins |
+| `juv_eval` | évaluation causale/parallèle |
+| `juv_cgen` | codegen C natif |
+| `juv_ffi` | pont ABI C / JNI (`libjuv`) |
+| `juv_cli` | ligne de commande `juv` |
+
+Et des front-ends : `juv ingest` abaisse du code étranger (Python
+avec parité stdlib complète, JS v1→v18, Lua, C, Rust, Julia, R,
+Elixir…) dans le même GSP — l'interopérabilité par construction,
+pas par binding.
+
+## Développer
+
+```bash
+cargo build --release     # produit target/release/juv(.exe)
+cargo test --workspace    # tous les tests
+juv run examples/calc.juv # essaie
+juv test tests/golden     # golden e2e
+```
+
+Règles de la maison : fichiers ≤150 lignes, zéro dépendance
+externe, messages d'erreur en français, chaque feature livrée avec
+tests unitaires + golden + stress. Voir [GOVERNANCE.md](GOVERNANCE.md)
+pour le workflow.
+
+## Documentation
+
+- **[WIKI_FR.md](WIKI_FR.md)** / [WIKI.md](WIKI.md) — guide complet + dépannage
+- **[docs/INDEX_FR.md](docs/INDEX_FR.md)** — carte complète de la doc
+- [docs/api/builtins.md](docs/api/builtins.md) — référence des builtins
+- [docs/architecture/](docs/architecture/) — vision, GSP, modèle causal, interop, packaging
+- [docs/tmad/SPEC.md](docs/tmad/SPEC.md) — spec du langage
+- [editors/README.md](editors/README.md) — setup IDE (`juv ide`)
+- [TRACKING.md](TRACKING.md) — feuille de route · [JOURNAL.md](JOURNAL.md) — journal des sessions
 
 ## Projet
 
-- **~60 300 lignes de Rust**, 7 crates — parseur (`juv_syntax`),
-  éval/VM (`juv_eval`), builtins runtime (`juv_rt`), noyau GSP
-  (`juv_gsp`), codegen (`juv_cgen`), CLI (`juv_cli`), pont FFI
-  (`juv_ffi`). ~520 lignes d'exemples/tests `.juv`.
-- **Wiki (guide + dépannage) : [WIKI_FR.md](WIKI_FR.md) ([EN](WIKI.md))**
-- Carte complète de la doc : [docs/INDEX_FR.md](docs/INDEX_FR.md)
-  ([EN](docs/INDEX.md)) · API : [docs/api/builtins.md](docs/api/builtins.md)
-- Support éditeurs (icône, thème, syntaxe) :
-  [editors/README.md](editors/README.md)
-- Journal des sessions : [JOURNAL.md](JOURNAL.md) · Feuille de route :
-  [TRACKING.md](TRACKING.md) · Gouvernance : [GOVERNANCE.md](GOVERNANCE.md)
-
-Règles du dépôt : fichiers ≤150 lignes, zéro dépendance externe,
-messages d'erreur en français, commits au nom de `fjjjuv`.
+- **~60 300 lignes de Rust**, 7 crates — parseur, évaluateur/VM,
+  builtins runtime, noyau GSP, codegen C, CLI, pont FFI.
+- Chaque push est validé par la CI sur windows/ubuntu/macos
+  (+ windows-gnu) : `cargo test`, 3 moteurs d'exécution, 17 golden
+  e2e, `juv build` natif et cross.
+- Règles du dépôt : fichiers ≤150 lignes, zéro dépendance externe,
+  commits au nom de `fjjjuv`. Licence : [Apache-2.0](LICENSE).
