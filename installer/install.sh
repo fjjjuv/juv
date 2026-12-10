@@ -6,7 +6,14 @@
 # Pose `juv` dans ~/.local/bin et l'ajoute au PATH (profile/bashrc/zshrc).
 set -eu
 
-VER="0.1.0"
+# Version : JUV_VERSION env → dernier tag via l'API → repli embarqué.
+VER="${JUV_VERSION:-}"
+if [ -z "$VER" ]; then
+    VER=$(curl -fsSL ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} \
+        "https://api.github.com/repos/fjjjuv/juv/releases/latest" 2>/dev/null \
+        | grep -o '"tag_name": *"v[0-9.]*"' | grep -o '[0-9.]*' | head -1 || true)
+fi
+VER="${VER:-0.1.1}"
 REPO="https://github.com/fjjjuv/juv"
 DEST="${JUV_DEST:-$HOME/.local/bin}"
 

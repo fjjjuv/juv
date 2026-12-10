@@ -21,7 +21,35 @@ const FILES: &[(&str, &[u8])] = &[
     ),
 ];
 
-const EXT_DIR: &str = "fjjjuv.juv-language-0.1.0";
+/// Préfixe du dossier d'extension — suffixe = `CARGO_PKG_VERSION`
+/// (Cargo.toml = source unique de vérité pour la version).
+const EXT_PREFIX: &str = "fjjjuv.juv-language-";
+
+fn ext_dir() -> String {
+    format!("{EXT_PREFIX}{}", env!("CARGO_PKG_VERSION"))
+}
+
+/// `package.json` embarqué avec `"version"` remplacée par la
+/// vraie version du CLI (splice texte — zéro dépendance).
+fn pkg_json() -> Vec<u8> {
+    let raw = include_bytes!("../../../editors/vscode/package.json");
+    let s = String::from_utf8_lossy(raw);
+    let out = s
+        .find("\"version\"")
+        .and_then(|i| {
+            let rest = &s[i + 9..];
+            let c = rest.find(':')?;
+            let v = &rest[c + 1..];
+            let a = v.find('"')?;
+            let b = v[a + 1..].find('"')? + a + 2;
+            Some((i + 9 + c + 1 + a, i + 9 + c + 1 + b))
+        })
+        .map(|(a, b)| {
+            format!("{}\"{}\"{}", &s[..a], env!("CARGO_PKG_VERSION"), &s[b..])
+        })
+        .unwrap_or_else(|| s.into_owned());
+    out.into_bytes()
+}
 
 /// Sous-dossiers d'extensions des IDE de la famille VS Code.
 const IDES: &[&str] = &[
@@ -50,13 +78,15 @@ fn detect() -> Vec<PathBuf> {
 }
 
 fn install_into(ext_root: &Path) -> Result<PathBuf, String> {
-    let dst = ext_root.join(EXT_DIR);
+    let dst = ext_root.join(ext_dir());
+    let pkg = pkg_json();
     for (rel, data) in FILES {
         let p = dst.join(rel);
         if let Some(par) = p.parent() {
             std::fs::create_dir_all(par).map_err(|e| e.to_string())?;
         }
-        std::fs::write(&p, data).map_err(|e| format!("{}: {e}", p.display()))?;
+        let body = if *rel == "package.json" { pkg.as_slice() } else { *data };
+        std::fs::write(&p, body).map_err(|e| format!("{}: {e}", p.display()))?;
     }
     Ok(dst)
 }
@@ -70,7 +100,7 @@ pub fn ide(args: &[String]) -> i32 {
         return 1;
     }
     if args.iter().any(|a| a == "--remove") {
-        return crate::ides::ide_remove(&roots, EXT_DIR);
+        return crate::ides::ide_remove(&roots, EXT_PREFIX);
     }
     let mut n = 0;
     for r in &roots {

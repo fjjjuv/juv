@@ -6,7 +6,7 @@ set -eu
 
 BIN="${1:?binaire juv}"
 ARCH="${2:?amd64|arm64}"
-VER="0.1.0"
+VER=$(grep -m1 '^version' Cargo.toml | grep -o '[0-9.]*')
 OUT="dist/juv_${VER}_${ARCH}.deb"
 W="$(mktemp -d)"; trap 'rm -rf "$W"' EXIT
 

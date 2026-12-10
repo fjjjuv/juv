@@ -1,9 +1,13 @@
 ; Juv — installateur Windows GUI (Inno Setup 6)
-; Compile : "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer\juv.iss
+; La version vient de Cargo.toml ([workspace.package] version =
+; source unique) — compiler via : sh installer/build_iss.sh
+; (ou manuellement : ISCC /DJuvVersion=x.y.z installer\juv.iss)
 ; Assistant : licence -> dossier -> taches -> install -> fin.
 ; Installateur par utilisateur (pas d'admin requis, %LOCALAPPDATA%).
 
-#define JuvVersion "0.1.0"
+#ifndef JuvVersion
+  #error "JuvVersion non defini — compiler via installer/build_iss.sh"
+#endif
 
 [Setup]
 AppId={{8F3E2A91-4B7D-4C1E-9A5F-2D6E8B1C7F03}

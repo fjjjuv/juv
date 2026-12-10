@@ -19,6 +19,30 @@ Perf mesurée (i7-870) : fib(27) interprété 2.35s → parallèle **0.82s
 Rust stable-gnu, zéro dépendance externe, Apache-2.0.
 Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
 
+## v0.1.1 — source unique de vérité pour la version
+
+- **Problème** : `0.1.0` était écrit en dur dans 7 fichiers
+  (`Cargo.toml`, `juv.iss`, `mk_deb.sh`, `install.sh`,
+  `package.json` extension, `EXT_DIR` dans `ide.rs`,
+  `juv_setup/Cargo.toml`) → risque d'oubli à chaque release.
+- **SSOT** : `Cargo.toml` `[workspace.package] version = "0.1.1"`
+  — tout le reste en dérive :
+  - `crates/*/Cargo.toml` → `version.workspace = true`
+    (`juv_setup` aligné) → `juv --version` via `CARGO_PKG_VERSION`
+  - `juv.iss` → `#error` si `JuvVersion` absent ; nouveau
+    `installer/build_iss.sh` grep Cargo.toml → `ISCC /DJuvVersion=`
+  - `mk_deb.sh`/`mk_run.sh` → `grep '^version' Cargo.toml`
+  - `install.sh` → `JUV_VERSION` env → tag `latest` via API →
+    repli embarqué (le script est autonome chez l'utilisateur —
+    pas de Cargo.toml là-bas)
+  - `ide.rs` → `ext_dir()` = `fjjjuv.juv-language-<CARGO_PKG_VERSION>`
+    + `pkg_json()` splice `"version"` du `package.json` embarqué ;
+    `--remove` supprime tous les `fjjjuv.juv-language-*` (vieilles
+    versions incluses)
+- **Docs** : liens de téléchargement README/WIKI passés à
+  `…/latest/download/<asset-0.1.1>` ; checklist release = bump
+  Cargo.toml → build → `build_iss.sh` → packaging → gist.
+
 ## `juv ide` n'écrit plus jamais `workbench.iconTheme`
 
 - **Bug** : `juv ide` (et donc tous les installateurs qui

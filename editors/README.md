@@ -11,7 +11,7 @@ juv ide
 Les fichiers de l'extension sont **embarqués dans le binaire
 `juv`** — la commande détecte tous les IDE de la famille VS Code
 sur la machine (`.vscode`, `.windsurf`, `.devin`, `.cursor`,
-`.vscodium`…) et écrit `fjjjuv.juv-language-0.1.0/` dans chaque
+`.vscodium`…) et écrit `fjjjuv.juv-language-<version>/` dans chaque
 dossier `extensions/`. Rien à télécharger, rien à copier à la main.
 
 Puis : `Ctrl+Shift+P` → `Developer: Reload Window`. `juv ide` ne

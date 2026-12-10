@@ -74,19 +74,27 @@ fn clean_icon_theme(ext_dir_name: &str) {
     }
 }
 
-/// `juv ide --remove` — supprime le dossier d'extension de chaque
-/// IDE détecté + nettoie l'éventuel reliquat iconTheme.
-pub fn ide_remove(ext_dirs: &[PathBuf], ext_dir: &str) -> i32 {
+/// `juv ide --remove` — supprime TOUS les dossiers d'extension
+/// `fjjjuv.juv-language-*` de chaque IDE détecté (toutes versions)
+/// + nettoie l'éventuel reliquat iconTheme.
+pub fn ide_remove(ext_dirs: &[PathBuf], ext_prefix: &str) -> i32 {
     let mut n = 0;
     for root in ext_dirs {
-        let dst = root.join(ext_dir);
-        if dst.is_dir() {
-            match std::fs::remove_dir_all(&dst) {
-                Ok(()) => {
-                    n += 1;
-                    eprintln!("  [retiré] {}", dst.display());
+        if let Ok(rd) = std::fs::read_dir(root) {
+            for e in rd.flatten() {
+                let name = e.file_name();
+                let dst = e.path();
+                if name.to_str().is_some_and(|s| s.starts_with(ext_prefix))
+                    && dst.is_dir()
+                {
+                    match std::fs::remove_dir_all(&dst) {
+                        Ok(()) => {
+                            n += 1;
+                            eprintln!("  [retiré] {}", dst.display());
+                        }
+                        Err(e) => eprintln!("  [erreur] {}: {e}", dst.display()),
+                    }
                 }
-                Err(e) => eprintln!("  [erreur] {}: {e}", dst.display()),
             }
         }
         if let Some(name) = root
