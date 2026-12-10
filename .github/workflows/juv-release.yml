@@ -29,7 +29,8 @@ jobs:
         with:
           targets: x86_64-unknown-linux-musl, aarch64-unknown-linux-musl
       - run: cargo build --release -p juv_cli --target x86_64-unknown-linux-musl
-      - run: cargo build --release -p juv_cli --target aarch64-unknown-linux-musl
+      # aarch64 : le cc x86_64 rejette les options aarch64 → rust-lld
+      - run: RUSTFLAGS="-C linker=rust-lld" cargo build --release -p juv_cli --target aarch64-unknown-linux-musl
       - name: tar.gz + .deb (x86_64, aarch64)
         run: |
           mkdir -p pkg
