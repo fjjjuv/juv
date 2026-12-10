@@ -44,9 +44,8 @@ pub(crate) fn run_cwd(
 
 /// Assure les outils : JDK + sdkmanager → platform+build-tools+NDK.
 pub fn ensure_tools() -> Result<(), String> {
-    if jsdk::jdk_tool("javac").is_none() || jsdk::jdk_tool("keytool").is_none() {
-        return Err("JDK absent (javac/keytool) — installez un JDK".into());
-    }
+    crate::jsdkj::ensure_jdk()?;
+    crate::jsdkj::rust_target_add("aarch64-linux-android")?;
     crate::jsdki::bootstrap_cmdtools()?;
     if jsdk::android_jar().is_none() || jsdk::build_tool("aapt").is_none() {
         crate::jsdki::sdk_install(&["platforms;android-34", "build-tools;34.0.0"])?;

@@ -70,8 +70,8 @@ def calc(line):
 |---|---|
 | Exécuter des `.juv` | `juv.exe` seul — rien d'autre à installer |
 | `build windows` | `.exe` auto-extractible, zéro outillage |
-| `build linux` | cibles musl rustup (proposées auto), zéro toolchain externe |
-| `build android` | SDK + NDK auto-installés dans `~/.juvsdk` ; JDK requis |
+| `build linux` | cibles musl rustup auto-installées, zéro toolchain externe |
+| `build android` | SDK + NDK **+ JDK (Temurin 21) + cible rust** auto-installés dans `~/.juvsdk` — rien à installer à la main |
 | `build ios` | `.ipa` non signé en local ; `.ipa` signé via le workflow GitHub `macos` généré — aucun Mac requis |
 
 Aucun autre téléchargement ni manipulation : chaque outil du

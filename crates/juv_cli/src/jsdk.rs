@@ -25,8 +25,14 @@ fn dirs_home() -> PathBuf {
 }
 
 /// `java`/`javac`/`keytool` : chemin vers l'outil JDK s'il existe.
+/// Cherche `~/.juvsdk/jdk` (JDK portable auto-installé par
+/// `jsdki::ensure_jdk`), puis `JAVA_HOME`, puis le PATH.
 pub fn jdk_tool(name: &str) -> Option<PathBuf> {
     let exe = if cfg!(windows) { format!("{name}.exe") } else { name.into() };
+    let local = sdk_dir().join("jdk/bin").join(&exe);
+    if local.exists() {
+        return Some(local);
+    }
     if let Ok(home) = std::env::var("JAVA_HOME") {
         let p = Path::new(&home).join("bin").join(&exe);
         if p.exists() {

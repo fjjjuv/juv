@@ -28,6 +28,7 @@ mod ides;
 mod ingest;
 mod jsdk;
 mod jsdki;
+mod jsdkj;
 mod metrics;
 mod pkg;
 mod zipw;

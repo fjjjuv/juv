@@ -1803,3 +1803,9 @@ machine) — la perf cristal se lit dans la phase `eval`.
   le settings.json de chaque IDE (zéro action utilisateur) ;
   `juv ide --remove` désinstalle partout ; .iss : `juv ide` aussi en
   install silencieuse + `ide --remove` à la désinstall.
+- **SDK tout-auto** : `jsdkj` — JDK portable Temurin 21 (Adoptium
+  API) → `~/.juvsdk/jdk` si absent (`jdk_tool` le cherche avant
+  JAVA_HOME/PATH) ; `rust_target_add` installe les cibles rustup
+  manquantes (`aarch64-linux-android`, musl×2). Plus aucune étape
+  manuelle pour `juv build android|linux`. URL vérifiée : 307→GitHub
+  → 206. `unzip` tolérant : tar → unzip → Expand-Archive.

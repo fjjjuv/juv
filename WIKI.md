@@ -95,7 +95,7 @@ app {
 |---|---|---|
 | `juv build windows` | self-extracting `.exe` | nothing |
 | `juv build linux` | musl ELF x86_64 **+** aarch64 | rustup musl targets |
-| `juv build android` | signed `.apk` **+** `.xapk` | JDK; SDK+NDK auto-install into `~/.juvsdk` |
+| `juv build android` | signed `.apk` **+** `.xapk` | JDK (Temurin 21) + SDK/NDK + rust target all auto → `~/.juvsdk` |
 | `juv build ios` | unsigned `.ipa` + CI workflow | signed `.ipa` via free `macos-14` GitHub runner |
 
 App can live in **any folder** — the juv workspace is auto-detected

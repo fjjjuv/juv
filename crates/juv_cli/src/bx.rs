@@ -64,6 +64,7 @@ fn compat_dir() -> Result<PathBuf, String> {
 /// Compile `juv` (bin) pour `triple` puis append le payload.
 fn cross_bin(triple: &str, name: &str, files: &[(String, Vec<u8>)], jb: &Path) -> Result<PathBuf, String> {
     let lld = rust_lld().ok_or("rust-lld introuvable (rustup)")?;
+    crate::jsdkj::rust_target_add(triple)?;
     let compat = compat_dir()?;
     let ws = crate::bapk2::workspace()?;
     let rustflags = format!(
