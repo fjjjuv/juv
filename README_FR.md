@@ -160,6 +160,11 @@ pour le workflow.
 - [editors/README.md](editors/README.md) — setup IDE (`juv ide`)
 - [TRACKING.md](TRACKING.md) — feuille de route · [JOURNAL.md](JOURNAL.md) — journal des sessions
 
+## Communauté
+
+- [Code de conduite](CODE_OF_CONDUCT_FR.md) · [Contribuer](CONTRIBUTING_FR.md) · [Sécurité](SECURITY_FR.md)
+- [GOVERNANCE.md](GOVERNANCE.md) — vision + règles de décision
+
 ## Projet
 
 - **~60 300 lignes de Rust**, 7 crates — parseur, évaluateur/VM,

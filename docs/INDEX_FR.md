@@ -31,4 +31,6 @@ versions françaises.
 - `README.md` / `README_FR.md` — présentation du projet (EN/FR)
 - `TRACKING.md` — feuille de route · `JOURNAL.md` — journal des sessions
 - `GOVERNANCE.md` — règles du dépôt · `AGENTS.md` — règles agent
+- `CODE_OF_CONDUCT.md` / `CONTRIBUTING.md` / `SECURITY.md`
+  (+ miroirs `_FR`) — fichiers communautaires GitHub
 - `crates/README.md` — carte du workspace · `editors/README.md` — config IDE

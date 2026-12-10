@@ -156,6 +156,11 @@ stress tests. See [GOVERNANCE.md](GOVERNANCE.md) for the workflow.
 - [editors/README.md](editors/README.md) — IDE setup (`juv ide`)
 - [TRACKING.md](TRACKING.md) — roadmap · [JOURNAL.md](JOURNAL.md) — session log
 
+## Community
+
+- [Code of conduct](CODE_OF_CONDUCT.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
+- [GOVERNANCE.md](GOVERNANCE.md) — vision + decision rules
+
 ## Project
 
 - **~60 300 lines of Rust**, 7 crates — parser, evaluator/VM,
