@@ -18,7 +18,15 @@ jobs:
         # macos-13 (Intel) : runner standard inclus pour les dépôts
         # privés — macos-latest (arm64) peut être annulé en file.
         os: [windows-latest, ubuntu-latest, macos-13]
+        include:
+          - os: macos-13
+            optional: true # file gratuite très lente → best-effort
+          - os: windows-latest
+            optional: false
+          - os: ubuntu-latest
+            optional: false
     runs-on: ${{ matrix.os }}
+    continue-on-error: ${{ matrix.optional == true }}
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable

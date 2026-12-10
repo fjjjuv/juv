@@ -1809,3 +1809,11 @@ machine) — la perf cristal se lit dans la phase `eval`.
   manquantes (`aarch64-linux-android`, musl×2). Plus aucune étape
   manuelle pour `juv build android|linux`. URL vérifiée : 307→GitHub
   → 206. `unzip` tolérant : tar → unzip → Expand-Archive.
+- **CI 3 OS (`ci.yml`)** : matrix windows+ubuntu+macos + job
+  windows-gnu. A débusqué et corrigé 4 vrais bugs produit :
+  `juv_setup` non compilable hors Windows (include_bytes du juv.exe →
+  cfg gate + ordre build), `dlopen` refusait les chemins sans '/' (cristal
+  silencieux sous Linux), `shm_open` recevait O_CREAT même en open
+  (segment absent recréé → SIGBUS), payload pkg non exécutable (chmod
+  0o755). Golden rendus portables (TEMP→TMPDIR→/tmp, séparateur join_path).
+  macos-13 en best-effort (file gratuite).
