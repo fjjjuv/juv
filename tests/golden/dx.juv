@@ -5,8 +5,11 @@ print(dirname("/a/b/c.txt"))
 print(extname("/a/b/c.txt"))
 print(join_path("a", "b", "c").replace("\\", "/"))
 
-# csv : écriture + relecture (dans TEMP — hors du dépôt)
-d = join_path(env_var("TEMP"), "juv_dx_golden")
+# csv : écriture + relecture (dans le tmp OS — hors du dépôt)
+tmp = env_var("TEMP")
+if tmp == none: tmp = env_var("TMPDIR")
+if tmp == none: tmp = "/tmp"
+d = join_path(tmp, "juv_dx_golden")
 mkdir(d)
 p = join_path(d, "t.csv")
 csv_write(p, [["nom", "age"], ["julien", 30], ["a,b", 1]])
