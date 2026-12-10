@@ -65,6 +65,15 @@ pub fn write_payload(exe: &Path, out: &Path, files: &[(String, Vec<u8>)]) -> std
     w.write_all(&body)?;
     w.write_all(&(body.len() as u64).to_le_bytes())?;
     w.write_all(MAGIC)?;
+    drop(w);
+    // Unix : File::create pose 0o644 — un binaire doit être exécutable.
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let mut p = std::fs::metadata(out)?.permissions();
+        p.set_mode(0o755);
+        std::fs::set_permissions(out, p)?;
+    }
     Ok(())
 }
 
