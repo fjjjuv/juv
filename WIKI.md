@@ -82,6 +82,11 @@ automatically**; `juv ide --remove` uninstalls from every IDE
 
 `Ctrl+Shift+P` → `Developer: Reload Window`
 
+A **▶ Run button** appears in the editor title bar on any `.juv`
+(and in the explorer right-click) — one click saves the file and
+runs `juv run <file>` in a built-in terminal, like the Python
+extension. Command id: `juv.run`.
+
 The extension also checks for Juv updates **once a day** when a `.juv`
 file opens — same shared flag `~/.juv/update.flag` as the CLI, so a
 day's check serves both. If a newer release exists it proposes

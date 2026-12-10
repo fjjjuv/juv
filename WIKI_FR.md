@@ -85,6 +85,11 @@ désinstalleur Inno l'appelle aussi). Une seule étape restante :
 
 `Ctrl+Shift+P` → `Developer: Reload Window`
 
+Un **bouton ▶ Run** apparaît dans la barre d'éditeur sur tout `.juv`
+(et dans le clic droit de l'explorateur) — un clic sauvegarde et
+lance `juv run <fichier>` dans un terminal intégré, comme
+l'extension Python. Id de commande : `juv.run`.
+
 L'extension vérifie aussi les mises à jour **une fois par jour** à
 l'ouverture d'un `.juv` — même flag partagé `~/.juv/update.flag` que
 le CLI : un check par jour sert aux deux. Si une release est plus

@@ -101,14 +101,31 @@ function notify(v, cur, onPath) {
     });
 }
 
-async function activate() {
-  // Marqueur de diagnostic — prouve que le module est chargé.
-  try {
-    fs.writeFileSync(
-      path.join(os.tmpdir(), "juv_ext_loaded.txt"),
-      `activate ${new Date().toISOString()} flag=${JSON.stringify(readFlag())}`
-    );
-  } catch {}
+// Bouton ▶ « Run » (comme l'extension Python) : sauvegarde le
+// .juv courant et lance `juv run` dans un terminal intégré.
+function runFile() {
+  const ed = vscode.window.activeTextEditor;
+  if (!ed || ed.document.languageId !== "juv") {
+    vscode.window.showWarningMessage("Ouvre un fichier .juv d'abord");
+    return;
+  }
+  const file = ed.document.fileName;
+  const go = () => {
+    const t = vscode.window.createTerminal("Juv");
+    t.show();
+    t.sendText(`juv run "${file}"`);
+  };
+  if (ed.document.isDirty) {
+    ed.document.save().then(go);
+  } else {
+    go();
+  }
+}
+
+async function activate(ctx) {
+  ctx.subscriptions.push(
+    vscode.commands.registerCommand("juv.run", runFile)
+  );
   const { v: cur, onPath } = juvVersion();
   const flag = readFlag();
   // Flag frais (<24h) : pas de réseau — on lit le résultat connu.

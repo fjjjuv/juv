@@ -17,7 +17,8 @@ permissions:
   contents: write
 
 env:
-  VER: ${{ github.ref_name || inputs.tag }}
+  # dispatch : inputs.tag ; push de tag : ref_name (= v*)
+  VER: ${{ inputs.tag || github.ref_name }}
 
 jobs:
   linux:
@@ -49,7 +50,9 @@ jobs:
         run: gh release upload "${VER}" pkg/* --clobber
 
   macos:
-    runs-on: macos-14
+    # macos-13 (Intel) = runner inclus sur dépôt privé ; arm64 est
+    # cross-compilé via rustc → lipo fait quand même l'universel.
+    runs-on: macos-13
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable

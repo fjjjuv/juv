@@ -29,14 +29,17 @@ Une ligne. Zéro plugin, zéro fichier de config, zéro boilerplate.
 
 ## Installation — un paquet par OS
 
-| OS | Paquet (page Releases) | Installation |
+**[📦 Toutes les releases & fichiers](https://github.com/fjjjuv/juv/releases)** — clique un paquet pour le télécharger directement.
+
+| OS | Téléchargement (clic = fichier) | Installation |
 |---|---|---|
-| **Windows** | `Juv-Setup-0.1.0.exe` | assistant GUI : licence → PATH → IDE, tout coché par défaut |
-| **Windows** | `juv.exe` | autonome — exécute du `.juv` sans rien d'autre |
-| **Linux** | `juv-0.1.0-linux-x86_64.tar.gz` / `-aarch64` | `tar -xzf` puis `sh install.sh` → `~/.local/bin` + PATH |
-| **Debian/Ubuntu** | `juv_0.1.0_amd64.deb` / `_arm64.deb` | `sudo dpkg -i` → `juv` dans `/usr/local/bin` |
-| **macOS** | `Juv-0.1.0.pkg` / `juv-0.1.0-macos-universal.tar.gz` | `.pkg` (universel arm64+x86_64) ou `install.sh` — produits par la CI release (`macos-14`) |
-| **tout POSIX** | `install.sh` | installateur universel — style rustup/deno |
+| **Windows** | [**Juv-Setup-0.1.0.exe**](https://github.com/fjjjuv/juv/releases/latest/download/Juv-Setup-0.1.0.exe) | **assistant GUI** : licence → PATH → IDE, tout coché par défaut |
+| **Windows** | [juv.exe](https://github.com/fjjjuv/juv/releases/latest/download/juv.exe) | autonome — exécute du `.juv` sans rien d'autre |
+| **Linux x86_64** | [**juv-0.1.0-linux-x86_64.run**](https://github.com/fjjjuv/juv/releases/latest/download/juv-0.1.0-linux-x86_64.run) | **installateur auto-extractible** : `sh juv-*.run` → `~/.local/bin` + PATH |
+| **Linux ARM64** | [juv-0.1.0-linux-aarch64.run](https://github.com/fjjjuv/juv/releases/latest/download/juv-0.1.0-linux-aarch64.run) | pareil — Raspberry Pi, serveurs ARM |
+| **Debian/Ubuntu** | [juv_0.1.0_amd64.deb](https://github.com/fjjjuv/juv/releases/latest/download/juv_0.1.0_amd64.deb) / [_arm64](https://github.com/fjjjuv/juv/releases/latest/download/juv_0.1.0_arm64.deb) | double-clic → **GUI Software** ou `sudo dpkg -i` |
+| **macOS** | `Juv-0.1.0.pkg` / `juv-0.1.0-macos-universal.tar.gz` | **.pkg GUI** (universel arm64+x86_64) — produits par la CI release (`macos-14`) |
+| **Linux (archives)** | [.tar.gz x86_64](https://github.com/fjjjuv/juv/releases/latest/download/juv-0.1.0-linux-x86_64.tar.gz) / [aarch64](https://github.com/fjjjuv/juv/releases/latest/download/juv-0.1.0-linux-aarch64.tar.gz) / [install.sh](https://github.com/fjjjuv/juv/releases/latest/download/install.sh) | `tar -xzf` + `sh install.sh` — style rustup/deno |
 
 Après install : `juv --version`, `juv run fichier.juv`, `juv ide`
 (icône+syntaxe dans chaque IDE détecté), `juv update` (self-update).

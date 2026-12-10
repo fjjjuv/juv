@@ -35,6 +35,29 @@
         "label": "Juv Icons",
         "path": "./icon-theme.json"
       }
-    ]
+    ],
+    "commands": [
+      {
+        "command": "juv.run",
+        "title": "Run Juv File",
+        "icon": "$(play)"
+      }
+    ],
+    "menus": {
+      "editor/title/run": [
+        {
+          "command": "juv.run",
+          "when": "editorLangId == juv",
+          "group": "navigation"
+        }
+      ],
+      "explorer/context": [
+        {
+          "command": "juv.run",
+          "when": "resourceLangId == juv",
+          "group": "navigation"
+        }
+      ]
+    }
   }
 }

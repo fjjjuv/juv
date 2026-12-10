@@ -1817,3 +1817,15 @@ machine) — la perf cristal se lit dans la phase `eval`.
   (segment absent recréé → SIGBUS), payload pkg non exécutable (chmod
   0o755). Golden rendus portables (TEMP→TMPDIR→/tmp, séparateur join_path).
   macos-13 en best-effort (file gratuite).
+- **Bouton ▶ Run dans l'IDE** : commande `juv.run` — barre
+  d'édition (`editor/title/run`) + clic droit explorateur →
+  sauvegarde + `juv run <fichier>` en terminal intégré.
+- **Installateur `.run` auto-extractible** (`mk_run.sh`) : en-tête
+  POSIX + tar.gz embarqué → `~/.local/bin` + PATH — le « un seul
+  fichier » Linux à côté du `.deb` (GUI Software) et du `.pkg`
+  macOS (CI release basculée macos-13 Intel — arm64 non inclu
+  sur dépôt privé ; universal via cross rustc + lipo).
+- **README : liens de téléchargement directs** `releases/latest/
+  download/<asset>` par OS + lien global releases.
+- **Assets v0.1.0 re-uploadés** (9) : tout contient bouton Run +
+  fixes dlopen/shm/pkg. GitHub write API de retour (500 résolu).
