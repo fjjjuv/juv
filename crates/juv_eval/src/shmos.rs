@@ -70,7 +70,10 @@ pub mod imp {
     }
     pub fn map(name: &str, size: usize, create: bool) -> Option<(usize, usize)> {
         let c = std::ffi::CString::new(format!("/juv_{name}")).ok()?;
-        let fd = unsafe { shm_open(c.as_ptr(), 0o102, 0o600) }; // O_CREAT|O_RDWR
+        // create=false → O_RDWR seul : un segment absent doit échouer
+        // (sinon on recréerait un fichier vide → SIGBUS au premier accès).
+        let flags = if create { 0o102 } else { 0o002 };
+        let fd = unsafe { shm_open(c.as_ptr(), flags, 0o600) };
         if fd < 0 {
             return None;
         }
