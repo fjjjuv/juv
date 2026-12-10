@@ -5,9 +5,11 @@ Seule la case compte. Le **détail complet** de chaque salve
 (mécanismes, mesures, fichiers) vit dans **`JOURNAL.md`** — ce
 fichier ne garde que les résumés et la liste des ouverts.
 
-Perf mesurée (i7-870, release) : fib(27) VM **~200ms** ; fib(25)×20
-VM seq ~1.65s → **cristal eval 21ms (≈×78)** ; tenseur 100k
-`n_mul`+`n_sum` ×20 : **132ms**, pic RSS 13.1 Mio.
+Perf mesurée (release, cache cristal chaud — détail JOURNAL) :
+**juv_main = module entier natif** → loop 2M **4.1ms**, calls 2M
+**2.8ms**, fib(25)×8 **12ms**, tenseur 100k×20 **24.5ms** — sous
+Python 3.14 (334/543/300/357ms) **et** Node 22 (118/96/106/138ms)
+sur chaque bench ; parallèle `pmap` intact (~27ms vs mp 4.1s).
 Rust stable-gnu, zéro dépendance externe, Apache-2.0.
 Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
 
