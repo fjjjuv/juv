@@ -6,6 +6,7 @@
 > behind single calls — and ships real, installable apps for every OS.
 
 ![Rust](https://img.shields.io/badge/core-Rust-orange)
+[![ci](https://github.com/fjjjuv/juv/actions/workflows/ci.yml/badge.svg)](https://github.com/fjjjuv/juv/actions/workflows/ci.yml)
 ![Deps](https://img.shields.io/badge/deps-0-brightgreen)
 ![Targets](https://img.shields.io/badge/targets-Windows%20%C2%B7%20Linux%20%C2%B7%20Android%20%C2%B7%20iOS-blue)
 
@@ -74,6 +75,11 @@ def calc(line):
 | Run `.juv` programs | `juv.exe` alone — nothing else to install |
 | `build windows` | Self-extracting `.exe`, zero tooling |
 | `build linux` | rustup musl targets auto-installed, no external toolchain |
+
+Every push is validated by [`ci.yml`](.github/workflows/ci.yml) on
+**windows-latest / ubuntu-latest / macos-latest** (+ windows-gnu):
+`cargo test`, the 3 run engines, 17 golden e2e, `juv build` natif
+and cross — see the badge above.
 | `build android` | SDK + NDK **+ JDK (Temurin 21) + rust target** auto-installed into `~/.juvsdk` — nothing to install by hand |
 | `build ios` | Unsigned `.ipa` locally; signed `.ipa` via generated GitHub `macos` workflow — no Mac needed |
 

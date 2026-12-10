@@ -40,6 +40,18 @@ juv update                 # check for a newer release
 juv update --apply         # download & swap juv.exe in place
 ```
 
+### What Juv does on its own — zero manual steps
+
+| Trigger | Juv handles automatically |
+|---|---|
+| Inno installer | adds to user **PATH** + broadcasts `WM_SETTINGCHANGE`, runs `juv ide`, drops `examples\` |
+| `install.sh` | detects OS + arch → `~/.local/bin/juv` + PATH line in `.profile`/`.bashrc`/`.zshrc` (idempotent) |
+| `juv ide` | installs the extension in **every detected IDE** (Devin/VS Code/Windsurf/Cursor/VSCodium) **and** writes `"workbench.iconTheme": "juv-icons"` into each `settings.json` — `juv ide --remove` cleans all of it |
+| `juv run` (≤1×/24 h) | silent version check via the public gist → one yellow line if newer; flag `~/.juv/update.flag` shared with the IDE extension |
+| `juv build android` | cmdtools + platform + build-tools + NDK → `~/.juvsdk` ; **JDK Temurin 21** → `~/.juvsdk/jdk` ; `rustup target add aarch64-linux-android` |
+| `juv build linux` | `rustup target add` musl x86_64 **+** aarch64 auto |
+| `juv test` | every run enriches `<f>.gspdb` — the crystal learns real signatures, next `run` compiles natively |
+
 ### Keeping Juv up to date
 
 `juv update` reads `latest.json` from a **public gist** (the repo stays

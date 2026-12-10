@@ -1,0 +1,101 @@
+name: ci
+
+# Valide tout le projet sur Windows / Linux / macOS :
+# cargo test, build release, 3 moteurs d'exécution, golden e2e,
+# packaging natif `juv build <os>` et cross `juv build linux` (musl auto).
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+
+      - run: cargo test --workspace
+      - run: cargo build --release
+
+      - name: smoke — version, help
+        shell: bash
+        run: |
+          JUV=./target/release/juv
+          [ "$RUNNER_OS" = Windows ] && JUV=$JUV.exe
+          $JUV version
+          $JUV --help | head -3
+
+      - name: run — les 3 moteurs
+        shell: bash
+        run: |
+          JUV=./target/release/juv
+          [ "$RUNNER_OS" = Windows ] && JUV=$JUV.exe
+          $JUV run examples/hello.juv
+          $JUV run examples/fib.juv
+          $JUV run --seq examples/fib.juv
+          $JUV run --vm examples/fib.juv
+          $JUV run examples/features.juv
+
+      - name: trace — moteur causal
+        shell: bash
+        run: |
+          JUV=./target/release/juv
+          [ "$RUNNER_OS" = Windows ] && JUV=$JUV.exe
+          $JUV trace examples/fib.juv
+
+      - name: golden e2e — 17 programmes
+        shell: bash
+        run: |
+          JUV=./target/release/juv
+          [ "$RUNNER_OS" = Windows ] && JUV=$JUV.exe
+          $JUV test tests/golden
+
+      - name: build natif — juv build ${{ runner.os }}
+        shell: bash
+        env:
+          TARGET: ${{ runner.os == 'Windows' && 'windows' || runner.os == 'Linux' && 'linux' || 'macos' }}
+        run: |
+          JUV=./target/release/juv
+          [ "$RUNNER_OS" = Windows ] && JUV=$JUV.exe
+          $JUV build $TARGET tests/app
+          OUT=tests/app/.juvbuild/$TARGET/ci-demo
+          [ "$RUNNER_OS" = Windows ] && OUT=$OUT.exe
+          test -f "$OUT"
+          "$OUT" | grep "ci ok"
+
+      - name: cross linux — musl auto (rustup target add auto)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          ./target/release/juv.exe build linux tests/app
+          test -f tests/app/.juvbuild/linux/ci-demo
+
+      - name: abstention nommée — juv build windows depuis linux
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          ./target/release/juv build windows tests/app
+          test -d tests/app/.juvbuild/windows
+
+  gnu:
+    # toolchain de dev = windows-gnu : on le valide aussi (msvc testé ci-dessus)
+    name: windows-gnu
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-gnu
+      - run: gcc --version
+      - run: cargo test --workspace --target x86_64-pc-windows-gnu
+      - run: cargo build --release --target x86_64-pc-windows-gnu
+      - name: golden e2e — binaire gnu
+        shell: bash
+        run: ./target/x86_64-pc-windows-gnu/release/juv.exe test tests/golden

@@ -2,6 +2,8 @@
 
 [English](README.md) · **Français**
 
+[![ci](https://github.com/fjjjuv/juv/actions/workflows/ci.yml/badge.svg)](https://github.com/fjjjuv/juv/actions/workflows/ci.yml)
+
 > Un petit langage qui masque le travail complexe et répétitif
 > derrière un seul appel — et produit de vraies apps installables
 > pour tous les OS.
@@ -71,6 +73,11 @@ def calc(line):
 | Exécuter des `.juv` | `juv.exe` seul — rien d'autre à installer |
 | `build windows` | `.exe` auto-extractible, zéro outillage |
 | `build linux` | cibles musl rustup auto-installées, zéro toolchain externe |
+
+Chaque push est validé par [`ci.yml`](.github/workflows/ci.yml) sur
+**windows-latest / ubuntu-latest / macos-latest** (+ windows-gnu) :
+`cargo test`, les 3 moteurs d'exécution, 17 golden e2e, `juv build`
+natif et cross — voir le badge ci-dessus.
 | `build android` | SDK + NDK **+ JDK (Temurin 21) + cible rust** auto-installés dans `~/.juvsdk` — rien à installer à la main |
 | `build ios` | `.ipa` non signé en local ; `.ipa` signé via le workflow GitHub `macos` généré — aucun Mac requis |
 

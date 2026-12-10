@@ -1,0 +1,6 @@
+# app.juv — fixture CI : manifeste minimal pour `juv build`
+app {
+    name = "ci-demo"
+    version = "1.0"
+    main = "main.juv"
+}
