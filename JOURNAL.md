@@ -50,8 +50,13 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   préserve `vs-minimal` et tous les autres réglages.
 - Docs sync : `editors/README{,_EN}.md`, `WIKI{,_FR}.md`
   (auto-config + dépannage), `TRACKING.md`, `README_FR.md`.
-- **Reste** : rebuild des artefacts de `dist/` (Inno, .run ×2,
-  tar.gz ×2, .deb ×2) avec le nouveau `juv`/`juv_setup`.
+- **Artefacts rebuildés** avec le nouveau `juv` :
+  `Juv-Setup-0.1.0.exe` (Inno), `.run` ×2, `tar.gz` ×2, `.deb` ×2
+  (ELF musl x86_64 + aarch64 relinkés `rust-lld`+stubs).
+- **Vérifié en vrai** : `juv ide --remove` a retiré le reliquat
+  `juv-icons` des `settings.json` Code + Windsurf de la machine
+  de dev ; `juv ide` réinstalle sans rien écrire (settings
+  byte-identique). Golden 17/17.
 
 ## `.ipa` signé résolu + `.xapk` réel (CI macOS gratuite)
 
