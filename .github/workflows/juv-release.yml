@@ -29,8 +29,13 @@ jobs:
         with:
           targets: x86_64-unknown-linux-musl, aarch64-unknown-linux-musl
       - run: cargo build --release -p juv_cli --target x86_64-unknown-linux-musl
-      # aarch64 : le cc x86_64 rejette les options aarch64 → rust-lld
-      - run: RUSTFLAGS="-C linker=rust-lld" cargo build --release -p juv_cli --target aarch64-unknown-linux-musl
+      # aarch64 : cc x86_64 rejette les options aarch64 → rust-lld +
+      # stubs vides pour -ldl/-lm/-lpthread/-lrt/-lutil (dans libc musl)
+      - run: |
+          mkdir -p /tmp/musl-stub
+          for l in libdl libm libpthread librt libutil; do printf '!<arch>\n' > /tmp/musl-stub/$l.a; done
+          RUSTFLAGS="-C linker=rust-lld -C linker-flavor=ld.lld -L /tmp/musl-stub" \
+            cargo build --release -p juv_cli --target aarch64-unknown-linux-musl
       - name: tar.gz + .deb (x86_64, aarch64)
         run: |
           mkdir -p pkg
