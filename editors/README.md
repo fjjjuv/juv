@@ -14,8 +14,11 @@ sur la machine (`.vscode`, `.windsurf`, `.devin`, `.cursor`,
 `.vscodium`…) et écrit `fjjjuv.juv-language-0.1.0/` dans chaque
 dossier `extensions/`. Rien à télécharger, rien à copier à la main.
 
-Puis : `Ctrl+Shift+P` → `Developer: Reload Window`, et
-`File Icon Theme` → **Juv Icons** pour les icônes de l'explorateur.
+Puis : `Ctrl+Shift+P` → `Developer: Reload Window`. `juv ide` ne
+touche **jamais** aux réglages globaux de l'IDE — aucun thème
+n'est imposé ; `juv ide --remove` désinstalle l'extension et
+retire le reliquat `"workbench.iconTheme": "juv-icons"` laissé
+par les anciennes versions.
 
 Grammaire TextMate (`vscode/syntaxes/juv.tmLanguage.json`) — le format
 standard lu par VS Code, Sublime Text, TextMate, Zed et la plupart des
@@ -54,11 +57,18 @@ de crochets/chaînes configurées (`language-configuration.json`).
 cyan `#22d3ee` + ambre `#facc15` sur slate `#1e293b` : lisible à
 16 px, fond propre → un seul fichier pour thèmes clair et sombre.
 
-- **Barre de langue / sélecteur** : automatique
-  (`contributes.languages[].icon` — aucun réglage).
-- **Explorateur de fichiers** : `Ctrl+Shift+P` → *File Icon Theme*
-  → **Juv Icons** (thème `icon-theme.json`, associé à `.juv` et
-  `app.juv`).
+- **Barre de langue / onglet / explorateur** : automatique
+  (`contributes.languages[].icon` — aucun réglage, quel que soit
+  le thème d'icônes choisi).
+- **Thème d'icônes** : Juv n'en impose aucun. Pour une icône
+  dédiée dans l'explorateur, associer `*.juv` dans un thème
+  complet — ex. *Material Icon Theme* :
+
+```json
+"material-icon-theme.files.associations": {
+  "*.juv": "../../icons/juv-icon.svg"
+}
+```
 
 Fonctionne dans tout IDE de la famille VS Code (VS Code, Windsurf,
 Devin Desktop, Cursor, VSCodium) — `juv ide` fait l'installation.

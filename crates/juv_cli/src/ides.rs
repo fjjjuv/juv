@@ -1,7 +1,9 @@
-//! `juv ide` — configuration automatique des IDE : écrit
-//! `"workbench.iconTheme": "juv-icons"` dans le `settings.json`
-//! de chaque produit (thème activé SANS action utilisateur) et
-//! `juv ide --remove` (désinstalle proprement l'extension).
+//! `juv ide --remove` — désinstalle l'extension de chaque IDE et
+//! nettoie le reliquat `"workbench.iconTheme": "juv-icons"` laissé
+//! dans `settings.json` par les versions précédentes. `juv ide`
+//! (install) ne touche JAMAIS aux réglages globaux de l'IDE : le
+//! thème « juv-icons » ne couvrait que `.juv` et masquait toutes
+//! les autres icônes de langage — il n'est plus écrit nulle part.
 
 use std::path::{Path, PathBuf};
 
@@ -21,7 +23,7 @@ fn product(ext_dir_name: &str) -> Option<&'static str> {
 
 /// `%APPDATA%\<Product>\User\settings.json` (Windows) ou
 /// `~/.config/<Product>/User/settings.json` (Unix).
-pub(crate) fn settings_path(ext_dir_name: &str) -> Option<PathBuf> {
+fn settings_path(ext_dir_name: &str) -> Option<PathBuf> {
     let prod = product(ext_dir_name)?;
     let base = std::env::var_os("APPDATA")
         .map(PathBuf::from)
@@ -31,41 +33,49 @@ pub(crate) fn settings_path(ext_dir_name: &str) -> Option<PathBuf> {
     Some(base.join(prod).join("User").join("settings.json"))
 }
 
-/// Pose `"workbench.iconTheme": "juv-icons"` — insertion naive
-/// (settings.json tolère commentaires/virgules traînantes : on
-/// fait du texte, pas du JSON strict — zéro dépendance).
-pub(crate) fn enable_icon_theme(ext_dir_name: &str) {
-    let Some(p) = settings_path(ext_dir_name) else { return };
+/// Retire l'entrée `"workbench.iconTheme": "juv-icons"` du texte
+/// (tolère commentaires/virgules traînantes — zéro dépendance).
+/// `None` = rien à faire : clé absente ou AUTRE thème choisi par
+/// l'utilisateur (on n'y touche jamais).
+fn strip_theme(body: &str) -> Option<String> {
     const KEY: &str = "\"workbench.iconTheme\"";
     const VAL: &str = "\"juv-icons\"";
-    let body = std::fs::read_to_string(&p).unwrap_or_else(|_| "{}".into());
-    let out = if let Some(i) = body.find(KEY) {
-        // clé présente → remplace la valeur `"..."` qui suit ':'
-        let rest = &body[i + KEY.len()..];
-        match rest.find(':').and_then(|c| {
-            let v = &rest[c + 1..];
-            let s = v.find('"')?;
-            let e = v[s + 1..].find('"')? + s + 2;
-            Some((i + KEY.len() + c + 1 + s, i + KEY.len() + c + 1 + e))
-        }) {
-            Some((s, e)) => format!("{}{VAL}{}", &body[..s], &body[e..]),
-            None => body,
-        }
-    } else {
-        // clé absente → insère après le premier '{'
-        match body.find('{') {
-            Some(i) => format!("{}{KEY}: {VAL},{}", &body[..i + 1], &body[i + 1..]),
-            None => body,
-        }
-    };
-    if let Some(d) = p.parent() {
-        let _ = std::fs::create_dir_all(d);
+    let i = body.find(KEY)?;
+    let rest = &body[i + KEY.len()..];
+    let c = rest.find(':')?;
+    let v = &rest[c + 1..];
+    let s = v.find('"')?;
+    let e = v[s + 1..].find('"')? + s + 2;
+    if &v[s..e] != VAL {
+        return None;
     }
-    let _ = std::fs::write(&p, out);
+    let mut st = i;
+    let mut en = i + KEY.len() + c + 1 + e;
+    let after = &body[en..];
+    if after.trim_start().starts_with(',') {
+        en += after.len() - after.trim_start().len() + 1;
+    } else {
+        let prev = body[..st].trim_end();
+        if prev.ends_with(',') {
+            st = prev.len() - 1;
+        }
+    }
+    Some(format!("{}{}", &body[..st], &body[en..]))
+}
+
+/// Nettoie le reliquat iconTheme dans le settings.json de l'IDE
+/// correspondant à `ext_dir_name`, s'il existe.
+fn clean_icon_theme(ext_dir_name: &str) {
+    let Some(p) = settings_path(ext_dir_name) else { return };
+    let Ok(body) = std::fs::read_to_string(&p) else { return };
+    if let Some(out) = strip_theme(&body) {
+        let _ = std::fs::write(&p, out);
+        eprintln!("  [nettoyé] workbench.iconTheme retiré de {}", p.display());
+    }
 }
 
 /// `juv ide --remove` — supprime le dossier d'extension de chaque
-/// IDE détecté + retire la ligne iconTheme des settings.
+/// IDE détecté + nettoie l'éventuel reliquat iconTheme.
 pub fn ide_remove(ext_dirs: &[PathBuf], ext_dir: &str) -> i32 {
     let mut n = 0;
     for root in ext_dirs {
@@ -79,20 +89,14 @@ pub fn ide_remove(ext_dirs: &[PathBuf], ext_dir: &str) -> i32 {
                 Err(e) => eprintln!("  [erreur] {}: {e}", dst.display()),
             }
         }
-    }
-    eprintln!("Extension Juv retirée de {n} IDE(s).");
-    0
-}
-
-/// Après installation : active le thème pour chaque IDE trouvé.
-pub(crate) fn post_install(ext_roots: &[PathBuf]) {
-    for root in ext_roots {
         if let Some(name) = root
             .parent()
             .and_then(Path::file_name)
             .and_then(|n| n.to_str())
         {
-            enable_icon_theme(name);
+            clean_icon_theme(name);
         }
     }
+    eprintln!("Extension Juv retirée de {n} IDE(s).");
+    0
 }

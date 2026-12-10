@@ -29,13 +29,6 @@
         "path": "./syntaxes/juv.tmLanguage.json"
       }
     ],
-    "iconThemes": [
-      {
-        "id": "juv-icons",
-        "label": "Juv Icons",
-        "path": "./icon-theme.json"
-      }
-    ],
     "commands": [
       {
         "command": "juv.run",

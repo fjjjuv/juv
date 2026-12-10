@@ -46,7 +46,7 @@ juv update --apply         # download & swap juv.exe in place
 |---|---|
 | Inno installer | adds to user **PATH** + broadcasts `WM_SETTINGCHANGE`, runs `juv ide`, drops `examples\` |
 | `install.sh` | detects OS + arch → `~/.local/bin/juv` + PATH line in `.profile`/`.bashrc`/`.zshrc` (idempotent) |
-| `juv ide` | installs the extension in **every detected IDE** (Devin/VS Code/Windsurf/Cursor/VSCodium) **and** writes `"workbench.iconTheme": "juv-icons"` into each `settings.json` — `juv ide --remove` cleans all of it |
+| `juv ide` | installs the extension in **every detected IDE** (Devin/VS Code/Windsurf/Cursor/VSCodium) **without touching any global setting** — `juv ide --remove` uninstalls it **and** strips the legacy `"workbench.iconTheme": "juv-icons"` left by older versions |
 | `juv run` (≤1×/24 h) | silent version check via the public gist → one yellow line if newer; flag `~/.juv/update.flag` shared with the IDE extension |
 | `juv build android` | cmdtools + platform + build-tools + NDK → `~/.juvsdk` ; **JDK Temurin 21** → `~/.juvsdk/jdk` ; `rustup target add aarch64-linux-android` |
 | `juv build linux` | `rustup target add` musl x86_64 **+** aarch64 auto |
@@ -74,11 +74,22 @@ juv ide        # installs icon+syntax into every detected IDE
 
 Detects `.vscode`, `.windsurf`, `.devin`, `.cursor`, `.vscodium`,
 `.vscode-oss`, `.windsurf-next` — extension files are embedded in
-the binary, zero download. `juv ide` also writes
-`"workbench.iconTheme": "juv-icons"` into each IDE's
-`settings.json` — **icon + syntax + theme all configured
-automatically**; `juv ide --remove` uninstalls from every IDE
-(the Inno uninstaller calls it too). Only step left:
+the binary, zero download. `juv ide` **never writes to
+`settings.json`** — the `.juv` file icon comes from
+`languages[].icon` and works with any icon theme;
+`juv ide --remove` uninstalls from every IDE **and** strips a
+leftover `"workbench.iconTheme": "juv-icons"` (the Inno
+uninstaller calls it too). Want a dedicated explorer icon?
+Associate `*.juv` in a complete icon theme, e.g. Material Icon
+Theme:
+
+```json
+"material-icon-theme.files.associations": {
+  "*.juv": "../../icons/juv-icon.svg"
+}
+```
+
+Only step left:
 
 `Ctrl+Shift+P` → `Developer: Reload Window`
 
@@ -148,7 +159,7 @@ hooks `on_start on_pause on_resume on_usb`.
 | `Accès refusé` on rebuild | old `juv.exe` still running | `taskkill //PID <pid> //F` |
 | musl link: `lld` not found | wrong binary | fixed — uses rustup `rust-lld` |
 | musl link: `-ldl` missing | no libdl.a self-contained | fixed — empty `!<arch>` archives in `~/.juvsdk/compat` |
-| No `.juv` icon in IDE | extension not installed / theme not chosen | `juv ide` + Reload Window + pick « Juv Icons » |
+| No `.juv` icon in IDE | extension not installed | `juv ide` + Reload Window (icon via `languages.icon`); explorer icon → associate `*.juv` in your icon theme |
 | `.ipa` unsigned | `codesign`/Xcode absent | expected — run generated `juv-ios.yml` GitHub workflow |
 | `sdkmanager` clash | two parallel installs | fixed — sequential install in `~/.juvsdk` |
 | `juv dev` does nothing | `adb` absent | install platform-tools (sdkmanager can) |

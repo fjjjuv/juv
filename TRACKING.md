@@ -55,8 +55,8 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   **Julia** v0 + **R** v0 + **Elixir** v0 (T3 — patterns, pipes,
   routage stdlib→builtins)
 - [x] **F6** grammaire TextMate + **identité visuelle** (icône
-  `editors/vscode/icons/juv-icon.svg` + thème `icon-theme.json`
-  associé à `.juv`/`app.juv`) · **H6** site + gouvernance ·
+  `editors/vscode/icons/juv-icon.svg` via `languages[].icon` —
+  aucun thème d'icônes imposé) · **H6** site + gouvernance ·
   **Juv-870** `juv metrics` par phase
 
 ## À FAIRE — le vrai reste

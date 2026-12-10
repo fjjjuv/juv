@@ -19,6 +19,40 @@ Perf mesurée (i7-870) : fib(27) interprété 2.35s → parallèle **0.82s
 Rust stable-gnu, zéro dépendance externe, Apache-2.0.
 Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
 
+## `juv ide` n'écrit plus jamais `workbench.iconTheme`
+
+- **Bug** : `juv ide` (et donc tous les installateurs qui
+  l'appellent) écrivait en dur `"workbench.iconTheme": "juv-icons"`
+  dans le `settings.json` de chaque IDE détecté. Or le thème
+  `icon-theme.json` ne définissait des icônes QUE pour `.juv` →
+  tous les autres fichiers perdaient leur icône de langage
+  (explorateur = icônes génériques partout).
+- **Fix `ides.rs`** : `enable_icon_theme`/`post_install`
+  supprimés — l'install pose l'extension, point. `ide_remove`
+  gagne `strip_theme` : splice texte qui retire l'entrée
+  `"workbench.iconTheme"` **uniquement si sa valeur est
+  `"juv-icons"`** (virgule suivante OU précédente absorbée, JSON
+  reste valide) — un autre thème choisi par l'utilisateur n'est
+  jamais touché. `juv ide --remove` nettoie donc les
+  settings.json laissés par les versions ≤ précédente.
+- **Contribution `iconThemes` retirée** (`package.json` +
+  `icon-theme.json` supprimé, `ide.rs` allégé) — **justification**
+  : un thème d'icônes couvrant un seul type de fichier masque
+  toutes les autres icônes dès qu'un utilisateur le sélectionne
+  à la main — laisser la contribution reproduisait le bug à la
+  demande. L'icône `.juv` reste fournie par `languages[].icon`
+  (onglet, sélecteur, explorateur — marche avec tout thème).
+  Pour une icône dédiée dans l'explorateur : documenté —
+  `material-icon-theme.files.associations` → `*.juv`.
+- **Tests** `crates/juv_cli/tests/ide_tests.rs` (4) : install ne
+  modifie pas settings.json (byte-identique), `--remove` retire
+  l'entrée reliquat (milieu ET fin d'objet, JSON valide),
+  préserve `vs-minimal` et tous les autres réglages.
+- Docs sync : `editors/README{,_EN}.md`, `WIKI{,_FR}.md`
+  (auto-config + dépannage), `TRACKING.md`, `README_FR.md`.
+- **Reste** : rebuild des artefacts de `dist/` (Inno, .run ×2,
+  tar.gz ×2, .deb ×2) avec le nouveau `juv`/`juv_setup`.
+
 ## `.ipa` signé résolu + `.xapk` réel (CI macOS gratuite)
 
 - **`.ipa` signé** (`bipa.rs`) — pipeline complet actif dès que

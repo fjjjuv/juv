@@ -10,7 +10,6 @@ use std::path::{Path, PathBuf};
 const FILES: &[(&str, &[u8])] = &[
     ("package.json", include_bytes!("../../../editors/vscode/package.json")),
     ("extension.js", include_bytes!("../../../editors/vscode/extension.js")),
-    ("icon-theme.json", include_bytes!("../../../editors/vscode/icon-theme.json")),
     (
         "language-configuration.json",
         include_bytes!("../../../editors/vscode/language-configuration.json"),
@@ -83,11 +82,9 @@ pub fn ide(args: &[String]) -> i32 {
             Err(e) => eprintln!("  [erreur] {}: {e}", r.display()),
         }
     }
-    // Auto-config : thème d'icônes activé dans chaque settings.json.
-    crate::ides::post_install(&roots);
     eprintln!(
-        "Support Juv installé dans {n} IDE(s) — icône + coloration + \
-         thème « Juv Icons » activés automatiquement.\n\
+        "Support Juv installé dans {n} IDE(s) — icône .juv + coloration, \
+         sans toucher aux réglages globaux.\n\
          \x20 Il ne reste qu'à recharger : Ctrl+Shift+P → \
          Developer: Reload Window."
     );

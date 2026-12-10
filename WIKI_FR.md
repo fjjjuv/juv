@@ -48,7 +48,7 @@ juv update --apply         # télécharge et remplace juv.exe en place
 |---|---|
 | Installateur Inno | ajoute au **PATH** utilisateur + broadcast `WM_SETTINGCHANGE`, lance `juv ide`, pose `examples\` |
 | `install.sh` | détecte OS + arch → `~/.local/bin/juv` + ligne PATH dans `.profile`/`.bashrc`/`.zshrc` (idempotent) |
-| `juv ide` | pose l'extension dans **chaque IDE détecté** (Devin/VS Code/Windsurf/Cursor/VSCodium) **et** écrit `"workbench.iconTheme": "juv-icons"` dans chaque `settings.json` — `juv ide --remove` nettoie tout |
+| `juv ide` | pose l'extension dans **chaque IDE détecté** (Devin/VS Code/Windsurf/Cursor/VSCodium) **sans toucher à aucun réglage global** — `juv ide --remove` la désinstalle **et** retire le reliquat `"workbench.iconTheme": "juv-icons"` des anciennes versions |
 | `juv run` (≤1×/24 h) | check de version silencieux via le gist public → une ligne jaune si plus récent ; flag `~/.juv/update.flag` partagé avec l'extension IDE |
 | `juv build android` | cmdtools + platform + build-tools + NDK → `~/.juvsdk` ; **JDK Temurin 21** → `~/.juvsdk/jdk` ; `rustup target add aarch64-linux-android` |
 | `juv build linux` | `rustup target add` musl x86_64 **+** aarch64 auto |
@@ -77,11 +77,22 @@ juv ide        # installe icône+syntaxe dans chaque IDE détecté
 
 Détecte `.vscode`, `.windsurf`, `.devin`, `.cursor`, `.vscodium`,
 `.vscode-oss`, `.windsurf-next` — les fichiers de l'extension sont
-embarqués dans le binaire, zéro téléchargement. `juv ide` écrit
-aussi `"workbench.iconTheme": "juv-icons"` dans le `settings.json`
-de chaque IDE — **icône + coloration + thème configurés
-automatiquement** ; `juv ide --remove` désinstalle partout (le
-désinstalleur Inno l'appelle aussi). Une seule étape restante :
+embarqués dans le binaire, zéro téléchargement. `juv ide`
+**n'écrit jamais dans `settings.json`** — l'icône `.juv` vient de
+`languages[].icon` et fonctionne avec n'importe quel thème
+d'icônes ; `juv ide --remove` désinstalle partout **et** retire
+un reliquat `"workbench.iconTheme": "juv-icons"` (le
+désinstalleur Inno l'appelle aussi). Pour une icône dédiée dans
+l'explorateur, associer `*.juv` dans un thème complet — ex.
+Material Icon Theme :
+
+```json
+"material-icon-theme.files.associations": {
+  "*.juv": "../../icons/juv-icon.svg"
+}
+```
+
+Une seule étape restante :
 
 `Ctrl+Shift+P` → `Developer: Reload Window`
 
@@ -153,7 +164,7 @@ hooks `on_start on_pause on_resume on_usb`.
 | `Accès refusé` au rebuild | ancien `juv.exe` en cours | `taskkill //PID <pid> //F` |
 | lien musl : `lld` absent | mauvais binaire | corrigé — `rust-lld` de rustup |
 | lien musl : `-ldl` manquant | libdl.a absente | corrigé — archives vides `!<arch>` dans `~/.juvsdk/compat` |
-| Pas d'icône `.juv` dans l'IDE | extension non installée / thème non choisi | `juv ide` + Reload Window + « Juv Icons » |
+| Pas d'icône `.juv` dans l'IDE | extension non installée | `juv ide` + Reload Window (icône via `languages.icon`) ; explorateur → associer `*.juv` dans son thème d'icônes |
 | `.ipa` non signé | `codesign`/Xcode absents | prévu — lancer le workflow `juv-ios.yml` généré |
 | clash `sdkmanager` | deux installs parallèles | corrigé — install séquentielle dans `~/.juvsdk` |
 | `juv dev` inerte | `adb` absent | installer platform-tools (sdkmanager le peut) |
