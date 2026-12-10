@@ -7,7 +7,7 @@
   "license": "Apache-2.0",
   "engines": { "vscode": "^1.60.0" },
   "main": "./extension.js",
-  "activationEvents": ["onLanguage:juv"],
+  "activationEvents": ["onLanguage:juv", "startupFinished"],
   "categories": ["Programming Languages"],
   "contributes": {
     "languages": [

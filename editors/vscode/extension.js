@@ -82,13 +82,15 @@ function fetchLatest() {
 }
 
 function notify(v, cur, onPath) {
+  // Sans `juv` sur le PATH, `--apply` est impossible → on propose
+  // la page de release (installateur) à la place.
+  const btn = onPath ? "Mettre à jour" : "Ouvrir la release";
   vscode.window
     .showInformationMessage(
-      `Juv ${v} disponible (installé : ${cur})`,
-      "Mettre à jour", "Ignorer"
+      `Juv ${v} disponible (installé : ${cur})`, btn, "Ignorer"
     )
     .then((choice) => {
-      if (choice !== "Mettre à jour") return;
+      if (choice !== btn) return;
       if (onPath) {
         const t = vscode.window.createTerminal("Juv update");
         t.show();
@@ -100,6 +102,13 @@ function notify(v, cur, onPath) {
 }
 
 async function activate() {
+  // Marqueur de diagnostic — prouve que le module est chargé.
+  try {
+    fs.writeFileSync(
+      path.join(os.tmpdir(), "juv_ext_loaded.txt"),
+      `activate ${new Date().toISOString()} flag=${JSON.stringify(readFlag())}`
+    );
+  } catch {}
   const { v: cur, onPath } = juvVersion();
   const flag = readFlag();
   // Flag frais (<24h) : pas de réseau — on lit le résultat connu.

@@ -66,11 +66,12 @@ fn main() {
         Some("build") => build::build(&args[1..]),
         Some("dev") => build::dev(&args[1..]),
         Some("ide") => ide::ide(&args[1..]),
-        Some("version") | Some("--version") | Some("-V") => {
+        Some("version") | Some("--version") | Some("-V") | Some("-v") => {
             println!("juv {}", env!("CARGO_PKG_VERSION"));
             0
         }
-        Some("update") => upd::update(&args[1..]),
+        Some("update") | Some("check-update") => upd::update(&args[1..]),
+        Some("upgrade") | Some("self-update") => upd::update(&["--apply".into()]),
         Some("test") => testcmd::test(args.get(1)),
         Some("repl") => repl::repl(),
         Some("--help") | Some("-h") | None => {
@@ -105,8 +106,9 @@ fn print_usage() {
          \x20 juv test  [dir]                         lance les golden tests\n\
          \x20 juv build <os>                          app installable (exe/apk/xapk/ELF/ipa)\n\
          \x20 juv ide                                 installe coloration + icône .juv dans l'IDE\n\
-         \x20 juv version                             affiche la version\n\
+         \x20 juv version | --version | -v            affiche la version\n\
          \x20 juv update [--apply]                    vérifie (+ applique) la dernière version\n\
+         \x20 juv upgrade                             = update --apply (installe la nouvelle version)\n\
          \x20 juv repl                                boucle interactive\n"
     );
 }
