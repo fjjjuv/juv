@@ -70,7 +70,7 @@ package per OS, click to download:
 | Linux x86_64 | [juv-0.1.0-linux-x86_64.run](https://github.com/fjjjuv/juv/releases/latest/download/juv-0.1.0-linux-x86_64.run) | `sh juv-*.run` → `~/.local/bin` + PATH |
 | Linux ARM64 | [juv-0.1.0-linux-aarch64.run](https://github.com/fjjjuv/juv/releases/latest/download/juv-0.1.0-linux-aarch64.run) | same — Raspberry Pi, ARM servers |
 | Debian/Ubuntu | [amd64.deb](https://github.com/fjjjuv/juv/releases/latest/download/juv_0.1.0_amd64.deb) / [arm64.deb](https://github.com/fjjjuv/juv/releases/latest/download/juv_0.1.0_arm64.deb) | double-click → Software, or `sudo dpkg -i` |
-| macOS | *coming soon* — `Juv-0.1.0.pkg` / universal `tar.gz` | built by the release CI (`macos-14`) → [Actions](https://github.com/fjjjuv/juv/actions), assets land on Releases once published |
+| macOS | [Juv-0.1.0.pkg](https://github.com/fjjjuv/juv/releases/latest/download/Juv-0.1.0.pkg) / [juv-0.1.0-macos-universal.tar.gz](https://github.com/fjjjuv/juv/releases/latest/download/juv-0.1.0-macos-universal.tar.gz) | built by the release CI (`macos-14`) — universal arm64+x86_64 .pkg GUI installer |
 | Linux (archives) | [.tar.gz x86_64](https://github.com/fjjjuv/juv/releases/latest/download/juv-0.1.0-linux-x86_64.tar.gz) / [.tar.gz ARM64](https://github.com/fjjjuv/juv/releases/latest/download/juv-0.1.0-linux-aarch64.tar.gz) / [install.sh](https://github.com/fjjjuv/juv/releases/latest/download/install.sh) | rustup/deno style |
 
 Then:
