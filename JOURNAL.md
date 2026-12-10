@@ -1784,3 +1784,18 @@ machine) — la perf cristal se lit dans la phase `eval`.
   « Juv X.Y disponible » → bouton « Mettre à jour » lance
   `juv update --apply` dans un terminal (ou ouvre la release si juv
   absent du PATH). `package.json` gagne `main`+`activationEvents`.
+
+## Salve — installateurs tous OS (v0.1.0)
+
+- **Linux** : `juv-0.1.0-linux-{x86_64,aarch64}.tar.gz` (ELF musl statique
+  5,2/4,5 Mo) + **vrais `.deb`** (`juv_0.1.0_{amd64,arm64}.deb`) fabriqués
+  sous Windows avec `ar`+`tar` (`installer/mk_deb.sh`) — zéro dpkg.
+- **`install.sh`** : installateur POSIX universel (Linux+macOS, style
+  rustup) → `~/.local/bin` + PATH dans profile/bashrc/zshrc.
+- **macOS** : `.pkg` universal (lipo arm64+x86_64) + tar.gz — buildés par
+  `juv-release.yml` sur runner macos-14 (pkgbuild = macOS-only).
+- **Windows** : Inno Setup (existant) + `juv.exe` nu.
+- Workflow `juv-release.yml` : jobs linux+macos, upload `gh release
+  upload` sur tag v*/dispatch. 7 assets publiés sur v0.1.0.
+- Recette musl CLI : `RUSTFLAGS=-C linker=rust-lld.exe
+  -C linker-flavor=ld.lld -L <stubs vides> -C target-feature=+crt-static`.

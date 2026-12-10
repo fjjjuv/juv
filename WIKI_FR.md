@@ -10,11 +10,27 @@ configurer l'éditeur et réparer chaque souci connu — rien d'autre
 
 ## 1. Installation & exécution
 
-Télécharger **`Juv-Setup-0.1.0.exe`** (installateur GUI — page
-licence, PATH, config IDE — dans Releases) ou utiliser `juv.exe`
-seul : **aucun runtime, aucune dépendance, rien d'autre à
-installer** pour exécuter des `.juv`. Recompiler l'installateur :
-`ISCC.exe installer/juv.iss` → `dist/`.
+Un installateur par OS — tous dans Releases :
+
+| OS | Paquet | Comment |
+|---|---|---|
+| Windows | `Juv-Setup-0.1.0.exe` | assistant GUI (licence → PATH → IDE) |
+| Windows | `juv.exe` | binaire autonome, zéro install |
+| Linux | `juv-0.1.0-linux-x86_64.tar.gz` / `-aarch64` | `tar -xzf` + `sh install.sh` |
+| Debian/Ubuntu | `juv_0.1.0_amd64.deb` / `_arm64.deb` | `sudo dpkg -i` → `juv` dans `/usr/local/bin` |
+| macOS | `juv-0.1.0-macos-universal.tar.gz` + `Juv-0.1.0.pkg` | produits par `juv-release.yml` sur runner macos-14 (pkgbuild/lipo = outils macOS) |
+
+`install.sh` = installateur POSIX universel (Linux+macOS) : pose
+`juv` dans `~/.local/bin` et écrit le PATH dans `.profile`/`.bashrc`/
+`.zshrc` — comme rustup/deno. Le `.deb` est un vrai paquet
+(`postinst` lie `/usr/bin/juv`). Le workflow
+`.github/workflows/juv-release.yml` fabrique les paquets linux+macos
+au push de tag / à la main et upload tous les assets.
+
+**Aucun runtime, aucune dépendance** pour exécuter des `.juv`.
+Recompiler l'installateur Windows : `ISCC.exe installer/juv.iss` →
+`dist/` ; le `.deb` : `sh installer/mk_deb.sh <juv> amd64` (marche
+sous Windows — `ar`+`tar`).
 
 ```bash
 juv run fichier.juv        # moteur VM par défaut

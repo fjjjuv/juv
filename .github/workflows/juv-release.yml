@@ -1,0 +1,75 @@
+# Juv release — paquets d'installation pour TOUS les OS.
+# Déclenche : `git push origin v<tag>` ou Actions → Run workflow.
+# Les binaires sont attachés à la release du tag (privé : token GITHUB).
+# Windows : l'exe Inno est fabriqué localement (Inno Setup) puis uploadé.
+
+name: release-packages
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "tag release (v0.1.0)"
+        required: true
+
+permissions:
+  contents: write
+
+env:
+  VER: ${{ github.ref_name || inputs.tag }}
+
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-unknown-linux-musl, aarch64-unknown-linux-musl
+      - run: cargo build --release -p juv_cli --target x86_64-unknown-linux-musl
+      - run: cargo build --release -p juv_cli --target aarch64-unknown-linux-musl
+      - name: tar.gz + .deb (x86_64, aarch64)
+        run: |
+          mkdir -p pkg
+          for T in x86_64 aarch64; do
+            cp target/$T-unknown-linux-musl/release/juv juv
+            tar -czf "pkg/juv-${VER}-linux-$T.tar.gz" juv LICENSE README.md README_FR.md WIKI.md WIKI_FR.md
+            D=$([ $T = x86_64 ] && echo amd64 || echo arm64)
+            mkdir -p deb/usr/local/bin deb/usr/local/share/juv deb/DEBIAN
+            cp juv deb/usr/local/bin/
+            cp LICENSE README.md README_FR.md WIKI.md WIKI_FR.md deb/usr/local/share/juv/ 2>/dev/null || true
+            printf 'Package: juv\nVersion: %s\nSection: devel\nPriority: optional\nArchitecture: %s\nMaintainer: fjjjuv\nDescription: Juv — meta-langage causal\n' "${VER#v}" "$D" > deb/DEBIAN/control
+            dpkg-deb --build deb "pkg/juv_${VER#v}_${D}.deb"
+            rm -rf deb juv
+          done
+      - name: upload
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload "${VER}" pkg/* --clobber
+
+  macos:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin, x86_64-apple-darwin
+      - run: cargo build --release -p juv_cli --target aarch64-apple-darwin
+      - run: cargo build --release -p juv_cli --target x86_64-apple-darwin
+      - name: tar.gz + .pkg (universal2 via lipo)
+        run: |
+          mkdir -p pkg stage/root/usr/local/bin stage/root/usr/local/share/juv
+          lipo -create -output stage/root/usr/local/bin/juv \
+            target/aarch64-apple-darwin/release/juv \
+            target/x86_64-apple-darwin/release/juv
+          cp LICENSE README.md README_FR.md WIKI.md WIKI_FR.md stage/root/usr/local/share/juv/ 2>/dev/null || true
+          cp stage/root/usr/local/bin/juv juv
+          tar -czf "pkg/juv-${VER}-macos-universal.tar.gz" juv LICENSE README.md README_FR.md WIKI.md WIKI_FR.md
+          pkgbuild --root stage/root --identifier dev.juv.cli \
+            --version "${VER#v}" --install-location / \
+            "pkg/Juv-${VER}.pkg"
+      - name: upload
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload "${VER}" pkg/* --clobber

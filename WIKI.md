@@ -9,10 +9,26 @@ and fix every known issue — nothing else to download.
 
 ## 1. Install & run
 
-Download **`Juv-Setup-0.1.0.exe`** (GUI installer — license page,
-PATH, IDE setup — from Releases) or use `juv.exe` standalone:
-**no runtime, no deps, nothing else to install** to run `.juv`
-programs. Rebuild installer: `ISCC.exe installer/juv.iss` → `dist/`.
+One installer per OS — all on the Releases page:
+
+| OS | Package | How |
+|---|---|---|
+| Windows | `Juv-Setup-0.1.0.exe` | GUI wizard (license → PATH → IDE setup) |
+| Windows | `juv.exe` | standalone binary, zero install |
+| Linux | `juv-0.1.0-linux-x86_64.tar.gz` / `-aarch64` | `tar -xzf` + `sh install.sh` |
+| Debian/Ubuntu | `juv_0.1.0_amd64.deb` / `_arm64.deb` | `sudo dpkg -i` → `juv` in `/usr/local/bin` |
+| macOS | `juv-0.1.0-macos-universal.tar.gz` + `Juv-0.1.0.pkg` | built by `juv-release.yml` on the macos-14 runner (pkgbuild/lipo — macOS-only tools) |
+
+`install.sh` is the universal POSIX installer (Linux+macOS):
+extracts `juv` to `~/.local/bin` and writes PATH into
+`.profile`/`.bashrc`/`.zshrc` — like rustup/deno. `.deb` is a real
+package (postinst symlinks `/usr/bin/juv`). The release workflow
+`.github/workflows/juv-release.yml` builds linux+macos packages on
+tag push / manual run and uploads every asset.
+
+**No runtime, no deps** needed to run `.juv` programs. Rebuild the
+Windows installer: `ISCC.exe installer/juv.iss` → `dist/`; `.deb`:
+`sh installer/mk_deb.sh <juv> amd64` (works on Windows — `ar`+`tar`).
 
 ```bash
 juv run file.juv           # default VM engine
