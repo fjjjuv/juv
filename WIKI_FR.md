@@ -56,6 +56,13 @@ embarqués dans le binaire, zéro téléchargement. Puis :
    (le thème d'icônes est un choix utilisateur — aucune extension
    ne peut le forcer)
 
+L'extension vérifie aussi les mises à jour **une fois par jour** à
+l'ouverture d'un `.juv` — même flag partagé `~/.juv/update.flag` que
+le CLI : un check par jour sert aux deux. Si une release est plus
+récente, elle propose « Mettre à jour » → lance `juv update --apply`
+dans un terminal (ou ouvre la page de release si `juv` n'est pas
+sur le PATH).
+
 ## 3. Produire des apps — `juv build <cible>`
 
 Un `app.juv` dans le dossier de l'app (syntaxe : `clé = valeur`) :

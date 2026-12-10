@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 /// Contenu de l'extension, embarqué à la compilation.
 const FILES: &[(&str, &[u8])] = &[
     ("package.json", include_bytes!("../../../editors/vscode/package.json")),
+    ("extension.js", include_bytes!("../../../editors/vscode/extension.js")),
     ("icon-theme.json", include_bytes!("../../../editors/vscode/icon-theme.json")),
     (
         "language-configuration.json",

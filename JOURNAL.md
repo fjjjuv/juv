@@ -1778,3 +1778,9 @@ machine) — la perf cristal se lit dans la phase `eval`.
   une ligne jaune, jamais bloquante — style rustup/deno.
 - Download `--apply` : anonyme d'abord, fallback token credential-manager
   (repo privé). Testé en vrai : gist bumpé 9.9.9 → détection + notif OK.
+- **Extension IDE vivante** : `extension.js` (Node natif, zéro dep) —
+  activation `onLanguage:juv`, check 1×/24h via le MÊME flag
+  `~/.juv/update.flag` que le CLI (mutualisé), notification IDE
+  « Juv X.Y disponible » → bouton « Mettre à jour » lance
+  `juv update --apply` dans un terminal (ou ouvre la release si juv
+  absent du PATH). `package.json` gagne `main`+`activationEvents`.

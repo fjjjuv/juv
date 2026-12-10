@@ -52,6 +52,12 @@ the binary, zero download. Then:
 2. `Ctrl+Shift+P` → `File Icon Theme` → **Juv Icons**
    (icon theme is a user choice — no extension can force it)
 
+The extension also checks for Juv updates **once a day** when a `.juv`
+file opens — same shared flag `~/.juv/update.flag` as the CLI, so a
+day's check serves both. If a newer release exists it proposes
+« Mettre à jour » → runs `juv update --apply` in a terminal (or opens
+the release page when `juv` isn't on PATH).
+
 ## 3. Build apps — `juv build <target>`
 
 Needs `app.juv` in the app dir (syntax: `key = value`):
