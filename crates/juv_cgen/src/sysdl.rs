@@ -27,6 +27,10 @@ mod sys {
 
 /// Ouvre la bibliothèque (`path` en lossy UTF-8 sous Windows).
 pub fn open(path: &Path) -> *mut c_void {
+    // dlopen exige un '/' dans le nom — "f.cg.so" nu ne cherche pas
+    // dans le cwd (ld.so.conf seulement). LoadLibrary, lui, y cherche.
+    #[cfg(unix)]
+    let path = &path.canonicalize().unwrap_or_else(|_| path.to_path_buf());
     let s = CString::new(path.to_string_lossy().as_bytes()).unwrap();
     #[cfg(windows)]
     unsafe {
