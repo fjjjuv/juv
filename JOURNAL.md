@@ -1799,3 +1799,7 @@ machine) — la perf cristal se lit dans la phase `eval`.
   upload` sur tag v*/dispatch. 7 assets publiés sur v0.1.0.
 - Recette musl CLI : `RUSTFLAGS=-C linker=rust-lld.exe
   -C linker-flavor=ld.lld -L <stubs vides> -C target-feature=+crt-static`.
+- **Auto-config totale** : `juv ide` écrit `workbench.iconTheme` dans
+  le settings.json de chaque IDE (zéro action utilisateur) ;
+  `juv ide --remove` désinstalle partout ; .iss : `juv ide` aussi en
+  install silencieuse + `ide --remove` à la désinstall.

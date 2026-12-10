@@ -62,17 +62,20 @@ fn install_into(ext_root: &Path) -> Result<PathBuf, String> {
     Ok(dst)
 }
 
-/// `juv ide` — installe (ou réinstalle) le support éditeur.
-pub fn ide(_args: &[String]) -> i32 {
+/// `juv ide [--remove]` — installe (ou retire) le support éditeur.
+pub fn ide(args: &[String]) -> i32 {
     let roots = detect();
     if roots.is_empty() {
         eprintln!("ide: aucun IDE de la famille VS Code détecté \
                    (~/.vscode, ~/.windsurf, ~/.devin, ~/.cursor…)");
         return 1;
     }
+    if args.iter().any(|a| a == "--remove") {
+        return crate::ides::ide_remove(&roots, EXT_DIR);
+    }
     let mut n = 0;
-    for r in roots {
-        match install_into(&r) {
+    for r in &roots {
+        match install_into(r) {
             Ok(dst) => {
                 n += 1;
                 eprintln!("  [installé] {}", dst.display());
@@ -80,13 +83,13 @@ pub fn ide(_args: &[String]) -> i32 {
             Err(e) => eprintln!("  [erreur] {}: {e}", r.display()),
         }
     }
+    // Auto-config : thème d'icônes activé dans chaque settings.json.
+    crate::ides::post_install(&roots);
     eprintln!(
-        "Support Juv installé dans {n} IDE(s). Pour activer :\n\
-         \x20 1. Ctrl+Shift+P → Developer: Reload Window\n\
-         \x20 2. Ctrl+Shift+P → File Icon Theme → « Juv Icons » \
-         (icônes .juv dans l'explorateur)\n\
-         \x20 La coloration syntaxique et le langage Juv sont actifs \
-         dès le rechargement."
+        "Support Juv installé dans {n} IDE(s) — icône + coloration + \
+         thème « Juv Icons » activés automatiquement.\n\
+         \x20 Il ne reste qu'à recharger : Ctrl+Shift+P → \
+         Developer: Reload Window."
     );
     0
 }

@@ -75,6 +75,10 @@ Filename: "{app}\juv.exe"; Parameters: "ide"; \
   Description: "Configurer les IDE detectes (icone + coloration .juv)"; \
   Flags: postinstall nowait skipifsilent; Tasks: idesetup
 
+[UninstallRun]
+; Retire l'extension des IDE detectes avant la suppression des fichiers.
+Filename: "{app}\juv.exe"; Parameters: "ide --remove"; Flags: runhidden
+
 [Code]
 { PATH utilisateur via registre HKCU — REG_EXPAND_SZ, sans troncature. }
 procedure AddToUserPath(Dir: string);
@@ -105,9 +109,18 @@ begin
 end;
 
 procedure CurStepChanged(CurStep: TSetupStep);
+var
+  Code: Integer;
 begin
-  if (CurStep = ssPostInstall) and WizardIsTaskSelected('addpath') then
-    AddToUserPath(ExpandConstant('{app}'));
+  if CurStep = ssPostInstall then begin
+    if WizardIsTaskSelected('addpath') then
+      AddToUserPath(ExpandConstant('{app}'));
+    { Installe silencieuse : la page [Run] est sautée — on lance
+      `juv ide` ici pour que la config IDE soit faite quand même. }
+    if WizardSilent and WizardIsTaskSelected('idesetup') then
+      Exec(ExpandConstant('{app}\juv.exe'), 'ide', '',
+           SW_HIDE, ewNoWait, Code);
+  end;
 end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);

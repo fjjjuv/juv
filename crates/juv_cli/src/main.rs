@@ -24,6 +24,7 @@ mod cmd;
 mod eclore;
 mod germe;
 mod ide;
+mod ides;
 mod ingest;
 mod jsdk;
 mod jsdki;

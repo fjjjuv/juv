@@ -62,11 +62,13 @@ juv ide        # installs icon+syntax into every detected IDE
 
 Detects `.vscode`, `.windsurf`, `.devin`, `.cursor`, `.vscodium`,
 `.vscode-oss`, `.windsurf-next` — extension files are embedded in
-the binary, zero download. Then:
+the binary, zero download. `juv ide` also writes
+`"workbench.iconTheme": "juv-icons"` into each IDE's
+`settings.json` — **icon + syntax + theme all configured
+automatically**; `juv ide --remove` uninstalls from every IDE
+(the Inno uninstaller calls it too). Only step left:
 
-1. `Ctrl+Shift+P` → `Developer: Reload Window`
-2. `Ctrl+Shift+P` → `File Icon Theme` → **Juv Icons**
-   (icon theme is a user choice — no extension can force it)
+`Ctrl+Shift+P` → `Developer: Reload Window`
 
 The extension also checks for Juv updates **once a day** when a `.juv`
 file opens — same shared flag `~/.juv/update.flag` as the CLI, so a
