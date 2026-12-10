@@ -72,6 +72,15 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   artifact). SDK Android + NDK auto-installés sous `~/.juvsdk`.
   Seule étape externe restante : identité Apple réelle (cert .p12
   via secrets) pour distribution hors sideload.
+- **Distribution v0.1.0 — installateurs tous OS livrés** :
+  `Juv-Setup-0.1.0.exe` (Inno GUI : licence, PATH coché, `juv ide`,
+  assoc `.juv` optionnelle, désinstall propre) + `juv.exe` nu ;
+  Linux `tar.gz` x86_64/aarch64 (ELF musl statiques) + vrais
+  `.deb` amd64/arm64 (`installer/mk_deb.sh`, ar+tar sous Windows) ;
+  `install.sh` POSIX universel (rustup-style) ; macOS
+  `.pkg` universal + `tar.gz` via `juv-release.yml` (macos-14).
+  MAJ : `juv update`/`upgrade` via gist public + flag 24 h partagé
+  avec l'extension IDE (`extension.js` notifie + `update --apply`).
 
 ### Écarts acceptés (documentés, pas des bugs)
 - `typeof null` JS → `"undefined"` (`none` couvre null+undefined)

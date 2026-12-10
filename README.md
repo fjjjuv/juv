@@ -28,6 +28,20 @@ print(http_get("https://api.example.com/weather")["body"])
 
 One line. No plugins, no config files, no boilerplate.
 
+## Install — one package per OS
+
+| OS | Package (Releases page) | Install |
+|---|---|---|
+| **Windows** | `Juv-Setup-0.1.0.exe` | GUI wizard: license → PATH → IDE setup, all checked by default |
+| **Windows** | `juv.exe` | standalone — run `.juv` with nothing else |
+| **Linux** | `juv-0.1.0-linux-x86_64.tar.gz` / `-aarch64` | `tar -xzf` then `sh install.sh` → `~/.local/bin` + PATH |
+| **Debian/Ubuntu** | `juv_0.1.0_amd64.deb` / `_arm64.deb` | `sudo dpkg -i` → `juv` in `/usr/local/bin` |
+| **macOS** | `Juv-0.1.0.pkg` / `juv-0.1.0-macos-universal.tar.gz` | `.pkg` (universal arm64+x86_64) or `install.sh` — built by the release CI (`macos-14`) |
+| **any POSIX** | `install.sh` | universal installer — rustup/deno style |
+
+After install: `juv --version`, `juv run file.juv`, `juv ide`
+(icon+syntax in every detected IDE), `juv update` (self-update).
+
 ## For developers
 
 ```bash
