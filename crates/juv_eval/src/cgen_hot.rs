@@ -48,7 +48,11 @@ pub fn watch(g: &Graph) {
             return;
         };
         let gen = GEN.fetch_add(1, Ordering::Relaxed) + 1;
-        let n = crate::cgen::crystal_codegen(g, &gen_path(&libp, gen));
+        let n = crate::cgen::crystal_codegen(
+            g,
+            g.root.unwrap_or_default(),
+            &gen_path(&libp, gen),
+        );
         if n > 0 {
             eprintln!("[recristal à chaud → {n} fn compilées en C]");
         }

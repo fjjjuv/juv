@@ -7,7 +7,7 @@
 
 use crate::eval_stmt::collect_fns_pub;
 use juv_cgen::{emit_fn, parse_sig, Sigs, Ty};
-use juv_gsp::Graph;
+use juv_gsp::{Graph, NodeId};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
@@ -27,7 +27,9 @@ pub(crate) fn hot() -> u64 {
 
 /// Compile les fns cristallisables de `g` → `lib_path`. Retourne le
 /// nombre de fns natives enregistrées (0 = tout reste interprété).
-pub fn crystal_codegen(g: &Graph, lib_path: &Path) -> usize {
+/// `root` = module racine (pour `juv_main`) — `g.root` n'est pas
+/// toujours renseigné sur le chemin `load()` normal.
+pub fn crystal_codegen(g: &Graph, root: NodeId, lib_path: &Path) -> usize {
     crate::cgen_prescan::prescan_structs(g);
     let fns = collect_fns_pub(g);
     let crystal = crate::traces::crystal_map();
@@ -71,9 +73,8 @@ pub fn crystal_codegen(g: &Graph, lib_path: &Path) -> usize {
             }
         }
     }
-    if ptys.is_empty() {
-        return 0;
-    }
+    // pas de `return 0` quand ptys est vide : un module « tout
+    // top-level » peut encore être 100 % natif via `juv_main`.
     let mut alive: BTreeSet<String> = ptys.keys().cloned().collect();
     let mut ret: BTreeMap<String, Ty> =
         alive.iter().map(|n| (n.clone(), Ty::Int)).collect();
@@ -108,12 +109,6 @@ pub fn crystal_codegen(g: &Graph, lib_path: &Path) -> usize {
             break;
         }
     }
-    if emitted.is_empty() {
-        if dbg {
-            eprintln!("[cg] emitted vide — fns hors périmètre");
-        }
-        return 0;
-    }
     let mut c = String::from(crate::cgen_preamble::PREAMBLE);
     // Prototypes int64_t universels (récursion mutuelle possible) ;
     // arité >8 → `f(int64_t* a)` (tableau, voir emit.rs).
@@ -132,13 +127,38 @@ pub fn crystal_codegen(g: &Graph, lib_path: &Path) -> usize {
     for (_, src, _) in &emitted {
         c += src;
     }
-    if let Err(e) = juv_cgen::build_lib(&c, lib_path) {
-        eprintln!("cristal: compilation C : {e}");
+    // `juv_main` : module entier compilé si tout le top-level
+    // exécutable entre dans le périmètre (déclarations pures
+    // sautées, déclarations à effet de bord → refus).
+    let sigs_final: Sigs = ret
+        .iter()
+        .map(|(n, t)| (n.clone(), (ptys[n].clone(), *t)))
+        .collect();
+    let has_main =
+        juv_cgen::emit_main(g, g.root.unwrap_or(root), &sigs_final)
+        .map(|src| {
+            c += &src;
+        })
+        .is_some();
+    if emitted.is_empty() && !has_main {
+        if dbg {
+            eprintln!("[cg] rien d'émis — fns/top-level hors périmètre");
+        }
         return 0;
     }
-    let syms: Vec<(String, String, Vec<Ty>, Ty)> = alive
+    if !crate::cgsha::fresh(lib_path, &c) {
+        if let Err(e) = juv_cgen::build_lib(&c, lib_path) {
+            eprintln!("cristal: compilation C : {e}");
+            return 0;
+        }
+        crate::cgsha::stamp(lib_path, &c);
+    }
+    let mut syms: Vec<(String, String, Vec<Ty>, Ty)> = alive
         .iter()
         .map(|n| (n.clone(), juv_cgen::c_name(n), ptys[n].clone(), ret[n]))
         .collect();
+    if has_main {
+        syms.push(("__main".into(), "juv_main".into(), Vec::new(), Ty::Int));
+    }
     juv_cgen::load_and_register(lib_path, &syms)
 }

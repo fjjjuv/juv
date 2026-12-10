@@ -33,6 +33,7 @@ mod emit_dict;
 mod emit_expr;
 mod emit_for;
 mod emit_idx;
+mod emit_main;
 mod emit_mut;
 mod emit_rcomp;
 mod emit_rcol;
@@ -86,6 +87,7 @@ pub use gpupick::{device_name as gpu_device, probe as gpu_probe};
 pub use cuprobe::probe as cuda_probe_report;
 pub use clprobe::probe as cl_probe_report;
 pub use emit::{emit_fn, Sigs};
+pub use emit_main::emit_main;
 pub use native::{
     foreign_sig, load_and_register, native_sig, register_foreign,
     unregister,

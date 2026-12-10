@@ -3,6 +3,8 @@
 *.gspdb
 *.cg.c
 *.cg_*.c
+*.cg.sha
+*.cg_*.sha
 *.dll
 
 # fichiers de scratch de tests manuels

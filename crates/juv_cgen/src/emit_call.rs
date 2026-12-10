@@ -16,6 +16,19 @@ pub(crate) fn call(
     let Ident(n) = ctx.g.kind(func) else {
         return None;
     };
+    // `print(x)` unaire sur type connu → helper C ; retourne 0
+    // (comma-expr — assignable sans casser la compilation).
+    if n == "print" && args.len() == 1 {
+        let (s, t) = expr(ctx, args[0])?;
+        let f = match t {
+            Ty::Int => format!("juv_pint({s})"),
+            Ty::Bool => format!("juv_pbool({s})"),
+            Ty::Float => format!("juv_pflt({s})"),
+            Ty::CStr => format!("juv_pstr((char*)({s}))"),
+            _ => return None,
+        };
+        return Some((format!("({f}, 0LL)"), Ty::Int));
+    }
     // `len(xs)` → en-tête `[err|len|cap|data]` (len = slot 1) ;
     // `len(s)` sur `char*` → strlen.
     if n == "len" {

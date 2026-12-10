@@ -154,7 +154,7 @@ pub fn run(args: &[String]) -> i32 {
             // les autres restent interprétées (déopt C9).
             let libp = juv_cgen::lib_path_for(Path::new(&f.file));
             let tc = std::time::Instant::now();
-            let n = juv_eval::crystal_codegen(&g, &libp);
+            let n = juv_eval::crystal_codegen(&g, root, &libp);
             crate::metrics::ph("cgen", tc.elapsed());
             if n > 0 {
                 eprintln!("[cristal → {n} fn compilées en C]");
@@ -176,10 +176,23 @@ pub fn run(args: &[String]) -> i32 {
             .unwrap_or(Path::new("."))
             .to_path_buf();
         let te = std::time::Instant::now();
-        let r = run_module_at(&mut g, root, &base).map_err(|e| {
-            eprintln!("erreur: {e}");
-            1
-        });
+        // `juv_main` natif : module entier compilé → tout le
+        // top-level s'exécute en C, zéro interprétation.
+        let r = if juv_cgen::native_sig("__main").is_some() {
+            juv_cgen::native_call("__main", &[]);
+            match juv_cgen::last_err() {
+                0 => Ok(()),
+                e => {
+                    eprintln!("erreur: contrat natif violé ({e})");
+                    Err(1)
+                }
+            }
+        } else {
+            run_module_at(&mut g, root, &base).map_err(|e| {
+                eprintln!("erreur: {e}");
+                1
+            })
+        };
         crate::metrics::ph("eval", te.elapsed());
         r
     }) {

@@ -1,5 +1,48 @@
 # JOURNAL — Juv : détail historique du développement
 
+## Salve « perf — module entier natif + cache dll » (session perf)
+
+Mission : battre Python 3.14 et Node 22 sur chaque bench sans rien
+casser. Deux mécanismes livrés :
+
+**`.cg.sha` — cache d'empreinte dll.** `cgsha.rs` (FNV maison) :
+le C généré est haché ; `fresh()` court-circuite `build_lib` quand
+la dll correspond au même source → le coût gcc (~500ms) ne se paie
+qu'une fois par version du programme, jamais au run.
+
+**`juv_main` — top-level compilé en C** (`emit_main.rs`, juv_cgen).
+Si tous les statements exécutables du module entrent dans le
+périmètre cristal (Assign/For-range/If/While/ExprStmt + `print` sur
+types connus, nouvellement émis), `juv run` délègue le programme
+ENTIER au natif : appels internes = appels C directs, zéro
+marshalling. Sécurité sémantique : `class`/`import`/`def` décorés
+en top-level → refus (effets de bord au chargement) ; `def`/`foreign`
+purs sautés. Registre `__main` dans NATIVES ; `cmd.rs` appelle
+`native_call("__main")` et saute l'éval quand présent.
+
+Bug trouvé par les tests : `printf` Windows traduit `\n`→`\r\n`
+(stdout mode texte) → `juv_bin()` force `_O_BINARY` (no-op POSIX).
+
+Résultats mesurés (cette machine, release, cache chaud) :
+
+| bench | VM avant | après | Python 3.14 | Node 22 |
+|---|---|---|---|---|
+| loop 2M | 240ms | **4.1ms** | 334ms | 118ms |
+| calls 2M | 923ms | **2.8ms** | 543ms | 96ms |
+| fib(25)×8 | 498ms | **12.2ms** | 300ms | 106ms |
+| par pmap×8 | — | 26.8ms | mp 4110ms | — |
+| tenseur 100k×20 | 2014ms | ~1800ms | 357ms | 138ms |
+
+Juv sous Python ET Node sur loop/calls/fib. `par` garde l'avance
+(pmap interprété → appels natifs). Reste : builtins `n_*` (tens
+~30× au-dessus de Python — buffers bruts natifs à émettre ou
+builtins Rust à dé-boxer), `cgen_hot` qui re-tente les fns déjà
+natives, périmètre `juv_main` à étendre (str concat, listes…).
+
+Tests : cgen_tests 11/11, emit_tests 18/18 (`print` devient
+supporté — `yield` le remplace dans les refusés + test positif
+`prints_known_types`), golden 17/17, workspace vert.
+
 **Rôle** : ce fichier conserve le **détail complet** de chaque salve
 (mécanismes, mesures, fichiers touchés, « Reste » du moment) — la
 matière qui rendait `TRACKING.md` illisible. L'état courant résumé

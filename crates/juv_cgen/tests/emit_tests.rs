@@ -109,7 +109,7 @@ fn refuses_type_changing_var() {
 #[test]
 fn refuses_unsupported_constructs() {
     for src in [
-        "def f(n):\n    print(n)\n",
+        "def f(n):\n    yield n\n", // générateur → pas de C
         "def f(n):\n    try:\n        return n\n    except:\n        return 0\n",
         // dict hétérogène en retour → refus (les homogènes compilent).
         "def f(n):\n    return {1: n, \"a\": 2}\n",
@@ -117,6 +117,15 @@ fn refuses_unsupported_constructs() {
     ] {
         assert!(emit(src, &[Ty::Int]).is_none(), "{src} devrait être refusé");
     }
+}
+
+/// `print(x)` sur types connus → helpers C du préambule.
+#[test]
+fn prints_known_types() {
+    let (c, _) =
+        emit("def f(n):\n    print(n)\n    return n\n", &[Ty::Int])
+            .unwrap();
+    assert!(c.contains("juv_pint("));
 }
 
 /// `xs[i]` et `len(xs)` sur `list<int>` — buffer `[err|len|cap|data]`.

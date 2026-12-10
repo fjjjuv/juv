@@ -4,7 +4,18 @@
 //! dict/set et canal d'erreur des contrats (`juv_err`).
 
 pub(crate) const PREAMBLE: &str = concat!(
-    "#include <stdint.h>\n#include <string.h>\n#include <math.h>\n",
+    "#include <stdint.h>\n#include <string.h>\n#include <math.h>\n#include <stdio.h>\n",
+    // Windows : stdout en mode texte traduit `\n`→`\r\n` — l'éval
+    // Juv écrit `\n` brut. Mode binaire = sortie identique.
+    "#ifdef _WIN32\n#include <io.h>\n#include <fcntl.h>\n",
+    "static void juv_bin(void){static int d=0;",
+    "if(!d){d=1;_setmode(_fileno(stdout),_O_BINARY);}}\n#else\n",
+    "static void juv_bin(void){}\n#endif\n",
+    "static void juv_pint(int64_t v){juv_bin();",
+    "printf(\"%lld\\n\",(long long)v);}\n",
+    "static void juv_pflt(double d){juv_bin();printf(\"%g\\n\",d);}\n",
+    "static void juv_pstr(const char*s){juv_bin();puts(s?s:\"\");}\n",
+    "static void juv_pbool(int64_t b){juv_bin();puts(b?\"true\":\"false\");}\n",
     "static double juv_i2d(int64_t b){double d;memcpy(&d,&b,8);return d;}\n",
     "static int64_t juv_d2i(double d){int64_t b;memcpy(&b,&d,8);return b;}\n",
     "static int64_t juv_fdiv(int64_t a,int64_t b){",
