@@ -24,7 +24,10 @@ PrivilegesRequired=lowest
 UninstallDisplayName=Juv {#JuvVersion}
 UninstallDisplayIcon={app}\juv.exe
 ArchitecturesAllowed=x64compatible
-CloseApplications=no
+MinVersion=10.0
+ChangesEnvironment=yes
+CloseApplications=yes
+RestartApplications=no
 
 [Languages]
 Name: "french";  MessagesFile: "compiler:Languages\French.isl"
@@ -35,6 +38,8 @@ Name: "addpath";  Description: "Ajouter Juv au PATH utilisateur"; \
       GroupDescription: "Integration :"; Flags: checkedonce
 Name: "idesetup"; Description: "Icone + coloration .juv dans les IDE detectes (juv ide)"; \
       GroupDescription: "Integration :"; Flags: checkedonce
+Name: "fileassoc"; Description: "Associer les .juv a Juv (double-clic = executer)"; \
+      GroupDescription: "Integration :"
 
 [Files]
 Source: "..\target\release\juv.exe"; DestDir: "{app}"; Flags: ignoreversion
@@ -44,11 +49,26 @@ Source: "..\README.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\WIKI_FR.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\WIKI.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\editors\vscode\icons\juv-icon.svg"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\examples\*.juv"; DestDir: "{app}\examples"; Flags: ignoreversion
 
 [Icons]
 Name: "{group}\Documentation Juv (FR)"; Filename: "{app}\LISEZMOI.md"
 Name: "{group}\Juv Wiki (EN)";        Filename: "{app}\WIKI.md"
+Name: "{group}\Essayer Juv (hello.juv)"; Filename: "{cmd}"; \
+  Parameters: "/c ""{app}\juv.exe"" run ""{app}\examples\hello.juv"" & pause"; \
+  IconFilename: "{app}\juv.exe"
 Name: "{group}\Desinstaller Juv";     Filename: "{uninstallexe}"
+
+[Registry]
+; Association .juv -> juv.exe — seulement si la tache est cochee.
+Root: HKCU; Subkey: "Software\Classes\.juv"; \
+  ValueType: string; ValueData: "Juv.File"; Flags: uninsdeletekey; Tasks: fileassoc
+Root: HKCU; Subkey: "Software\Classes\Juv.File"; \
+  ValueData: "Fichier source Juv"; Flags: uninsdeletekey; Tasks: fileassoc
+Root: HKCU; Subkey: "Software\Classes\Juv.File\DefaultIcon"; \
+  ValueData: "{app}\juv.exe,0"; Tasks: fileassoc
+Root: HKCU; Subkey: "Software\Classes\Juv.File\shell\open\command"; \
+  ValueData: """{app}\juv.exe"" run ""%1"""; Tasks: fileassoc
 
 [Run]
 Filename: "{app}\juv.exe"; Parameters: "ide"; \
