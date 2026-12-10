@@ -10,8 +10,11 @@ configurer l'éditeur et réparer chaque souci connu — rien d'autre
 
 ## 1. Installation & exécution
 
-`juv.exe` est autonome : **aucun runtime, aucune dépendance, rien
-d'autre à installer** pour exécuter des `.juv`.
+Télécharger **`Juv-Setup-0.1.0.exe`** (installateur GUI — page
+licence, PATH, config IDE — dans Releases) ou utiliser `juv.exe`
+seul : **aucun runtime, aucune dépendance, rien d'autre à
+installer** pour exécuter des `.juv`. Recompiler l'installateur :
+`ISCC.exe installer/juv.iss` → `dist/`.
 
 ```bash
 juv run fichier.juv        # moteur VM par défaut

@@ -9,8 +9,10 @@ and fix every known issue — nothing else to download.
 
 ## 1. Install & run
 
-`juv.exe` is self-contained: **no runtime, no deps, nothing else to
-install** to run `.juv` programs.
+Download **`Juv-Setup-0.1.0.exe`** (GUI installer — license page,
+PATH, IDE setup — from Releases) or use `juv.exe` standalone:
+**no runtime, no deps, nothing else to install** to run `.juv`
+programs. Rebuild installer: `ISCC.exe installer/juv.iss` → `dist/`.
 
 ```bash
 juv run file.juv           # default VM engine
