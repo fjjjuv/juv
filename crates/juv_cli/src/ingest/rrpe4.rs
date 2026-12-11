@@ -1,16 +1,16 @@
 //! Appels R (T3) — `f(a, k=v)` (named → `Pair`), routage
 //! builtins (`length`→`len`, `paste`→concat, `sapply`→`map`,
-//! `c`/`list`→List/Dict par noms, `seq`/`rep`/`substr`/`head`…).
+//! `c`/`list`→List/Dict by name, `seq`/`rep`/`substr`/`head`…).
 
 use super::jsj::*;
 use super::rrp::P;
 use juv_eval::json_parse::Json;
 
-/// Arg d'appel : `k = v` → `Pair` (seulement si `k` est Name —
-/// `=` en appel R est un nommage, pas un assign).
+/// Call arg: `k = v` → `Pair` (only if `k` is a Name —
+/// `=` in an R call is naming, not assigning).
 pub fn arg(p: &mut P) -> Result<Json, String> {
     if p.at_op("...") {
-        p.i += 1; // `...` en appel → ignoré (v0)
+        p.i += 1; // `...` in a call → ignored (v0)
         return Ok(Json::Null);
     }
     let e = super::rrpe::expr(p, 0)?;
@@ -29,7 +29,7 @@ fn one() -> Json {
     obj("Const", &[("v", jn(1.0))])
 }
 
-/// Vrai si tous les args sont des `Pair` nommés.
+/// True if all args are named `Pair`s.
 fn all_named(a: &[Json]) -> bool {
     !a.is_empty() && a.iter().all(|x| super::pyexpr::tag(x) == "Pair")
 }
@@ -38,7 +38,7 @@ fn kv(m: &Json, k: &str) -> Json {
     super::pyexpr::get(m, k).cloned().unwrap_or(Json::Null)
 }
 
-/// `Dict` depuis les `Pair` ; args non-Pair → List (R `list`).
+/// `Dict` from `Pair`s; non-Pair args → List (R `list`).
 fn dict_or_list(a: Vec<Json>) -> Json {
     if all_named(&a) {
         let (ks, vs): (Vec<_>, Vec<_>) =
@@ -53,7 +53,7 @@ fn dict_or_list(a: Vec<Json>) -> Json {
     }
 }
 
-/// `str` fold avec séparateur `sep` (`paste`/`paste0`/`cat`).
+/// `str` fold with separator `sep` (`paste`/`paste0`/`cat`).
 fn concat(a: Vec<Json>, sep: &str) -> Json {
     let mut it = a.into_iter().map(|x| call(name("str"), vec![x]));
     let mut e = it.next().unwrap_or_else(||
@@ -117,7 +117,7 @@ pub fn call_of(f: &Json, a: Vec<Json>) -> Result<Json, String> {
                     "Sub", n2.clone())),
                 ("hi", call(name("len"), vec![v.clone()])),
                 ("st", Json::Null)]))])),
-        // Nom inconnu → appel brut (fonctions utilisateur).
+        // Unknown name → raw call (user functions).
         _ => Ok(super::rrpe5::fallback(&n, a.clone())
             .unwrap_or_else(|| call(name(&n), a))),
     }

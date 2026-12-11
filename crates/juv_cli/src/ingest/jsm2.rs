@@ -1,12 +1,12 @@
 //! Méthodes d'instance JS → builtins Juv (`jsm::method`) :
 //! `a.push(v)` → `push(a, v)`, `s.toUpperCase()` → `upper(s)`,
-//! `o.m(…)` non mappée → `o.m(…)` (appel d'attribut).
+//! unmapped `o.m(…)` → `o.m(…)` (attribute call).
 
 use super::jsj::{bin, call, cmp, js, obj};
 use super::jsm::{args2, ncall, one};
 use juv_eval::json_parse::Json;
 
-/// `o?.k` : `length` → `len`, sinon `o.get("k")` (`none` ≈ `undefined`).
+/// `o?.k`: `length` → `len`, else `o.get("k")` (`none` ≈ `undefined`).
 pub fn oprop(recv: Json, nm: &str) -> Json {
     if nm == "length" {
         return ncall("len", vec![recv]);
@@ -15,21 +15,21 @@ pub fn oprop(recv: Json, nm: &str) -> Json {
          vec![obj("Const", &[("v", js(nm))])])
 }
 
-/// `o?.[k]` — clé absente → `none` via `o.get(k)` (objets-dicts).
+/// `o?.[k]` — missing key → `none` via `o.get(k)` (dict-objects).
 pub fn osub(recv: Json, k: Json) -> Json {
     call(obj("Attr", &[("v", recv), ("a", js("get"))]), vec![k])
 }
 
-/// Callee nu (`f(a)` où f est un Name) — renommages de fonctions
-/// globales JS ; inconnu → `f(a)` brut (erreur Juv naturelle).
+/// Bare callee (`f(a)` where f is a Name) — global JS fn
+/// renames; unknown → raw `f(a)` (natural Juv error).
 pub fn callee(f: Json, a: Vec<Json>) -> Json {
     if super::pyexpr::tag(&f) == "Name" {
         match super::pyexpr::s(&f, "id") {
             // `parseInt(s, base)` → `jpint` : préfixe de
-            // chiffres dans la base, NaN si aucun.
+            // digits in the base, NaN if none.
             "parseInt" => return ncall("jpint", a),
-            // `Number`/`parseFloat` → `jnum` : invalide → nan,
-            // pas d'erreur (contrairement à `float`).
+            // `Number`/`parseFloat` → `jnum`: invalid → nan,
+            // no error (unlike `float`).
             "parseFloat" | "Number" => return ncall("jnum", a),
             "String" => return ncall("str", a),
             // `Boolean(x)` → `(true if x else false)` — truthy JS.
@@ -53,8 +53,8 @@ pub fn callee(f: Json, a: Vec<Json>) -> Json {
     call(f, a)
 }
 
-/// Table `o.m(…)` — `recv` = receveur, `a` = args déjà lus.
-/// `oc` : dans une chaîne `?.`, l'inconnu → `o["m"](…)` (dicts).
+/// `o.m(…)` table — `recv` = receiver, `a` = args already read.
+/// `oc`: inside a `?.` chain, unknown → `o["m"](…)` (dicts).
 pub fn inst(
     recv: Json,
     m: &str,
@@ -70,13 +70,13 @@ pub fn inst(
         "join" | "startsWith" | "endsWith" => {
             ncall(&m.to_lowercase(), args2(recv, a))
         }
-        // Regex + littéral : `jreplace` tranche sur le type
+        // Regex + literal: `jreplace` decides on the type
         // (JS `replace` str = 1ʳᵉ occurrence, `replaceAll` = toutes).
         "split" | "test" | "exec" | "match" | "matchAll" | "search"
         | "replace" | "replaceAll" => {
             return Ok(super::jsm5::rem(recv, m, a));
         }
-        // Mutations JS (en place + valeur de retour) → `j*`.
+        // JS mutations (in place + return value) → `j*`.
         "shift" => ncall("jshift", vec![recv]),
         "unshift" => ncall("junshift", args2(recv, a)),
         "splice" => ncall("jsplice", args2(recv, a)),
@@ -122,12 +122,12 @@ pub fn inst(
         //→`del` bool, `get`→get(d,k[,d]), `has`→`in`.
         "set" | "add" | "delete" => return super::jsm3::mset(recv, a, m),
         // `m.get(k[,d])` — dict → `get`, autre → `m.get(…)`
-        // (méthode de classe — la garde de type tranche).
+        // (class method — the type guard decides).
         "get" => super::jsm4::dual(recv.clone(), m, a, &["dict"],
             ncall("get", args2(recv.clone(), a))),
         "has" => super::jsm4::dual(recv.clone(), m, a,
             &["dict", "set", "list", "str"], cmp(one(a, m)?, "In", recv.clone())),
-        // `it.next()` → `jnext` (dict `{_it,_i}`) ; sinon méthode.
+        // `it.next()` → `jnext` (dict `{_it,_i}`); else method.
         "next" => super::jsm4::dual(recv.clone(), m, a, &["dict"],
             ncall("jnext", vec![recv.clone()])),
         "flat" => super::jsm3::flat(recv),
@@ -137,7 +137,7 @@ pub fn inst(
         "entries" => ncall("items", vec![recv]),
         "hasOwnProperty" => cmp(one(a, m)?, "In", recv),
         // Méthode utilisateur : `Attr` (classes) ou `Sub` (dicts,
-        // en chaîne `?.` où le receveur vient d'un objet JS).
+        // in a `?.` chain where the receiver comes from a JS object).
         _ => call(
             if oc {
                 obj("Sub", &[("v", recv), ("s", obj("Const", &[("v", js(m))]))])

@@ -7,7 +7,7 @@ use super::jsj::*;
 use super::elp::P;
 use juv_eval::json_parse::Json;
 
-/// Argument d'appel : `k: v` → nœud `Pair` ; sinon expr.
+/// Call argument: `k: v` → `Pair` node; else expr.
 pub fn arg(p: &mut P) -> Result<Json, String> {
     if let super::jsl::T::Id(k) = p.peek().clone() {
         if matches!(p.at(1), super::jsl::T::Op(o) if *o == ":")
@@ -22,7 +22,7 @@ pub fn arg(p: &mut P) -> Result<Json, String> {
     super::elpe::expr(p, 0)
 }
 
-/// Nom d'appel : `Name` direct (`M.f` déjà fusionné en atom).
+/// Call name: direct `Name` (`M.f` already fused into atom).
 pub fn name_of(e: &Json) -> String {
     use super::pyexpr::{s, tag};
     if tag(e) == "Name" {
@@ -111,7 +111,7 @@ pub fn call_of(e: &Json, a: Vec<Json>) -> Result<Json, String> {
                     &[("lo", n2.clone()), ("hi", Json::Null),
                       ("st", Json::Null)]))]),
             ]))]),
-        // `flat_map(v,f)` = concat des listes → `reduce(+, map)`.
+        // `flat_map(v,f)` = concat of lists → `reduce(+, map)`.
         ("Enum.flat_map", [v, f, ..]) =>
             call(name("reduce"), vec![
                 obj("Lambda", &[("args", Json::Arr(vec![

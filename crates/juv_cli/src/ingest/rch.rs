@@ -19,8 +19,8 @@ pub(crate) fn attrs(p: &mut P) {
     }
 }
 
-/// Saute un bloc équilibré depuis le `open` courant ;
-/// retourne l'index du `close`.
+/// Skips a balanced block from the current `open`;
+/// returns the index of the `close`.
 pub(crate) fn skip_bal(p: &mut P, open: u8) -> Result<usize, String> {
     let close = match open {
         b'(' => b')',

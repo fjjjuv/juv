@@ -1,5 +1,5 @@
 //! Statements Python tagués → lignes Juv indentées (`juv ingest`).
-//! Bras rares (class/try/with/global/del) dans `stmt_extra.rs`.
+//! Rare arms (class/try/with/global/del) in `stmt_extra.rs`.
 
 use super::pyexpr::{arr, expr, get, s, tag};
 use super::pyexpr2::{binop, tgt};
@@ -68,8 +68,8 @@ pub(super) fn stmt(j: &Json, d: usize, out: &mut Vec<String>) -> Result<(), Stri
             _ => out.push(format!("{pad}return")),
         },
         "Assign" => {
-            // `tgt` (pas `expr`) : les cibles `[a, b]` perdent
-            // leurs crochets — le parseur Juv veut `a, b = v`.
+            // `tgt` (not `expr`): `[a, b]` targets lose
+            // their brackets — the Juv parser wants `a, b = v`.
             let tgs: Result<Vec<String>, String> = arr(j, "tg").iter().map(tgt).collect();
             out.push(format!("{pad}{} = {}", tgs?.join(", "), expr(get(j, "v").unwrap())?));
         }
@@ -111,7 +111,7 @@ pub(super) fn stmt(j: &Json, d: usize, out: &mut Vec<String>) -> Result<(), Stri
             }
         }
         "For" => {
-            // `for a, b in` : Juv refuse les crochets (`pyexpr2::tgt`).
+            // `for a, b in`: Juv refuses brackets (`pyexpr2::tgt`).
             let tgs = super::pyexpr2::tgt(get(j, "tg").unwrap())?;
             out.push(format!("{pad}for {tgs} in {}:", expr(get(j, "it").unwrap())?));
             body(j, d, out)?;

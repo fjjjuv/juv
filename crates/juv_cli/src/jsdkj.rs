@@ -1,7 +1,7 @@
-//! Auto-install du JDK portable + cibles rustup — invoqués par
-//! `juv build` pour que rien ne manque côté hôte.
-//! JDK : Temurin 21 (Adoptium) → `~/.juvsdk/jdk`, trouvé par
-//! `jsdk::jdk_tool` avant JAVA_HOME/PATH.
+//! Auto-install of the portable JDK + rustup targets — invoked by
+//! `juv build` so nothing is missing on the host.
+//! JDK: Temurin 21 (Adoptium) → `~/.juvsdk/jdk`, found by
+//! `jsdk::jdk_tool` before JAVA_HOME/PATH.
 
 use std::path::Path;
 use std::process::Command;
@@ -9,8 +9,8 @@ use std::process::Command;
 use crate::jsdk;
 use crate::jsdki::download;
 
-/// JDK portable → `~/.juvsdk/jdk` si le système n'en a pas —
-/// `javac`/`keytool` sont requis par `build android`.
+/// Portable JDK → `~/.juvsdk/jdk` if the system has none —
+/// `javac`/`keytool` are required by `build android`.
 pub fn ensure_jdk() -> Result<(), String> {
     if jsdk::jdk_tool("javac").is_some() && jsdk::jdk_tool("keytool").is_some() {
         return Ok(());
@@ -55,8 +55,8 @@ pub fn ensure_jdk() -> Result<(), String> {
         .ok_or_else(|| "JDK : installation échouée".into())
 }
 
-/// zip/tar.gz → dest : `tar` (bsdtar lit les zips), sinon `unzip`,
-/// sinon Expand-Archive (Windows).
+/// zip/tar.gz → dest: `tar` (bsdtar reads zips), else `unzip`,
+/// else Expand-Archive (Windows).
 fn unzip(pkg: &Path, dest: &Path) -> Result<(), String> {
     let try_status = |prog: &str, args: Vec<String>| {
         Command::new(prog).args(args).status().ok().is_some_and(|s| s.success())
@@ -77,7 +77,7 @@ fn unzip(pkg: &Path, dest: &Path) -> Result<(), String> {
     }
 }
 
-/// `rustup target add <triple>` si la cible manque (idempotent).
+/// `rustup target add <triple>` if the target is missing (idempotent).
 pub fn rust_target_add(triple: &str) -> Result<(), String> {
     let out = Command::new("rustup")
         .args(["target", "list", "--installed"])

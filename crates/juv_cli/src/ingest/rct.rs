@@ -5,8 +5,8 @@
 use super::jsl::T;
 use super::rc::P;
 
-/// Un type Rust — consomme une forme, puis `+`/`&`/`*`/borne
-/// `dyn`/`impl` enchaînés (bounds) sinon stoppe.
+/// A Rust type — consumes a form, then `+`/`&`/`*`/bound
+/// `dyn`/`impl` chained (bounds) else stops.
 pub fn skip_ty(p: &mut P) -> Result<(), String> {
     loop {
         ty_atom(p)?;
@@ -90,7 +90,7 @@ pub(super) fn skip_gen(p: &mut P) -> Result<(), String> {
 }
 
 
-/// Champs de struct : `[pub] nom : T ,` répétés jusqu'à `}`.
+/// Struct fields: `[pub] name : T ,` repeated until `}`.
 pub(super) fn fields(p: &mut P) -> Result<Vec<String>, String> {
     let mut fs = vec![];
     while !p.at_p(b'}') {

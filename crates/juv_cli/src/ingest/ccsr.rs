@@ -7,7 +7,7 @@ use juv_eval::json_parse::Json;
 
 /// `(i = a; i <op> b; i <step>)` → `(nom, range)` ou None.
 /// `i<e`/`i<=e` montant, `i>e`/`i>=e` descendant ; `++`/`+=k`
-/// vs `--`/`-=k` donnent le signe.
+/// vs `--`/`-=k` give the sign.
 pub fn range_form(
     init: &[Json],
     cond: &Option<Json>,

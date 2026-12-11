@@ -6,9 +6,9 @@ use super::jsj::*;
 use super::jsl::T;
 use juv_eval::json_parse::Json;
 
-/// Atome : littéraux, `(e)`, `[a,…]` (+ compréhension),
-/// `{k=>v}`, ident/mot-clé, unaire `- ~ !`, `|x|->` ? non —
-/// `function`/`do` anonymes en stmt seulement (v0).
+/// Atom: literals, `(e)`, `[a,…]` (+ comprehension),
+/// `{k=>v}`, ident/keyword, unary `- ~ !`, `|x|->` ? no —
+/// `function`/`do` anonymous in stmt only (v0).
 pub fn atom(p: &mut P) -> Result<Json, String> {
     match p.peek().clone() {
         T::Num(n) => {
@@ -22,7 +22,7 @@ pub fn atom(p: &mut P) -> Result<Json, String> {
         T::P(b'(') => {
             p.i += 1;
             p.nl();
-            // `()` → none ; `(a, b)` → List (tuple→liste Juv).
+            // `()` → none; `(a, b)` → List (tuple→Juv list).
             if p.at_p(b')') {
                 p.i += 1;
                 return super::jlpe4::postfix(p, obj("Const", &[("v", Json::Null)]));

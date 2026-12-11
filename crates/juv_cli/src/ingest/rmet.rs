@@ -4,7 +4,7 @@
 //! String (`parse`/`trim`/`to_uppercase`/`split`/`replace`/`chars`/
 //! `to_string`/`push_str`), Option (`unwrap`/`is_some`/`unwrap_or`),
 //! num (`abs`/`sqrt`/`floor`…). Inconnu → `attr` (méthode de
-//! classe émise par `impl`).
+//! class emitted by `impl`).
 
 use super::jsj::{bin, call, cmp, js, name, obj};
 use super::rc::P;
@@ -16,9 +16,9 @@ fn a1(a: &[Json], m: &str) -> Result<Json, String> {
         .ok_or_else(|| format!("`.{m}(…)` attend un argument"))
 }
 
-/// `recv.m(args)` → nœud Json routé. Receveur de type struct
-/// connu + méthode `impl` → appel natif `p.m()` (court-circuite
-/// la table — une méthode `sum`/`len` utilisateur gagne).
+/// `recv.m(args)` → routed Json node. Known-struct receiver
+/// + `impl` method → native `p.m()` call (short-circuits
+/// the table — a user `sum`/`len` method wins).
 pub fn method(
     p: &mut P,
     v: Json,
@@ -115,7 +115,7 @@ pub fn method(
     Ok(r)
 }
 
-/// `v.m(…)` en place → `Walrus` (`v = <expr>` — cible `Name`).
+/// `v.m(…)` in place → `Walrus` (`v = <expr>` — `Name` target).
 fn self_assign(v: Json, w: Json) -> Result<Json, String> {
     if super::pyexpr::tag(&v) != "Name" {
         return Err("méthode en place : cible `Name` requise (v0)".into());

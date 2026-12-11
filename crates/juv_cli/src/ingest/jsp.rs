@@ -1,6 +1,6 @@
 //! Statements JS → Json AST-Python — `jsp::file(src,dir)`
-//! consommé par `stmt::stmts`. `jspd` déclarations, `jsp2` fns/
-//! classes, `jsp3` contrôle, `jsp4` try, `jsp5` switch, `jslbl`/
+//! consumed by `stmt::stmts`. `jspd` declarations, `jsp2` fns/
+//! classes, `jsp3` control, `jsp4` try, `jsp5` switch, `jslbl`/
 //! `jscnt` labels, `jsex` `export *`.
 
 use super::jse::expr;
@@ -79,13 +79,13 @@ pub(super) fn stmt(p: &mut P) -> Result<Vec<Json>, String> {
             Ok(vec![obj("Return", &[("v", v)])])
         }
         // `{ stmts }` nu = bloc JS (portée `let`/`const` aplatie —
-        // `var`-like ; requis par `lbl: {…}` et les blocs libres).
+        // `var`-like; required by `lbl: {…}` and free blocks).
         _ if p.at_p(b'{') => suite(p),
         _ if p.kw("break") || p.kw("continue") => {
             let cont = p.kw("continue");
             p.i += 1;
             // `break lbl`/`continue lbl` → raise sentinelle (jslbl) ;
-            // ASI : un `Nl` avant l'ident = pas de label.
+            // ASI: an `Nl` before the ident = no label.
             if let T::Id(lbl) = p.peek() {
                 let s = super::jslbl::raise(&lbl.clone(), cont);
                 p.i += 1;

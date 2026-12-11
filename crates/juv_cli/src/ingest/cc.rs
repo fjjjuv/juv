@@ -1,8 +1,8 @@
-//! Front C v0 → Json AST-Python : sous-ensemble procédural.
-//! `P` partagé ; dispatch stmt ici ; exprs `cce`, contrôle
-//! `ccs`, déclarations/fonctions `ccd`. Règles : `.`/`->` →
-//! `jget` (structs = dicts), `a[i]` → `Index` (0-base natif),
-//! `printf`→`cprintf`, `puts`→`print`. `main` défini → appel
+//! C front v0 → Python-AST Json: procedural subset.
+//! Shared `P`; stmt dispatch here; exprs `cce`, control
+//! `ccs`, declarations/functions `ccd`. Rules: `.`/`->` →
+//! `jget` (structs = dicts), `a[i]` → `Index` (native 0-base),
+//! `printf`→`cprintf`, `puts`→`print`. `main` defined → call
 //! `main()` émis en fin de fichier.
 
 use super::clx::lex;
@@ -15,7 +15,7 @@ pub struct P {
     pub i: usize,
     /// `struct Nom { f1, f2 }` → champs (init `{…}` ordonné).
     pub structs: BTreeMap<String, Vec<String>>,
-    /// `main` rencontré → appel émis en fin.
+    /// `main` encountered → call emitted at the end.
     pub has_main: bool,
 }
 
@@ -33,7 +33,7 @@ impl P {
         }
         t
     }
-    /// `Nl` non significatives en C (`;` structure tout).
+    /// `Nl`s not significant in C (`;` structures everything).
     pub fn nl(&mut self) {
         while matches!(self.peek(), T::Nl) {
             self.i += 1;
@@ -66,7 +66,7 @@ impl P {
             Err(format!("`{}` attendu, vu {:?}", c as char, self.peek()))
         }
     }
-    /// `;` + `Nl` vides entre statements.
+    /// `;` + empty `Nl`s between statements.
     pub fn semi(&mut self) {
         loop {
             self.nl();
@@ -77,7 +77,7 @@ impl P {
             }
         }
     }
-    /// Le token courant ouvre une déclaration (mot-type connu).
+    /// Current token opens a declaration (known type word).
     pub fn at_type(&self) -> bool {
         const TY: &[&str] = &[
             "void", "char", "short", "int", "long", "float", "double",
@@ -89,7 +89,7 @@ impl P {
     }
 }
 
-/// `<f.c>` → Module. `#define N x` déjà substitués par `clx`.
+/// `<f.c>` → Module. `#define N x` already substituted by `clx`.
 pub fn file(src: &str) -> Result<Json, String> {
     let t = lex(src)?;
     let mut p =

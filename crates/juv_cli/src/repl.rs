@@ -1,13 +1,13 @@
-//! `juv repl` — boucle interactive sur une `Session` persistante.
+//! `juv repl` — interactive loop over a persistent `Session`.
 //!
-//! Le GSP est cumulatif : l'état survit entre les saisies, les
-//! expressions répétées ne coûtent qu'un nœud (hash-consing).
-//! `:` en fin de ligne ouvre un bloc : saisir jusqu'à ligne vide.
+//! The GSP is cumulative: state survives between inputs, repeated
+//! expressions cost one node (hash-consing).
+//! A `:` line ending opens a block: enter until an empty line.
 
 use juv_eval::Session;
 use std::io::{BufRead, Write};
 
-/// Lance le REPL sur stdin/stdout.
+/// Launches the REPL on stdin/stdout.
 pub fn repl() -> i32 {
     let mut session = Session::new();
     let stdin = std::io::stdin();
@@ -46,7 +46,7 @@ pub fn repl() -> i32 {
             }
             _ => {}
         }
-        // Bloc multi-lignes si la ligne finit par ':'
+        // Multi-line block if the line ends with ':'
         let mut src = line;
         if src.trim_end().ends_with(':') {
             read_block(&stdin, &mut src, &mut stdout);
@@ -60,7 +60,7 @@ pub fn repl() -> i32 {
     0
 }
 
-/// Lit un bloc indenté jusqu'à une ligne vide.
+/// Reads an indented block until an empty line.
 fn read_block(stdin: &std::io::Stdin, src: &mut String, out: &mut std::io::Stdout) {
     loop {
         print!("...  ");

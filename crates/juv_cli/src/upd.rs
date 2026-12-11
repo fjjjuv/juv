@@ -1,14 +1,14 @@
-//! `juv update` — vérifie la dernière version via un **gist public**
-//! (le dépôt reste privé : l'API releases exige un token, le raw du
-//! gist est mis en cache CDN des heures — seule `api.github.com/gists`
-//! renvoie le contenu frais, sans auth, 60 req/h/IP). `--apply`
-//! télécharge `juv.exe` et remplace le binaire de façon atomique
+//! `juv update` — checks the latest version via a **public gist**
+//! (the repo stays private: the releases API needs a token, the
+//! gist's raw is CDN-cached for hours — only `api.github.com/gists`
+//! returns fresh content, auth-free, 60 req/h/IP). `--apply`
+//! downloads `juv.exe` and atomically replaces the binary
 //! (rename `.old` → écriture ; Windows accepte de renommer un exe
 //! en cours d'exécution).
 
 use std::process::Command;
 
-/// Canal de version : gist public dédié (bannière uniquement).
+/// Version channel: dedicated public gist (banner only).
 const GIST: &str = "https://api.github.com/gists/c4f857b160531867ff54364cb45ce685";
 
 /// `curl.exe` (Windows 10+, macOS, Linux) — GET → body.
@@ -30,8 +30,8 @@ fn fetch(url: &str, timeout_s: u8) -> Result<String, String> {
     String::from_utf8(curl(url, timeout_s, None)?).map_err(|e| e.to_string())
 }
 
-/// Extrait `"clé": "valeur"` — gère les `\"` dans les valeurs
-/// (le `content` du gist est du JSON échappé dans du JSON).
+/// Extracts `"key": "value"` — handles `\"` inside values
+/// (the gist's `content` is JSON escaped inside JSON).
 fn jfield(json: &str, key: &str) -> Option<String> {
     let pat = format!("\"{key}\"");
     let i = json.find(&pat)? + pat.len();
@@ -51,7 +51,7 @@ fn jfield(json: &str, key: &str) -> Option<String> {
     (k < b.len()).then(|| unescape(&json[j..k]))
 }
 
-/// `\"`→`"`, `\n`→LF, `\\`→`\` — minimal pour `latest.json`.
+/// `\"`→`"`, `\n`→LF, `\\`→`\` — minimal for `latest.json`.
 fn unescape(s: &str) -> String {
     let mut o = String::with_capacity(s.len());
     let mut it = s.chars();
@@ -72,7 +72,7 @@ fn unescape(s: &str) -> String {
 }
 
 /// `(version, url_exe, url_setup)` du `latest.json` du gist —
-/// pub(crate) pour la notif passive (`updp`).
+/// pub(crate) for the passive notification (`updp`).
 pub(crate) fn latest() -> Result<(String, String, String), String> {
     let body = fetch(GIST, 8)?;
     let doc = jfield(&body, "content").ok_or("gist : latest.json absent")?;

@@ -1,8 +1,8 @@
-//! Lexer des valeurs littérales du manifeste `app {}` (M9.1) —
-//! chaînes, listes, dicts `{ "k" = "v" }`, identifiants/nombres.
+//! Lexer of `app {}` manifest literal values (M9.1) —
+//! strings, lists, dicts `{ "k" = "v" }`, identifiers/numbers.
 //! Aucune exécution de code : littéraux uniquement (sandbox).
 
-/// Valeur littérale admise dans `app { ... }`.
+/// Literal value admitted in `app { ... }`.
 #[derive(Debug)]
 pub enum V {
     S(String),
@@ -16,7 +16,7 @@ fn ws(b: &[u8], i: &mut usize) {
     }
 }
 
-/// Découpe le contenu du bloc `app { ... }` en items `k = v`.
+/// Splits the `app { ... }` block's content into `k = v` items.
 pub fn fields(body: &str) -> Result<Vec<(String, V)>, String> {
     let mut out = Vec::new();
     let mut i = 0usize;
@@ -70,7 +70,7 @@ fn string(s: &str, mut i: usize) -> Result<(String, usize), String> {
     Ok((out, i + 1))
 }
 
-/// Lit une valeur littérale à la position `i` → (valeur, suite).
+/// Reads a literal value at position `i` → (value, rest).
 pub fn value(s: &str, mut i: usize) -> Result<(V, usize), String> {
     let b = s.as_bytes();
     ws(b, &mut i);

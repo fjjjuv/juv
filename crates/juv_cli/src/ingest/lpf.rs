@@ -1,6 +1,6 @@
 //! Fonctions Lua : `params` (`...` → star `_va`), `body_end`,
 //! `fn_obj`, `func_stmt` — `function f`, `function t.a.b`,
-//! `function t:m` (`self` injecté, `t.m = m` après le `def`).
+//! `function t:m` (`self` injected, `t.m = m` after the `def`).
 
 use super::jsj::{call, js, name, obj};
 use super::jsl::T;
@@ -90,7 +90,7 @@ pub fn func_stmt(p: &mut P) -> Result<Vec<Json>, String> {
     if segs.len() == 1 {
         return Ok(vec![f]);
     }
-    // Receveur : chaîne `jget` sur les segments sauf le dernier.
+    // Receiver: `jget` chain over segments but the last.
     let mut recv = name(&segs[0]);
     for s in &segs[1..segs.len() - 1] {
         recv = call(name("jget"), vec![recv,

@@ -1,6 +1,6 @@
-//! Bas de la chaîne d'expressions (X1) : bitwise/arith, unaires
+//! Bottom of the expression chain (X1): bitwise/arith, unary
 //! `+x -x ~x`, `await` (unwrap), `**` droite, postfix call/attr/
-//! subscript — atomes composites dans `pypexpr3.rs`.
+//! subscript — composite atoms in `pypexpr3.rs`.
 
 use super::pyp::{a, o, s, P};
 use super::pytok::T;
@@ -52,7 +52,7 @@ fn unary(p: &mut P) -> Result<Json, String> {
     power(p)
 }
 
-/// `x ** y` associatif à droite ; la base est un postfix.
+/// `x ** y` right-associative; the base is a postfix.
 fn power(p: &mut P) -> Result<Json, String> {
     let base = postfix(p)?;
     if !p.is_op("**") {
@@ -68,7 +68,7 @@ fn power(p: &mut P) -> Result<Json, String> {
     ]))
 }
 
-/// `f(x) x.a x[i]` chaînés après un atome.
+/// `f(x) x.a x[i]` chained after an atom.
 fn postfix(p: &mut P) -> Result<Json, String> {
     let mut e = atom(p)?;
     loop {

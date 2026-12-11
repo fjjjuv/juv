@@ -1,13 +1,13 @@
 //! Helpers de `bapk` (M9) : `libjuv.so` via cargo+clang NDK,
-//! keystore debug auto-généré, parcours de fichiers par extension.
+//! auto-generated debug keystore, file walk by extension.
 
 use std::path::{Path, PathBuf};
 
 use crate::jsdk;
 
-/// Racine du workspace juv : ancêtre de `current_exe()` contenant
-/// `crates/juv_ffi/Cargo.toml` (juv.exe vit sous `<ws>/target/<prof>/`).
-/// Surcharge possible : `JUV_WS`.
+/// Juv workspace root: ancestor of `current_exe()` containing
+/// `crates/juv_ffi/Cargo.toml` (juv.exe lives under `<ws>/target/<prof>/`).
+/// Overridable: `JUV_WS`.
 pub(crate) fn workspace() -> Result<PathBuf, String> {
     if let Ok(w) = std::env::var("JUV_WS") {
         return Ok(PathBuf::from(w));
@@ -21,11 +21,11 @@ pub(crate) fn workspace() -> Result<PathBuf, String> {
         })
 }
 
-/// `libjuv.so` pour Android : `cargo -p juv_ffi --target
+/// `libjuv.so` for Android: `cargo -p juv_ffi --target
 /// aarch64-linux-android`. Linker = `clang.exe` du NDK DIRECTEMENT
-/// (les `.cmd` batch explosent sur les chemins avec espaces) +
+/// (`.cmd` batches explode on paths with spaces) +
 /// `--target=aarch64-linux-android24` en link-arg. Le build tourne
-/// depuis la racine du workspace (le `.juv` de l'app vit ailleurs).
+/// from the workspace root (the app's `.juv` lives elsewhere).
 pub fn build_libjuv(jb: &Path) -> Result<PathBuf, String> {
     let clang = jsdk::ndk_clang_exe()
         .ok_or("clang.exe NDK absent")?;
@@ -60,7 +60,7 @@ pub fn build_libjuv(jb: &Path) -> Result<PathBuf, String> {
         .find(|p| p.exists())
         .ok_or("libjuv.so produite introuvable")?;
     // `aapt add` : nom d'entrée = chemin relatif au CWD → `lib/…`
-    // (convention .apk ; `jniLibs/` reste pour le projet gradle).
+    // (.apk convention; `jniLibs/` stays for the gradle project).
     let dst = jb.join("lib/arm64-v8a/libjuv.so");
     let _ = std::fs::create_dir_all(dst.parent().unwrap());
     std::fs::copy(&so, &dst).map_err(|e| format!("copie .so : {e}"))?;
@@ -70,7 +70,7 @@ pub fn build_libjuv(jb: &Path) -> Result<PathBuf, String> {
     Ok(dst)
 }
 
-/// Keystore debug auto-généré (`keytool` du JDK) — nommé, stable.
+/// Auto-generated debug keystore (JDK's `keytool`) — named, stable.
 pub fn debug_keystore(jb: &Path) -> Result<PathBuf, String> {
     let ks = jb.join("juv-debug.keystore");
     if ks.exists() {
@@ -92,7 +92,7 @@ pub fn debug_keystore(jb: &Path) -> Result<PathBuf, String> {
     Ok(ks)
 }
 
-/// Récursif : collecte les fichiers d'extension `ext` sous `d`.
+/// Recursive: collects files of extension `ext` under `d`.
 pub fn walk(d: &Path, ext: &str, out: &mut Vec<String>) {
     if let Ok(rd) = std::fs::read_dir(d) {
         for e in rd.flatten() {

@@ -1,5 +1,5 @@
 //! Dispatch stmt + blocs du front Rust. `;` non significatif
-//! hors expression — `semi` avant chaque stmt. `let`/`if`/
+//! outside expression — `semi` before each stmt. `let`/`if`/
 //! `while`/`loop`/`for`/`match` → rcs2-4 ; items (`fn`/`struct`/
 //! `impl`/…) → rcd2 ; exprs → rce3.
 
@@ -8,7 +8,7 @@ use super::jsl::T;
 use super::rc::P;
 use juv_eval::json_parse::Json;
 
-/// Stmts jusqu'à `}` (consommé) ou eof.
+/// Stmts until `}` (consumed) or eof.
 pub(super) fn block(p: &mut P) -> Result<Vec<Json>, String> {
     let mut body = vec![];
     loop {
@@ -24,7 +24,7 @@ pub(super) fn block(p: &mut P) -> Result<Vec<Json>, String> {
     }
 }
 
-/// `{B}` attendu (corps de if/while/fn — obligatoire en Rust).
+/// `{B}` expected (if/while/fn body — mandatory in Rust).
 pub(super) fn braces(p: &mut P) -> Result<Vec<Json>, String> {
     p.nl();
     if !p.at_p(b'{') {
@@ -93,7 +93,7 @@ pub fn stmt(p: &mut P) -> Result<Vec<Json>, String> {
     }
     for k in ["async", "unsafe", "move", "dyn"] {
         if p.kw(k) {
-            p.i += 1; // modificateur — le stmt suivant compte
+            p.i += 1; // modifier — the next stmt counts
             return stmt(p);
         }
     }

@@ -1,5 +1,5 @@
-//! Contrôle JS (`jsp`) : `if/else if/else` → `If` (ore chaînée),
-//! `while`, `do…while` → `while true` + garde inversée, `for` —
+//! JS control (`jsp`): `if/else if/else` → `If` (chained ore),
+//! `while`, `do…while` → `while true` + inverted guard, `for` —
 //! `of`/`in` → `For` ; C-style → `jspf` (range canonique ou
 //! dé-sucrage `init; while(test){…;step}`).
 
@@ -11,16 +11,16 @@ use super::jsl::T;
 use juv_eval::json_parse::Json;
 
 /// `if (e) s [else …]` — `else if` → `ore=[If]` (l'émetteur
-/// produit `elif`/`else` sur la chaîne).
+/// produces `elif`/`else` on the chain).
 pub fn if_(p: &mut P) -> Result<Json, String> {
     p.i += 1;
     p.open(b'(')?;
     let test = expr(p)?;
     p.close(b')')?;
     let body = suite(p)?;
-    // `if (x) y(); else z()` — un `;` peut précéder `else`,
-    // mais il ne se consomme qu'en lookahead (sinon `boundary`
-    // perd le terminateur du statement).
+    // `if (x) y(); else z()` — a `;` may precede `else`,
+    // but it's only consumed in lookahead (else `boundary`
+    // loses the statement terminator).
     let mut q = p.clone();
     semi(&mut q);
     let ore = if q.kw("else") {
@@ -53,7 +53,7 @@ pub fn while_(p: &mut P) -> Result<Json, String> {
 pub fn dowhile(p: &mut P) -> Result<Json, String> {
     p.i += 1;
     let mut body = suite(p)?;
-    // `do y(); while (x)` — `;` avant `while` : lookahead.
+    // `do y(); while (x)` — `;` before `while`: lookahead.
     let mut q = p.clone();
     semi(&mut q);
     if !q.kw("while") { return Err("'while' attendu après 'do'".into()); }
@@ -76,7 +76,7 @@ pub fn dowhile(p: &mut P) -> Result<Json, String> {
     ))
 }
 
-/// `for (` : `of`/`in` → `For` ; sinon C-style (`jspf`).
+/// `for (`: `of`/`in` → `For`; else C-style (`jspf`).
 pub fn for_(p: &mut P) -> Result<Vec<Json>, String> {
     p.i += 1;
     p.open(b'(')?;
@@ -93,7 +93,7 @@ pub fn for_(p: &mut P) -> Result<Vec<Json>, String> {
         };
         if kw {
             p.i += 2;
-            // `for…of` sur itérateur `{_it,_i}` → `jvalues` extrait.
+            // `for…of` on a `{_it,_i}` iterator → `jvalues` extracts.
             let it = super::jsj::call(
                 super::jsj::name("jvalues"), vec![expr(p)?]);
             p.close(b')')?;
@@ -104,8 +104,8 @@ pub fn for_(p: &mut P) -> Result<Vec<Json>, String> {
             )]);
         }
     }
-    // `for ({a, b: c, d = 1} of os)` — chaque élément
-    // déstructuré (`expand_obj` gère défauts et imbrication).
+    // `for ({a, b: c, d = 1} of os)` — each element
+    // destructured (`expand_obj` handles defaults and nesting).
     if p.at_p(b'{') {
         let bs = super::jspd2::pattern_obj(p)?;
         p.nl();

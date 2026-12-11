@@ -1,6 +1,6 @@
 //! Atomes Elixir : num/str (`#{}`→concat `str`), `:a`→`"a"`,
 //! `true/false/nil`, `(e)`, `fn`→Lambda, `if`/`case`/`cond`/
-//! `for`/`receive`/`try` en EXPR (valeur), unaires `-`/`+`/
+//! `for`/`receive`/`try` as EXPR (value), unary `-`/`+`/
 //! `!`/`not`/`^`(pin)/`&`(capture)/`@`(attr). Littéraux
 //! composés `[`/`{`/`%` → `elpe2b`.
 
@@ -104,7 +104,7 @@ fn id_or_kw(p: &mut P, s: &str) -> Result<Json, String> {
         "try" => return super::elps7::try_expr(p),
         "with" => return super::elps7::with_expr(p),
         _ if s.starts_with(':') => {
-            // `:x.f` = appel de module Erlang (`:math.sqrt`).
+            // `:x.f` = Erlang module call (`:math.sqrt`).
             if p.at_op(".") && matches!(p.at(1), T::Id(_)) {
                 p.i += 1;
                 let f = super::elpb::ident(p)?;
@@ -127,7 +127,7 @@ fn id_or_kw(p: &mut P, s: &str) -> Result<Json, String> {
                         obj("Const", &[("v", Json::Str(f))])])
                 };
             }
-            // `M.f` où `M` est un `defmodule` aplati → `f` nu.
+            // `M.f` where `M` is a flattened `defmodule` → bare `f`.
             if is_mod {
                 let id = super::pyexpr::s(&e, "id").to_string();
                 if let Some((m, f)) = id.rsplit_once('.') {

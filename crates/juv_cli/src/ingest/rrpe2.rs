@@ -1,6 +1,6 @@
 //! Atomes R (T3) : `T/F/NULL/NA/NaN/Inf`, ident pointés,
 //! `(e)`, `if (c) e else e` → IfExp, `function(x) e` → Lambda
-//! (bloc multi-stmt → marqueur `FnExpr`, résolu par `f <- f`),
+//! (multi-stmt block → `FnExpr` marker, resolved by `f <- f`),
 //! unaires `-x +x !x ~x ?x`. `-2^2` = `-(2^2)` (unair < `^`).
 
 use super::jsj::*;
@@ -66,7 +66,7 @@ fn high(p: &mut P) -> Result<Json, String> {
     Ok(l)
 }
 
-/// Ident / mot-clé littéral / `if` / `function`.
+/// Ident / literal keyword / `if` / `function`.
 fn id_or_kw(p: &mut P, s: &str) -> Result<Json, String> {
     p.i += 1;
     let e = match s {
@@ -87,7 +87,7 @@ fn id_or_kw(p: &mut P, s: &str) -> Result<Json, String> {
 }
 
 /// `if (c) e else e` (expression) → `IfExp`. Corps `{…}` →
-/// dernier stmt si `ExprStmt`/`Return` unique.
+/// last stmt if lone `ExprStmt`/`Return`.
 pub fn if_expr(p: &mut P) -> Result<Json, String> {
     p.p(b'(')?;
     let c = super::rrpe::expr(p, 0)?;
@@ -123,7 +123,7 @@ fn one_expr(p: &mut P) -> Result<Json, String> {
 }
 
 /// `function(args) e|{…}` → `Lambda` (expr unique) ou marqueur
-/// `FnExpr` (bloc — résolu en `Fn` par `name <- function`).
+/// `FnExpr` (block — resolved to `Fn` by `name <- function`).
 pub fn lambda(p: &mut P) -> Result<Json, String> {
     let (args, defs, star) = super::rrps2::params(p)?;
     let (b, braced) = super::rrpb::body(p)?;

@@ -7,13 +7,13 @@ use super::jsj::*;
 use super::elp::P;
 use juv_eval::json_parse::Json;
 
-/// `l op r` → nœud Json.
+/// `l op r` → Json node.
 pub fn infix(_p: &mut P, o: &str, l: Json, r: Json) -> Result<Json, String> {
     Ok(match o {
         ".." => call(name("range"),
             vec![l, bin(r, "Add", obj("Const", &[("v", jn(1.0))]))]),
         "//" => {
-            // `a..b//s` — `l` est déjà `range(a,b+1)` ; rajoute st.
+            // `a..b//s` — `l` is already `range(a,b+1)`; adds st.
             use super::pyexpr::{arr, tag};
             if tag(&l) == "Call" {
                 let f = super::pyexpr::get(&l, "f").unwrap_or(&Json::Null);
@@ -51,7 +51,7 @@ pub fn infix(_p: &mut P, o: &str, l: Json, r: Json) -> Result<Json, String> {
 }
 
 /// `x |> f` / `x |> f(a)` → `f(x)` / `f(x, a)` (pipe Elixir).
-/// Le callee repasse par `call_of` (routage `Enum.*` etc.).
+/// The callee goes through `call_of` again (`Enum.*` routing etc.).
 fn pipe(l: Json, r: Json) -> Result<Json, String> {
     use super::pyexpr::{arr, get, tag};
     if tag(&r) == "Call" {
@@ -64,13 +64,13 @@ fn pipe(l: Json, r: Json) -> Result<Json, String> {
 }
 
 /// `f(…)`/`f.(…)`/`v[i]`/`x.f` (non-`f(` — `.f` seul = jget,
-/// `.f(`/`f.(` = appel). `A.b` module déjà fusionné par atom.
+/// `.f(`/`f.(` = call). `A.b` module already fused by atom.
 pub fn postfix(p: &mut P, mut e: Json) -> Result<Json, String> {
     loop {
         p.nl();
         if p.at_p(b'(') || (p.at_op(".") && matches!(p.at(1), T::P(b'('))) {
             if p.at_op(".") {
-                p.i += 1; // `f.(args)` — appel de closure
+                p.i += 1; // `f.(args)` — closure call
             }
             p.i += 1; // `(`
             p.nl();
@@ -103,5 +103,5 @@ pub fn postfix(p: &mut P, mut e: Json) -> Result<Json, String> {
     }
 }
 
-// `T` utilisé par la garde `f.(`.
+// `T` used by the `f.(` guard.
 use super::jsl::T;

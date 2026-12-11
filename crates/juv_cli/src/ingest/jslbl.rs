@@ -1,9 +1,9 @@
 //! Labels JS `lbl: stmt` → exceptions sentinelles : `break lbl` →
-//! `raise _Lb_lbl()` capturé par un `try` autour du stmt ; `continue
-//! lbl` → `raise _Lc_lbl()` capturé dans le corps de la boucle
+//! `raise _Lb_lbl()` caught by a `try` around the stmt; `continue
+//! lbl` → `raise _Lc_lbl()` caught inside the loop
 //! (absorbé = itération suivante). Classes `_Lb_lbl`/`_Lc_lbl` en
-//! tête du `try` — labels imbriqués = classes distinctes.
-//! `continue` dans un case de switch : `_Lc_JCnt` (jscnt).
+//! head of the `try` — nested labels = distinct classes.
+//! `continue` in a switch case: `_Lc_JCnt` (jscnt).
 
 use super::jsj::{call, js, name, obj, P};
 use super::pyexpr::{get, tag};
@@ -57,7 +57,7 @@ pub fn labeled(p: &mut P, lbl: &str) -> Result<Vec<Json>, String> {
     Ok(vec![tryp(body, name(&format!("_Lb_{lbl}")))])
 }
 
-/// `e` + `:` (bras `_`) — `lbl: stmt` ou erreur.
+/// `e` + `:` (`_` arm) — `lbl: stmt` or error.
 pub fn named(p: &mut P, e: &Json) -> Result<Vec<Json>, String> {
     p.i += 1;
     if tag(e) != "Name" {

@@ -1,4 +1,4 @@
-//! IIFE JS : `let x = (function(…){B})(a)` → `def _I_x` + appel ;
+//! JS IIFE: `let x = (function(…){B})(a)` → `def _I_x` + call;
 //! nue `(function(){B})(a);` en statement → `def _iifeN`.
 
 use super::jse::expr;
@@ -8,7 +8,7 @@ use super::jsl::T;
 use juv_eval::json_parse::Json;
 
 /// `(function(…){B})(args)` IIFE → `def _I_<nm>` + `nm = _I_<nm>(a)`
-/// — `p` sur `(` devant `function` ; `None` si forme non reconnue.
+/// — `p` on `(` before `function`; `None` if unrecognized shape.
 pub fn iife(p: &mut P, nm: &str) -> Result<Option<Vec<Json>>, String> {
     p.open(b'(')?;
     if !p.kw("function") {
@@ -44,7 +44,7 @@ pub fn iife(p: &mut P, nm: &str) -> Result<Option<Vec<Json>>, String> {
 }
 
 /// `(function(){B})(a)` nu en statement → `def _iifeN` + `ExprStmt`
-/// (appel seul). Essai sur clone, commit si reconnu.
+/// (call alone). Try on a clone, commit if recognized.
 pub fn iife_stmt(p: &mut P) -> Result<Option<Vec<Json>>, String> {
     if !(p.at_p(b'(') && matches!(p.at(1), T::Id(f) if f == "function")) {
         return Ok(None);

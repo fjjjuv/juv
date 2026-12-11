@@ -1,14 +1,14 @@
-//! Installation auto du SDK hôte (M9) — invoquée par `juv build`
-//! quand un outil manque : cmdline-tools (zip Google), puis
-//! `sdkmanager` installe platform/build-tools/NDK. Échec réseau →
-//! `Err` nommé (jamais de crash mi-build).
+//! Auto-install of the host SDK (M9) — invoked by `juv build`
+//! when a tool is missing: cmdline-tools (Google zip), then
+//! `sdkmanager` installs platform/build-tools/NDK. Network failure →
+//! named `Err` (never a mid-build crash).
 
 use std::path::Path;
 use std::process::Command;
 
 use crate::jsdk;
 
-/// Installe les cmdline-tools (zip Google → `~/.juvsdk/cmdline-tools/latest`).
+/// Installs cmdline-tools (Google zip → `~/.juvsdk/cmdline-tools/latest`).
 pub fn bootstrap_cmdtools() -> Result<bool, String> {
     if jsdk::sdkmanager().is_some() {
         return Ok(true);
@@ -36,7 +36,7 @@ pub fn bootstrap_cmdtools() -> Result<bool, String> {
     if !st.success() {
         return Err("extraction cmdtools.zip échouée".into());
     }
-    // le zip contient `cmdline-tools/` à la racine — la caser en `latest`
+    // the zip contains `cmdline-tools/` at root — house it as `latest`
     let inner = jsdk::sdk_dir().join("cmdline-tools");
     let latest = inner.join("latest");
     let flat = inner.join("cmdline-tools");
@@ -67,7 +67,7 @@ pub fn sdk_install(pkgs: &[&str]) -> Result<(), String> {
     st.success().then_some(()).ok_or_else(|| "sdkmanager a échoué".into())
 }
 
-/// Téléchargement : PowerShell sous Windows, curl/wget ailleurs.
+/// Download: PowerShell on Windows, curl/wget elsewhere.
 pub fn download(url: &str, dst: &Path) -> Result<(), String> {
     let ok = if cfg!(windows) {
         Command::new("powershell")

@@ -1,8 +1,8 @@
 //! Lexer Rust → `jsl::T`. `//`/`/* */` (imbriqués !), `r"…"`/
 //! `r#"…"#`/`b"…"`/`br"…"`, `'x'` char vs `'a` lifetime →
-//! `T::Id("'a")` (marqueur, le parseur refuse labels/durées),
+//! `T::Id("'a")` (marker, the parser refuses labels/lifetimes),
 //! suffixes numériques (`i32`/`u64`/`f64`…), `::` `=>` `..=` `..`
-//! `->`, `#` pour les attributs.
+//! `->`, `#` for attributes.
 
 use super::jsl::T;
 use juv_eval::json_parse::Json;
@@ -97,7 +97,7 @@ pub fn lex(src: &str) -> Result<Vec<T>, String> {
     Ok(v)
 }
 
-/// `r"…"` `r#"…"#` `b"…"` `br"…"` `br#"…"#` — préfixes chaînes.
+/// `r"…"` `r#"…"#` `b"…"` `br"…"` `br#"…"#` — string prefixes.
 fn str_prefix(b: &[u8], i: usize) -> bool {
     let s: String = (i..i + 4)
         .filter_map(|k| b.get(k))
@@ -112,7 +112,7 @@ fn str_prefix(b: &[u8], i: usize) -> bool {
     false
 }
 
-/// `Json::Num` → nœud `Const` — réexport du helper C.
+/// `Json::Num` → `Const` node — re-export of the C helper.
 pub fn jnc(x: f64) -> Json {
     super::clx::jnc(x)
 }

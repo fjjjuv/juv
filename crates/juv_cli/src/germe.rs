@@ -1,7 +1,7 @@
-//! `juv germe <file.juv>` — I-7 v0 : écrit `<file>.juvgerm` = fichier
-//! *germe* : manifeste `JUVGERM1` (date, nœuds, fns, sigs cristal)
-//! + le blob `.gspdb` (graphe + traces, à produire par `juv trace`).
-//! Éclosion/optimisation par-CPU à l'installation = suite.
+//! `juv germe <file.juv>` — I-7 v0: writes `<file>.juvgerm` = file
+//! *germ*: `JUVGERM1` manifest (date, nodes, fns, crystal sigs)
+//! + the `.gspdb` blob (graph + traces, produced by `juv trace`).
+//! Hatching/per-CPU optimization at install = next step.
 
 use juv_gsp::NodeKind;
 use std::path::Path;
@@ -15,7 +15,7 @@ pub fn germe(path: Option<&String>) -> i32 {
         Ok(t) => t,
         Err(code) => return code,
     };
-    // Le germe embarque le `.gspdb` (GSP + traces) s'il existe.
+    // The germ embeds the `.gspdb` (GSP + traces) if it exists.
     let db = Path::new(path).with_extension("gspdb");
     let blob = std::fs::read(&db).unwrap_or_default();
     let fns = (0..g.len())
@@ -41,7 +41,7 @@ pub fn germe(path: Option<&String>) -> i32 {
             "note : pas de .gspdb — `juv trace` d'abord pour embarquer \
              graphe+traces (germe = source seule aujourd'hui)"
         );
-        // germe minimal : graphe textual dump comme graine
+        // minimal germ: textual graph dump as the seed
         out += "|gspdb|0\n";
     } else {
         out += &format!("|gspdb|{}\n", blob.len());

@@ -1,8 +1,8 @@
 //! Lexer Python maison (X1) — tokens + INDENT/DEDENT, lignes
-//! logiques, `\` continuation, `()`/`[]`/`{}` suppressant les Nl.
-//! Corps des tokens/strings : `pytoks.rs`/`pytokf.rs`/`pytoke.rs`.
+//! logical, `\` continuation, `()`/`[]`/`{}` suppressing Nls.
+//! Token/string bodies: `pytoks.rs`/`pytokf.rs`/`pytoke.rs`.
 
-/// Token : ident/mot-clé brut (`Id`), littéraux décodés, opérateur.
+/// Token: raw ident/keyword (`Id`), decoded literals, operator.
 #[derive(Debug, Clone, PartialEq)]
 pub enum T {
     Nl,
@@ -12,7 +12,7 @@ pub enum T {
     Id(String),
     Num(f64),
     Str(String),
-    /// f-string découpée : littéraux + tokens des `{expr}`.
+    /// f-string split: literals + `{expr}` tokens.
     Fs(Vec<FPt>),
     Op(&'static str),
 }
@@ -24,7 +24,7 @@ pub enum FPt {
     X(Vec<T>),
 }
 
-/// `src` → suite de tokens avec Ind/Ded/Nl/Eof (indent-aware).
+/// `src` → token suite with Ind/Ded/Nl/Eof (indent-aware).
 pub fn toks(src: &str) -> Result<Vec<T>, String> {
     let mut lx = Lx {
         b: src.as_bytes(), i: 0, out: Vec::new(),
@@ -74,8 +74,8 @@ impl Lx<'_> {
         Ok(())
     }
 
-    /// `#` commentaire ou `\` continuation : saute jusqu'au `\n`
-    /// inclus — jamais de Nl ni d'effet sur l'indent.
+    /// `#` comment or `\` continuation: skips up to the `\n`
+    /// included — never an Nl nor an indent effect.
     fn cont(&mut self) {
         while self.i < self.b.len() && self.b[self.i] != b'\n' {
             self.i += 1;
@@ -87,7 +87,7 @@ impl Lx<'_> {
     }
 
     /// Début de ligne : mesure l'indent (lignes vides sautées),
-    /// émet Ind/Ded puis le Nl de la ligne précédente.
+    /// emits Ind/Ded then the previous line's Nl.
     fn line_start(&mut self) -> Result<(), String> {
         let mut col = 0usize;
         while self.i < self.b.len() {

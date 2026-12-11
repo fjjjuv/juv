@@ -9,7 +9,7 @@ use juv_eval::json_parse::Json;
 
 /// `function name(a, b=1; kw)…end` / `name(a) = e` (court) →
 /// `Fn` ; nom pointé `A.f` → `A_f` (v0). `;` kwargs = positional
-/// avec défauts (v0).
+/// with defaults (v0).
 pub fn func(p: &mut P) -> Result<Vec<Json>, String> {
     let mut n = ident(p)?;
     while p.at_op(".") {
@@ -35,7 +35,7 @@ pub fn func(p: &mut P) -> Result<Vec<Json>, String> {
 }
 
 /// `a, b=1, c::T, x...` → (args [`Json::Str`], defs alignés,
-/// star optionnel). `::T` effacé, `;` = `,` (kwargs v0).
+/// optional star). `::T` erased, `;` = `,` (v0 kwargs).
 fn params(p: &mut P) -> Result<(Vec<Json>, Vec<Json>, Json), String> {
     p.nl();
     let mut ps: Vec<(String, Option<Json>)> = vec![];
@@ -91,8 +91,8 @@ fn splat_n(n: &mut String) {
     }
 }
 
-/// `def name(args):` — `defs` = suffixe des args (défauts
-/// traînants ; `None` dans les défauts intermédiaires = none).
+/// `def name(args):` — `defs` = trailing args (default
+/// trailing; `None` in middle defaults = none).
 pub(super) fn fn_(
     n: &str,
     args: Vec<Json>,

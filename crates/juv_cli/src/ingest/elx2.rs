@@ -1,5 +1,5 @@
 //! Helpers du lexer Elixir — `num` (`0x`/`0b`/`0o`/`e±`/`?a`,
-//! `.` seulement suivi d'un chiffre pour `1..5`) et `atom`
+//! `.` only followed by a digit for `1..5`) and `atom`
 //! (`:name`/`:"q"` → `Id(":name")`).
 
 use super::jsl::T;

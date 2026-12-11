@@ -1,13 +1,13 @@
-//! Contrôle Rust : `if`/`else if`/`else`, `while`, `loop`→
+//! Rust control: `if`/`else if`/`else`, `while`, `loop`→
 //! `While(true)`, `for pat in it` → `For` (déstructuration
-//! `(a,b)` → `a=_t[0]` en tête de corps). `let`-patterns
+//! `(a,b)` → `a=_t[0]` at body top). `let` patterns
 //! (`if let`/`while let`) refusés en v0.
 
 use super::jsj::{name, obj};
 use super::rc::P;
 use juv_eval::json_parse::Json;
 
-/// `if c {B} else …` — cond sans parens obligatoire.
+/// `if c {B} else …` — paren-less cond mandatory.
 pub fn if_(p: &mut P) -> Result<Vec<Json>, String> {
     p.i += 1; // `if`
     if p.kw("let") {
@@ -75,7 +75,7 @@ pub fn for_(p: &mut P) -> Result<Vec<Json>, String> {
 }
 
 /// Pattern de `for` : `x`, `mut x`, `_`, `(a, b)` → tg + stmts
-/// de déstructuration à insérer en tête de corps.
+/// destructuring to insert at body top.
 fn for_pat(p: &mut P) -> Result<(Json, Vec<Json>), String> {
     p.nl();
     for k in ["mut", "ref", "move"] {

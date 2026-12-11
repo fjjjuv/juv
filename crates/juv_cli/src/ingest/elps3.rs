@@ -1,14 +1,14 @@
 //! Patterns Elixir — `clauses` (`pat [when g] -> stmts`),
 //! `pat_chain`/`pat_chain_expr` (`case`→If/IfExp), `merge_clauses`
-//! (`def` multi-clauses→`Fn`+`if` interne), `tailify` (retour
+//! (multi-clause `def`→`Fn`+internal `if`), `tailify` (return
 //! implicite), `destructure` (`{a,b}`/`[h|t]`=v), `fn_`→Lambda.
 
 use super::jsj::*;
 use super::elp::P;
 use juv_eval::json_parse::Json;
 
-/// Clauses `pat [when g] -> stmts` jusqu'à `end` (consommé).
-/// `cond` : `pat` = expr-condition (pas de pattern).
+/// `pat [when g] -> stmts` clauses until `end` (consumed).
+/// `cond`: `pat` = condition-expr (no pattern).
 pub fn clauses(
     p: &mut P,
 ) -> Result<Vec<(Json, Option<Json>, Vec<Json>)>, String> {
@@ -39,7 +39,7 @@ pub fn clauses(
                 break;
             }
             // Clause suivante ? `expr ->` en lookahead (un stmt
-            // de corps ne se termine jamais par `->`).
+            // body never ends with `->`).
             let save = p.i;
             if super::elpe::expr(p, 0).is_ok() && p.at_op("->") {
                 p.i = save;

@@ -8,7 +8,7 @@ use super::rc::P;
 use juv_eval::json_parse::Json;
 
 /// `enum N { A, B = e, C(T) }` — variants unitaires → consts
-/// `N_A = idx` ; variants à données → refusé v0.
+/// `N_A = idx`; data-carrying variants → refused v0.
 pub fn enum_(p: &mut P) -> Result<Vec<Json>, String> {
     p.i += 1;
     let T::Id(n) = p.bump() else {
@@ -35,7 +35,7 @@ pub fn enum_(p: &mut P) -> Result<Vec<Json>, String> {
         } else if p.at_op("=") {
             p.i += 1;
             let e = super::rce::expr(p)?;
-            // discriminant explicite → le compteur suit (const only)
+            // explicit discriminant → the counter follows (const only)
             if let Json::Obj(o) = &e {
                 if let Some(Json::Num(x)) = o.get("v") {
                     k = *x;
@@ -81,7 +81,7 @@ pub fn mod_(p: &mut P) -> Result<Vec<Json>, String> {
 }
 
 /// `trait`/`type`/`union`/`extern`/`macro*` — items sautés
-/// (jusqu'à `;` ou bloc `{}` équilibré).
+/// (until `;` or balanced `{}` block).
 pub fn skip_item(p: &mut P) -> Result<Vec<Json>, String> {
     while !matches!(p.peek(), T::Eof | T::P(b'{')) && !p.at_op(";") {
         p.i += 1;
@@ -118,7 +118,7 @@ pub fn const_(p: &mut P) -> Result<Vec<Json>, String> {
 }
 
 /// `pub`/`pub(crate)`/`pub(super)`/`pub(in …)` → qualifieur sauté,
-/// puis l'item suivant.
+/// then the next item.
 pub fn pub_(p: &mut P) -> Result<Vec<Json>, String> {
     p.i += 1;
     if p.at_p(b'(') {

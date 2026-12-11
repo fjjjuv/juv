@@ -1,13 +1,13 @@
 //! Items Rust : `struct`→`class` (init champs `=none` + méthodes
-//! `impl` pré-scannées), `impl` (intrinsèque → class si struct
-//! inconnu, trait `impl T for U` → sauté). Autres items → `rcd3`.
+//! pre-scanned `impl`s), `impl` (intrinsic → class if struct
+//! unknown, `impl T for U` trait → skipped). Other items → `rcd3`.
 
 use super::jsj::{assign, attr, name, obj, js};
 use super::jsl::T;
 use super::rc::P;
 use juv_eval::json_parse::Json;
 
-/// `Fn` avec `defs` alignés sur la fin des args.
+/// `Fn` with `defs` aligned to the end of args.
 pub(super) fn fn_defs(
     nm: &str,
     args: Vec<String>,
@@ -78,7 +78,7 @@ fn class_obj(p: &mut P, n: &str, fs: &[String]) -> Result<Json, String> {
     Ok(class(n, body))
 }
 
-/// Corps `impl` : membres `pub`/`fn` jusqu'à `}` ou `hi`.
+/// `impl` body: `pub`/`fn` members until `}` or `hi`.
 fn impl_members(p: &mut P, hi: usize) -> Result<Vec<Json>, String> {
     let mut body = vec![];
     while p.i < hi && !p.at_p(b'}') {
@@ -103,8 +103,8 @@ fn impl_members(p: &mut P, hi: usize) -> Result<Vec<Json>, String> {
     Ok(body)
 }
 
-/// `impl N {…}` isolé : struct connu → déjà émis (skip) ; sinon
-/// `class N` avec méthodes (pas d'init champs).
+/// Isolated `impl N {…}`: known struct → already emitted (skip);
+/// else `class N` with methods (no field init).
 pub fn impl_(p: &mut P) -> Result<Vec<Json>, String> {
     p.i += 1;
     if p.at_op("<") {
@@ -121,10 +121,10 @@ pub fn impl_(p: &mut P) -> Result<Vec<Json>, String> {
         p.i += 1;
     }
     if p.structs.contains_key(&ty) {
-        let _ = p.skip_bal(b'{'); // déjà fusionné à la décl
+        let _ = p.skip_bal(b'{'); // already fused to the decl
         return Ok(vec![]);
     }
-    // struct non déclarée ici → class méthodes-seules
+    // struct not declared here → methods-only class
     p.i += 1; // `{`
     p.imps.push(ty.clone());
     let body = impl_members(p, usize::MAX)?;
@@ -133,7 +133,7 @@ pub fn impl_(p: &mut P) -> Result<Vec<Json>, String> {
     Ok(vec![class(&ty, body)])
 }
 
-/// Nœud `Class` simple (sans bases ni décs).
+/// Simple `Class` node (no bases or decs).
 fn class(n: &str, body: Vec<Json>) -> Json {
     obj("Class", &[("name", js(n)), ("bases", Json::Arr(vec![])),
         ("body", Json::Arr(body)), ("decs", Json::Arr(vec![]))])

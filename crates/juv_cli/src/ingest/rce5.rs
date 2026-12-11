@@ -58,7 +58,7 @@ pub fn if_expr(p: &mut P) -> Result<Json, String> {
     Ok(obj("IfExp", &[("b", a), ("test", c), ("o", b)]))
 }
 
-/// `{ e }` bloc d'une seule expression (if-expr).
+/// `{ e }` single-expression block (if-expr).
 pub fn one_expr_block(p: &mut P) -> Result<Json, String> {
     p.nl();
     if !p.at_p(b'{') {

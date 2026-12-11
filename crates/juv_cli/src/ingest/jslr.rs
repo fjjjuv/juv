@@ -1,11 +1,11 @@
-//! Scan `/pat/flags` pour `jsl::lex` — `/` ambigu : regex si le
-//! token précédent n'est pas un opérande (début, opérateur,
-//! `(`/`[`/`{`, mot-clé attendant une expression) ; division sinon.
+//! `/pat/flags` scan for `jsl::lex` — ambiguous `/`: regex if
+//! the previous token isn't an operand (start, operator,
+//! `(`/`[`/`{`, keyword awaiting an expression); division else.
 
 use super::jsl::T;
 
-/// `/` peut ouvrir une regex après : rien, `Nl`, un opérateur,
-/// `(`/`[`/`{`, ou un mot-clé de position-expression.
+/// `/` may open a regex after: nothing, `Nl`, an operator,
+/// `(`/`[`/`{`, or an expression-position keyword.
 pub fn re_ok(prev: Option<&T>) -> bool {
     match prev {
         None | Some(T::Nl) | Some(T::Op(_)) | Some(T::Eof) => true,
@@ -20,8 +20,8 @@ pub fn re_ok(prev: Option<&T>) -> bool {
     }
 }
 
-/// Lit `/…/flags` (`i` pointe sur le `/`) → `(pat, flags)`.
-/// `\` échappe, `[…]` protège les `/` internes.
+/// Reads `/…/flags` (`i` on the `/`) → `(pat, flags)`.
+/// `\` escapes, `[…]` protects inner `/`s.
 pub fn re_scan(b: &[u8], i: &mut usize) -> Result<(String, String), String> {
     *i += 1;
     let st = *i;

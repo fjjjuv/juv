@@ -1,12 +1,12 @@
-//! Pré-scan `impl` — trouve les corps `impl Nom {…}` dans le
-//! flux de tokens pour les fusionner à la `class` émise au
+//! `impl` pre-scan — finds `impl Nom {…}` bodies in the
+//! token stream to merge them into the `class` emitted at
 //! `struct`. `impl Tr for T` (trait) ignoré.
 
 use super::jsl::T;
 use std::collections::BTreeMap;
 
-/// Pré-scan des corps `impl Nom {…}` → (spans, noms de méthodes
-/// par type). `impl Tr for T` (trait) ignoré.
+/// Pre-scan of `impl Nom {…}` bodies → (spans, method names
+/// per type). `impl Tr for T` (trait) ignored.
 pub fn scan_impls(
     t: &[T],
 ) -> (

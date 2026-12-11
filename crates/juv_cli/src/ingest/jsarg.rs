@@ -1,15 +1,15 @@
-//! `arguments` JS (`function f(…) { … arguments … }`) : quand le
-//! corps y réfère, signature → `def f(*arguments):` + prologue
-//! `a_i = jget(arguments, i)` (absent → none = `undefined` ;
+//! JS `arguments` (`function f(…) { … arguments … }`): when the
+//! body references it, signature → `def f(*arguments):` + prologue
+//! `a_i = jget(arguments, i)` (absent → none = `undefined`;
 //! défaut `d` → `(d if jget(…) is none else jget(…))`) et
-//! `r = arguments[n:]` pour `...r`. Flèches exclues (JS : elles
-//! n'ont pas de `arguments` propre).
+//! `r = arguments[n:]` for `...r`. Arrows excluded (JS: they
+//! have no own `arguments`).
 
 use super::jsj::{assign, call, cmp, jn, name, obj};
 use juv_eval::json_parse::Json;
 
-/// `arguments` référencé dans l'arbre — les Fn/Lambda imbriqués
-/// ont le leur (frontière : on ne descend pas dedans).
+/// `arguments` referenced in the tree — nested Fn/Lambda have
+/// theirs (boundary: we don't descend into them).
 fn uses(j: &Json) -> bool {
     let t = super::pyexpr::tag(j);
     if t == "Fn" || t == "Lambda" {
@@ -25,7 +25,7 @@ fn uses(j: &Json) -> bool {
     }
 }
 
-/// Réécrit `(args, defs, star, body)` si `arguments` est utilisé.
+/// Rewrites `(args, defs, star, body)` if `arguments` is used.
 pub fn apply(
     args: Vec<String>,
     defs: Vec<Json>,
@@ -44,7 +44,7 @@ pub fn apply(
         .iter()
         .enumerate()
         .map(|(i, a)| {
-            // `defs` alignés à la fin des args (AST-Python).
+            // `defs` aligned to the end of args (Python AST).
             let v = if i >= na - defs.len() {
                 let d = defs[i - (na - defs.len())].clone();
                 let n = obj("Const", &[("v", Json::Null)]);

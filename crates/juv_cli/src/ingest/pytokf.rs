@@ -1,13 +1,13 @@
-//! Chaînes pour `pytok.rs` : `scan_str` (prefixes r/b/f/u, triple
+//! Strings for `pytok.rs`: `scan_str` (r/b/f/u prefixes, triple
 //! quotes, escapes → `pytoke.rs`) + découpe f-string `FPt::L`/`X`.
-//! Le contenu `{expr[:spec][!conv]}` : spec/conv droppés (pyast les
-//! jette aussi) ; `{`/`}`/`"` internes comptent dans la profondeur.
+//! The `{expr[:spec][!conv]}` content: spec/conv dropped (pyast
+//! drops them too); inner `{`/`}`/`"` count in depth.
 
 use super::pytoke::esc;
 use super::pytok::{FPt, T};
 use super::pytoks::sub_lex;
 
-/// `s` commençant sur une chaîne → (token, octets consommés).
+/// `s` starting on a string → (token, consumed bytes).
 /// r=brut, b=refusé (json.dumps casse pareil), f=f-string.
 pub fn scan_str(s: &[u8]) -> Result<(T, usize), String> {
     let (mut i, mut raw, mut f) = (0usize, false, false);
@@ -71,9 +71,9 @@ pub fn scan_str(s: &[u8]) -> Result<(T, usize), String> {
     }
 }
 
-/// Après `{` d'une f-string : borne de l'expr = `:`/`!`/`}` à
-/// profondeur 0 → sous-lexe `s[..end]` ; spec/conv sauté jusqu'au
-/// `}` final. Retourne (tokens expr, octets consommés dont `}`).
+/// After an f-string's `{`: expr bound = `:`/`!`/`}` at
+/// depth 0 → sub-lex `s[..end]`; spec/conv skipped to the
+/// final `}`. Returns (expr tokens, bytes consumed incl. `}`).
 fn fexpr(s: &[u8]) -> Result<(Vec<T>, usize), String> {
     let (mut i, mut depth) = (0usize, 0usize);
     let end = loop {

@@ -32,7 +32,7 @@ pub fn stmt(p: &mut P) -> Result<Json, String> {
             _ => {}
         }
     }
-    // simple_stmt : small séparés par `;`
+    // simple_stmt: `;`-separated smalls
     let mut last = small(p)?;
     while p.is_op(";") && !matches!(p.at2(), T::Nl | T::Ded | T::Eof) {
         p.i += 1;
@@ -47,7 +47,7 @@ pub fn stmt(p: &mut P) -> Result<Json, String> {
     Ok(last)
 }
 
-/// Petite instruction (pas de compound, pas de Nl final).
+/// Small statement (no compound, no trailing Nl).
 pub fn small(p: &mut P) -> Result<Json, String> {
     if let T::Id(w) = p.at().clone() {
         let j = match w.as_str() {

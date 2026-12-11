@@ -1,12 +1,12 @@
 //! Imports/exports JS (`jsp`) : `import 'm'` / `import d` /
 //! `import * as ns` / `import {a, b as c}` / `export {…} from` →
-//! `JImport` → `import "m.juv" as _im` puis `a = _im.a`.
+//! `JImport` → `import "m.juv" as _im` then `a = _im.a`.
 
 use super::jsj::{js, obj, P};
 use super::jsl::T;
 use juv_eval::json_parse::Json;
 /// `'mod'` ou `'./a/b'` → `a/b.juv` (extension ajoutée ; `.js`
-/// devient `.juv`, `.juv` déjà présent est conservé).
+/// becomes `.juv`, an already-present `.juv` is kept).
 fn mod_path(p: &mut P) -> Result<String, String> {
     p.nl();
     let T::Str(m) = p.bump() else {
@@ -25,7 +25,7 @@ pub(super) fn jimp(m: &str, alias: &str, names: Vec<(String, String)>) -> Json {
             .map(|(s, d)| Json::Arr(vec![js(s), js(d)])).collect()))])
 }
 
-/// `import …` — toutes les formes ES sauf `assert/with`.
+/// `import …` — all ES forms except `assert/with`.
 pub fn import_(p: &mut P) -> Result<Json, String> {
     p.i += 1; // `import`
     p.nl();
@@ -40,7 +40,7 @@ pub fn import_(p: &mut P) -> Result<Json, String> {
         if !p.kw("as") { return Err("'as' attendu".into()); }
         p.i += 1;
         let T::Id(ns) = p.bump() else { return Err("alias attendu".into()) };
-        p.im.push(ns.clone()); // `M.k` → Attr (module, pas dict)
+        p.im.push(ns.clone()); // `M.k` → Attr (module, not dict)
         return Ok(jimp(&from(p)?, &ns, vec![]));
     }
     let (mut alias, mut names) = (String::new(), vec![]);
@@ -89,7 +89,7 @@ fn names_brace(p: &mut P) -> Result<Vec<(String, String)>, String> {
     Ok(names)
 }
 
-/// `from 'm'` obligatoire → chemin `.juv`.
+/// mandatory `from 'm'` → `.juv` path.
 pub(super) fn from(p: &mut P) -> Result<String, String> {
     p.nl();
     if !p.kw("from") {
@@ -99,7 +99,7 @@ pub(super) fn from(p: &mut P) -> Result<String, String> {
     mod_path(p)
 }
 
-/// `export …` — `export <decl>` émet la déclaration (top-level
+/// `export …` — `export <decl>` emits the declaration (top-level
 /// importable) ; `export default e` → `default = e`.
 pub fn export_(p: &mut P) -> Result<Vec<Json>, String> {
     p.i += 1; // `export`
@@ -129,10 +129,10 @@ pub fn export_(p: &mut P) -> Result<Vec<Json>, String> {
         return Ok(vec![super::jsj::assign(
             super::jsj::name("default"), super::jse::expr(p)?)]);
     }
-    // `export * [as ns] from 'm'` → jsex::star (par nom).
+    // `export * [as ns] from 'm'` → jsex::star (by name).
     if p.at_op("*") { return super::jsex::star(p); }
     // `export {a,b as c} from 'm'` → jimp ; local → `dst = src`
-    // (alias lié pour `_im.dst`).
+    // (alias bound for `_im.dst`).
     if p.at_p(b'{') {
         let names = names_brace(p)?;
         p.exports.extend(names.iter().map(|(_, d)| d.clone()));

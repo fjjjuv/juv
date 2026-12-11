@@ -1,6 +1,6 @@
-//! Notif passive de mise à jour — `~/.juv/update.flag` :
+//! Passive update notification — `~/.juv/update.flag`:
 //! `{checked_unix}\n{latest_version}\n{exe_url}`. ≤1 fetch/24h,
-//! une ligne stderr si plus récent — jamais bloquante.
+//! one stderr line if newer — never blocking.
 
 use std::path::PathBuf;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -36,8 +36,8 @@ fn flag_is_fresh() -> bool {
         .is_some_and(|t| now().saturating_sub(t) < DAY_S)
 }
 
-/// Appelée au démarrage de run/repl/test/build : affiche le flag
-/// connu sans réseau, puis rafraîchit si >24h (échecs ignorés).
+/// Called at run/repl/test/build startup: prints the known flag
+/// without network, then refreshes if >24h (failures ignored).
 pub fn passive_check() {
     let cur = env!("CARGO_PKG_VERSION");
     if let Some(p) = flag_path() {

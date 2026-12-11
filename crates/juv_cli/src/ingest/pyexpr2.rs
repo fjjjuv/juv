@@ -22,8 +22,8 @@ pub fn cmp(op: &str) -> Result<&'static str, String> {
     })
 }
 
-/// Protège un opérande de postfixe (`.attr`, `[i]`) par des parens
-/// si ce n'est pas déjà un atome sûr.
+/// Protects a postfix operand (`.attr`, `[i]`) with parens
+/// if it isn't already a safe atom.
 pub fn atom(j: &Json) -> Result<String, String> {
     let e = expr(j)?;
     Ok(match tag(j) {
@@ -32,8 +32,8 @@ pub fn atom(j: &Json) -> Result<String, String> {
     })
 }
 
-/// Cible de `for` : une `List` s'émet sans crochets — Juv veut
-/// `for a, b in`, pas `for [a, b] in` (for + compréhension).
+/// `for` target: a `List` emits without brackets — Juv wants
+/// `for a, b in`, not `for [a, b] in` (for + comprehension).
 pub fn tgt(j: &Json) -> Result<String, String> {
     if tag(j) == "List" {
         let ps: Result<Vec<String>, String> =
@@ -44,7 +44,7 @@ pub fn tgt(j: &Json) -> Result<String, String> {
     }
 }
 
-/// `Some(e)` = émis ; `None` = tag inconnu (l'appelant erre).
+/// `Some(e)` = emitted; `None` = unknown tag (caller errors).
 pub(super) fn expr_ex(k: &str, j: &Json) -> Result<Option<String>, String> {
     Ok(Some(match k {
         "Comp" | "DComp" => {

@@ -7,7 +7,7 @@ use super::jsj::*;
 use super::rrp::P;
 use juv_eval::json_parse::Json;
 
-/// `l op r` → nœud Json.
+/// `l op r` → Json node.
 pub fn infix(o: &str, l: Json, r: Json) -> Result<Json, String> {
     Ok(match o {
         ":" => call(name("range"),

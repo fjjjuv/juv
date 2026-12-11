@@ -1,9 +1,9 @@
-//! `switch` fallthrough exact — `for _swo in range(1):` +
+//! exact `switch` fallthrough — `for _swo in range(1):` +
 //! drapeaux `_swf` (vu un case) / `_swm` (un case a matché).
-//! Chaque case = `if _sw==v or _swf:` → `_swf=_swm=true` puis
-//! le corps (le `break` interne sort du `for` — vrai break Juv) ;
+//! Each case = `if _sw==v or _swf:` → `_swf=_swm=true` then
+//! the body (the inner `break` exits the `for` — real Juv break);
 //! `default` = `if not _swm or _swf:`. Parse/`Match` : `jsp4`.
-//! `continue` dans un case → `raise _Lc_JCnt()` (jscnt).
+//! `continue` in a case → `raise _Lc_JCnt()` (jscnt).
 
 use super::jse::expr;
 use super::jsj::{assign, call, cmp, jn, js, name, obj, P};
@@ -25,7 +25,7 @@ pub fn switch_(p: &mut P) -> Result<Json, String> {
     })
 }
 
-/// Drapeaux — fallthrough exact via `for _swo in range(1):`.
+/// Flags — exact fallthrough via `for _swo in range(1):`.
 fn emit_flags(subj: Json, cs: Vec<Groupe>) -> Json {
     let fals = || obj("Const", &[("v", Json::Bool(false))]);
     let body: Vec<Json> = cs.into_iter().map(case_if).collect();
@@ -71,7 +71,7 @@ fn case_if((vals, def, mut body): Groupe) -> Json {
 }
 
 /// `delete e` — `a[0]` littéral → trou `none` (longueur JS
-/// conservée) ; sinon `jse3::delete_of` (`jdel`/`jset`).
+/// preserved); else `jse3::delete_of` (`jdel`/`jset`).
 pub fn del_stmt(p: &mut P) -> Result<Vec<Json>, String> {
     p.i += 1;
     let t = super::jse::expr(p)?;

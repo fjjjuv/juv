@@ -1,20 +1,20 @@
-//! `juv metrics <file.juv>` — Juv-870 : exécute puis mesure la
+//! `juv metrics <file.juv>` — Juv-870: runs then measures the
 //! consommation réelle (pic RSS, temps CPU user/kernel, wall) —
-//! doctrine « optimiser en partant du bas » : chaque jalon publie
-//! ses métriques sur l'i7-870.
+//! "optimize from the bottom up" doctrine: each milestone
+//! publishes its metrics on the i7-870.
 
 use std::collections::BTreeMap;
 use std::sync::Mutex;
 use std::time::Instant;
 
-/// Durées par phase (`load`/`cgen`/`eval`) — `cmd::run` les
-/// enregistre toujours (un lock par phase, coût nul) ; `juv
-/// metrics` les publie (bench par phase — optimiser en partant
-/// du bas suppose de savoir OÙ le temps part).
+/// Per-phase durations (`load`/`cgen`/`eval`) — `cmd::run`
+/// always records them (one lock per phase, zero cost); `juv
+/// metrics` publishes them (per-phase bench — optimizing from
+/// the bottom means knowing WHERE time goes).
 static PHASES: Mutex<Option<BTreeMap<&'static str, u128>>> =
     Mutex::new(None);
 
-/// Enregistre une phase (appel systématique dans `run`).
+/// Records a phase (systematic call in `run`).
 pub(crate) fn ph(name: &'static str, d: std::time::Duration) {
     *PHASES
         .lock()
@@ -24,7 +24,7 @@ pub(crate) fn ph(name: &'static str, d: std::time::Duration) {
         .or_insert(0) += d.as_millis();
 }
 
-/// `load 12ms · cgen 403ms · eval 2104ms` (vide si rien mesuré).
+/// `load 12ms · cgen 403ms · eval 2104ms` (empty if nothing measured).
 fn ph_dump() -> String {
     let g = PHASES.lock().unwrap();
     g.as_ref()
@@ -60,7 +60,7 @@ extern "system" {
     fn GetLastError() -> u32;
 }
 
-/// (pic_rss octets, cpu_user ms, cpu_kernel ms) — `None` hors Windows.
+/// (pic_rss bytes, cpu_user ms, cpu_kernel ms) — `None` off-Windows.
 fn snap() -> Option<(u64, u64, u64)> {
     #[cfg(windows)]
     unsafe {
@@ -86,7 +86,7 @@ fn snap() -> Option<(u64, u64, u64)> {
     None
 }
 
-/// `juv metrics <file.juv>` — exécute puis affiche les métriques.
+/// `juv metrics <file.juv>` — runs then prints the metrics.
 pub fn metrics(path: Option<&String>) -> i32 {
     let Some(path) = path else {
         eprintln!("fichier .juv manquant");

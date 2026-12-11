@@ -1,5 +1,5 @@
 //! Items Elixir (T3-BEAM) : `def`/`defp`/`defmacro` → `Fn`
-//! (multi-clauses → `if` sur patterns + gardes `when`, retour
+//! (multi-clause → `if` on patterns + `when` guards, return
 //! implicite), `defmodule`→corps déballé `M_` préfixé, `if`/
 //! `unless` stmt+expr, `defstruct`→`Class` init, directives
 //! sautées (`import`/`alias`/`use`/`require`/`quote`).
@@ -9,11 +9,11 @@ use super::elp::P;
 use juv_eval::json_parse::Json;
 
 /// `def f(a, b \\ 1) [when g] do…end` / `, do: e` — collecte
-/// les clauses CONSECUTIVES de même nom → un seul `Fn`.
+/// CONSECUTIVE same-named clauses → a single `Fn`.
 pub fn def_(p: &mut P) -> Result<Vec<Json>, String> {
     let first = head(p)?;
     let mut clauses = vec![clause(p, first)?];
-    // `def f` consécutif de même nom = nouvelle clause.
+    // consecutive `def f` of same name = new clause.
     loop {
         p.semi();
         if !(p.kw("def") || p.kw("defp")) {
@@ -37,14 +37,14 @@ pub fn def_(p: &mut P) -> Result<Vec<Json>, String> {
     Ok(vec![super::elps4::merge_clauses(&clauses[0].0, &clauses)?])
 }
 
-/// `name(params)` — tête de clause : `(nom, [params bruts])`.
+/// `name(params)` — clause head: `(name, [raw params])`.
 fn head(p: &mut P) -> Result<(String, Vec<Json>), String> {
     p.nl();
     let n = super::elpb::ident(p)?;
     let mut ps = vec![];
     p.nl();
     if !p.at_p(b'(') {
-        return Ok((n, ps)); // `def f` sans parens — 0 arg.
+        return Ok((n, ps)); // `def f` without parens — 0 args.
     }
     p.i += 1;
     p.nl();
@@ -62,7 +62,7 @@ fn head(p: &mut P) -> Result<(String, Vec<Json>), String> {
 }
 
 /// Un param : `x`, `x \\ d`, `^x` (pin→var v0), pattern
-/// (`{a,b}`/`[h|t]`/lit.) → `Pair("pat", noeud)` marqueur.
+/// (`{a,b}`/`[h|t]`/lit.) → `Pair("pat", node)` marker.
 fn param(p: &mut P) -> Result<Json, String> {
     if p.at_op("^") {
         p.i += 1;
@@ -80,8 +80,8 @@ fn param(p: &mut P) -> Result<Json, String> {
     })
 }
 
-/// Reste d'une clause : `when g` éventuel puis `do`/`do:`.
-/// `(nom, params, garde, corps)`.
+/// Rest of a clause: optional `when g` then `do`/`do:`.
+/// `(name, params, guard, body)`.
 fn clause(
     p: &mut P,
     h: (String, Vec<Json>),

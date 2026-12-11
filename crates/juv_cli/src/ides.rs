@@ -1,13 +1,13 @@
-//! `juv ide --remove` — désinstalle l'extension de chaque IDE et
-//! nettoie le reliquat `"workbench.iconTheme": "juv-icons"` laissé
-//! dans `settings.json` par les versions précédentes. `juv ide`
-//! (install) ne touche JAMAIS aux réglages globaux de l'IDE : le
-//! thème « juv-icons » ne couvrait que `.juv` et masquait toutes
-//! les autres icônes de langage — il n'est plus écrit nulle part.
+//! `juv ide --remove` — uninstalls the extension from each IDE and
+//! cleans the `"workbench.iconTheme": "juv-icons"` leftover
+//! written into `settings.json` by previous versions. `juv ide`
+//! (install) NEVER touches the IDE's global settings: the
+//! "juv-icons" theme only covered `.juv` and masked every
+//! other language icon — it is no longer written anywhere.
 
 use std::path::{Path, PathBuf};
 
-/// Dossier d'extensions IDE → nom produit dans APPDATA/CONFIG.
+/// IDE extension folder → product name in APPDATA/CONFIG.
 fn product(ext_dir_name: &str) -> Option<&'static str> {
     Some(match ext_dir_name {
         ".vscode" => "Code",
@@ -34,9 +34,9 @@ fn settings_path(ext_dir_name: &str) -> Option<PathBuf> {
 }
 
 /// Retire l'entrée `"workbench.iconTheme": "juv-icons"` du texte
-/// (tolère commentaires/virgules traînantes — zéro dépendance).
-/// `None` = rien à faire : clé absente ou AUTRE thème choisi par
-/// l'utilisateur (on n'y touche jamais).
+/// (tolerates comments/trailing commas — zero deps).
+/// `None` = nothing to do: key absent or ANOTHER theme chosen
+/// by the user (we never touch that).
 fn strip_theme(body: &str) -> Option<String> {
     const KEY: &str = "\"workbench.iconTheme\"";
     const VAL: &str = "\"juv-icons\"";
@@ -63,8 +63,8 @@ fn strip_theme(body: &str) -> Option<String> {
     Some(format!("{}{}", &body[..st], &body[en..]))
 }
 
-/// Nettoie le reliquat iconTheme dans le settings.json de l'IDE
-/// correspondant à `ext_dir_name`, s'il existe.
+/// Cleans the iconTheme leftover in the IDE's settings.json
+/// matching `ext_dir_name`, if it exists.
 fn clean_icon_theme(ext_dir_name: &str) {
     let Some(p) = settings_path(ext_dir_name) else { return };
     let Ok(body) = std::fs::read_to_string(&p) else { return };
@@ -76,8 +76,8 @@ fn clean_icon_theme(ext_dir_name: &str) {
     }
 }
 
-/// `juv ide --remove` — supprime TOUS les dossiers d'extension
-/// `fjjjuv.juv-language-*` de chaque IDE détecté (toutes versions)
+/// `juv ide --remove` — deletes ALL `fjjjuv.juv-language-*`
+/// extension folders of each detected IDE (all versions)
 /// + nettoie l'éventuel reliquat iconTheme.
 pub fn ide_remove(ext_dirs: &[PathBuf], ext_prefix: &str) -> i32 {
     let mut n = 0;

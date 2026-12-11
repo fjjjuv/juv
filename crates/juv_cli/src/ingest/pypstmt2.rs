@@ -1,11 +1,11 @@
 //! Instructions composées (X1) : `@dec`, `def`/`class`/`if`/
 //! `while`/`for`/`with` — `try`/`match` : `pypstmt4.rs`. Le `:`
-//! ouvre `block()` ; `elif` → `If` imbriqué dans `ore` (pyast).
+//! opens `block()`; `elif` → `If` nested in `ore` (pyast).
 
 use super::pyp::{a, o, s, P};
 use juv_eval::json_parse::Json;
 
-/// `@e` lignes répétées avant `def`/`class` → `decs` attachées.
+/// `@e` repeated lines before `def`/`class` → attached `decs`.
 pub fn deco(p: &mut P, mut decs: Vec<Json>) -> Result<Json, String> {
     while p.eat_op("@") {
         decs.push(super::pypexpr::expr(p)?);
@@ -48,7 +48,7 @@ fn def(p: &mut P, decs: Vec<Json>) -> Result<Json, String> {
     let name = p.ident()?;
     let (args, defs, star, kw, _) = super::pypexpr5::params(p, true)?;
     if p.eat_op("->") {
-        super::pypexpr::expr(p)?; // annotation retour jetée (pyast)
+        super::pypexpr::expr(p)?; // return annotation discarded (pyast)
     }
     let body = p.block()?;
     Ok(o(&[

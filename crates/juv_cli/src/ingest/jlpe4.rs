@@ -6,7 +6,7 @@ use super::jsj::*;
 use super::jsl::T;
 use juv_eval::json_parse::Json;
 
-/// `-e`, `~e`, `!e`, ident/mot-clé → postfixe.
+/// `-e`, `~e`, `!e`, ident/keyword → postfix.
 pub(super) fn unary_or_id(p: &mut P) -> Result<Json, String> {
     if p.at_op("-") {
         p.i += 1;
@@ -46,7 +46,7 @@ pub(super) fn unary_or_id(p: &mut P) -> Result<Json, String> {
 /// Opérande d'un unaire : haute priorité (postfixe + `^`).
 fn atom_high(p: &mut P) -> Result<Json, String> {
     let mut l = super::jlpe3::atom(p)?;
-    // `^` lie plus fort que le unaire : `-2^2` = `-(2^2)`.
+    // `^` binds tighter than unary: `-2^2` = `-(2^2)`.
     while p.at_op("^") || p.at_op(".^") {
         p.i += 1;
         let r = super::jlpe::expr(p, 23)?;
@@ -55,7 +55,7 @@ fn atom_high(p: &mut P) -> Result<Json, String> {
     Ok(l)
 }
 
-/// Postfixe : `f(…)` (routage), `v[i,…]` → `lget` chaîné,
+/// Postfix: `f(…)` (routing), `v[i,…]` → chained `lget`,
 /// `x.y` → `jget`, `f.(x)` → `map`, `x isa T`.
 pub fn postfix(p: &mut P, mut e: Json) -> Result<Json, String> {
     loop {

@@ -1,7 +1,7 @@
 //! Atomes Rust : nombres/strings/`true`/`false`, `()` unit→none,
 //! `(a,b)`→List tuple, `[a,…]`→List, `[x;n]`→`[x]*n`, `N{…}`→
 //! `N(args positionnels)`, `A::b` chemins (`Vec::new`→`[]`…),
-//! `Some/Ok`→valeur, `None`/`Err`→none/`rerr`, `if`/`match`
+//! `Some/Ok`→value, `None`/`Err`→none/`rerr`, `if`/`match`
 //! expressions → `IfExp`, `id!(…)` macros → `rce2b`.
 
 use super::jsj::{bin, obj};

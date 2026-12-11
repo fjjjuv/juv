@@ -8,7 +8,7 @@ use super::jsj::*;
 use super::jsl::T;
 use juv_eval::json_parse::Json;
 
-/// `if c … elseif c … else … end` — elifs chaînés par `ore`
+/// `if c … elseif c … else … end` — elifs chained by `ore`
 /// (forme de `stmt.rs` : `ore:[elif]` ou else-stmts).
 pub fn if_(p: &mut P) -> Result<Vec<Json>, String> {
     let c = super::jlpe::expr(p, 0)?;
@@ -27,7 +27,7 @@ pub fn if_(p: &mut P) -> Result<Vec<Json>, String> {
         els = block(p)?;
     }
     p.i += 1; // `end`
-    // Chaîne : ore(elif_n)=[elif_{n+1}] ; le dernier ore=els.
+    // Chain: ore(elif_n)=[elif_{n+1}]; the last ore=els.
     let mut ore = Json::Arr(els);
     for e in elifs.into_iter().rev() {
         let Json::Obj(mut m) = e else { unreachable!() };
@@ -43,7 +43,7 @@ pub fn if_(p: &mut P) -> Result<Vec<Json>, String> {
         ("ore", Json::Arr(ore))])])
 }
 
-/// `T`/`T{…}`/`T<:…` après `::` — effacé (v0 sans types).
+/// `T`/`T{…}`/`T<:…` after `::` — erased (v0 without types).
 pub(super) fn skip_ty(p: &mut P) {
     if p.at_p(b'{') {
         let _ = skip_bal(p, b'{');

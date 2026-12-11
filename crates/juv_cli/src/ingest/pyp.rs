@@ -1,5 +1,5 @@
 //! Parseur Python maison (X1) — `file(src)` → `Json` au format
-//! exact de `pyast.rs` (le pipeline `stmt.rs`/`pyexpr.rs` aval est
+//! exact shape of `pyast.rs` (the downstream `stmt.rs`/`pyexpr.rs`
 //! inchangé). Flux : `pytok::toks` → `pypstmt`/`pypexpr`/`pypat`.
 
 use super::pytok::{toks, T};
@@ -12,7 +12,7 @@ pub struct P {
     pub i: usize,
 }
 
-/// `{"t":k0, ...}` rapide — `o(&[("t","Module"),("body",a(..))])`.
+/// fast `{"t":k0, ...}` — `o(&[("t","Module"),("body",a(..))])`.
 pub fn o(kvs: &[(&str, Json)]) -> Json {
     Json::Obj(
         kvs.iter()
@@ -24,7 +24,7 @@ pub fn o(kvs: &[(&str, Json)]) -> Json {
 pub fn a(v: Vec<Json>) -> Json { Json::Arr(v) }
 pub fn s(v: &str) -> Json { Json::Str(v.into()) }
 pub fn n() -> Json { Json::Null }
-/// `{"t":"Const","v":v}` — consomme aussi le token courant.
+/// `{"t":"Const","v":v}` — also consumes the current token.
 pub fn constj(p: &mut P, v: Json) -> Result<Json, String> {
     p.i += 1;
     Ok(o(&[("t", s("Const")), ("v", v)]))
@@ -78,7 +78,7 @@ impl P {
             self.err(&format!("`{op}` attendu"))
         }
     }
-    /// `Id(k)` au sommet (mot-clé ou nom).
+/// `Id(k)` at the head (keyword or name).
     pub fn is_id(&self, k: &str) -> bool {
         matches!(self.at(), T::Id(w) if w == k)
     }
@@ -104,7 +104,7 @@ impl P {
             _ => self.err("nom attendu"),
         }
     }
-    /// Saute les `Nl` (lignes logiques vides).
+    /// Skips `Nl`s (empty logical lines).
     pub fn nls(&mut self) {
         while self.at() == &T::Nl {
             self.i += 1;
@@ -114,7 +114,7 @@ impl P {
     pub fn at_eol(&self) -> bool {
         matches!(self.at(), T::Nl | T::Ded | T::Eof)
     }
-    /// Bloc après `:` — soit stmts sur la même ligne, soit Ind..Ded.
+    /// Block after `:` — either stmts on the same line, or Ind..Ded.
     pub fn block(&mut self) -> Result<Vec<Json>, String> {
         self.need_op(":")?;
         self.nls();

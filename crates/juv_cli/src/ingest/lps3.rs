@@ -1,6 +1,6 @@
-//! Statement `a = e` / `a, b = e, …` / appel `f(…)` — les
+//! Statement `a = e` / `a, b = e, …` / call `f(…)` — the
 //! cibles `t.k`/`t[k]` (émises `jget`/`lget`) deviennent
-//! `jset`/`lset` ; valeurs manquantes → `none` (règle Lua).
+//! `jset`/`lset`; missing values → `none` (Lua rule).
 
 use super::jsj::{call, name, obj};
 use super::lp::P;
@@ -10,7 +10,7 @@ fn ncall(n: &str, a: Vec<Json>) -> Json {
     call(name(n), a)
 }
 
-/// Cible `Name` → assign ; appel `jget`/`lget` → `jset`/`lset`.
+/// `Name` target → assign; `jget`/`lget` call → `jset`/`lset`.
 fn setter(tg: &Json, v: Json) -> Result<Json, String> {
     use super::pyexpr::{arr, s, tag};
     if tag(tg) == "Name" {
@@ -29,8 +29,8 @@ fn setter(tg: &Json, v: Json) -> Result<Json, String> {
         vec![a[0].clone(), a[1].clone(), v]))]))
 }
 
-/// `a = e` / `a, b = e, …` / appel `f(…)` ou expr en statement.
-/// Valeurs manquantes → `none` (règle Lua : `a, b = 1` → b=nil).
+/// `a = e` / `a, b = e, …` / `f(…)` call or expr statement.
+/// Missing values → `none` (Lua rule: `a, b = 1` → b=nil).
 pub fn assign_or_call(p: &mut P) -> Result<Vec<Json>, String> {
     let tg = super::lpe::suffixed(p)?;
     let sett = matches!(super::pyexpr::tag(&tg), "Name")
@@ -45,7 +45,7 @@ pub fn assign_or_call(p: &mut P) -> Result<Vec<Json>, String> {
     while p.at_op(",") {
         p.i += 1;
         let t = super::lpe::suffixed(p)?;
-        setter(&t, Json::Null)?; // valide la cible
+        setter(&t, Json::Null)?; // validates the target
         tgs.push(t);
     }
     p.op("=")?;

@@ -1,6 +1,6 @@
-//! Scan du projet (M9.1) — classe les fichiers par langage
-//! pour le manifeste/orchestration : `.juv`, natif C/C++/Rust,
-//! JVM, UI. Rapport affiché + garde-fou de collisions.
+//! Project scan (M9.1) — classifies files by language
+//! for the manifest/orchestration: `.juv`, native C/C++/Rust,
+//! JVM, UI. Printed report + collision safeguard.
 
 use std::path::{Path, PathBuf};
 
@@ -50,7 +50,7 @@ fn walk(dir: &Path, depth: u32, s: &mut Scan) {
     }
 }
 
-/// Scanne le projet ; affiche le rapport de détection.
+/// Scans the project; prints the detection report.
 pub fn scan(dir: &Path) -> Scan {
     let mut s = Scan::default();
     walk(dir, 0, &mut s);
@@ -65,7 +65,7 @@ pub fn scan(dir: &Path) -> Scan {
     line("jvm (java/kt)", &s.jvm);
     line("ui (html/css/js)", &s.ui);
     line("assets", &s.assets);
-    // Garde-fou anti-conflit : un même stem en 2 langages ≠ ns isolé.
+    // Anti-conflict safeguard: same stem in 2 languages ≠ isolated ns.
     let mut seen = std::collections::BTreeMap::new();
     for p in s.juv.iter().chain(&s.native).chain(&s.jvm) {
         if let Some(st) = p.file_stem() {

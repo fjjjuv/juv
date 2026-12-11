@@ -1,14 +1,14 @@
 //! Map/Set JS + receveurs-espaces (`named` : `console`/`Math`/
 //! `Object`/`Date`/`JSON`/`Array`). `m.set`/`get`/`has`/`size`
-//! peuvent aussi être des méthodes de classe : chaque désucre
-//! est **gardé par `type(recv)`** (dict/set → builtin, sinon
-//! appel d'attribut ordinaire).
+//! may also be class methods: each desugar is **guarded by
+//! `type(recv)`** (dict/set → builtin, else ordinary
+//! attribute call).
 
 use super::jsj::{bin, call, cmp, js, name, obj};
 use super::jsm::{is_name, ncall, one};
 use juv_eval::json_parse::Json;
 
-/// Receveurs nommés — `None` si `recv` n'en est pas un
+/// Named receivers — `None` if `recv` isn't one
 /// (→ repli `jsm2::inst`, méthode d'instance ordinaire).
 pub fn named(recv: &Json, m: &str, a: &[Json]) -> Result<Option<Json>, String> {
     let v = || a.to_vec();
@@ -18,7 +18,7 @@ pub fn named(recv: &Json, m: &str, a: &[Json]) -> Result<Option<Json>, String> {
             "warn" | "error" => ncall("eprint", v()),
             _ => return Err(format!("console.{m} v0")),
         },
-        // `jint` : JS `number` unique — int si intégral (4 pas 4.0).
+        // `jint`: single JS `number` — int if integral (4 not 4.0).
         _ if is_name(recv, "Math") => {
             let ji = |f: &str| ncall("jint", vec![ncall(f, v())]);
             match m {
@@ -43,8 +43,8 @@ pub fn named(recv: &Json, m: &str, a: &[Json]) -> Result<Option<Json>, String> {
             "fromEntries" => super::jsm3::dcomp(one(a, m)?),
             "hasOwn" => cmp(one(&a[1..], m)?, "In", one(a, m)?),
             "assign" => oassign(a)?,
-            // `freeze`/`seal` — pas d'immuabilité en Juv : pont
-            // identité (la mutation suivante reste silencieuse).
+            // `freeze`/`seal` — no immutability in Juv: identity
+            // bridge (the next mutation stays silent).
             "freeze" | "seal" => one(a, m)?,
             _ => return Err(format!("Object.{m} v0")),
         },
@@ -54,7 +54,7 @@ pub fn named(recv: &Json, m: &str, a: &[Json]) -> Result<Option<Json>, String> {
         }, v()),
         _ if is_name(recv, "Date") && m == "now" => ncall("now", v()),
         _ if is_name(recv, "Array") => return super::jsm3::array(m, v()).map(Some),
-        // `str` Juv ne rend pas du JSON (espaces/quotes) → builtins.
+        // Juv `str` doesn't produce JSON (spaces/quotes) → builtins.
         _ if is_name(recv, "JSON") => match m {
             "parse" | "stringify" => ncall(
                 if m == "parse" { "jparse" } else { "jstr" }, v()),
@@ -80,8 +80,8 @@ fn oassign(a: &[Json]) -> Result<Json, String> {
         ("b", t.clone()), ("o", t)]))
 }
 
-/// `(builtin si type(recv) ∈ kinds sinon recv.m(args))` — garde
-/// de type à l'exécution, repli sur l'appel d'attribut.
+/// `(builtin if type(recv) ∈ kinds else recv.m(args))` — runtime
+/// type guard, fallback to the attribute call.
 pub fn dual(recv: Json, m: &str, a: &[Json], kinds: &[&str], mk: Json) -> Json {
     let t = call(name("type"), vec![recv.clone()]);
     let tst = if kinds.len() == 1 {
@@ -95,7 +95,7 @@ pub fn dual(recv: Json, m: &str, a: &[Json], kinds: &[&str], mk: Json) -> Json {
     obj("IfExp", &[("test", tst), ("b", mk), ("o", meth)])
 }
 
-/// `.size` en PROP (pas d'appel) : dict/set → `len`, sinon
+/// `.size` as PROP (no call): dict/set → `len`, else
 /// `recv["size"]` (attribut ordinaire).
 pub fn sizep(recv: Json, nm: &str) -> Json {
     let t = call(name("type"), vec![recv.clone()]);

@@ -1,11 +1,11 @@
-//! `.xapk` réel — conteneur ZIP `{manifest.json, *.apk}` reconnu par
-//! les installeurs XAPK (APKPure, APKM Installer…). Réutilise `zipw`.
+//! Real `.xapk` — `{manifest.json, *.apk}` ZIP container recognized by
+//! XAPK installers (APKPure, APKM Installer…). Reuses `zipw`.
 
 use crate::{bman, zipw};
 use std::path::Path;
 
-/// manifest.json XAPK v2 — métadonnées attendues par les installeurs.
-/// `version_code` = partie majeure de `version` ("1.2" → 1).
+/// XAPK v2 manifest.json — metadata expected by installers.
+/// `version_code` = major part of `version` ("1.2" → 1).
 fn xapk_manifest(m: &bman::Manifest, apk_file: &str, size: u64) -> String {
     let vcode: u64 = m
         .version
@@ -27,7 +27,7 @@ fn xapk_manifest(m: &bman::Manifest, apk_file: &str, size: u64) -> String {
     )
 }
 
-/// Produit `jb/<Name>.xapk` à partir du `.apk` déjà signé.
+/// Produces `jb/<Name>.xapk` from the already-signed `.apk`.
 pub fn xapk(m: &bman::Manifest, apk: &Path, jb: &Path) -> Result<String, String> {
     let data = std::fs::read(apk).map_err(|e| format!("{}: {e}", apk.display()))?;
     let apk_name = apk

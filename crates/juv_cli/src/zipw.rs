@@ -1,6 +1,6 @@
-//! Écrivain ZIP minimal (store, pas de compression) — suffisant pour
+//! Minimal ZIP writer (store, no compression) — enough for
 //! `.apk` (entrées acceptées en store) et `.ipa`. Zéro dépendance :
-//! en-têtes locaux + répertoire central écrits à la main.
+//! local headers + central directory written by hand.
 
 pub struct Entry {
     pub name: String,
@@ -13,7 +13,7 @@ impl Entry {
     }
 }
 
-/// CRC-32 (table générée une fois — polynôme IEEE).
+/// CRC-32 (table generated once — IEEE polynomial).
 fn crc32(d: &[u8]) -> u32 {
     static mut T: [u32; 256] = [0; 256];
     static ONCE: std::sync::Once = std::sync::Once::new();
@@ -41,8 +41,8 @@ fn u32le(v: &mut Vec<u8>, x: u32) {
 }
 
 /// Construit un ZIP en mémoire : `entries` en mode STORE.
-/// `align` > 0 → pad chaque en-tête local pour aligner le champ data
-/// (exigence `.so` non compressé page-aligné dans un .apk).
+/// `align` > 0 → pad each local header to align the data field
+/// (`.so` requirement: uncompressed page-aligned inside an .apk).
 pub fn build(entries: &[Entry], align: usize) -> Vec<u8> {
     let mut out = Vec::new();
     let mut central = Vec::new();
@@ -52,14 +52,14 @@ pub fn build(entries: &[Entry], align: usize) -> Vec<u8> {
         let off = out.len() as u32;
         let mut extra: Vec<u8> = Vec::new();
         if align > 0 {
-            // champ extra `0xFFFF` de remplissage pour aligner data
+            // `0xFFFF` filler extra field to align data
             let base = out.len() + 30 + name.len() + 4;
             let pad = (align - (base % align)) % align;
             u16le(&mut extra, 0xFFFF);
             u16le(&mut extra, pad as u16);
             extra.extend(std::iter::repeat(0u8).take(pad));
         }
-        // en-tête local
+        // local header
         u32le(&mut out, 0x04034b50);
         u16le(&mut out, 20);
         u16le(&mut out, 0x0800); // UTF-8

@@ -5,9 +5,9 @@ use super::jlp::P;
 use super::jsj::*;
 use juv_eval::json_parse::Json;
 
-/// Statement-expression : `cible = v` / `cible op= v` / appel.
-/// Cibles `lget`/`jget` (émises par le postfixe) → `lset`/`jset`
-/// (pattern `lps3` : `ExprStmt` enveloppant le call).
+/// Statement-expression: `target = v` / `target op= v` / call.
+/// `lget`/`jget` targets (emitted by postfix) → `lset`/`jset`
+/// (`lps3` pattern: `ExprStmt` wrapping the call).
 pub fn stmt(p: &mut P) -> Result<Json, String> {
     let e = super::jlpe::expr(p, 0)?;
     let a = ["=", "+=", "-=", "*=", "/=", "%=", "^=", "&=", "|="];
@@ -15,7 +15,7 @@ pub fn stmt(p: &mut P) -> Result<Json, String> {
         return Ok(obj("ExprStmt", &[("v", e)]));
     };
     p.i += 1;
-    // `f(x, y) = e` — définition courte (Call sur Name → Fn).
+    // `f(x, y) = e` — short definition (Call on Name → Fn).
     if *op == "=" {
         if let Some((n, a)) = short_fn(&e) {
             let v = super::jlpe::expr(p, 0)?;
@@ -26,7 +26,7 @@ pub fn stmt(p: &mut P) -> Result<Json, String> {
     let v = super::jlpe::expr(p, 0)?;
     if *op != "=" {
         // `x op= v` → `x = x op v` via Assign (cible Name seule
-        // — `a[i] op= v` passe par `lset(a,i,lget(a,i) op v)`).
+        // — `a[i] op= v` goes through `lset(a,i,lget(a,i) op v)`).
         let b = match op.trim_end_matches('=') {
             "+" => "Add",
             "-" => "Sub",
@@ -43,8 +43,8 @@ pub fn stmt(p: &mut P) -> Result<Json, String> {
     setter(e, v)
 }
 
-/// `f(a, b)` (Call sur Name) → (nom, args `Json::Str`) si tous
-/// les args sont des `Name` — sinon None (assign ordinaire).
+/// `f(a, b)` (Call on Name) → (name, `Json::Str` args) if all
+/// args are `Name`s — else None (ordinary assign).
 fn short_fn(e: &Json) -> Option<(String, Vec<Json>)> {
     use super::pyexpr::{arr, s, tag};
     if tag(e) != "Call" {
@@ -65,7 +65,7 @@ fn short_fn(e: &Json) -> Option<(String, Vec<Json>)> {
     Some((s(f, "id").to_string(), a))
 }
 
-/// Extrait le `Call` lget/jget → (nom set, args).
+/// Extracts the lget/jget `Call` → (set name, args).
 fn set_of(e: &Json) -> Option<(&'static str, Vec<Json>)> {
     use super::pyexpr::{arr, s, tag};
     let f = super::pyexpr::get(e, "f").unwrap_or(&Json::Null);
@@ -78,7 +78,7 @@ fn set_of(e: &Json) -> Option<(&'static str, Vec<Json>)> {
 }
 
 /// `e = v` : Name → `Assign` ; `lget`/`jget` → `ExprStmt` call
-/// `lset`/`jset(recv, k, v)` — même règle que le front Lua.
+/// `lset`/`jset(recv, k, v)` — same rule as the Lua front.
 fn setter(e: Json, v: Json) -> Result<Json, String> {
     use super::pyexpr::tag;
     if tag(&e) == "Name" {

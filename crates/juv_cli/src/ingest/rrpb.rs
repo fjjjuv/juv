@@ -6,9 +6,9 @@ use super::jsl::T;
 use super::rrp::P;
 use juv_eval::json_parse::Json;
 
-/// `{…}` → stmts (consomme les accolades) ; sinon UN stmt.
-/// Le `bool` = le corps était entre accolades (autorise
-/// `else`/`and` post-newline dans `if_`).
+/// `{…}` → stmts (consumes the braces); else ONE stmt.
+/// The `bool` = the body was braced (allows
+/// post-newline `else`/`and` in `if_`).
 pub fn body(p: &mut P) -> Result<(Vec<Json>, bool), String> {
     p.nl();
     if p.at_p(b'{') {
@@ -21,7 +21,7 @@ pub fn body(p: &mut P) -> Result<(Vec<Json>, bool), String> {
     }
 }
 
-/// Stmts jusqu'à `}`/`Eof` (non consommés).
+/// Stmts until `}`/`Eof` (not consumed).
 pub fn block(p: &mut P) -> Result<Vec<Json>, String> {
     let mut body = vec![];
     loop {
@@ -54,7 +54,7 @@ pub fn stmt(p: &mut P) -> Result<Vec<Json>, String> {
         if p.at_end() || p.at_op(";") {
             return Ok(vec![obj("Return", &[("v", Json::Null)])]);
         }
-        // `return(x)` ou `return x` — le `(` est avalé par expr.
+        // `return(x)` or `return x` — `(` is swallowed by expr.
         let v = super::rrpe::expr(p, 0)?;
         return Ok(vec![obj("Return", &[("v", v)])]);
     }
@@ -80,7 +80,7 @@ pub fn stmt(p: &mut P) -> Result<Vec<Json>, String> {
     super::rrpe::stmt(p)
 }
 
-/// `Id` attendu (nom de fonction/variable/champ `$`).
+/// `Id` expected (function/variable/`$` field name).
 pub fn ident(p: &mut P) -> Result<String, String> {
     match p.bump() {
         T::Id(s) => Ok(s),

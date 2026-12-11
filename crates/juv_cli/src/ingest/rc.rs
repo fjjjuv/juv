@@ -1,10 +1,10 @@
-//! Front Rust v0 → Json AST-Python : sous-ensemble sûr.
-//! `P` partagé ; `file` pré-scanne les `impl T {…}` (spans) pour
-//! les fusionner dans la `class T` émise à la décl `struct`.
-//! Règles : `struct`→`class` (init champs `=none`), `p.x`→`attr`,
+//! Rust front v0 → Python-AST Json: safe subset.
+//! Shared `P`; `file` pre-scans `impl T {…}` (spans) to
+//! merge them into the `class T` emitted at the `struct` decl.
+//! Rules: `struct`→`class` (field init `=none`), `p.x`→`attr`,
 //! `println!`/`format!`→`rprintln`/`rformat`, `vec![]`→List,
 //! `match`→If/IfExp, `for x in a..b`→`range`, `.m()`→table `rmet`.
-//! `main` défini → appel `main()` émis en fin de fichier.
+//! `main` defined → `main()` call emitted at file end.
 
 use super::jsl::T;
 use super::rlx::lex;
@@ -16,24 +16,24 @@ pub struct P {
     pub i: usize,
     /// `struct Nom` → champs déclarés (ordre = init positionnel).
     pub structs: BTreeMap<String, Vec<String>>,
-    /// `impl Nom` → noms de méthodes (pré-scan) : `p.m()` où `p`
-    /// est de type struct → appel natif `p.m()` (pas la table).
+    /// `impl Name` → method names (pre-scan): `p.m()` where `p`
+    /// is struct-typed → native `p.m()` call (not the table).
     pub smeths: BTreeMap<String, std::collections::BTreeSet<String>>,
     /// Variable → nom de struct (`let p = P::new(…)` / `N{…}`).
     pub tys: BTreeMap<String, String>,
     /// Spans de corps `impl Nom {…}` → (début `{`, fin `}`), et
-    /// ceux déjà émis dans une `class` (évite double émission).
+    /// those already emitted in a `class` (avoids double emission).
     pub impls: BTreeMap<String, Vec<(usize, usize)>>,
-    /// Pile du type impl courant — `Self` → ce nom.
+    /// Current impl type stack — `Self` → this name.
     pub imps: Vec<String>,
     /// `enum N` déclarés → `N::V` → nom `N_V`.
     pub enums: std::collections::BTreeSet<String>,
-    /// `main` rencontré → appel émis en fin.
+    /// `main` encountered → call emitted at the end.
     pub has_main: bool,
     /// Compteur de temporaries (`_d0`, `_m`, …).
     pub tmp: usize,
     /// >0 = contexte de condition (`if`/`while`/`for`/`match`) —
-    /// `Ident{` n'est PAS un littéral de struct.
+    /// `Ident{` is NOT a struct literal.
     pub nosl: u32,
 }
 
@@ -59,7 +59,7 @@ impl P {
     pub fn at_op(&self, o: &str) -> bool {
         matches!(self.peek(), T::Op(x) if *x == o)
     }
-    /// `o` courant → consommé + `nl`, sinon erreur.
+    /// current `o` → consumed + `nl`, else error.
     pub fn op(&mut self, o: &str) -> Result<(), String> {
         if !self.at_op(o) {
             return Err(format!("`{o}` attendu, vu {:?}", self.peek()));
@@ -99,11 +99,11 @@ impl P {
     pub fn attrs(&mut self) {
         super::rch::attrs(self);
     }
-    /// Saute un bloc équilibré depuis le `open` courant.
+    /// Skips a balanced block from the current `open`.
     pub fn skip_bal(&mut self, open: u8) -> Result<usize, String> {
         super::rch::skip_bal(self, open)
     }
-    /// Token courant = marqueur lifetime `'a` / label.
+    /// Current token = lifetime `'a` / label marker.
     pub fn at_lt(&self) -> bool {
         matches!(self.peek(), T::Id(s) if s.starts_with('\''))
     }

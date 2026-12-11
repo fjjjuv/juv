@@ -58,14 +58,14 @@ pub fn try_stmt(p: &mut P) -> Result<Vec<Json>, String> {
     ])])
 }
 
-/// `try` en expr → `none` (v0 — valeur non supportée).
+/// `try` as expr → `none` (v0 — value unsupported).
 pub fn try_expr(p: &mut P) -> Result<Json, String> {
     let _ = try_stmt(p)?;
     Ok(obj("Const", &[("v", Json::Null)]))
 }
 
-/// `with` en EXPR : `[__walrus(p1,e1), …, corps][-1]` — les
-/// `walrus` séquencent les binds, `Sub(-1)` = valeur du corps.
+/// `with` as EXPR: `[__walrus(p1,e1), …, body][-1]` — the
+/// `walrus`es sequence the binds, `Sub(-1)` = body's value.
 pub fn with_expr(p: &mut P) -> Result<Json, String> {
     let mut es = vec![];
     loop {
@@ -137,6 +137,6 @@ pub fn with_stmt(p: &mut P) -> Result<Vec<Json>, String> {
     if p.kw("end") {
         p.i += 1;
     }
-    out.append(&mut b); // stmt — pas de tailify
+    out.append(&mut b); // stmt — no tailify
     Ok(out)
 }

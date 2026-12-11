@@ -7,7 +7,7 @@ use super::jsj::{assign, js, name, obj, P};
 use super::jsl::T;
 use juv_eval::json_parse::Json;
 
-/// Une ou plusieurs déclarations séparées par des virgules.
+/// One or more comma-separated declarations.
 pub fn decl(p: &mut P) -> Result<Vec<Json>, String> {
     let mut out = vec![];
     loop {
@@ -74,9 +74,9 @@ pub(super) fn pattern_list(p: &mut P) -> Result<Json, String> {
     Ok(obj("List", &[("elts", Json::Arr(elts))]))
 }
 
-/// `x = <flèche|expr>` en position `let` : flèche à bloc → `Fn` ;
-/// flèche expression → `Lambda` ; `let f = function…`/`class…`
-/// → `def`/`class` nommés ; sinon expression ordinaire.
+/// `x = <arrow|expr>` in `let` position: block arrow → `Fn`;
+/// expression arrow → `Lambda`; `let f = function…`/`class…`
+/// → named `def`/`class`; else ordinary expression.
 fn rhs_named(p: &mut P, nm: &str) -> Result<Vec<Json>, String> {
     if p.kw("function") {
         p.i += 1;
@@ -95,8 +95,8 @@ fn rhs_named(p: &mut P, nm: &str) -> Result<Vec<Json>, String> {
         post.insert(0, c);
         return Ok(post);
     }
-    // `let o = {x:5, m(){…}}` → classe `_O_o` (jsobj) — essai sur
-    // clone (sans méthode → littéral Dict ordinaire).
+    // `let o = {x:5, m(){…}}` → `_O_o` class (jsobj) — try on
+    // a clone (no method → ordinary Dict literal).
     if p.at_p(b'{') {
         let mut q = p.clone();
         if let Some(ss) = super::jsobj::objcls(&mut q, nm)? {
@@ -105,7 +105,7 @@ fn rhs_named(p: &mut P, nm: &str) -> Result<Vec<Json>, String> {
         }
     }
     if p.at_p(b'(') {
-        // `let x = (function(){…})(a)` IIFE → `def _I_x` + appel.
+        // `let x = (function(){…})(a)` IIFE → `def _I_x` + call.
         if matches!(p.at(1), T::Id(f) if f == "function") {
             let mut q = p.clone();
             if let Some(ss) = super::jsobj::iife(&mut q, nm)? {

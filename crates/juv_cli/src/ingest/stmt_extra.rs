@@ -7,8 +7,8 @@ use std::collections::BTreeMap;
 
 const IND: &str = "    ";
 
-/// `true` = tag géré. `try`/`with` fabriquent un faux nœud `{"body"}`
-/// pour réutiliser `body` (leurs sous-corps sont en champs nommés).
+/// `true` = handled tag. `try`/`with` build a fake `{"body"}`
+/// node to reuse `body` (their sub-bodies are in named fields).
 pub(super) fn extra(
     k: &str,
     j: &Json,
@@ -64,8 +64,8 @@ pub(super) fn extra(
             }
         }
         "If" => {
-            // Chaîne if/elif…/else : l'`ore` d'un elif peut être un
-            // autre elif (récurse) ou le else final.
+            // if/elif…/else chain: an elif's `ore` may be
+            // another elif (recurse) or the final else.
             let mut cur = j;
             let mut kw = "if";
             loop {
@@ -129,8 +129,8 @@ pub(super) fn extra(
             for c in arr(j, "cs") {
                 let Json::Arr(c) = c else { continue };
                 let (p, xg) = super::pat::pat(&c[0])?;
-                // La garde d'un pattern de classe se fusionne avec
-                // la garde du case (`and` — l'ordre est préservé :
+                // A class pattern's guard merges with
+                // the case's guard (`and` — order preserved:
                 // checks du pattern d'abord).
                 let g = match (&c[1], xg) {
                     (Json::Null, None) => String::new(),

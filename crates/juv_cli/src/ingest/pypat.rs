@@ -1,5 +1,5 @@
 //! Patterns `match`/`case` (X1) → Json pyast : `p | q` → PO,
-//! `p as n`/`nom`/`_` → PA (quirk : `p as n` jette le motif),
+//! `p as n`/`name`/`_` → PA (quirk: `p as n` discards the pattern),
 //! littéral/`-n`/attr → PV, `[p…]`/`(p…)`/`p, q` → PS, `*r` →
 //! PStar, `{"k": p, **r}` → PM (rest jeté), `Cls(p, k=p)` → PC.
 
@@ -7,7 +7,7 @@ use super::pyp::{a, o, s, P};
 use super::pytok::T;
 use juv_eval::json_parse::Json;
 
-/// `p, q` → PS ; sinon un élément seul.
+/// `p, q` → PS; else a lone element.
 pub fn pat(p: &mut P) -> Result<Json, String> {
     let x = seqelem(p)?;
     if !p.is_op(",") {
@@ -23,7 +23,7 @@ pub fn pat(p: &mut P) -> Result<Json, String> {
     Ok(o(&[("t", s("PS")), ("ps", a(ps))]))
 }
 
-/// `p1 | p2 [as n]` : `as` s'applique à l'or entier (→ PA{n}).
+/// `p1 | p2 [as n]`: `as` applies to the whole or (→ PA{n}).
 fn seqelem(p: &mut P) -> Result<Json, String> {
     let mut ps = vec![atom_pat(p)?];
     while p.eat_op("|") {
@@ -94,8 +94,8 @@ fn atom_pat(p: &mut P) -> Result<Json, String> {
     }
 }
 
-/// `w`, `w.a.b`, `W(p, k=q)` : capture, valeur pointée ou classe.
-/// `None`/`True`/`False` → singleton Const (même en base d'attr).
+/// `w`, `w.a.b`, `W(p, k=q)`: capture, pointed value or class.
+/// `None`/`True`/`False` → Const singleton (even under an attr).
 fn name_pat(p: &mut P) -> Result<Json, String> {
     let w = p.ident()?;
     let single = matches!(w.as_str(), "None" | "True" | "False");

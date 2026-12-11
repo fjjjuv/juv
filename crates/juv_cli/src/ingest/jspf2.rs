@@ -1,13 +1,13 @@
 //! `arr.forEach(cb)` en position statement (`jsp`) → boucle
 //! `for` Juv : lambda 1-arg `v=>e` → `for v in arr: e` ;
-//! callback nommé → `for _fe in arr: cb(_fe)`.
+//! named callback → `for _fe in arr: cb(_fe)`.
 
 use super::jsj::{call, name, obj};
 use super::pyexpr::{arr, get, s, tag};
 use juv_eval::json_parse::Json;
 
-/// `Some(For)` si `e` est `__forEach(it, cb)` ; `None` sinon
-/// (ou lambda multi-arg — l'aval erre sur `__forEach` inconnu).
+/// `Some(For)` if `e` is `__forEach(it, cb)`; `None` else
+/// (or multi-arg lambda — downstream errors on unknown `__forEach`).
 pub fn for_each(e: &Json) -> Result<Option<Json>, String> {
     if tag(e) != "Call" {
         return Ok(None);
@@ -17,7 +17,7 @@ pub fn for_each(e: &Json) -> Result<Option<Json>, String> {
         return Ok(None);
     }
     let [it, cb] = arr(e, "a") else { return Ok(None) };
-    // Lambda `[x]` → cible `x` + corps inliné ; sinon `_fe`+appel.
+    // Lambda `[x]` → target `x` + inlined body; else `_fe`+call.
     let lam = match arr(cb, "args") {
         [Json::Str(x)] if tag(cb) == "Lambda" => Some(x.clone()),
         _ => None,

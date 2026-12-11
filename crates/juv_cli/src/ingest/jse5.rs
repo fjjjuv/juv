@@ -1,7 +1,7 @@
-//! Flèches et `new` (`jse`) : `x => e`/`(a,b) => e` → Lambda ;
-//! `=> {…}` hors `let f =` → refus (`jsp::decl` émet un `Fn`).
-//! Défauts en lambda : refus (Lambda n'a pas de `defs` en
-//! AST-Python — `let f =` émet un vrai `Fn`). `new C(a)` → `C(a)` ;
+//! Arrows and `new` (`jse`): `x => e`/`(a,b) => e` → Lambda;
+//! `=> {…}` outside `let f =` → refused (`jsp::decl` emits an `Fn`).
+//! Defaults in a lambda: refused (Lambda has no `defs` in
+//! Python AST — `let f =` emits a real `Fn`). `new C(a)` → `C(a)`;
 //! `new Array(n)` → `[0]*n`, `new Array(a,…)` → `[a,…]`.
 
 use super::jse::expr;
@@ -10,15 +10,15 @@ use super::jsj::{call, js, obj, P};
 use super::jsl::T;
 use juv_eval::json_parse::Json;
 
-/// Paramètres d'une flèche `(a, b=1, ...r)` — `None` = parenthèse
+/// Params of an arrow `(a, b=1, ...r)` — `None` = paren
 /// ordinaire (ne consomme rien). Retourne `(args, defs, star, i')`
-/// où `i'` pointe après `=>`.
+/// where `i'` points after `=>`.
 pub fn arrow_params(p: &P) -> Option<(Vec<String>, Vec<Json>, Option<String>, usize)> {
     let mut q = p.clone();
     q.p(b'(').ok()?;
     q.nl();
     let (mut args, mut defs, mut star) = (vec![], vec![], None);
-    // `() =>` — zéro paramètre : saute la boucle directement.
+    // `() =>` — zero params: skip the loop outright.
     if !q.at_p(b')') {
         loop {
             if q.at_op("...") {
@@ -53,7 +53,7 @@ pub fn arrow_params(p: &P) -> Option<(Vec<String>, Vec<Json>, Option<String>, us
     Some((args, defs, star, q.i + 2))
 }
 
-/// Corps d'une flèche → Lambda ; `{` → erreur v0.
+/// Arrow body → Lambda; `{` → v0 error.
 fn lambda(p: &mut P, args: Vec<String>, defs: &[Json]) -> Result<Json, String> {
     if p.at_p(b'{') {
         return Err("flèche à bloc hors 'let f =' v0".into());
@@ -68,7 +68,7 @@ fn lambda(p: &mut P, args: Vec<String>, defs: &[Json]) -> Result<Json, String> {
     ))
 }
 
-/// `x => e` et `(a,b) => e` — appelé quand `=>` est confirmé.
+/// `x => e` and `(a,b) => e` — called once `=>` is confirmed.
 pub fn arrow(p: &mut P) -> Result<Json, String> {
     if let T::Id(n) = p.peek().clone() {
         if matches!(p.at(1), T::Op("=>")) {
@@ -86,8 +86,8 @@ pub fn arrow(p: &mut P) -> Result<Json, String> {
 }
 
 /// `new C(a)` → `C(a)` ; `new Array` : `()` → `[]`, `(n)` →
-/// `[0]*n`, `(a,…)` → `[a,…]` ; `new C` nu → `C` (sans parenthèses).
-/// `new` est déjà consommé par le dispatch `jse4`.
+/// `[0]*n`, `(a,…)` → `[a,…]`; bare `new C` → `C` (no parens).
+/// `new` already consumed by the `jse4` dispatch.
 pub fn new_(p: &mut P) -> Result<Json, String> {
     let c = primary(p)?;
     if p.at_p(b'(') {
@@ -111,8 +111,8 @@ pub fn new_(p: &mut P) -> Result<Json, String> {
                 "Map" if a.is_empty() => return Ok(obj("Dict",
                     &[("ks", Json::Arr(vec![])), ("vs", Json::Arr(vec![]))])),
                 "Map" => return Ok(super::jsm3::dcomp(a[0].clone())),
-                // `new Date(…)` → timestamp (pas de type date en
-                // Juv — pont raisonnable pour `Date.now()`).
+                // `new Date(…)` → timestamp (no date type in
+                // Juv — reasonable bridge for `Date.now()`).
                 "Date" => return Ok(super::jsj::call(
                     super::jsj::name("now"), vec![])),
                 // `new Set(l)` → `set(l)` ; nu → `set()`.

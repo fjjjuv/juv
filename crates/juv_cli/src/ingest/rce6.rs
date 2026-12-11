@@ -1,4 +1,4 @@
-//! `expr;` Rust : `=`/`op=` détectés après l'expression ;
+//! Rust `expr;`: `=`/`op=` detected after the expression;
 //! cible `attr`/`Sub`/`Name` directe, `jget(…)` → `jset`.
 
 use super::jsj::{assign, aug, bin, call, name, obj};
@@ -6,7 +6,7 @@ use super::jsl::T;
 use super::rc::P;
 use juv_eval::json_parse::Json;
 
-/// `e ;` — `=`/`op=` détectés après l'expression.
+/// `e ;` — `=`/`op=` detected after the expression.
 pub fn expr_stmt(p: &mut P) -> Result<Vec<Json>, String> {
     assign_stmt(p)
 }

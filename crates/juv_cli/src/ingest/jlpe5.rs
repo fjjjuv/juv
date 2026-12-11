@@ -6,8 +6,8 @@ use super::jlp::P;
 use super::jsj::*;
 use juv_eval::json_parse::Json;
 
-/// Nom d'appel : `Name` direct ; `jget(recv,"m")` → méthode
-/// (`s.reverse!()` → nom brut `reverse!` — v0 : pas de self).
+/// Call name: direct `Name`; `jget(recv,"m")` → method
+/// (`s.reverse!()` → raw name `reverse!` — v0: no self).
 pub fn name_of(e: &Json) -> String {
     use super::pyexpr::{s, tag};
     if tag(e) == "Name" {
@@ -26,8 +26,8 @@ pub fn name_of(e: &Json) -> String {
     "_call".into()
 }
 
-/// Argument d'appel : `k => v` → nœud `Pair` (Dict), sinon expr.
-/// (`k = v` kwarg : le `=` reste un stmt-niveau — v0.)
+/// Call argument: `k => v` → `Pair` node (Dict), else expr.
+/// (`k = v` kwarg: `=` stays stmt-level — v0.)
 pub fn arg(p: &mut P) -> Result<Json, String> {
     let k = super::jlpe::expr(p, 0)?;
     if p.at_op("=>") {
@@ -45,8 +45,8 @@ pub fn index_expr(p: &mut P, recv: &Json) -> Result<Json, String> {
     Ok(subst_end(i, recv))
 }
 
-/// `idx` = `range(a,b+1)`/`range(a,b+1,s)` (produit par `a:b`) →
-/// `recv[(a-1):b(:s)]` (Slice) — sinon `None` (→ `lget`).
+/// `idx` = `range(a,b+1)`/`range(a,b+1,s)` (produced by `a:b`) →
+/// `recv[(a-1):b(:s)]` (Slice) — else `None` (→ `lget`).
 pub fn slice_of(recv: &Json, idx: &Json) -> Option<Json> {
     use super::pyexpr::{arr, get, s, tag};
     if tag(idx) != "Call" {
@@ -62,7 +62,7 @@ pub fn slice_of(recv: &Json, idx: &Json) -> Option<Json> {
     }
     let one = || obj("Const", &[("v", jn(1.0))]);
     let lo = bin(a[0].clone(), "Sub", one());
-    // `range(a, b+1[, s])` — défait le `+1` pour la borne excl.
+    // `range(a, b+1[, s])` — undoes the `+1` for the excl. bound.
     let hi = unadd1(&a[1])
         .unwrap_or_else(|| bin(a[1].clone(), "Sub", one()));
     let st = a.get(2).cloned().unwrap_or(Json::Null);
@@ -70,7 +70,7 @@ pub fn slice_of(recv: &Json, idx: &Json) -> Option<Json> {
         obj("Slice", &[("lo", lo), ("hi", hi), ("st", st)]))]))
 }
 
-/// `bin(e, Add, 1)` → `e` (le `+1` injecté par `range3`).
+/// `bin(e, Add, 1)` → `e` (the `+1` injected by `range3`).
 fn unadd1(e: &Json) -> Option<Json> {
     use super::pyexpr::{get, s, tag};
     if tag(e) != "BinOp" || s(e, "op") != "Add" {
@@ -83,7 +83,7 @@ fn unadd1(e: &Json) -> Option<Json> {
     None
 }
 
-/// `__end` → `len(recv)` dans tout sous-arbre Json.
+/// `__end` → `len(recv)` in any Json subtree.
 fn subst_end(j: Json, recv: &Json) -> Json {
     use super::pyexpr::{s, tag};
     let mut j2 = j.clone();

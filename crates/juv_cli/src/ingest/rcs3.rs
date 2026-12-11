@@ -1,4 +1,4 @@
-//! `match e { p => b, … }` → chaîne `If` (stmt) ou `IfExp`
+//! `match e { p => b, … }` → `If` chain (stmt) or `IfExp`
 //! (position expression). Patterns v0 : littéraux num/str/bool,
 //! `a | b`, `lo..hi`/`lo..=hi`, `_`, `CONST` — liants,
 //! `Some(..)`, tuples et gardes `if` refusés.
@@ -7,7 +7,7 @@ use super::jsj::{assign, js, name, obj};
 use super::rc::P;
 use juv_eval::json_parse::Json;
 
-/// Scrutinee → (pre-stmt éventuel, nœud de comparaison).
+/// Scrutinee → (possible pre-stmt, comparison node).
 fn scrut(p: &mut P) -> Result<(Option<Json>, Json), String> {
     p.nosl += 1;
     let e = super::rce::expr(p)?;
@@ -20,7 +20,7 @@ fn scrut(p: &mut P) -> Result<(Option<Json>, Json), String> {
     Ok((Some(assign(name(&m), e)), name(&m)))
 }
 
-/// Un pattern → cond de test (`None` = joker `_`/attrape-tout).
+/// A pattern → test cond (`None` = `_` wildcard/catch-all).
 fn pat_cond(p: &mut P, m: &Json) -> Result<Option<Json>, String> {
     let mut conds = vec![];
     loop {
@@ -73,7 +73,7 @@ where
     }
 }
 
-/// `match e {…}` stmt → `_m = e` + chaîne `If`.
+/// `match e {…}` stmt → `_m = e` + `If` chain.
 pub fn match_(p: &mut P) -> Result<Vec<Json>, String> {
     p.i += 1;
     let (pre, m) = scrut(p)?;
@@ -98,9 +98,9 @@ pub fn match_(p: &mut P) -> Result<Vec<Json>, String> {
     Ok(out)
 }
 
-/// `match` en position expression → `IfExp` chaîné. Corps de
-/// bras = expression unique ; scrutinee simple exigée.
-/// (`match` déjà consommé par `atom`.)
+/// `match` in expression position → chained `IfExp`. Arm
+/// bodies = single expression; simple scrutinee required.
+/// (`match` already consumed by `atom`.)
 pub fn match_expr(p: &mut P) -> Result<Json, String> {
     let (pre, m) = scrut(p)?;
     if pre.is_some() {

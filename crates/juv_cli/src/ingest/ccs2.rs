@@ -1,8 +1,8 @@
 //! `for`/`switch` du front C.
 //! `for (i=a; i<b; i+=k)` canonique → `for i in range(a, b, k)`
-//! (signe connu via `++`/`+=` vs `--`/`-=`) ; sinon `init; while
-//! (cond) { body; step }`. `switch` → chaîne `If` (chaque `case`
-//! doit finir par `break` — fallthrough refusé v0).
+//! (sign known via `++`/`+=` vs `--`/`-=`); else `init; while
+//! (cond) { body; step }`. `switch` → `If` chain (each `case`
+//! must end with `break` — fallthrough refused in v0).
 
 use super::cc::P;
 use super::jsj::{name, obj};
@@ -45,7 +45,7 @@ fn init_part(p: &mut P) -> Result<Vec<Json>, String> {
     super::cce3::assign_stmt(p, false)
 }
 
-/// Pas du `for` : `i++`/`i--`/`i+=e`/`i-=e`/`i=e` jusqu'à `)`.
+/// `for` step: `i++`/`i--`/`i+=e`/`i-=e`/`i=e` up to `)`.
 fn step_part(p: &mut P) -> Result<Vec<Json>, String> {
     p.nl();
     if p.at_p(b')') {

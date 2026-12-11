@@ -57,7 +57,7 @@ pub fn expr(p: &mut P) -> Result<Json, String> {
     Ok(e)
 }
 
-/// `b if test else o` (le `if` doit être suivi d'un `else`).
+/// `b if test else o` (the `if` must be followed by an `else`).
 fn ifexp(p: &mut P) -> Result<Json, String> {
     let b = orx(p)?;
     if p.is_id("if") {
@@ -109,7 +109,7 @@ fn not(p: &mut P) -> Result<Json, String> {
     cmpx(p)
 }
 
-/// Chaînée : `a < b <= c` → `ops`/`cs` plats ; `is not`/`not in`.
+/// Chained: `a < b <= c` → flat `ops`/`cs`; `is not`/`not in`.
 pub fn cmpx(p: &mut P) -> Result<Json, String> {
     let l = super::pypexpr2::bit_level(p, 0)?;
     let (mut ops, mut cs) = (Vec::new(), Vec::new());

@@ -1,12 +1,12 @@
-//! Corps des tokens pour `pytok.rs` : mots/préfixes, nombres,
-//! opérateurs, chaînes (simples/triples, préfixes r/b/f/u),
-//! découpe des f-strings en `FPt::L`/`FPt::X` (sous-lexée).
+//! Token bodies for `pytok.rs`: words/prefixes, numbers,
+//! operators, strings (single/triple, r/b/f/u prefixes),
+//! f-string split into `FPt::L`/`FPt::X` (sub-lexed).
 
 use super::pytok::{Lx, T};
 use super::pytokf::scan_str;
 
-/// Lexe un fragment sans indent (intérieur `{...}` f-string —
-/// déjà borné par `pytokf::fexpr`). Retourne (tokens, octets lus).
+/// Lexes a fragment without indent (`{...}` f-string inside —
+/// already bounded by `pytokf::fexpr`). Returns (tokens, bytes read).
 pub fn sub_lex(s: &str) -> Result<(Vec<T>, usize), String> {
     let mut lx = Lx {
         b: s.as_bytes(), i: 0, out: Vec::new(),
@@ -23,7 +23,7 @@ pub fn sub_lex(s: &str) -> Result<(Vec<T>, usize), String> {
 }
 
 impl Lx<'_> {
-    /// Un token : mot, nombre, chaîne ou opérateur.
+    /// One token: word, number, string or operator.
     pub fn tok(&mut self) -> Result<(), String> {
         let c = self.b[self.i];
         if c == b'_' || c.is_ascii_alphabetic() {
@@ -45,7 +45,7 @@ impl Lx<'_> {
         Ok(())
     }
 
-    /// Ident/mot-clé, ou préfixe de chaîne (r/f/b/u ≤ 2 chars).
+    /// Ident/keyword, or string prefix (r/f/b/u ≤ 2 chars).
     fn word(&mut self) -> Result<(), String> {
         let t0 = self.i;
         while self.i < self.b.len()
@@ -69,7 +69,7 @@ impl Lx<'_> {
         Ok(())
     }
 
-    /// int (0x/0o/0b + `_`), float, `1j` refusé (json.dumps le fait).
+    /// int (0x/0o/0b + `_`), float, `1j` refused (json.dumps does it).
     fn num(&mut self) -> Result<(), String> {
         let t0 = self.i;
         let b = self.b;
@@ -119,7 +119,7 @@ impl Lx<'_> {
         Ok(())
     }
 
-    /// Opérateur multi-caractères le plus long d'abord, sinon 1 char.
+    /// Longest multi-char operator first, else 1 char.
     fn op(&mut self) -> Result<(), String> {
         const OPS: &[&str] = &[
             "**=", "//=", "<<=", ">>=", ":=", "->", "==", "!=", "<=", ">=",

@@ -1,13 +1,13 @@
 //! Lexer C — réutilise `jsl::T`. Préprocesseur v0 : lignes `#`
 //! ignorées ; `#define N <num>` collecté → `Id(N)`→`Num`.
 //! `->` op ; suffixes numériques `uUlLfF` ignorés ; `//` `/* */` ;
-//! chaînes `"…"` + caractères `'…'` (échappements communs).
+//! `"…"` strings + `'…'` characters (common escapes).
 
 use super::jsl::T;
 use juv_eval::json_parse::Json;
 use std::collections::BTreeMap;
 
-/// Prétraite `src` : enlève les lignes `#`, rend les `#define`
+/// Preprocesses `src`: strips `#` lines, applies `#define`s
 /// numériques (substitués au lexage).
 fn prep(src: &str) -> (String, BTreeMap<String, f64>) {
     let mut out = String::with_capacity(src.len());
@@ -94,7 +94,7 @@ pub fn lex(src: &str) -> Result<Vec<T>, String> {
     Ok(v)
 }
 
-/// `Json::Num` → nœud `Const` (bornes for, init tableaux).
+/// `Json::Num` → `Const` node (for bounds, array inits).
 pub fn jnc(x: f64) -> Json {
     super::jsj::obj("Const", &[("v", Json::Num(x))])
 }

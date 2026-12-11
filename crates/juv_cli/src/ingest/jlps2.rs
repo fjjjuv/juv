@@ -17,7 +17,7 @@ pub fn while_(p: &mut P) -> Result<Vec<Json>, String> {
 }
 
 /// `for v in e … end` — `for a in x, b in y` → boucles
-/// imbriquées (Julia = produit cartésien, même ordre).
+/// nested (Julia = cartesian product, same order).
 pub fn for_(p: &mut P) -> Result<Vec<Json>, String> {
     let mut loops = vec![];
     loop {

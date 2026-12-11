@@ -6,7 +6,7 @@ use super::elp::P;
 use juv_eval::json_parse::Json;
 
 /// `fn pats -> e ; … end` → `Lambda`. `pats` : `x` ou `(a, b)` ;
-/// multi-clause / patterns → erreur v0.
+/// multi-clause / patterns → v0 error.
 pub fn fn_(p: &mut P) -> Result<Json, String> {
     let mut cs: Vec<(Vec<Json>, Vec<Json>)> = vec![];
     loop {

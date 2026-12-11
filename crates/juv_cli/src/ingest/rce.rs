@@ -28,8 +28,8 @@ fn op_prec(t: &T) -> i32 {
     if let T::Op(o) = t { prec(o) } else { 0 }
 }
 
-/// Expression complète : `binary` + queue `..`/`..=` (le plus
-/// lâche) → `range` ; préfixe `..b` → `range(0,b)`.
+/// Full expression: `binary` + `..`/`..=` tail (loosest)
+/// → `range`; `..b` prefix → `range(0,b)`.
 pub fn expr(p: &mut P) -> Result<Json, String> {
     p.nl();
     if p.at_op("..") || p.at_op("..=") {

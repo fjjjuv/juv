@@ -1,5 +1,5 @@
-//! Curseur JS, partie 2 (`jsj::P`) : continuations de ligne,
-//! frontières de statements (ASI simplifié) et queue
+//! JS cursor, part 2 (`jsj::P`): line continuations,
+//! statement boundaries (simplified ASI) and tail
 //! d'affectation `x = e`/`x op= e`/`x++`.
 
 use super::jsj::{assign, aug, bin, call, cmp, jadd2, jn, js, name, obj, P};
@@ -7,8 +7,8 @@ use super::jsl::T;
 use juv_eval::json_parse::Json;
 
 impl P {
-    /// Nl avant un opérateur qui ne peut pas commencer une
-    /// expression → la saute (continuation de ligne explicite).
+    /// Nl before an operator that can't start an
+    /// expression → skip it (explicit line continuation).
     pub fn nl_before_cont(&mut self) {
         if matches!(self.peek(), T::Nl) {
             match self.at(1) {
@@ -18,14 +18,14 @@ impl P {
             }
         }
     }
-    /// `x = e`/`x op= e`/`x++`/`x--` en tête de stmt — `None` =
+    /// `x = e`/`x op= e`/`x++`/`x--` at stmt head — `None` =
     /// ExprStmt. `o.k` (`jget`) → `jset(o,k,v)` ; `?.` → refus.
     pub fn tail_of(&mut self, tg: Json) -> Result<Option<Json>, String> {
         let set = unget2(&tg);
         let sub = super::jse3::unget(tg.clone());
-        // Cible `o.k` : lecture via `tg` (`jget` — clé absente →
-        // none, requis par `||=`/`??=`) ; écriture `jset(o,k,v)` —
-        // dict insert / liste index+extension / objet champ ou
+// Target `o.k`: read via `tg` (`jget` — missing key →
+        // none, required by `||=`/`??=`); write `jset(o,k,v)` —
+        // dict insert / list index+extension / object field or
         // setter `set_k` (builtin eval-side `jsprop.rs`).
         let fin = |dstmt: Json, v: Json| -> Json {
             match &set {
@@ -61,7 +61,7 @@ impl P {
             let v = super::jse::expr(self)?;
             { let (w, r) = opset(&sub, tg, py, v); Some(fin(w, r)) }
         } else if self.at_op("||=") || self.at_op("&&=") {
-            // `x ||= e`/`x &&= e` → `x = x or/and e` (paresse natif).
+            // `x ||= e`/`x &&= e` → `x = x or/and e` (native laziness).
             let py = if self.at_op("||=") { "Or" } else { "And" };
             self.i += 1;
             let v = super::jse::expr(self)?;
@@ -89,7 +89,7 @@ impl P {
     }
 }
 
-/// `(stmt, valeur)` pour `tg op= v`/`tg++` — `Add` JS → `jadd`
+/// `(stmt, value)` for `tg op= v`/`tg++` — JS `Add` → `jadd`
 /// (concat/coerce), autres ops → `Aug`/`bin` natifs.
 fn opset(sub: &Json, tg: Json, py: &str, v: Json) -> (Json, Json) {
     if py == "Add" {
@@ -114,14 +114,14 @@ fn unget2(t: &Json) -> Option<(Json, Json)> {
     Some((g(0), g(1)))
 }
 
-/// Saute jusqu'à la fin de ligne (import/export non-déclaration).
+/// Skips to end of line (non-declaration import/export).
 pub fn skip_line(p: &mut P) {
     while !matches!(p.peek(), T::Nl | T::Eof | T::P(b'}')) {
         p.i += 1;
     }
 }
 
-/// `Nl`/`;` vides entre statements (`file`/`suite`/corps de case).
+/// `Nl`/empty `;` between statements (`file`/`suite`/case body).
 pub fn semi(p: &mut P) {
     p.nl();
     while p.at_op(";") {
@@ -130,12 +130,12 @@ pub fn semi(p: &mut P) {
     }
 }
 
-/// `;` ou saut de ligne obligatoire entre statements (appelé après
-/// chaque `stmt`) — accepte aussi un `Nl` mangé en surface par
-/// `nl()` (`saw_nl`), puis le consomme.
+/// `;` or line break required between statements (called after
+/// each `stmt`) — also accepts an `Nl` eaten on the surface by
+/// `nl()` (`saw_nl`), then consumes it.
 pub fn boundary(p: &mut P) -> Result<(), String> {
-    // `}` en arrière : un composé (if/for/fn) se termine seul,
-    // `} stmt` sur la même ligne est du JS valide (ASI).
+    // `}` backwards: a compound (if/for/fn) ends itself,
+    // `} stmt` on the same line is valid JS (ASI).
     let closed = p.i > 0 && matches!(p.t.get(p.i - 1), Some(T::P(b'}')));
     let ok = closed
         || p.saw_nl

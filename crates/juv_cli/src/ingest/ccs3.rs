@@ -1,7 +1,7 @@
 //! `if`/`while`/`do`/`switch` du front C. `do s while(c)` →
-//! `while true` + `if (!c) break` ; `switch` → chaîne `If`
-//! (chaque `case` doit finir par `break` — fallthrough refusé
-//! v0) ; `default` → `ore` le plus profond.
+//! `while true` + `if (!c) break`; `switch` → `If` chain
+//! (each `case` must end with `break` — fallthrough refused
+//! in v0); `default` → deepest `ore`.
 
 use super::cc::P;
 use super::ccs::{body, paren_cond, stmt};
@@ -40,7 +40,7 @@ pub fn switch_(p: &mut P) -> Result<Vec<Json>, String> {
             cs.extend(stmt(p)?);
             p.semi();
         }
-        // `break` terminal obligatoire → on le retire.
+        // mandatory terminal `break` → remove it.
         if key.is_some()
             && !matches!(cs.last(), Some(x) if super::pyexpr::tag(x) == "Break")
         {
@@ -51,8 +51,8 @@ pub fn switch_(p: &mut P) -> Result<Vec<Json>, String> {
         }
         arms.push((key, cs));
     }
-    // Chaîne `If` : cases dans l'ordre ; `default` = `ore`
-    // le plus profond (`Pass` si absent).
+    // `If` chain: cases in order; `default` = deepest `ore`
+    // (`Pass` if absent).
     let mut def = vec![];
     let mut chain = vec![];
     for (k, cs) in arms {

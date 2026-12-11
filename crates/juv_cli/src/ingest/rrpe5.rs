@@ -1,5 +1,5 @@
 //! Routage R (T3) — `route` (table) + `seq_of` (`seq`/`seq_len`
-//! avec `by`) + `is.*`/`as.*` effacés ou typés — extrait `rrpe4`.
+//! with `by`) + `is.*`/`as.*` erased or typed — extracted `rrpe4`.
 
 use super::jsj::*;
 use juv_eval::json_parse::Json;
@@ -18,7 +18,7 @@ pub fn seq_of(n: &str, a: Vec<Json>) -> Result<Json, String> {
                 by = get(&x, "v").cloned().unwrap_or(Json::Null);
             }
             // `length.out`/`along.with`/`from`/`to` nommés → v0 :
-            // seuls pos + by sont honorés.
+            // only pos + by are honored.
             continue;
         }
         pos.push(x);
@@ -42,7 +42,7 @@ pub fn seq_of(n: &str, a: Vec<Json>) -> Result<Json, String> {
 }
 
 /// `is.<T>(x)` → `type(x) == "…"` ; `is.na`/`is.null` → `== none`.
-/// `as.<T>` → casts Juv ; `as.*` inconnu → identité.
+/// `as.<T>` → Juv casts; unknown `as.*` → identity.
 fn route_is(n: &str, a: Vec<Json>) -> Option<Json> {
     let t = match n.strip_prefix("is.")? {
         "na" | "null" | "missing" => {
@@ -80,7 +80,7 @@ impl BoolOpOr {
 }
 
 /// `as.<T>` → builtin de cast ; `as.list`/`as.vector` → `list`,
-/// `as.data.frame`/`as.*` inconnu → identité (v0).
+/// `as.data.frame`/unknown `as.*` → identity (v0).
 fn route_as(n: &str, a: Vec<Json>) -> Option<Json> {
     let t = n.strip_prefix("as.")?;
     let b = match t {

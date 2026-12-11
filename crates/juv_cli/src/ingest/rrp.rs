@@ -1,6 +1,6 @@
 //! Parseur R v0 (T3) → Json AST-Python. Blocs `{…}` (ou stmt
-//! unique) ; `Nl`/`;` séparent les stmts ; `else` peut suivre
-//! un `}` sur la ligne suivante. Exprs `rrpe`, stmts `rrps`.
+//! single); `Nl`/`;` separate stmts; `else` may follow
+//! a `}` on the next line. Exprs `rrpe`, stmts `rrps`.
 
 use super::jsl::T;
 use juv_eval::json_parse::Json;
@@ -14,7 +14,7 @@ impl P {
     pub fn peek(&self) -> &T {
         self.t.get(self.i).unwrap_or(&T::Eof)
     }
-    /// Regarde `n` tokens en avant en sautant les `Nl`.
+    /// Looks `n` tokens ahead skipping `Nl`s.
     pub fn at(&self, n: usize) -> &T {
         let (mut j, mut k) = (self.i, n);
         loop {
@@ -57,7 +57,7 @@ impl P {
             Err(format!("`{}` attendu", c as char))
         }
     }
-    /// `;`/`Nl` vides entre statements.
+    /// `;`/empty `Nl`s between statements.
     pub fn semi(&mut self) {
         loop {
             self.nl();
@@ -69,7 +69,7 @@ impl P {
         }
     }
     /// Mot/token fermant un bloc (`}` ; `else`/`in` restent
-    /// visibles — consommés par le parent).
+    /// visible — consumed by the parent).
     pub fn at_end(&self) -> bool {
         self.at_p(b'}') || matches!(self.peek(), T::Eof)
     }

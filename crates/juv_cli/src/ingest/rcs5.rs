@@ -50,7 +50,7 @@ pub(super) fn one_pat(p: &mut P, m: &Json) -> Result<Option<Json>, String> {
     }
 }
 
-/// `x` peut être suivi de `..hi`/`..=hi` → comparaison encadrée.
+/// `x` may be followed by `..hi`/`..=hi` → ranged comparison.
 fn range_or(p: &mut P, m: &Json, x: f64) -> Result<Option<Json>, String> {
     let inc = p.at_op("..=");
     if !inc && !p.at_op("..") {

@@ -10,7 +10,7 @@ use super::jsl::T;
 use super::rc::P;
 use juv_eval::json_parse::Json;
 
-/// `nom ! (a, b)` — `!` déjà vu. `(`/`[`/`{` délimiteurs.
+/// `nom ! (a, b)` — `!` already seen. `(`/`[`/`{` delimiters.
 pub(super) fn mac(p: &mut P, n: &str) -> Result<Json, String> {
     p.i += 1; // `!`
     let open = match p.peek().clone() {

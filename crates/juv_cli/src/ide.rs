@@ -1,12 +1,12 @@
-//! `juv ide install` — installe le support éditeur (coloration
-//! syntaxique + icône `.juv`) dans tous les IDE de la famille
-//! VS Code détectés. Les fichiers de `editors/vscode/` sont
-//! **embarqués dans le binaire** (`include_str!`/`include_bytes!`) :
+//! `juv ide install` — installs editor support (syntax
+//! highlighting + `.juv` icon) into all detected VS Code-family
+//! IDEs. The `editors/vscode/` files are **embedded in the
+//! binary** (`include_str!`/`include_bytes!`):
 //! zéro fichier externe, zéro téléchargement, marche partout.
 
 use std::path::{Path, PathBuf};
 
-/// Contenu de l'extension, embarqué à la compilation.
+/// Extension content, embedded at compile time.
 const FILES: &[(&str, &[u8])] = &[
     ("package.json", include_bytes!("../../../editors/vscode/package.json")),
     ("extension.js", include_bytes!("../../../editors/vscode/extension.js")),
@@ -22,14 +22,14 @@ const FILES: &[(&str, &[u8])] = &[
 ];
 
 /// Préfixe du dossier d'extension — suffixe = `CARGO_PKG_VERSION`
-/// (Cargo.toml = source unique de vérité pour la version).
+/// (Cargo.toml = single source of truth for the version).
 const EXT_PREFIX: &str = "fjjjuv.juv-language-";
 
 fn ext_dir() -> String {
     format!("{EXT_PREFIX}{}", env!("CARGO_PKG_VERSION"))
 }
 
-/// `package.json` embarqué avec `"version"` remplacée par la
+/// `package.json` embedded with `"version"` replaced by the
 /// vraie version du CLI (splice texte — zéro dépendance).
 fn pkg_json() -> Vec<u8> {
     let raw = include_bytes!("../../../editors/vscode/package.json");
@@ -51,7 +51,7 @@ fn pkg_json() -> Vec<u8> {
     out.into_bytes()
 }
 
-/// Sous-dossiers d'extensions des IDE de la famille VS Code.
+/// Extension subfolders of VS Code-family IDEs.
 const IDES: &[&str] = &[
     ".vscode",
     ".windsurf",
@@ -68,7 +68,7 @@ fn home() -> Option<PathBuf> {
         .or_else(|| std::env::var_os("HOME").map(PathBuf::from))
 }
 
-/// Dossiers d'extensions existants sur la machine.
+/// Existing extension folders on the machine.
 fn detect() -> Vec<PathBuf> {
     let Some(h) = home() else { return Vec::new() };
     IDES.iter()
@@ -79,9 +79,9 @@ fn detect() -> Vec<PathBuf> {
 
 fn install_into(ext_root: &Path) -> Result<PathBuf, String> {
     let dst = ext_root.join(ext_dir());
-    // Une seule extension Juv par IDE : purge les versions
-    // antérieures (préfixe commun, ≠ cible) — sinon deux `.juv`
-    // concurrents restent enregistrés après une mise à jour.
+    // One Juv extension per IDE: purge earlier
+    // versions (common prefix, ≠ target) — else two competing
+    // `.juv` stay registered after an update.
     if let Ok(rd) = std::fs::read_dir(ext_root) {
         for e in rd.flatten() {
             let p = e.path();
@@ -107,7 +107,7 @@ fn install_into(ext_root: &Path) -> Result<PathBuf, String> {
     Ok(dst)
 }
 
-/// `juv ide [--remove]` — installe (ou retire) le support éditeur.
+/// `juv ide [--remove]` — installs (or removes) editor support.
 pub fn ide(args: &[String]) -> i32 {
     let roots = detect();
     if roots.is_empty() {

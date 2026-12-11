@@ -1,7 +1,7 @@
-//! Lexer Julia v0 (T3) — `Vec<jsl::T>` (même tokens que JS/Lua).
+//! Julia lexer v0 (T3) — `Vec<jsl::T>` (same tokens as JS/Lua).
 //! `#` commentaire ligne, `#= … =#` bloc (imbriqué), idents
 //! `[A-Za-z_][\w!]*` (`push!`), `'` char, `.5` nombre, `.+` ops
-//! point (broadcast → op simple v0), `//`→`Div` à la parse.
+//! point (broadcast → plain op v0), `//`→`Div` at parse.
 
 use super::jsl::T;
 
@@ -110,7 +110,7 @@ pub fn lex(src: &str) -> Result<Vec<T>, String> {
     Ok(t)
 }
 
-/// `"…"` / `'…'` → `T::Str` (char Julia = chaîne d'un caractère).
+/// `"…"` / `'…'` → `T::Str` (Julia char = one-char string).
 fn str(b: &[u8], i: usize) -> Result<(String, usize), String> {
     let q = b[i];
     let (mut j, mut s) = (i + 1, Vec::new());

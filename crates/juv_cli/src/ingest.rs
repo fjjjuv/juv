@@ -1,7 +1,7 @@
-//! `juv ingest <f.py>` — X1 v0 : abaisse du code Python dans Juv.
-//! `python -c` (`ast` → JSON via `pyast`) → source `.juv` à côté :
-//! le code étranger devient du Juv natif — même lexer → même GSP →
-//! même cristallisation C. `import` → commentaire + warn.
+//! `juv ingest <f.py>` — X1 v0: lowers Python code into Juv.
+//! `python -c` (`ast` → JSON via `pyast`) → `.juv` source alongside:
+//! foreign code becomes native Juv — same lexer → same GSP →
+//! same C crystallization. `import` → comment + warn.
 
 use juv_eval::json_parse::{from_json, Json};
 use std::process::Command;
@@ -150,7 +150,7 @@ mod pytoks;
 mod stmt;
 mod stmt_extra;
 
-/// `juv ingest [--run] <f.py|f.js>` → `<f>.juv` (puis `run`).
+/// `juv ingest [--run] <f.py|f.js>` → `<f>.juv` (then `run`).
 pub fn ingest(path: Option<&String>, run: bool) -> i32 {
     let Some(path) = path else {
         eprintln!("fichier .py/.js manquant");
@@ -194,8 +194,8 @@ pub fn ingest(path: Option<&String>, run: bool) -> i32 {
 }
 
 /// AST : parseur maison `pyp::file` d'abord (zéro dépendance) ;
-/// en cas d'échec, secours `python -c pyast` si installé.
-/// `JUV_INGEST_PY=1` force le chemin python (golden-diff).
+/// on failure, `python -c pyast` fallback if installed.
+/// `JUV_INGEST_PY=1` forces the python path (golden-diff).
 fn ast(path: &str) -> Result<Json, String> {
     let py_path = |path: &str| {
         ast_py(path).and_then(|o| {
@@ -214,15 +214,15 @@ fn ast(path: &str) -> Result<Json, String> {
     }
 }
 
-/// `.c`/`.h` : parseur C v0 `cc::file` — même forme Json AST.
+/// `.c`/`.h`: C parser v0 `cc::file` — same Json AST shape.
 fn ast_c(path: &str) -> Result<Json, String> {
     let src = std::fs::read_to_string(path)
         .map_err(|_| format!("ingest : {path} illisible"))?;
     cc::file(&src)
 }
 
-/// `.js` : parseur maison `jsp::file` — même forme Json AST-Python
-/// → même émetteur `stmt::stmts`. Zéro dépendance (pas de node).
+/// `.js`: house parser `jsp::file` — same Python-AST Json shape
+/// → same `stmt::stmts` emitter. Zero deps (no node).
 fn ast_rs(path: &str) -> Result<Json, String> {
     let src = std::fs::read_to_string(path)
         .map_err(|_| format!("ingest : {path} illisible"))?;
@@ -235,7 +235,7 @@ fn ast_lua(path: &str) -> Result<Json, String> {
     lp::file(&src)
 }
 
-/// `.jl` : parseur Julia v0 `jlp::file` (T3) — même forme Json.
+/// `.jl`: Julia parser v0 `jlp::file` (T3) — same Json shape.
 fn ast_jl(path: &str) -> Result<Json, String> {
     let src = std::fs::read_to_string(path)
         .map_err(|_| format!("ingest : {path} illisible"))?;

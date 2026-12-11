@@ -1,5 +1,5 @@
-//! i18n du CLI — anglais par défaut (langue internationale),
-//! français disponible. `JUV_LANG` > `~/.juv/config` (`lang`)
+//! CLI i18n — English by default (international language),
+//! French available. `JUV_LANG` > `~/.juv/config` (`lang`)
 //! > `LANG`/`LC_*` > défaut EN. `juv lang [en|fr]` persiste.
 
 use std::path::PathBuf;
@@ -16,14 +16,14 @@ pub fn current() -> Lang {
     *L.get_or_init(detect)
 }
 
-/// `~/.juv/config` — clé=valeur, préservé par les mises à jour.
+/// `~/.juv/config` — key=value, preserved across updates.
 pub fn config_path() -> Option<PathBuf> {
     std::env::var_os("USERPROFILE")
         .or_else(|| std::env::var_os("HOME"))
         .map(|h| PathBuf::from(h).join(".juv").join("config"))
 }
 
-/// Lit `key` dans le fichier config (`cle = "valeur"` ou nu).
+/// Reads `key` from the config file (`key = "value"` or bare).
 pub fn config_get(key: &str) -> Option<String> {
     let p = config_path()?;
     let s = std::fs::read_to_string(p).ok()?;
@@ -42,7 +42,7 @@ pub fn config_get(key: &str) -> Option<String> {
     None
 }
 
-/// Écrit `key = value` en préservant les autres lignes.
+/// Writes `key = value` preserving the other lines.
 pub fn config_set(key: &str, value: &str) -> Result<PathBuf, String> {
     let p = config_path().ok_or("HOME introuvable")?;
     if let Some(d) = p.parent() {
@@ -72,15 +72,15 @@ pub fn config_set(key: &str, value: &str) -> Result<PathBuf, String> {
 }
 
 fn detect() -> Lang {
-    // 1. Choix explicite par processus.
+    // 1. Explicit per-process choice.
     if let Ok(v) = std::env::var("JUV_LANG") {
         return lang_of(&v).unwrap_or(Lang::En);
     }
-    // 2. Choix persisté par l'utilisateur (`juv lang fr`).
+    // 2. User-persisted choice (`juv lang fr`).
     if let Some(v) = config_get("lang") {
         return lang_of(&v).unwrap_or(Lang::En);
     }
-    // 3. Locale du système.
+    // 3. System locale.
     for k in ["LANG", "LC_ALL", "LC_MESSAGES"] {
         if let Ok(v) = std::env::var(k) {
             if let Some(l) = lang_of(&v) {
@@ -102,7 +102,7 @@ fn lang_of(v: &str) -> Option<Lang> {
     }
 }
 
-/// `t("français", "english")` — choisit selon la langue détectée.
+/// `t("français", "english")` — picks per the detected language.
 pub fn t<'a>(fr: &'a str, en: &'a str) -> &'a str {
     if current() == Lang::En {
         en
@@ -115,7 +115,7 @@ pub fn en() -> bool {
     current() == Lang::En
 }
 
-/// `juv lang [en|fr]` — affiche ou persiste la langue d'affichage.
+/// `juv lang [en|fr]` — shows or persists the display language.
 pub fn lang_cmd(args: &[String]) -> i32 {
     match args.first().map(String::as_str) {
         None => {

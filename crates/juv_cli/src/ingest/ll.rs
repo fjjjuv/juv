@@ -1,8 +1,8 @@
 //! Lexer Lua (X3 v0) → `jsl::T` : idents/mots-clés, nombres,
-//! chaînes `'…'`/`"…"`/`[[…]]` ; commentaires `--…`/`--[[…]]` ;
-//! ops match le plus long (`...`, `..`, `//`, `<<`, `>>`, `==`,
-//! `~=`, `<=`, `>=`, `::`). `Nl` par ligne ; chaînes/nombres dans
-//! `ll2.rs`. Mots-clés = `Id` (kw() côté parseur).
+//! `'…'`/`"…"`/`[[…]]` strings; `--…`/`--[[…]]` comments;
+//! longest-match ops (`...`, `..`, `//`, `<<`, `>>`, `==`,
+//! `~=`, `<=`, `>=`, `::`). `Nl` per line; strings/numbers in
+//! `ll2.rs`. Keywords = `Id` (kw() on the parser side).
 
 use super::jsl::T;
 use super::ll2::{long_open, long_str, num, short_str};

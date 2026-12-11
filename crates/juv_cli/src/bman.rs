@@ -1,6 +1,6 @@
-//! Manifeste `app.juv` (M9.1) — le bloc `app { k = v }` est lu
-//! par `blex` (littéraux seulement : aucune exécution de code —
-//! sandbox par construction).
+//! `app.juv` manifest (M9.1) — the `app { k = v }` block is read
+//! by `blex` (literals only: no code execution —
+//! sandboxed by construction).
 
 use crate::blex::{fields, V};
 
@@ -59,7 +59,7 @@ fn block(src: &str) -> Result<&str, String> {
     Err("app.juv: '}' de fermeture manquant".into())
 }
 
-/// `app.juv` → manifeste. Erreurs nommées, jamais de panique.
+/// `app.juv` → manifest. Named errors, never a panic.
 pub fn parse(src: &str) -> Result<Manifest, String> {
     let mut m = Manifest::default();
     for (k, v) in fields(block(src)?)? {

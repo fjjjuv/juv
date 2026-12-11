@@ -1,10 +1,10 @@
 //! Générateurs de manifestes OS (M9.1) — `AndroidManifest.xml`
-//! et `Info.plist` depuis le manifeste Juv. Tables de
+//! and `Info.plist` from the Juv manifest. Tables of
 //! correspondance : `docs/architecture/04-packaging-mobile-desktop.md`.
 
 use crate::bman::Manifest;
 
-/// Juv → `uses-permission` Android (d'après la table du spec).
+/// Juv → Android `uses-permission` (per the spec's table).
 fn android_perm(n: &str) -> &'static [&'static str] {
     match n {
         "camera" => &["android.permission.CAMERA"],
@@ -25,7 +25,7 @@ fn android_perm(n: &str) -> &'static [&'static str] {
     }
 }
 
-/// Juv → clé `*UsageDescription` Apple (iOS + macOS).
+/// Juv → Apple `*UsageDescription` key (iOS + macOS).
 fn apple_perm(n: &str) -> Option<&'static str> {
     Some(match n {
         "camera" => "NSCameraUsageDescription",
@@ -38,7 +38,7 @@ fn apple_perm(n: &str) -> Option<&'static str> {
     })
 }
 
-/// Échappement minimal XML pour les valeurs du manifeste.
+/// Minimal XML escaping for manifest values.
 fn xe(s: &str) -> String {
     s.replace('&', "&amp;").replace('<', "&lt;").replace('"', "&quot;")
 }

@@ -1,14 +1,14 @@
-//! Queue `pypexpr2/4` : f-strings → FStr/FV, paramètres de
-//! `def`/`lambda` — quirks pyast répliqués : posonly (avant `/`)
-//! et kwonly (après `*` nu) exclus de `args`, annotations `:`/`->`
-//! consommées puis ignorées.
+//! Tail of `pypexpr2/4`: f-strings → FStr/FV, `def`/`lambda`
+//! params — pyast quirks replicated: posonly (before `/`)
+//! and kwonly (after a bare `*`) excluded from `args`, `:`/`->`
+//! annotations consumed then ignored.
 
 use super::pyp::{a, o, s, P};
 use super::pytok::FPt;
 use juv_eval::json_parse::Json;
 
-/// f-string : `FPt::L` → Const str, `FPt::X` → FV (sous-tokens
-/// re-parsés par un `P` jetable). `p` sert uniquement à `err`.
+/// f-string: `FPt::L` → Const str, `FPt::X` → FV (sub-tokens
+/// re-parsed by a throwaway `P`). `p` only serves `err`.
 pub fn fstr(p: &mut P, parts: &[FPt]) -> Result<Json, String> {
     let mut vals = Vec::new();
     for pt in parts {
@@ -29,9 +29,9 @@ pub fn fstr(p: &mut P, parts: &[FPt]) -> Result<Json, String> {
 }
 
 /// `def f(…)` / `lambda …` : args, defaults, `*a`, `**k`.
-/// Retourne (args, defs, star, kw, posonly_count) — les posonly
-/// (avant `/`) et kwonly (après `*` nu) ne figurent pas dans
-/// `args`, fidèle à `n.args.args` du script pyast.
+/// Returns (args, defs, star, kw, posonly_count) — posonly
+/// (before `/`) and kwonly (after a bare `*`) don't appear in
+/// `args`, faithful to pyast script's `n.args.args`.
 pub fn params(
     p: &mut P,
     parens: bool,
@@ -91,7 +91,7 @@ pub fn params(
     Ok((args, defs, star, kw, posonly))
 }
 
-/// `: annotation` éventuelle — consommée puis ignorée (pyast idem).
+/// optional `: annotation` — consumed then ignored (pyast same).
 fn annot(p: &mut P) -> Result<(), String> {
     if p.eat_op(":") {
         let mut d = 0usize;

@@ -1,14 +1,14 @@
-//! `juv test [dir]` — exécute les golden tests : chaque `*.juv` est
-//! lancé via `juv trace` et sa sortie comparée à `*.expected`.
-//! I-6 « tester = typer » : chaque exécution de test enregistre les
-//! signatures réelles dans `<f>.gspdb` — le cristal s'enrichit à
-//! chaque passage (et le `run` suivant compile en natif).
+//! `juv test [dir]` — runs the golden tests: each `*.juv` is
+//! launched via `juv trace` and its output compared to `*.expected`.
+//! I-6 "to test = to type": each test run records the
+//! real signatures into `<f>.gspdb` — the crystal grows with
+//! each pass (and the next `run` compiles to native).
 
 use std::path::PathBuf;
 use std::process::Command;
 
-/// Parcourt le dossier golden (défaut : `tests/golden` relatif au cwd,
-/// ou à côté de l'exécutable).
+/// Walks the golden dir (default: `tests/golden` relative to cwd,
+/// or next to the executable).
 pub fn test(dir: Option<&String>) -> i32 {
     let dir = dir
         .map(PathBuf::from)
@@ -51,7 +51,7 @@ pub fn test(dir: Option<&String>) -> i32 {
     if ko == 0 { 0 } else { 1 }
 }
 
-/// Cherche tests/golden remontant depuis le cwd puis le manifest dir.
+/// Searches tests/golden walking up from cwd then the manifest dir.
 fn find_golden_dir() -> Option<PathBuf> {
     let mut p = std::env::current_dir().ok()?;
     loop {

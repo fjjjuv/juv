@@ -6,7 +6,7 @@ use super::jsj::{bin, call, cmp, jadd2, jn, js, name, obj, P};
 use super::jsl::T;
 use juv_eval::json_parse::Json;
 
-/// `jget(o,"k")` → `o["k"]` en position cible (pas d'appel).
+/// `jget(o,"k")` → `o["k"]` in target position (no call).
 pub(super) fn unget(t: Json) -> Json {
     let ok = matches!(super::pyexpr::get(&t, "f"), Some(f)
         if super::pyexpr::tag(f) == "Name"
@@ -73,7 +73,7 @@ fn add(p: &mut P) -> Result<Json, String> {
         p.i += 1;
         p.nl();
         let r = mul(p)?;
-        // `+` JS = concat si str/liste, coerce none/bool → `jadd`.
+        // JS `+` = concat if str/list, coerce none/bool → `jadd`.
         l = if py == "Add" { jadd2(l, r) } else { bin(l, py, r) };
     }
 }
@@ -118,7 +118,7 @@ fn unary(p: &mut P) -> Result<Json, String> {
     if p.kw("typeof") {
         p.i += 1;
         let v = unary(p)?;
-        // `Name` → `jtypeof("x")` (non lié → "undefined", pas d'err).
+        // `Name` → `jtypeof("x")` (unbound → "undefined", no err).
         if super::pyexpr::tag(&v) == "Name" {
             let id = super::pyexpr::s(&v, "id");
             return Ok(call(name("jtypeof"), vec![
@@ -126,7 +126,7 @@ fn unary(p: &mut P) -> Result<Json, String> {
         }
         return Ok(call(name("jstype"), vec![v]));
     }
-    // `await`/`async` transparents — ponts synchrones (comme X1).
+    // `await`/`async` transparent — synchronous bridges (like X1).
     if p.kw("await") || p.kw("async") { p.i += 1; return unary(p) }
     if p.kw("delete") { p.i += 1; return delete_of(unary(p)?) }
     if p.kw("void") {

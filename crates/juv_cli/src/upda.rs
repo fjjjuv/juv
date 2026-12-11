@@ -1,13 +1,13 @@
-//! `juv update --apply` — télécharge le `juv.exe` de la release
-//! et remplace le binaire courant de façon atomique. Rollback si
+//! `juv update --apply` — downloads the release's `juv.exe`
+//! and atomically replaces the current binary. Rollback if
 //! l'écriture échoue.
 
 use std::process::Command;
 
 use crate::upd::curl;
 
-/// Token git du credential-manager (même auth que `git push`) —
-/// nécessaire pour télécharger les assets d'un dépôt PRIVÉ.
+/// Git token from the credential manager (same auth as `git push`) —
+/// needed to download assets of a PRIVATE repo.
 fn gh_token() -> Option<String> {
     let mut c = Command::new("git");
     c.args(["credential-manager", "get"])
@@ -24,7 +24,7 @@ fn gh_token() -> Option<String> {
 
 const REPO: &str = "fjjjuv/juv";
 
-/// Id de l'asset `name` dans le JSON `releases/latest` de l'API.
+/// Id of asset `name` in the API's `releases/latest` JSON.
 fn asset_id(json: &str, name: &str) -> Option<u64> {
     let i = json.find(&format!("\"name\": \"{name}\""))?;
     let j = json[..i].rfind("\"id\":")? + 5;
@@ -36,9 +36,9 @@ fn asset_id(json: &str, name: &str) -> Option<u64> {
     num.parse().ok()
 }
 
-/// Download d'un asset : anonyme d'abord (futur dépôt public).
-/// Sur dépôt privé, `releases/…/download/` n'accepte pas les Bearer
-/// (endpoint HTML) — il faut passer par l'API : `releases/latest` →
+/// Asset download: anonymous first (future public repo).
+/// On a private repo, `releases/…/download/` rejects Bearer
+/// (HTML endpoint) — must go through the API: `releases/latest` →
 /// id de l'asset → `Accept: application/octet-stream` + token.
 fn download(url: &str, timeout_s: u8) -> Result<Vec<u8>, String> {
     if let Ok(b) = curl(url, timeout_s, None) {
@@ -70,8 +70,8 @@ fn download(url: &str, timeout_s: u8) -> Result<Vec<u8>, String> {
     }
 }
 
-/// Télécharge le nouveau `juv.exe` puis le pose à la place du
-/// binaire courant. Rollback si l'écriture échoue.
+/// Downloads the new `juv.exe` then drops it in place of the
+/// current binary. Rollback if the write fails.
 pub(crate) fn apply(exe_url: &str) -> Result<(), String> {
     if exe_url.is_empty() {
         return Err("pas d'asset juv.exe dans latest.json".into());

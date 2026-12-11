@@ -1,6 +1,6 @@
 //! Expressions R (T3) — Pratt : `^` droite, `:`→`range` incl.,
 //! `%x%` customs, `|`/`&` court-circuit, `|>` pipe, `~` formule
-//! effacée. Assign `<-`/`<<-`/`=`/`->`/`->>` en chaîne au stmt.
+//! erased. `<-`/`<<-`/`=`/`->`/`->>` assign chains at stmt.
 
 use super::jsj::*;
 use super::jsl::T;
@@ -44,11 +44,11 @@ pub fn expr(p: &mut P, bp_min: u8) -> Result<Json, String> {
     Ok(l)
 }
 
-/// Statement-expression : chaîne d'assign R + `f <- function`.
+/// Statement-expression: R assign chain + `f <- function`.
 /// `a <- b <- v` → `b = v ; a = b` ; `v -> a -> b` → `a = v ;
 /// b = a`. Cibles Name / `lget`/`jget` → Assign / `lset`/`jset`.
 pub fn stmt(p: &mut P) -> Result<Vec<Json>, String> {
-    // `f <- function(…) {…}` → Fn nommé (multi-stmt possible).
+    // `f <- function(…) {…}` → named Fn (multi-stmt possible).
     if let (T::Id(n), T::Op(o)) = (p.at(0).clone(), p.at(1).clone()) {
         if matches!(o.as_ref(), "<-" | "<<-" | "=")
             && matches!(p.at(2), T::Id(s) if s == "function")
@@ -71,7 +71,7 @@ pub fn stmt(p: &mut P) -> Result<Vec<Json>, String> {
     if ops.is_empty() {
         return Ok(vec![obj("ExprStmt", &[("v", es.pop().unwrap())])]);
     }
-    // Droite→gauche pour `<-`, gauche→droite pour `->`.
+    // Right→left for `<-`, left→right for `->`.
     let mut out = vec![];
     if ops.iter().all(|o| o.ends_with('>')) {
         for j in 0..ops.len() {
@@ -90,7 +90,7 @@ pub fn stmt(p: &mut P) -> Result<Vec<Json>, String> {
 }
 
 /// `e = v` : Name→`Assign` ; `lget`/`jget`→`lset`/`jset`
-/// (pattern `lps3`) ; `e` marqueur FnExpr → erreur guidée.
+/// (`lps3` pattern); `e` FnExpr marker → guided error.
 pub(super) fn setter(e: Json, v: Json) -> Result<Json, String> {
     use super::pyexpr::{arr, s, tag};
     match tag(&e) {

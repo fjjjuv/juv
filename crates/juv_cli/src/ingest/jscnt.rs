@@ -1,7 +1,7 @@
-//! `continue` dans un case de switch → `raise _Lc_JCnt()` : le
-//! `for _swo` factice du chemin drapeaux n'est pas une cible — le
-//! raise traverse jusqu'au `try … except _Lc_JCnt: pass` enrobant le
-//! corps de chaque vraie boucle (`wrap_loops`) ; `pass` absorbé =
+//! `continue` inside a switch case → `raise _Lc_JCnt()`: the
+//! flag path's fake `for _swo` isn't a target — the raise
+//! crosses up to the `try … except _Lc_JCnt: pass` wrapping each
+//! real loop's body (`wrap_loops`); absorbed `pass` =
 //! itération suivante = `continue` JS.
 
 use super::jsj::name;
@@ -9,8 +9,8 @@ use super::jslbl::{cls, raise, tryp};
 use super::pyexpr::{get, tag};
 use juv_eval::json_parse::Json;
 
-/// `raise _Lc_JCnt()` / `class _Lc_JCnt` — `continue` dans un case
-/// de switch (sentinelle + sa classe en tête de fichier).
+/// `raise _Lc_JCnt()` / `class _Lc_JCnt` — `continue` in a switch
+/// case (sentinel + its class at file top).
 pub fn jcnt_raise() -> Json {
     raise("JCnt", true)
 }
@@ -60,9 +60,9 @@ fn has_jcnt(v: &Json) -> bool {
     }
 }
 
-/// `try … except _Lc_JCnt: pass` autour du corps de chaque boucle
+/// `try … except _Lc_JCnt: pass` around each loop's body
 /// contenant un `raise _Lc_JCnt()` (sauf `_swo` factice) — `pass`
-/// = `continue`. Vrai si une boucle enrobée → classe à déclarer.
+/// = `continue`. True if a wrapped loop → class to declare.
 pub fn wrap_loops(ss: &mut Vec<Json>) -> bool {
     let mut used = false;
     for s in ss.iter_mut() {
@@ -80,7 +80,7 @@ pub fn wrap_loops(ss: &mut Vec<Json>) -> bool {
         if matches!(get(s, "tg"), Some(tg)
             if matches!(get(tg, "id"), Some(Json::Str(n)) if n == "_swo"))
         {
-            continue; // boucle factice du switch — pas une cible
+            continue; // fake switch loop — not a target
         }
         let Json::Arr(bs) = get(s, "body").cloned().unwrap_or(Json::Arr(vec![]))
             else { continue };

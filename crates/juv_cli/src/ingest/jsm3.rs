@@ -1,13 +1,13 @@
 //! Méthodes d'instance JS — désucrages composés (`jsm2::inst`) :
-//! `slice`→`Sub`, `sort` in-place→IfExp, `reverse`→walrus,
-//! `find`/`findIndex`→lambda sur filter/map.
+//! `slice`→`Sub`, in-place `sort`→IfExp, `reverse`→walrus,
+//! `find`/`findIndex`→lambda over filter/map.
 
 use super::jsj::{bin, call, cmp, jn, js, name, obj};
 use super::jsm::{ncall, one};
 use juv_eval::json_parse::Json;
 
 /// `Array.*` — `isArray` → `type(x) == "list"` (`isinstance`
-/// exige une classe), `from` → `list`, `of` → `[a, …]`.
+/// requires a class), `from` → `list`, `of` → `[a, …]`.
 pub fn array(m: &str, a: Vec<Json>) -> Result<Json, String> {
     Ok(match m {
         "isArray" => {
@@ -38,8 +38,8 @@ pub fn dcomp(src: Json) -> Json {
     obj("DComp", &[("k", kv(0)), ("v", kv(1)), ("gs", Json::Arr(vec![g]))])
 }
 
-/// `a.map(f)` — lambda à 2 params `(v, i)` → compréhension
-/// `[e for i, v in enumerate(a)]` ; sinon `map(f, a)` brut.
+/// `a.map(f)` — 2-param lambda `(v, i)` → comprehension
+/// `[e for i, v in enumerate(a)]`; else raw `map(f, a)`.
 pub fn map(recv: Json, f: Json) -> Json {
     if super::pyexpr::tag(&f) == "Lambda"
         && super::pyexpr::arr(&f, "args").len() == 2
@@ -58,8 +58,8 @@ pub fn slice(recv: Json, a: &[Json]) -> Json {
 }
 
 /// `a.sort()` → `(a if sort(a) is none else a)` — receveur
-/// persistant (Name/Sub/Attr = même Arc) ; anonyme → `sorted`
-/// (un littéral réévalué par branche ne garderait pas le tri).
+/// persistent (Name/Sub/Attr = same Arc); anonymous → `sorted`
+/// (a literal re-evaluated per branch wouldn't keep the sort).
 pub fn sort(recv: Json) -> Json {
     if !matches!(super::pyexpr::tag(&recv), "Name" | "Sub" | "Attr") {
         return ncall("sorted", vec![recv]);
@@ -69,7 +69,7 @@ pub fn sort(recv: Json) -> Json {
         ("b", recv.clone()), ("o", recv)])
 }
 
-/// `a.reverse()` — rebind du nom via walrus, pur `reverse` sinon.
+/// `a.reverse()` — name rebind via walrus, plain `reverse` else.
 pub fn reverse(recv: Json) -> Json {
     if super::pyexpr::tag(&recv) == "Name" {
         let id = super::pyexpr::s(&recv, "id");
@@ -81,7 +81,7 @@ pub fn reverse(recv: Json) -> Json {
 }
 
 /// `a.find(f)` → `(lambda _fl: _fl[0] if _fl else none)(filter(f,a))` ;
-/// `findIndex` idem avec `index`/`-1` sur `map(f,a)`.
+/// `findIndex` same with `index`/`-1` over `map(f,a)`.
 pub fn find(recv: Json, m: &str, f: Json) -> Json {
     let (l, t) = (name("_fl"), obj("Const", &[("v", Json::Bool(true))]));
     let nul = obj("Const", &[("v", Json::Null)]);
@@ -115,13 +115,13 @@ pub fn pad(recv: Json, a: &[Json], end: bool) -> Json {
 }
 
 /// Map/Set : `set`/`add`/`delete` → `jsm4::mset` (gardes de
-/// type — une méthode de classe peut porter le même nom).
+/// type — a class method can carry the same name).
 pub fn mset(recv: Json, a: &[Json], m: &str) -> Result<Json, String> {
     super::jsm4::mset(recv, a, m)
 }
 
-/// `a.flat()` → `reduce((λ_a _s: _a + (_s si list sinon [_s])),
-/// a, [])` — un niveau (Juv n'a pas de compréhension multi-for).
+/// `a.flat()` → `reduce((λ_a _s: _a + (_s if list else [_s])),
+/// a, [])` — one level (Juv has no multi-for comprehension).
 pub fn flat(recv: Json) -> Json {
     let lt = cmp(call(name("type"), vec![name("_fs")]), "Eq",
         obj("Const", &[("v", js("list"))]));

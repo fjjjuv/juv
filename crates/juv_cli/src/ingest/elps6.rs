@@ -1,25 +1,25 @@
 //! `case`/`cond`/`for`/`try`/`receive`/`with` Elixir — stmt
-//! (`If`/`For`/`Try` chaînés) et expr (`IfExp`/`Comp`).
+//! (chained `If`/`For`/`Try`) and expr (`IfExp`/`Comp`).
 
 use super::jsj::*;
 use super::elp::P;
 use juv_eval::json_parse::Json;
 
-/// `case e do pat [when g] -> … end` → `If` chaîné (stmt).
+/// `case e do pat [when g] -> … end` → chained `If` (stmt).
 pub fn case_stmt(p: &mut P) -> Result<Vec<Json>, String> {
     let scr = super::elpe::expr(p, 0)?;
     let cs = super::elps3::clauses(p)?;
     Ok(vec![super::elps9::pat_chain(&scr, &cs)?])
 }
 
-/// `case` en expr → `IfExp` chaîné (valeurs uniquement, v0).
+/// `case` as expr → chained `IfExp` (values only, v0).
 pub fn case_expr(p: &mut P) -> Result<Json, String> {
     let scr = super::elpe::expr(p, 0)?;
     let cs = super::elps3::clauses(p)?;
     super::elps9::pat_chain_expr(&scr, &cs)
 }
 
-/// `cond do c -> e ; … ; true -> e end` → chaîne If (stmt).
+/// `cond do c -> e ; … ; true -> e end` → If chain (stmt).
 pub fn cond_stmt(p: &mut P) -> Result<Vec<Json>, String> {
     let cs = super::elps3::clauses(p)?;
     let mut out: Option<Json> = None;
@@ -34,7 +34,7 @@ pub fn cond_stmt(p: &mut P) -> Result<Vec<Json>, String> {
     Ok(out.map(|x| vec![x]).unwrap_or_default())
 }
 
-/// `cond` en expr → `IfExp` chaîné.
+/// `cond` as expr → chained `IfExp`.
 pub fn cond_expr(p: &mut P) -> Result<Json, String> {
     let cs = super::elps3::clauses(p)?;
     let mut e = obj("Const", &[("v", Json::Null)]);
@@ -106,7 +106,7 @@ pub fn for_stmt(p: &mut P) -> Result<Vec<Json>, String> {
     if p.kw("end") {
         p.i += 1;
     }
-    let _ = &mut body; // pas de tailify — stmt, pas de valeur
+    let _ = &mut body; // no tailify — stmt, no value
     Ok(vec![obj("For", &[("tg", tg), ("it", it),
         ("body", Json::Arr(body)), ("ore", Json::Arr(vec![]))])])
 }
@@ -124,7 +124,7 @@ fn gen(p: &mut P) -> Result<(Json, Json), String> {
     Ok((tg, it))
 }
 
-/// `receive do pat -> e … end` → v0 : première clause (mailbox
+/// `receive do pat -> e … end` → v0: first clause (mailbox
 /// non simulée — `msg` non lié).
 pub fn receive_stmt(p: &mut P) -> Result<Vec<Json>, String> {
     let cs = super::elps3::clauses(p)?;

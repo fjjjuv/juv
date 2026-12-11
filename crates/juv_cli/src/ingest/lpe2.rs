@@ -1,7 +1,7 @@
 //! Atomes Lua : `nil`/`true`/`false` → `Const`, `...` → `_va`,
 //! `(e)`, `{…}` constructeur de table (positionnel → `List`,
 //! `k=v`/`[e]=v` → `Dict`, mixte → `Dict` clés num 1..n — Lua
-//! indexe à partir de 1).
+//! indexes from 1).
 
 use super::jsj::{name, obj};
 use super::jsl::T;
@@ -33,7 +33,7 @@ pub(super) fn atom(p: &mut P) -> Result<Json, String> {
 }
 
 /// `{v, k=v, [e]=v ; …}` — positionnels → `List` si seuls,
-/// sinon `Dict` (clés numériques 1..n, base Lua).
+/// else `Dict` (numeric keys 1..n, Lua base).
 pub(super) fn table(p: &mut P) -> Result<Json, String> {
     let (mut ks, mut vs, mut npos) = (vec![], vec![], 0usize);
     while !p.at_p(b'}') {
@@ -73,7 +73,7 @@ pub(super) fn table(p: &mut P) -> Result<Json, String> {
         return Err("`}` attendu (table)".into());
     }
     p.i += 1;
-    // `{}` vide → `Dict` (la table vide Lua sert des deux rôles ;
+    // `{}` empty → `Dict` (the empty Lua table serves both roles;
     // `lget`/`lset` y restent cohérents). Positionnels seuls → `List`.
     Ok(if npos > 0 && ks.len() == npos {
         obj("List", &[("elts", Json::Arr(vs))])
@@ -82,7 +82,7 @@ pub(super) fn table(p: &mut P) -> Result<Json, String> {
     })
 }
 
-/// `(a, b)` / `"s"` / `{…}` — formes d'appel Lua.
+/// `(a, b)` / `"s"` / `{…}` — Lua call forms.
 pub(super) fn call_args(p: &mut P) -> Result<Vec<Json>, String> {
     if let T::Str(s) = p.peek().clone() {
         p.i += 1;

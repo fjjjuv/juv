@@ -1,7 +1,7 @@
 //! Fonctions et classes JS (`jsp`) : `function f(a, b=1, ...r) {}`
 //! → `Fn` (défauts non-terminaux refusés), `let f = (a)=>{…}` → `Fn`
 //! via `fn_named` ; `class C [extends B] { ctor(){} m(){} }` → `Class`
-//! (`init`/`self` injectés, `static`/`get`/`set` → `get_x`/`set_x`/sans self).
+//! (`init`/`self` injected, `static`/`get`/`set` → `get_x`/`set_x`/no self).
 
 use super::{jse::expr, jsj::{js, name, obj, P}, jsp::suite, jsl::T};
 use juv_eval::json_parse::Json;
@@ -24,7 +24,7 @@ pub fn func(p: &mut P, name_: Option<String>) -> Result<Json, String> {
     Ok(fn_obj(&nm, args, defs, star, suite(p)?))
 }
 
-/// `let f = (a)=>{…}` — même Fn, nom connu d'avance.
+/// `let f = (a)=>{…}` — same Fn, name known in advance.
 pub fn fn_named(nm: &str, args: Vec<String>, defs: Vec<Json>,
     star: Option<String>, p: &mut P) -> Result<Json, String> {
     Ok(fn_obj(nm, args, defs, star, suite(p)?))
@@ -44,8 +44,8 @@ fn fn_obj(nm: &str, args: Vec<String>, defs: Vec<Json>,
         ("decs", Json::Arr(vec![]))])
 }
 
-/// `(a, b=1, ...r)` → (args, defs, star) ; défaut suivi d'un paramètre
-/// nu → refus (l'AST-Python aligne `defs` à la fin).
+/// `(a, b=1, ...r)` → (args, defs, star); a default followed by a bare
+/// param → refused (Python AST aligns `defs` at the end).
 pub fn params(p: &mut P) -> Result<(Vec<String>, Vec<Json>, Option<String>), String> {
     p.open(b'(')?;
     let (mut args, mut defs, mut star) = (vec![], vec![], None);
@@ -55,7 +55,7 @@ pub fn params(p: &mut P) -> Result<(Vec<String>, Vec<Json>, Option<String>), Str
             let T::Id(n) = p.bump() else { return Err("rest : ident attendu".into()) };
             star = Some(n);
             p.nl();
-            break; // `...r` est terminal
+            break; // `...r` is terminal
         }
         let T::Id(n) = p.bump() else { return Err("paramètre attendu".into()) };
         args.push(n);
@@ -86,8 +86,8 @@ pub fn class(p: &mut P) -> Result<Vec<Json>, String> {
     Ok(post)
 }
 
-/// Corps de classe — `post` reçoit les `static {}` (exécutés
-/// après la classe — `C.x` y est visible).
+/// Class body — `post` receives `static {}`s (executed
+/// after the class — `C.x` is visible there).
 pub fn class_body(p: &mut P, nm: &str,
     post: &mut Vec<Json>) -> Result<Json, String> {
     let mut bases = vec![];
@@ -107,14 +107,14 @@ pub fn class_body(p: &mut P, nm: &str,
             break;
         }
         if matches!(p.peek(), T::Eof) { return Err("'}' manquant".into()) }
-        // `static m()` → méthode sans `self` ; `get x()`/`set x(v)`
-        // → `get_x`/`set_x` (appelées par `jget`/`jset`) ; `get()`
+        // `static m()` → method without `self`; `get x()`/`set x(v)`
+        // → `get_x`/`set_x` (called by `jget`/`jset`); `get()`
         // seul = méthode ordinaire nommée 'get'.
         let statik = p.kw("static");
         let mut pre = "";
         if statik {
             p.i += 1;
-            // `static {…}` → stmts exécutés après `class C`.
+            // `static {…}` → stmts executed after `class C`.
             if p.at_p(b'{') { post.extend(suite(p)?); continue }
         } else if (p.kw("get") || p.kw("set")) && matches!(p.at(1), T::Id(_)) {
             pre = if p.kw("get") { "get_" } else { "set_" };
@@ -128,7 +128,7 @@ pub fn class_body(p: &mut P, nm: &str,
             p.i += 1;
             p.nl();
             body.push(super::jsj::assign(name(&m), expr(p)?));
-            super::jsj2::semi(p); // `;`/Nl après la valeur
+            super::jsj2::semi(p); // `;`/Nl after the value
             continue;
         }
         if !p.at_p(b'(') {

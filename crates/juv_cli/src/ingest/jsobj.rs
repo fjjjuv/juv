@@ -1,10 +1,10 @@
-//! Littéral objet avec méthodes → `class _O_<nm>` + `o = _O_<nm>()`:
+//! Object literal with methods → `class _O_<nm>` + `o = _O_<nm>()`:
 //! `{x: v, m(a){B}, get g(){B}, set s(v){B}, f: function(…){B}}` —
-//! méthodes avec `self` (`this` marche), `get_`/`set_` interceptés
-//! par `jget`/`jset`. Champs/shorthand `{x}` → `self.x = v` dans
+//! methods with `self` (`this` works), `get_`/`set_` intercepted
+//! by `jget`/`jset`. Shorthand fields `{x}` → `self.x = v` in
 //! `init`. Sans méthode → `None` (Dict ordinaire). `...o`+méthode
 //! → refus. Aussi `iife` : `let x = (function(…){B})(a)` →
-//! `def _I_<nm>(…){B}` + appel, et IIFE nue en statement.
+//! `def _I_<nm>(…){B}` + call, and a bare IIFE as a statement.
 
 use super::jse::expr;
 use super::jsj::{assign, call, js, name, obj, P};
@@ -25,7 +25,7 @@ fn selfattr(k: &str) -> Json { // `self.k`
     obj("Attr", &[("v", name("self")), ("a", js(k))])
 }
 
-/// `x = {…}` en statement (`jsp`) : objet à méthodes → `objcls`.
+/// `x = {…}` as a statement (`jsp`): method object → `objcls`.
 pub fn assign_obj(p: &mut P) -> Result<Option<Vec<Json>>, String> {
     let T::Id(nm) = p.peek().clone() else { return Ok(None) };
     if !(matches!(p.at(1), T::Op("=")) && matches!(p.at(2), T::P(b'{'))) {
@@ -38,19 +38,19 @@ pub fn assign_obj(p: &mut P) -> Result<Option<Vec<Json>>, String> {
     Ok(Some(v))
 }
 
-/// Corps `{ … }` d'un littéral objet — `Some(stmts)` si au moins
-/// une méthode/valeur-fonction (classe émise), `None` sinon.
-/// `p` doit pointer sur `{`.
+/// `{ … }` body of an object literal — `Some(stmts)` if at least
+/// one method/function-value (class emitted), `None` else.
+/// `p` must point at `{`.
 pub fn objcls(p: &mut P, nm: &str) -> Result<Option<Vec<Json>>, String> {
     p.open(b'{')?;
     let (mut init, mut meths, mut seen) = (vec![], vec![], false);
-    let mut pre = vec![]; // classes des objets imbriqués
+    let mut pre = vec![]; // classes of nested objects
     while !p.at_p(b'}') {
         if p.at_op("...") {
             if seen {
                 return Err("spread `...` + méthode dans objet v0".into());
             }
-            return Ok(None); // Dict gère le spread
+            return Ok(None); // Dict handles the spread
         }
         let mut pfx = "";
         if (p.kw("get") || p.kw("set"))
@@ -62,7 +62,7 @@ pub fn objcls(p: &mut P, nm: &str) -> Result<Option<Vec<Json>>, String> {
         let k = match p.bump() {
             T::Id(k) => k,
             T::Str(k) => k,
-            _ => return Ok(None), // clé num/computée → Dict
+_ => return Ok(None), // num/computed key → Dict
         };
         p.nl();
         if p.at_p(b'(') { // `m(a){…}` ou `get g(){…}` → méthode
@@ -85,8 +85,8 @@ pub fn objcls(p: &mut P, nm: &str) -> Result<Option<Vec<Json>>, String> {
                 args.insert(0, "self".into());
                 meths.push(fnm(&k, args, defs, star, body));
                 seen = true;
-            } else { // champ `k: v` → `self.k = v` dans init
-                // `{a: {n(){}}}` → sous-classe `pre` (`_O_<nm>_a`).
+            } else { // `k: v` field → `self.k = v` in init
+                // `{a: {n(){}}}` → `pre` subclass (`_O_<nm>_a`).
                 let v = if p.at_p(b'{') {
                     let mut q = p.clone();
                     let inner = format!("{nm}_{k}");
@@ -124,6 +124,6 @@ pub fn objcls(p: &mut P, nm: &str) -> Result<Option<Vec<Json>>, String> {
 }
 
 
-/// IIFE — déplacé vers `jsobj2.rs` (≤150 lignes) ; réexporté pour
-/// les appelants `jsobj::iife`/`iife_stmt` inchangés.
+/// IIFE — moved to `jsobj2.rs` (≤150 lines); re-exported for
+/// unchanged `jsobj::iife`/`iife_stmt` callers.
 pub use super::jsobj2::{iife, iife_stmt};

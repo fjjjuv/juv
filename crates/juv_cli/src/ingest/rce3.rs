@@ -1,5 +1,5 @@
 //! Postfix + expr-statements Rust : `f(…)` (routing
-//! `Some`/`Ok`→valeur, `Err`→`rerr`), `v[i]`→`Sub`, `.m(…)`→
+//! `Some`/`Ok`→value, `Err`→`rerr`), `v[i]`→`Sub`, `.m(…)`→
 //! table `rmet`, `.f`→`attr`, `.0`→`Sub`, `?`→`runwrap`,
 //! `.await`→passage, `::<T>` turbofish sauté. `=`/`op=` →
 //! `Assign`/`Aug` (cible `attr`/`Sub` directe, `jget`→`jset`).
@@ -9,7 +9,7 @@ use super::jsl::T;
 use super::rc::P;
 use juv_eval::json_parse::Json;
 
-/// `v(…)`/`v[i]`/`.x`/`.m(…)`/`?` chaînés.
+/// `v(…)`/`v[i]`/`.x`/`.m(…)`/`?` chained.
 pub(super) fn postfix(p: &mut P, mut v: Json) -> Result<Json, String> {
     loop {
         p.nl();
@@ -104,8 +104,8 @@ pub fn skip_turbo(p: &mut P) -> Result<(), String> {
     }
 }
 
-/// `f(args)` — fonctions-noms à sémantique dédiée ; littéral
-/// `List`/`Dict` appelé `()` vide = construction (`Vec::new()`…).
+/// `f(args)` — name-functions with dedicated semantics; `List`/
+/// `Dict` literal called `()` empty = construction (`Vec::new()`…).
 fn call_of(_p: &P, f: Json, a: Vec<Json>) -> Result<Json, String> {
     let tg = super::pyexpr::tag(&f);
     if a.is_empty() && matches!(tg, "List" | "Dict" | "Const") {

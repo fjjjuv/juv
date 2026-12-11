@@ -1,7 +1,7 @@
 //! Expressions Elixir (T3-BEAM) — Pratt : `|>`/`..`/`//`/`in`/
 //! `&&`/`||`/`and`/`or`/`==`/`===`/`<>`/`++`/`+`/`*`/`::`,
 //! unaires `-`/`!`/`not`/`^`(pin effacé). `=` match → Assign
-//! chaîne au niveau stmt.
+//! string at stmt level.
 
 use super::jsj::*;
 use super::jsl::T;
@@ -25,7 +25,7 @@ fn bp(o: &str) -> Option<(u8, u8)> {
     })
 }
 
-/// Pratt : `expr(p, min_bp)`. `in`/`not in` sont des Id-mots.
+/// Pratt: `expr(p, min_bp)`. `in`/`not in` are word-Ids.
 pub fn expr(p: &mut P, bp_min: u8) -> Result<Json, String> {
     let mut l = super::elpe2::atom(p)?;
     loop {
@@ -51,10 +51,10 @@ pub fn expr(p: &mut P, bp_min: u8) -> Result<Json, String> {
     Ok(l)
 }
 
-/// Statement : `x = e` (match-assign) / chaîne `a = b = v` /
+/// Statement: `x = e` (match-assign) / `a = b = v` chain /
 /// expression seule. Cible Name/`Sub`/`jget` → Assign/`lset`.
 pub fn stmt(p: &mut P) -> Result<Vec<Json>, String> {
-    // `def f(…), do: e` géré en amont ; ici exprs/assigns.
+    // `def f(…), do: e` handled upstream; here exprs/assigns.
     let mut es = vec![expr(p, 0)?];
     let mut n_eq = 0;
     while p.at_op("=") {
@@ -73,8 +73,8 @@ pub fn stmt(p: &mut P) -> Result<Vec<Json>, String> {
     Ok(out)
 }
 
-/// `tgt = v` : Name→`Assign` ; `Sub`→`Assign` (Juv natif
-/// `v[i]=x`) ; tuple/liste → déstructuration `_dN` (pattern
+/// `tgt = v`: Name→`Assign`; `Sub`→`Assign` (native Juv
+/// `v[i]=x`); tuple/list → `_dN` destructuring (pattern
 /// `rcs4`) ; `_` → rien.
 pub(super) fn setter(t: Json, v: Json) -> Result<Vec<Json>, String> {
     use super::pyexpr::{s, tag};

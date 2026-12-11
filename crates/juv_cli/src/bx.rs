@@ -1,17 +1,17 @@
-//! Cross-compilation desktop (M9) — `x86_64-unknown-linux-musl` est
-//! **self-contained** dans rustup : std musl + crt + `rust-lld`
-//! livrés → vrai binaire ELF Linux sans AUCUN toolchain externe.
-//! Le payload `JUVAPP1` s'y append comme sous Windows → exécutable
-//! Linux auto-extractible réel produit depuis Windows.
+//! Desktop cross-compilation (M9) — `x86_64-unknown-linux-musl` is
+//! **self-contained** in rustup: musl std + crt + `rust-lld`
+//! shipped → a real Linux ELF binary with NO external toolchain.
+//! The `JUVAPP1` payload appends to it like on Windows → a real
+//! self-extracting Linux executable produced from Windows.
 //!
 //! Recette vérifiée : linker = rust-lld.exe (flavor ld.lld) ;
 //! `libdl/libm/libpthread/librt.a` = archives VIDES `!<arch>\n`
-//! (musl : tout est dans libc.a — self-contained ne les livre pas).
+//! (musl: everything is in libc.a — self-contained doesn't ship them).
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-/// Triples ciblables sans sysroot externe (musl = auto-suffisant).
+/// Triples targetable without an external sysroot (musl = self-sufficient).
 const SELF_CONTAINED: &[(&str, &str)] = &[
     ("linux-x86_64", "x86_64-unknown-linux-musl"),
     ("linux-aarch64", "aarch64-unknown-linux-musl"),
@@ -47,8 +47,8 @@ fn rust_lld() -> Option<PathBuf> {
     None
 }
 
-/// `~/.juvsdk/compat/` : archives vides pour les libs absentes du
-/// self-contained musl (`-ldl` demandé par std ; dlopen = dans libc).
+/// `~/.juvsdk/compat/`: empty archives for libs missing from
+/// self-contained musl (`-ldl` requested by std; dlopen = in libc).
 fn compat_dir() -> Result<PathBuf, String> {
     let d = crate::jsdk::sdk_dir().join("compat");
     let _ = std::fs::create_dir_all(&d);
@@ -61,7 +61,7 @@ fn compat_dir() -> Result<PathBuf, String> {
     Ok(d)
 }
 
-/// Compile `juv` (bin) pour `triple` puis append le payload.
+/// Compiles `juv` (bin) for `triple` then appends the payload.
 fn cross_bin(triple: &str, name: &str, files: &[(String, Vec<u8>)], jb: &Path) -> Result<PathBuf, String> {
     let lld = rust_lld().ok_or("rust-lld introuvable (rustup)")?;
     crate::jsdkj::rust_target_add(triple)?;
@@ -90,8 +90,8 @@ fn cross_bin(triple: &str, name: &str, files: &[(String, Vec<u8>)], jb: &Path) -
     Ok(out)
 }
 
-/// `juv build linux` depuis n'importe quel OS : tente les cibles musl
-/// self-contained → vrai ELF ; sinon abstention nommée.
+/// `juv build linux` from any OS: tries self-contained musl
+/// targets → real ELF; else named abstention.
 pub fn try_linux(m: &crate::bman::Manifest, files: &[(String, Vec<u8>)], jb: &Path) -> i32 {
     for (tag, triple) in SELF_CONTAINED {
         eprintln!("  [cross] {tag} → cargo --target {triple} …");

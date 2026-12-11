@@ -1,8 +1,8 @@
-//! Lexer JS (X2 v0) — tokens pour `jsp`/`jse` : idents/mots-clés,
-//! nombres, chaînes `'…'`/`"…"`, gabarits `` `…${…}… ``, ops
-//! multi-caractères (match le plus long). `Nl` marque les fins de
-//! ligne (ASI simplifié côté parser) ; `//` et `/* */` ignorés.
-//! Chaînes et gabarits : `jls.rs`.
+//! JS lexer (X2 v0) — tokens for `jsp`/`jse`: idents/keywords,
+//! numbers, `'…'`/`"…"` strings, `` `…${…}… `` templates,
+//! multi-char ops (longest match). `Nl` marks line ends
+//! (simplified ASI on the parser side); `//` and `/* */` skipped.
+//! Strings and templates: `jls.rs`.
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum T {

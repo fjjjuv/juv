@@ -8,8 +8,8 @@ use super::jsl::T;
 use super::elp::P;
 use juv_eval::json_parse::Json;
 
-/// Stmts jusqu'à `at_end` (non consommé). `in_do` = dans un
-/// bloc `do…end` (`end` exigé par l'appelant).
+/// Stmts until `at_end` (not consumed). `in_do` = inside a
+/// `do…end` block (`end` required by the caller).
 pub fn block(p: &mut P, _in_do: bool) -> Result<Vec<Json>, String> {
     let mut body = vec![];
     loop {
@@ -22,14 +22,14 @@ pub fn block(p: &mut P, _in_do: bool) -> Result<Vec<Json>, String> {
 }
 
 /// Corps `do…end` / `do: e` (forme courte keyword). Retourne
-/// aussi les clauses `else:`/`after:` éventuelles collectées.
+/// also collect any `else:`/`after:` clauses.
 pub fn do_block(p: &mut P) -> Result<Vec<Json>, String> {
     p.nl();
     if p.at_op("do") || p.kw("do") {
         p.i += 1;
         let b = block(p, true)?;
         p.nl();
-        return Ok(b); // `end` consommé par l'appelant (else/etc.)
+        return Ok(b); // `end` consumed by the caller (else/etc.)
     }
     if p.at_op(",") {
         // `def f(), do: e` — keyword forme.
@@ -41,11 +41,11 @@ pub fn do_block(p: &mut P) -> Result<Vec<Json>, String> {
         }
     }
     if p.kw("do") && matches!(p.at(1), T::Op(o) if *o == ":") {
-        p.i += 2; // `do: e` sans `,`
+        p.i += 2; // `do: e` without `,`
         return stmt(p);
     }
-    // Corps implicite fin-de-ligne : `def f(), do: e` déjà vu ;
-    // `if c, do: e` — sinon un stmt.
+    // Implicit end-of-line body: `def f(), do: e` already seen;
+    // `if c, do: e` — else a stmt.
     Err("`do…end` ou `do: e` attendu".into())
 }
 

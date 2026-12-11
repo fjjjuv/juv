@@ -1,10 +1,10 @@
 //! `juv eclore <file.juvgerm>` — I-7 suite : **éclosion** du germe.
-//! Le `.gspdb` embarqué (graphe + traces accumulées) est posé à côté
-//! du germe → le prochain `juv run` cristallise POUR CE CPU (C8 :
-//! `.gspdb` présent → compilation native automatique, sans flag).
-//! « Optimal-par-CPU à l'installation » : les traces voyagent dans
-//! la graine, la spécialisation se refait sur la machine cible —
-//! un germe tracé sur i7-870 éclot en cristal neuf sur ARM.
+//! The embedded `.gspdb` (graph + accumulated traces) is dropped next to
+//! the germ → the next `juv run` crystallizes FOR THAT CPU (C8:
+//! `.gspdb` present → automatic native compilation, no flag).
+//! "CPU-optimal at install time": traces travel inside
+//! the seed, specialization is rebuilt on the target machine —
+//! a germ traced on i7-870 hatches into a fresh crystal on ARM.
 
 use std::path::Path;
 
@@ -67,7 +67,7 @@ pub fn eclore(path: Option<&String>) -> i32 {
     0
 }
 
-/// Cherche la ligne `|gspdb|N\n` ; retourne (offset du blob, N).
+/// Finds the `|gspdb|N\n` line; returns (blob offset, N).
 fn find_gspdb_line(b: &[u8]) -> Option<(usize, usize)> {
     let key = b"|gspdb|";
     let at = b.windows(key.len()).position(|w| w == key)?;

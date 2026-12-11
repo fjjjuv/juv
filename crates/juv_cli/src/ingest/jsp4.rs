@@ -1,7 +1,7 @@
-//! `try…catch…finally` → `Try` ; `switch` : parse des groupes
+//! `try…catch…finally` → `Try`; `switch`: group parse
 //! + émission `Match` (cases vides groupées `PO`, `default`→`PA`,
-//! corps clos par break/return/raise/continue requis — sinon
-//! `jsp5` émet les drapeaux fallthrough).
+//! body closed by break/return/raise/continue required — else
+//! `jsp5` emits the fallthrough flags).
 
 use super::jse::expr;
 use super::jsj::{js, obj, P};
@@ -13,8 +13,8 @@ use juv_eval::json_parse::Json;
 /// Groupe de case `(valeurs, est_default, corps)`.
 pub type Groupe = (Vec<Json>, bool, Vec<Json>);
 
-/// `try {b} [catch (e) {h}] [finally {f}]` → Try ; le type de
-/// l'exception est ignoré (`except e:` attrape tout — v0).
+/// `try {b} [catch (e) {h}] [finally {f}]` → Try; the exception
+/// type is ignored (`except e:` catches all — v0).
 pub fn try_(p: &mut P) -> Result<Json, String> {
     p.i += 1;
     let body = suite(p)?;
@@ -52,7 +52,7 @@ pub fn try_(p: &mut P) -> Result<Json, String> {
 }
 
 /// Corps `{…}` du switch → groupes (valeurs, default, stmts).
-/// Le sujet `e` est consommé par l'appelant (`jsp5::switch_`).
+/// Subject `e` is consumed by the caller (`jsp5::switch_`).
 pub fn parse_switch(p: &mut P) -> Result<Vec<Groupe>, String> {
     let mut cs: Vec<Groupe> = vec![];
     let mut pending: Vec<Json> = vec![];
@@ -106,9 +106,9 @@ pub fn parse_switch(p: &mut P) -> Result<Vec<Groupe>, String> {
     Ok(cs)
 }
 
-/// Chemin `Match` licite ? Chaque corps non vide se termine
-/// (dernier stmt = break/return/raise/continue — le dernier
-/// groupe est dispensé) et aucun `Break` ne traîne ailleurs.
+/// Valid `Match` path? Each non-empty body ends
+/// (last stmt = break/return/raise/continue — the last
+/// group is exempt) and no `Break` lingers elsewhere.
 pub fn matchable(cs: &[Groupe]) -> bool {
     cs.iter().enumerate().all(|(i, (_, _, b))| {
         let closed = matches!(b.last().map(|x| tag(x)),
@@ -120,7 +120,7 @@ pub fn matchable(cs: &[Groupe]) -> bool {
     })
 }
 
-/// `Match` — or-pattern `PO` pour cases vides groupés,
+/// `Match` — or-pattern `PO` for grouped empty cases,
 /// `break` final retiré.
 pub fn emit_match(subj: Json, mut cs: Vec<Groupe>) -> Json {
     let arms = cs

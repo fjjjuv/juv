@@ -31,7 +31,7 @@ pub fn list_or_kw(p: &mut P) -> Result<Json, String> {
         }
         p.nl();
         if p.at_op("|") {
-            // `[h | t]` — cons : le dernier empilé est la tête.
+            // `[h | t]` — cons: the last pushed is the head.
             p.i += 1;
             let t2 = super::elpe::expr(p, 0)?;
             let h = es.pop().unwrap_or(Json::Null);
@@ -54,7 +54,7 @@ pub fn list_or_kw(p: &mut P) -> Result<Json, String> {
 }
 
 /// `%{k => v, k: v}` / `%S{…}` → Dict (struct v0 = dict +
-/// clé `__struct__`). `%{}` vide → Dict.
+/// `__struct__` key). Empty `%{}` → Dict.
 pub fn map_lit(p: &mut P) -> Result<Json, String> {
     // `%S.T{` — nom de struct pointé éventuel.
     let mut st = Json::Null;

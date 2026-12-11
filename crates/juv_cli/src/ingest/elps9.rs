@@ -1,11 +1,11 @@
-//! Chaînes de patterns `case` (extraits `elps3`, ≤150) :
+//! `case` pattern chains (extracted from `elps3`, ≤150):
 //! `pat_chain` → `If` imbriqués (stmt, ore=clause suivante),
-//! `pat_chain_expr` → `IfExp` imbriqués (1 valeur/clause).
+//! `pat_chain_expr` → nested `IfExp`s (1 value/clause).
 
 use super::jsj::*;
 use juv_eval::json_parse::Json;
 
-/// `case scr do pats -> …` → `If` chaîné (stmt — ore=prochain).
+/// `case scr do pats -> …` → chained `If` (stmt — ore=next).
 pub fn pat_chain(
     scr: &Json,
     cs: &[(Json, Option<Json>, Vec<Json>)],
@@ -32,7 +32,7 @@ pub fn pat_chain(
     out.ok_or("`case` vide".into())
 }
 
-/// `case` en expr → `IfExp` chaîné (chaque clause = 1 valeur).
+/// `case` as expr → chained `IfExp` (each clause = 1 value).
 pub fn pat_chain_expr(
     scr: &Json,
     cs: &[(Json, Option<Json>, Vec<Json>)],

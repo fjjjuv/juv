@@ -1,6 +1,6 @@
 //! Expressions Julia (T3) — Pratt. `a:s:b` → `range(a, b+1, s)`
 //! (bornes **incluses** Julia) ; `c ? t : e` → IfExp ; `^` assoc.
-//! droite ; `.x` broadcast → op simple (divergence v0) ; `::T`
+//! right; `.x` broadcast → plain op (v0 divergence); `::T`
 //! effacé ; `x isa T` → `jtypeof(x) == "…"`.
 
 use super::jlp::P;
@@ -13,7 +13,7 @@ use juv_eval::json_parse::Json;
 fn bp(o: &str) -> Option<(u8, u8)> {
     Some(match o {
         "?" => return Some((2, 1)),
-        ":" => (4, 5), // `a:s:b` enchaîné à la main ci-dessous
+        ":" => (4, 5), // `a:s:b` chained by hand below
         "||" => (6, 7),
         "&&" => (8, 9),
         "==" | "!=" | "<" | "<=" | ">" | ">=" | "===" | "!==" => (10, 11),
@@ -28,7 +28,7 @@ fn bp(o: &str) -> Option<(u8, u8)> {
 }
 
 /// `l : r` → `range(l, r+1)` ; `l : s : r` → `range(l, r+1, s)`.
-/// `+1` sur la borne haute — bornes Julia inclusives.
+/// `+1` on the upper bound — Julia inclusive bounds.
 fn range3(a: Json, b: Json, c: Option<Json>) -> Json {
     let hi = bin(c.clone().unwrap_or_else(|| b.clone()), "Add", const_n(1.0));
     let args = if c.is_some() {
@@ -64,7 +64,7 @@ pub fn expr(p: &mut P, bp_min: u8) -> Result<Json, String> {
         }
         if o == ":" {
             let mid = expr(p, rb)?;
-            // `a:s:b` — second `:` enchaîné (step).
+            // `a:s:b` — second `:` chained (step).
             if p.at_op(":") {
                 p.i += 1;
                 let hi = expr(p, rb)?;

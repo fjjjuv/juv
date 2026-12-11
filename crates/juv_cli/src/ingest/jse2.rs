@@ -9,7 +9,7 @@ use super::jsm2;
 use juv_eval::json_parse::Json;
 
 /// Suite postfixe : `(args)`, `.membre`, `[index|slice]`, `?.`
-/// chaînage (`_ocN` + `IfExp`, accès lenient `.get` en chaîne).
+/// chaining (`_ocN` + `IfExp`, lenient `.get` chain access).
 pub fn postfix(p: &mut P) -> Result<Json, String> {
     let mut e = super::jse4::primary(p)?;
     let mut opt: Vec<(Json, String)> = vec![]; // (receveur, tmp)
@@ -30,9 +30,9 @@ pub fn postfix(p: &mut P) -> Result<Json, String> {
                     && matches!(super::pyexpr::get(&i, "v"),
                                 Some(Json::Str(_)))
                 {
-                    jsm2::osub(e, i) // `?.`/`[k]` chaîné : clé → none
+                    jsm2::osub(e, i) // `?.`/`[k]` chained: key → none
                 } else {
-                    // `a[i]` → `jget` : absent/OOB → none (undefined).
+                    // `a[i]` → `jget`: absent/OOB → none (undefined).
                     super::jsj::call(super::jsj::name("jget"), vec![e, i])
                 }
             };
@@ -59,7 +59,7 @@ pub fn postfix(p: &mut P) -> Result<Json, String> {
             && p.dp > 0 // imbriqué seul : stmt → `tail_of` (x += 1)
         {
             let add = p.at_op("++");
-            p.i += 1; // `x++` → `(w(x, x+1) − 1)` : vieille valeur.
+            p.i += 1; // `x++` → `(w(x, x+1) − 1)`: old value.
             e = super::jsj::bin(super::jse3::winc(e, add),
                 if add { "Sub" } else { "Add" },
                 obj("Const", &[("v", super::jsj::jn(1.0))]));
@@ -67,7 +67,7 @@ pub fn postfix(p: &mut P) -> Result<Json, String> {
             break;
         }
     }
-    // Repli `?.` : `_o = recv ; _o is none ? none : <suite sur _o>`.
+    // `?.` fallback: `_o = recv ; _o is none ? none : <rest on _o>`.
     let none = || obj("Const", &[("v", Json::Null)]);
     for (recv, tmp) in opt.into_iter().rev() {
         let w = obj("Walrus", &[("n", super::jsj::js(&tmp)), ("v", recv)]);
@@ -87,7 +87,7 @@ fn mname(p: &mut P) -> Result<String, String> {
     Ok(nm)
 }
 
-/// `e.nm`/`e.nm(...)` — `oc` = chaîne `?.` (lenient `get`,
+/// `e.nm`/`e.nm(...)` — `oc` = `?.` chain (lenient `get`,
 /// inconnue → `Sub`) ; `import * as M` → `Attr`.
 fn member(p: &mut P, e: Json, nm: &str, oc: bool) -> Result<Json, String> {
     let on_mod = super::pyexpr::tag(&e) == "Name"

@@ -1,5 +1,5 @@
 //! Appel `f(a, …)` + slice `v[lo:hi[:st]]` (`jse2` = postfixe).
-//! `g()` sur `function*` → `jgen(g())` (itérateur `.next()`).
+//! `g()` on `function*` → `jgen(g())` (`.next()` iterator).
 
 use super::jse::expr;
 use super::jsj::{obj, P};
@@ -22,7 +22,7 @@ pub fn call_expr(p: &mut P, f: Json) -> Result<Json, String> {
         p.nl();
     }
     p.close(b')')?;
-    // `g()` où g est `function*` → `jgen(g())` (itérateur `.next()`).
+    // `g()` where g is `function*` → `jgen(g())` (`.next()` iterator).
     let g = super::pyexpr::tag(&f) == "Name"
         && p.gens.contains(&super::pyexpr::s(&f, "id").to_string());
     Ok(if g {
@@ -32,7 +32,7 @@ pub fn call_expr(p: &mut P, f: Json) -> Result<Json, String> {
     })
 }
 
-/// `v[lo:hi[:st]]` — `lo` éventuellement déjà lu ; produit
+/// `v[lo:hi[:st]]` — `lo` possibly already read; produces
 /// `Sub{v, Slice{lo,hi,st}}`.
 pub fn slice(p: &mut P, v: Json, lo: Option<Json>) -> Result<Json, String> {
     let eat = |p: &mut P| -> Result<Option<Json>, String> {

@@ -5,10 +5,10 @@ use super::jlp::P;
 use super::jsj::*;
 use juv_eval::json_parse::Json;
 
-/// Opérateur infixe → nœud Json (Julia `//` ≈ `Div` v0 —
+/// Infix operator → Json node (Julia `//` ≈ `Div` v0 —
 /// rationnel non supporté ; `.x` broadcast).
 pub fn infix(_p: &mut P, l: &mut Json, o: &str, r: Json) -> Result<Json, String> {
-    // `l .op r` — broadcast Julia : n_add/n_mul natifs, sinon
+    // `l .op r` — Julia broadcast: native n_add/n_mul, else
     // `map(lambda __e: __e op r, l)` (list ∘ scalaire v0).
     if let Some(b) = o.strip_prefix('.') {
         return Ok(match b {

@@ -13,7 +13,7 @@ fn ncall(n: &str, a: Vec<Json>) -> Json {
     call(name(n), a)
 }
 
-/// `(lbp, rbp)` par op ; `None` = pas un op binaire.
+/// `(lbp, rbp)` per op; `None` = not a binary op.
 fn bp(p: &P) -> Option<(u8, u8, &'static str)> {
     let (k, o) = if let T::Id(k) = p.peek() {
         (k.as_str(), "")
@@ -40,7 +40,7 @@ fn bp(p: &P) -> Option<(u8, u8, &'static str)> {
     })
 }
 
-/// Applique l'op binaire `k` à `l`,`r` (Concat via `str()`+`+`).
+/// Applies binary op `k` to `l`,`r` (Concat via `str()`+`+`).
 fn apply(k: &str, l: Json, r: Json) -> Json {
     match k {
         "or" | "and" => obj("BoolOp", &[
@@ -55,7 +55,7 @@ fn apply(k: &str, l: Json, r: Json) -> Json {
     }
 }
 
-/// `e, e, …` → liste des exprs.
+/// `e, e, …` → list of exprs.
 pub(super) fn explist(p: &mut P) -> Result<Vec<Json>, String> {
     let mut v = vec![expr(p, 0)?];
     while p.at_op(",") {
@@ -111,7 +111,7 @@ fn un_atom(p: &mut P) -> Result<Json, String> {
     suffixed(p)
 }
 
-/// Atome → puis suffixes `.x` `[e]` `(…)` `:m(…)` `"s"` `{…}`.
+/// Atom → then suffixes `.x` `[e]` `(…)` `:m(…)` `"s"` `{…}`.
 pub(super) fn suffixed(p: &mut P) -> Result<Json, String> {
     p.nl();
     let mut v = super::lpe2::atom(p)?;

@@ -1,18 +1,18 @@
-//! Statements de contrôle R (T3) : `if`/`else if`/`else`,
+//! R control statements (T3): `if`/`else if`/`else`,
 //! `while`, `for (v in e)`, `repeat {…}`→`while true`.
 //! Corps `{…}` ou stmt unique (`rrpb::body`) ; `else` accepté
-//! après un `}` même sur la ligne suivante.
+//! after a `}` even on the next line.
 
 use super::jsj::*;
 use super::rrp::P;
 use juv_eval::json_parse::Json;
 
-/// `if (c) a [else if c b] [else c]` → `If`/`ore` chaînés.
+/// `if (c) a [else if c b] [else c]` → chained `If`/`ore`.
 pub fn if_(p: &mut P) -> Result<Vec<Json>, String> {
     let c = cond(p)?;
     let (body, braced) = super::rrpb::body(p)?;
     let mut ore = vec![];
-    // `else` : sur place (stmt unique) ou après newline si `}`.
+    // `else`: in place (single stmt) or after newline if `}`.
     if braced {
         p.nl();
     }
@@ -20,7 +20,7 @@ pub fn if_(p: &mut P) -> Result<Vec<Json>, String> {
         p.i += 1;
         if p.kw("if") {
             p.i += 1;
-            ore = if_(p)?; // `else if` → If niché dans `ore`
+            ore = if_(p)?; // `else if` → If nested in `ore`
         } else {
             ore = super::rrpb::body(p)?.0;
         }
@@ -29,7 +29,7 @@ pub fn if_(p: &mut P) -> Result<Vec<Json>, String> {
         ("ore", Json::Arr(ore))])])
 }
 
-/// `( c )` — condition entre parenthèses.
+/// `( c )` — parenthesized condition.
 fn cond(p: &mut P) -> Result<Json, String> {
     p.p(b'(')?;
     p.nl();
@@ -47,8 +47,8 @@ pub fn while_(p: &mut P) -> Result<Vec<Json>, String> {
         ("ore", Json::Arr(vec![]))])])
 }
 
-/// `for (v in e) corps` — R itère les valeurs (indices Julia
-/// déjà gérés par `:` → `range` inclus).
+/// `for (v in e) body` — R iterates values (Julia indices
+/// already handled by `:` → inclusive `range`).
 pub fn for_(p: &mut P) -> Result<Vec<Json>, String> {
     p.p(b'(')?;
     p.nl();
@@ -68,7 +68,7 @@ pub fn for_(p: &mut P) -> Result<Vec<Json>, String> {
         ("body", Json::Arr(body)), ("ore", Json::Arr(vec![]))])])
 }
 
-/// `repeat corps` → `while true` (sortie par `break`).
+/// `repeat body` → `while true` (exit via `break`).
 pub fn repeat_(p: &mut P) -> Result<Vec<Json>, String> {
     let (body, _) = super::rrpb::body(p)?;
     Ok(vec![obj("While", &[

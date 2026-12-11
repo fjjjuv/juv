@@ -1,5 +1,5 @@
-//! Opérateur virgule JS : `(e1, e2, …)` — les opérandes sont
-//! évaluées dans l'ordre, la valeur = la dernière (`jseq`).
+//! JS comma operator: `(e1, e2, …)` — operands are evaluated
+//! in order, value = the last one (`jseq`).
 //! Opérande `cexpr` : `expr` ou `a op= v` → walrus (cible nom
 //! v0 — `a = b = c` droit-associatif via récursion).
 
@@ -8,7 +8,7 @@ use super::jsj::{bin, call, cmp, js, obj, P};
 use juv_eval::json_parse::Json;
 
 /// `expr` ou `a = v`/`a op= v` en position expression
-/// → `Walrus(n, calculé)` — lecture via le nom lui-même.
+/// → `Walrus(n, computed)` — read via the name itself.
 pub fn cexpr(p: &mut P) -> Result<Json, String> {
     let e = expr(p)?;
     p.nl_before_cont();
@@ -41,7 +41,7 @@ pub fn cexpr(p: &mut P) -> Result<Json, String> {
     })]))
 }
 
-/// `(e1, e2, …)` → `jseq(e1, e2, …)` (1 opérande → elle-même).
+/// `(e1, e2, …)` → `jseq(e1, e2, …)` (1 operand → itself).
 pub fn seq(p: &mut P) -> Result<Json, String> {
     let mut es = vec![cexpr(p)?];
     while p.at_op(",") {

@@ -1,6 +1,6 @@
 //! `juv build <cible> [dir]` (M9) — manifeste `app.juv` → scan →
-//! générateurs → paquet natif quand l'OS le permet (abstention
-//! nommée sinon : le `.juvbuild/` reste livré).
+//! generators → native package when the OS allows (named
+//! abstention otherwise: the `.juvbuild/` is still delivered).
 
 use crate::{bgen, bman, bmob, bscan, bx, pkg};
 use std::path::{Path, PathBuf};
@@ -23,8 +23,8 @@ fn host_ok(target: &str) -> bool {
         || (target == "macos" && cfg!(target_os = "macos"))
 }
 
-/// Desktop : manifests toujours générés (snapshot sans SDK), exe
-/// auto-extractible si la cible = OS hôte, abstention sinon.
+/// Desktop: manifests always generated (SDK-less snapshot),
+/// self-extracting exe if target = host OS, abstention else.
 fn desktop(m: &bman::Manifest, dir: &Path, target: &str, jb: &Path) -> i32 {
     bmob::write_gen(&jb.join("AndroidManifest.xml"), &bgen::android_manifest(m));
     bmob::write_gen(&jb.join("Info.plist"), &bgen::info_plist(m));
@@ -36,7 +36,7 @@ fn desktop(m: &bman::Manifest, dir: &Path, target: &str, jb: &Path) -> i32 {
     }
     if !host_ok(target) {
         if target == "linux" {
-            // musl = self-contained dans rustup → vrai ELF possible
+            // musl = self-contained in rustup → real ELF possible
             return bx::try_linux(m, &files, jb);
         }
         eprintln!(
@@ -83,7 +83,7 @@ pub fn build(args: &[String]) -> i32 {
     }
 }
 
-/// `juv dev` — hot-reload sur appareil USB : exige `adb`.
+/// `juv dev` — USB on-device hot-reload: requires `adb`.
 pub fn dev(args: &[String]) -> i32 {
     let _ = args;
     match std::process::Command::new("adb").arg("devices").output() {
@@ -98,7 +98,7 @@ pub fn dev(args: &[String]) -> i32 {
     }
 }
 
-/// Exécute le payload embarqué (exe auto-extractible, M9.2).
+/// Runs the embedded payload (self-extracting exe, M9.2).
 pub fn run_payload(files: &[(String, Vec<u8>)]) -> i32 {
     let dir = match pkg::extract(files) {
         Ok(d) => d,
@@ -107,7 +107,7 @@ pub fn run_payload(files: &[(String, Vec<u8>)]) -> i32 {
             return 1;
         }
     };
-    // `main` lu dans le manifeste embarqué ; sinon main.juv.
+    // `main` read from the embedded manifest; else main.juv.
     let from_manifest = files
         .iter()
         .find(|(n, _)| n == "app.juv")

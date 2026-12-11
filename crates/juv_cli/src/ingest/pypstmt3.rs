@@ -1,11 +1,11 @@
 //! `pypstmt` queue : expr_stmt (`=`, `+=`, `: ann`), cibles de
-//! del/assign (`a, b` aplaties), table des opérateurs augmentés.
+//! del/assign (`a, b` flattened), augmented-operators table.
 
 use super::pyp::{a, o, s, P};
 use super::pytok::T;
 use juv_eval::json_parse::Json;
 
-/// `a, b` en cible (del/assign) → liste aplatie si `List`.
+/// `a, b` as target (del/assign) → flattened list if `List`.
 pub fn targets(p: &mut P) -> Result<Vec<Json>, String> {
     let e = super::pypexpr::testlist(p)?;
     if super::pyexpr::tag(&e) == "List" {
@@ -15,7 +15,7 @@ pub fn targets(p: &mut P) -> Result<Vec<Json>, String> {
     }
 }
 
-/// `e = v` (chaîné `a = b = v`), `e += v`, `e: t = v`, expr seule.
+/// `e = v` (chained `a = b = v`), `e += v`, `e: t = v`, lone expr.
 pub fn expr_stmt(p: &mut P) -> Result<Json, String> {
     let e = super::pypexpr::testlist(p)?;
     if let Some(op) = aug_op(p) {

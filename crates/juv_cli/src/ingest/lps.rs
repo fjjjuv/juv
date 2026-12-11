@@ -38,7 +38,7 @@ pub fn local(p: &mut P) -> Result<Vec<Json>, String> {
     Ok(vec![obj("Assign", &[("tg", Json::Arr(tgs)), ("v", v)])])
 }
 
-/// `if c then … [elseif …] [else …] end` → `If` chaîné.
+/// `if c then … [elseif …] [else …] end` → chained `If`.
 pub fn if_(p: &mut P) -> Result<Json, String> {
     p.i += 1; // `if` ou `elseif`
     let c = super::lpe::expr(p, 0)?;

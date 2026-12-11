@@ -1,7 +1,7 @@
-//! Exécutable auto-extractible (M9.2) — le binaire `juv` lit sa
-//! propre queue : `[exe][JUVAPP1 u32 n (nom u32 len + u64 len
-//! + octets)×n][u64 len payload]["JUVAPP1"]`. `juv build` l'écrit ;
-//! `main` le détecte → extraction `.juvapp-<pid>/` → run.
+//! Self-extracting executable (M9.2) — the `juv` binary reads
+//! its own tail: `[exe][JUVAPP1 u32 n (name u32 len + u64 len
+//! + bytes)×n][u64 len payload]["JUVAPP1"]`. `juv build` writes it;
+//! `main` detects it → extract `.juvapp-<pid>/` → run.
 
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -9,9 +9,9 @@ use std::path::{Path, PathBuf};
 const MAGIC: &[u8; 8] = b"JUVAPP1\0";
 const TAIL: usize = 16; // magic + u64 len
 
-/// lit le payload embarqué de l'exe courant (None = pas un paquet).
-/// O(16 o) quand absent : seule la queue est lue — `juv run`
-/// normal ne paie pas le prix d'un exe complet.
+/// reads the current exe's embedded payload (None = not a package).
+/// O(16 o) when absent: only the tail is read — plain `juv run`
+/// doesn't pay for a full exe read.
 pub fn payload() -> Option<Vec<(String, Vec<u8>)>> {
     use std::io::{Read, Seek, SeekFrom};
     let exe = std::env::current_exe().ok()?;
@@ -66,7 +66,7 @@ pub fn write_payload(exe: &Path, out: &Path, files: &[(String, Vec<u8>)]) -> std
     w.write_all(&(body.len() as u64).to_le_bytes())?;
     w.write_all(MAGIC)?;
     drop(w);
-    // Unix : File::create pose 0o644 — un binaire doit être exécutable.
+    // Unix: File::create gives 0o644 — a binary must be executable.
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
@@ -77,7 +77,7 @@ pub fn write_payload(exe: &Path, out: &Path, files: &[(String, Vec<u8>)]) -> std
     Ok(())
 }
 
-/// Extrait le payload dans un dossier temp → racine de l'app.
+/// Extracts the payload into a temp dir → the app's root.
 pub fn extract(files: &[(String, Vec<u8>)]) -> std::io::Result<PathBuf> {
     let dir = std::env::temp_dir().join(format!(".juvapp-{}", std::process::id()));
     if dir.exists() {

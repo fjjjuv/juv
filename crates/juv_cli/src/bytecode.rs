@@ -1,11 +1,11 @@
-//! `juv bytecode` — E2 suite v0 : linéarise le GSP en listing d'ops
-//! par fonction (forme du bytecode de la VM à venir — l'exécution
-//! reste interpréteur/C aujourd'hui). Chaque fn = `FN n(params)` puis
+//! `juv bytecode` — E2 cont. v0: linearizes the GSP into an op
+//! listing per function (shape of the coming VM's bytecode — execution
+//! stays interpreter/C today). Each fn = `FN n(params)` then
 //! ops postfixées : `PUSH`/`LOAD`/`STORE`/`BINOP`/`CALL`/`RET`…
 
 use juv_gsp::{Graph, NodeId, NodeKind};
 
-/// `juv bytecode <file.juv>` → listing des ops sur stdout.
+/// `juv bytecode <file.juv>` → op listing on stdout.
 pub fn bytecode(path: Option<&String>) -> i32 {
     let Some(path) = path else {
         eprintln!("fichier .juv manquant");
@@ -26,8 +26,8 @@ fn pad(w: &mut String, n: usize) {
     w.push_str(&"  ".repeat(n));
 }
 
-/// Une op par ligne ; les sous-nœuds complexes (non listés) tombent
-/// dans le `{:?}` de fin — v0 de listing, pas de silencieux.
+/// One op per line; complex sub-nodes (unlisted) fall into
+/// the trailing `{:?}` — v0 listing, not silent.
 fn ops(g: &Graph, id: NodeId, w: &mut String, ind: usize) {
     use NodeKind::*;
     pad(w, ind);

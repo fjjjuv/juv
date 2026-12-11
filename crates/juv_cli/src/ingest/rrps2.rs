@@ -1,13 +1,13 @@
 //! `function` R (T3) → `Fn` : `name <- function(a, b=1, ...)`
-//! ; `params` partagé avec `rrpe2::lambda` (anonyme).
+//! ; `params` shared with `rrpe2::lambda` (anonymous).
 
 use super::jsj::*;
 use super::jsl::T;
 use super::rrp::P;
 use juv_eval::json_parse::Json;
 
-/// `function(…)` après `name <-` — `p` sur `function`.
-/// Corps `{…}` ou stmt unique → `Fn` nommé.
+/// `function(…)` after `name <-` — `p` on `function`.
+/// `{…}` body or single stmt → named `Fn`.
 pub fn func(p: &mut P, n: &str) -> Result<Json, String> {
     p.i += 1; // `function`
     let (args, defs, star) = params(p)?;
@@ -15,8 +15,8 @@ pub fn func(p: &mut P, n: &str) -> Result<Json, String> {
     Ok(fn_(n, args, defs, star, tailify(body)))
 }
 
-/// R = retour implicite : dernier `ExprStmt` du corps → `Return`
-/// (dans `if`/`while`/`for`/`try` en queue aussi).
+/// R = implicit return: the body's last `ExprStmt` → `Return`
+/// (inside tail `if`/`while`/`for`/`try` too).
 fn tailify(mut body: Vec<Json>) -> Vec<Json> {
     use super::pyexpr::{arr, get, tag};
     let last = match body.last() {
@@ -43,7 +43,7 @@ fn tailify(mut body: Vec<Json>) -> Vec<Json> {
 }
 
 /// `(a, b=1, ..., c)` → (args, defs suffixe, star). `...` →
-/// `*args` ; `k = v` → défaut (v0 : les non-traînants se
+/// `*args`; `k = v` → default (v0: non-trailing ones
 /// décalent — limitation doc `jlps3` identique).
 pub fn params(p: &mut P) -> Result<(Vec<Json>, Vec<Json>, Json), String> {
     p.p(b'(')?;
@@ -88,7 +88,7 @@ pub fn params(p: &mut P) -> Result<(Vec<Json>, Vec<Json>, Json), String> {
     Ok((args, defs, star))
 }
 
-/// `Fn` — même gabarit que `jlps3::fn_`.
+/// `Fn` — same template as `jlps3::fn_`.
 fn fn_(n: &str, args: Vec<Json>, defs: Vec<Json>, star: Json, body: Vec<Json>) -> Json {
     obj("Fn", &[
         ("name", js(n)),

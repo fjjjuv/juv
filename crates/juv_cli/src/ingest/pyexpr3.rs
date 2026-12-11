@@ -1,5 +1,5 @@
 //! Émissions rares de `juv ingest`, suite de `pyexpr2` :
-//! `f"…{e}…"` (quotes alternées par profondeur) et dict
+//! `f"…{e}…"` (quotes alternated by depth) and dict
 //! `{k: v, …spread}` → `dmerge`.
 
 use super::pyexpr::{arr, expr, get, s, tag};
@@ -7,15 +7,15 @@ use juv_eval::json_parse::Json;
 use std::cell::Cell;
 
 thread_local! {
-    /// Profondeur des f-strings en cours d'émission (alternance
-    /// des quotes pour les gabarits imbriqués).
+    /// Depth of in-flight f-strings (alternating
+    /// quotes for nested templates).
     static FD: Cell<u32> = const { Cell::new(0) };
 }
 
-/// `f"…{e}…"` — alterne `f"`/`f'` par profondeur (gabarit
+/// `f"…{e}…"` — alternates `f"`/`f'` by depth (template
 /// imbriqué `${`in-${x}`}` ou `f"a{f'b'}"` Python) et rééchappe
-/// `\\`/`\n`/`\r`/`\t`/quote (le saut de ligne brut des gabarits
-/// multilignes n'est pas lisible dans un `f"…"`).
+/// `\\`/`\n`/`\r`/`\t`/quote (a template's raw newline
+/// isn't readable inside an `f"…"`).
 pub fn fstr(j: &Json) -> Result<String, String> {
     let q = FD.with(|d| {
         let q = if d.get() % 2 == 0 { '"' } else { '\'' };
@@ -43,7 +43,7 @@ pub fn fstr(j: &Json) -> Result<String, String> {
     Ok(s + &q.to_string())
 }
 
-/// `{k: v}` ; une clé `null` = spread `{...o}` (JS/Python `**o`) →
+/// `{k: v}`; a `null` key = spread `{...o}` (JS/Python `**o`) →
 /// morceaux `dmerge({litt}, o, {litt}, …)` — dict frais fusionné.
 pub fn dict(j: &Json) -> Result<String, String> {
     let (ks, vs) = (arr(j, "ks"), arr(j, "vs"));
@@ -72,8 +72,8 @@ pub fn dict(j: &Json) -> Result<String, String> {
     Ok(format!("dmerge({})", chunks.join(", ")))
 }
 
-/// `or`/`and` Juv → bool ; Python/JS → valeur. `a or b` ≡
-/// `(a if a else b)`, `a and b` ≡ `(b if a else a)` — replié à droite.
+/// Juv `or`/`and` → bool; Python/JS → value. `a or b` ≡
+/// `(a if a else b)`, `a and b` ≡ `(b if a else a)` — right-folded.
 pub fn boolop(j: &Json) -> Result<String, String> {
     let or = s(j, "op") == "Or";
     let ps: Result<Vec<String>, String> = arr(j, "vals").iter().map(expr).collect();

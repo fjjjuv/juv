@@ -1,4 +1,4 @@
-//! `if`/`unless` Elixir — stmt `If` et expr `IfExp` (valeur —
+//! Elixir `if`/`unless` — `If` stmt and `IfExp` expr (value —
 //! `x = if c do…end`). `do…end`/`do: e`/`else:` partagés.
 
 use super::jsj::*;
@@ -23,7 +23,7 @@ pub fn if_common(
     ])])
 }
 
-/// Version expr → `IfExp` (valeur de chaque branche).
+/// Expr version → `IfExp` (each branch's value).
 pub fn if_common_expr(p: &mut P, unl: bool) -> Result<Json, String> {
     let mut c = super::elpe::expr(p, 0)?;
     if unl {
@@ -60,12 +60,12 @@ fn then_else(p: &mut P) -> Result<(Vec<Json>, Vec<Json>), String> {
     if p.kw("end") {
         p.i += 1;
     }
-    // Pas de `tailify` ici — `def`/`fn` tailifient leur corps
-    // (qui descend dans les branches `If` en queue).
+    // No `tailify` here — `def`/`fn` tailify their own body
+    // (which descends into tail `If` branches).
     Ok((t, o))
 }
 
-/// (then, else) stmts → `IfExp` (valeur = dernier stmt).
+/// (then, else) stmts → `IfExp` (value = last stmt).
 fn ifexp(c: Json, t: &[Json], o: &[Json]) -> Result<Json, String> {
     use super::pyexpr::{get, tag};
     let val = |s: &[Json]| -> Result<Json, String> {

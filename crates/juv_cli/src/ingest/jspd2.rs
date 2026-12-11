@@ -1,15 +1,15 @@
 //! Patterns-objet JS (`{k, k: n, k = d, k: {…} = d, k: […]}`)
 //! — liaisons `PB` + dépliage en `nom = get(v, …)` (défauts
-//! déclenchés sur `none` ≈ `undefined`).
+//! triggered on `none` ≈ `undefined`).
 
 use super::jse::expr;
 use super::jsj::{assign, call, cmp, name, obj, P};
 use super::jsl::T;
 use juv_eval::json_parse::Json;
 
-/// Liaison d'un pattern objet : `N(nom, clé, déf?)`,
-/// `O(binds, clé, déf?)` (sous-objet), `L(tg, clé, déf?)`
-/// (sous-liste `{a: [x, y]}`), `R(nom)` (rest `...r`).
+/// Object-pattern binding: `N(name, key, def?)`,
+/// `O(binds, key, def?)` (sub-object), `L(tg, key, def?)`
+/// (sub-list `{a: [x, y]}`), `R(name)` (`...r` rest).
 pub(super) enum PB {
     N(String, Json, Option<Json>),
     O(Vec<PB>, Json, Option<Json>),
@@ -67,8 +67,8 @@ pub(super) fn pattern_obj(p: &mut P) -> Result<Vec<PB>, String> {
     Ok(v)
 }
 
-/// `get(v, k)` — `d` = valeur par défaut si la clé vaut `none`
-/// (défaut JS `{k = d}`, déclenché sur `undefined` ≈ `none`).
+/// `get(v, k)` — `d` = default value if the key is `none`
+/// (JS `{k = d}` default, triggered on `undefined` ≈ `none`).
 fn pick(v: &Json, k: &Json, d: &Option<Json>) -> Json {
     let g = call(name("jget"), vec![v.clone(), k.clone()]);
     match d {
@@ -79,9 +79,9 @@ fn pick(v: &Json, k: &Json, d: &Option<Json>) -> Json {
     }
 }
 
-/// Déplie les liaisons d'un pattern objet en `nom = get(v, …)`.
+/// Unfolds an object pattern's bindings into `name = get(v, …)`.
 pub(super) fn expand_obj(v: Json, bs: &[PB]) -> Vec<Json> {
-    // Clés liées à ce niveau — le rest `...r` les exclut.
+    // Keys bound at this level — the `...r` rest excludes them.
     let keys: Vec<Json> = bs
         .iter()
         .filter_map(|b| match b {

@@ -9,7 +9,7 @@ use juv_eval::json_parse::Json;
 
 /// `struct S f::T g … end` → `class S` + `init(self, f, g)`
 /// (corps : `self.f = f` — convention `rcd2`). `mutable` et
-/// `S <: T` effacés (v0 sans types).
+/// `S <: T` erased (v0 without types).
 pub fn struct_(p: &mut P) -> Result<Vec<Json>, String> {
     let n = ident(p)?;
     if p.at_op("<:") || p.at_op("<") {
@@ -29,7 +29,7 @@ pub fn struct_(p: &mut P) -> Result<Vec<Json>, String> {
             p.i += 1;
             super::jlps::skip_ty(p);
         }
-        // `f = défaut` dans le champ → défaut de l'init.
+        // `f = default` in the field → the init's default.
         if p.at_op("=") {
             p.i += 1;
             let _ = super::jlpe::expr(p, 0)?; // défaut effacé (v0)

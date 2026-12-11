@@ -1,15 +1,15 @@
 //! `let [mut] pat [: T] [= e] ;` → `Assign`. `pat` : `x`,
 //! `mut x`, `ref x`, `_`, `(a,b)`/`[a,b]` (déstructurés via
 //! `_d` temporaire + `Sub`), `N{..}`/`N(..)` refusés v0.
-//! `let` sans init → `none`. `let else` refusé.
+//! `let` without init → `none`. `let else` refused.
 
 use super::jsj::{assign, name, obj};
 use super::jsl::T;
 use super::rc::P;
 use juv_eval::json_parse::Json;
 
-/// Pattern simple → liste de noms liés ou déstructuration.
-/// Retourne (cible simple ou None, noms ordonnés pour tuples).
+/// Simple pattern → list of bound names or destructuring.
+/// Returns (simple target or None, names ordered for tuples).
 fn pat(p: &mut P) -> Result<(Option<String>, Option<Vec<String>>), String> {
     p.nl();
     for k in ["mut", "ref"] {
@@ -91,8 +91,8 @@ pub fn let_(p: &mut P) -> Result<Vec<Json>, String> {
     Ok(out)
 }
 
-/// `let n [: T] = v` → `p.tys[n]` si `T` ou le callee de `v`
-/// (`N(…)` / `N::m(…)`) désigne une struct connue.
+/// `let n [: T] = v` → `p.tys[n]` if `T` or `v`'s callee
+/// (`N(…)` / `N::m(…)`) designates a known struct.
 fn ty_record(p: &mut P, n: &str, ann: &Option<String>, v: &Json) {
     let mut ty = ann.clone().filter(|t| {
         p.structs.contains_key(t) || p.smeths.contains_key(t)

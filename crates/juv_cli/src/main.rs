@@ -1,8 +1,8 @@
 //! juv — CLI du langage.
 //!
-//!   juv run   [--seq|--par=N] <file.juv>   exécute
-//!   juv graph <file.juv>                    affiche le GSP
-//!   juv lex   <file.juv>                    affiche les tokens (debug)
+//!   juv run   [--seq|--par=N] <file.juv>   executes
+//!   juv graph <file.juv>                    shows the GSP
+//!   juv lex   <file.juv>                    shows tokens (debug)
 //!   juv test  [dir]                         golden tests
 //!   juv repl                                boucle interactive
 

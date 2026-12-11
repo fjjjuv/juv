@@ -6,7 +6,7 @@ use super::jsj::obj;
 use super::jsl::T;
 use juv_eval::json_parse::Json;
 
-/// Stmts jusqu'à `}` (consommé) ou eof.
+/// Stmts until `}` (consumed) or eof.
 pub(super) fn block(p: &mut P) -> Result<Vec<Json>, String> {
     let mut body = vec![];
     loop {
@@ -33,7 +33,7 @@ pub(super) fn body(p: &mut P) -> Result<Vec<Json>, String> {
     }
 }
 
-/// Condition entre parens `(c)` — `if`/`while`/`for`/`switch`.
+/// Parenthesized condition `(c)` — `if`/`while`/`for`/`switch`.
 pub(super) fn paren_cond(p: &mut P) -> Result<Json, String> {
     p.nl();
     p.p(b'(')?;
@@ -42,7 +42,7 @@ pub(super) fn paren_cond(p: &mut P) -> Result<Json, String> {
     Ok(c)
 }
 
-/// `for (init; cond; step) s` — canonique → `range`, sinon
+/// `for (init; cond; step) s` — canonical → `range`, else
 /// `while`-désucre. → `ccs2`.
 pub fn for_(p: &mut P) -> Result<Vec<Json>, String> {
     super::ccs2::for_(p)
@@ -98,7 +98,7 @@ pub(super) fn stmt(p: &mut P) -> Result<Vec<Json>, String> {
 }
 
 /// `x++`/`x--`/`++x`/`--x` en statement → `aug`. Aussi utilisé
-/// par `for`-step (`ccs2`).
+/// by `for`-step (`ccs2`).
 pub(super) fn incdec(tg: &Json, up: bool) -> Json {
     obj("Aug", &[("tg", tg.clone()),
         ("op", super::jsj::js(if up { "Add" } else { "Sub" })),

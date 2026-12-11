@@ -1,8 +1,8 @@
-//! Escapes de chaînes Python pour `pytokf.rs` : `\n \xNN \uXXXX
+//! Python string escapes for `pytokf.rs`: `\n \xNN \uXXXX
 //! \UXXXXXXXX \777` + raw (backslash littéral) + UTF-8 multioctet.
 
-/// Un caractère de chaîne (escape ou brut) → poussé dans `out`.
-/// Retourne les octets consommés. `raw` : tout est littéral.
+/// One string char (escape or raw) → pushed into `out`.
+/// Returns consumed bytes. `raw`: everything is literal.
 pub fn esc(s: &[u8], raw: bool, out: &mut String) -> Result<usize, String> {
     if s[0] != b'\\' || raw {
         return push_char(s, out);
@@ -48,7 +48,7 @@ pub fn esc(s: &[u8], raw: bool, out: &mut String) -> Result<usize, String> {
     })
 }
 
-/// `\xNN`/`\uXXXX`/`\UXXXXXXXX` : `n` chiffres hexa après `\?`.
+/// `\xNN`/`\uXXXX`/`\UXXXXXXXX`: `n` hex digits after `\?`.
 fn hex(s: &[u8], n: usize, out: &mut String) -> Result<usize, String> {
     let e = 2 + n;
     let h = std::str::from_utf8(s.get(2..e).ok_or("\\x tronqué")?)
@@ -58,7 +58,7 @@ fn hex(s: &[u8], n: usize, out: &mut String) -> Result<usize, String> {
     Ok(e)
 }
 
-/// Pousse le prochain caractère UTF-8 brut dans `out`.
+/// Pushes the next raw UTF-8 char into `out`.
 fn push_char(s: &[u8], out: &mut String) -> Result<usize, String> {
     let n = utf8_len(s[0]);
     out.push_str(

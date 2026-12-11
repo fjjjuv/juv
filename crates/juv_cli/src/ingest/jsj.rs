@@ -1,10 +1,10 @@
-//! Constructeurs du Json AST-Python émis par le parseur JS
-//! (`jsp`/`jse`) — la forme suit `pyast.rs` : `{"t":…, champs…}`.
+//! Python-AST Json constructors emitted by the JS parser
+//! (`jsp`/`jse`) — the shape follows `pyast.rs`: `{"t":…, fields…}`.
 
 use super::jsl::T;
 use juv_eval::json_parse::Json;
 
-/// `{"t":t, champs…}` — les champs sont ordonnés (BTreeMap).
+/// `{"t":t, fields…}` — fields are ordered (BTreeMap).
 pub fn obj(t: &str, fs: &[(&str, Json)]) -> Json {
     let mut m = std::collections::BTreeMap::new();
     m.insert("t".into(), Json::Str(t.into()));
@@ -24,7 +24,7 @@ pub fn attr(v: Json, a: &str) -> Json {
 pub fn call(f: Json, a: Vec<Json>) -> Json {
     obj("Call", &[("f", f), ("a", Json::Arr(a)), ("k", Json::Arr(vec![]))])
 }
-/// `x op r` — comparaison à un opérande.
+/// `x op r` — comparison to one operand.
 pub fn cmp(l: Json, op: &str, r: Json) -> Json {
     obj("Compare", &[("l", l), ("ops", Json::Arr(vec![js(op)])),
                     ("cs", Json::Arr(vec![r]))])
@@ -32,22 +32,22 @@ pub fn cmp(l: Json, op: &str, r: Json) -> Json {
 pub fn bin(l: Json, op: &str, r: Json) -> Json {
     obj("BinOp", &[("op", js(op)), ("l", l), ("r", r)])
 }
-/// `tg = v` (Assign) / `tg op= v` (Aug — `op` sans le `=`).
+/// `tg = v` (Assign) / `tg op= v` (Aug — `op` without the `=`).
 pub fn assign(tg: Json, v: Json) -> Json {
     obj("Assign", &[("tg", Json::Arr(vec![tg])), ("v", v)])
 }
 pub fn aug(tg: Json, op: &str, v: Json) -> Json {
     obj("Aug", &[("tg", tg), ("op", js(op)), ("v", v)])
 }
-/// `jadd(l, r)` — `+` JS (concat si str/liste, coerce none/bool).
+/// `jadd(l, r)` — JS `+` (concat if str/list, coerce none/bool).
 pub fn jadd2(l: Json, r: Json) -> Json {
     call(name("jadd"), vec![l, r])
 }
 /// Compteur de profondeur d'imbrication `([{` → `Nl` visible seulement
 /// en surface (ASI simplifié). `saw_nl` : un `nl()` en surface a
-/// croisé une fin de ligne → `boundary` l'accepte même si le `Nl`
-/// a été mangé par une continuation (`let a=1,\n b=2`). `oc` :
-/// compteur de temporaries `_ocN` du chaînage optionnel.
+/// crossed a line end → `boundary` accepts it even if the `Nl`
+/// was eaten by a continuation (`let a=1,\n b=2`). `oc`:
+/// counter of optional-chaining temporaries `_ocN`.
 #[derive(Clone)]
 pub struct P {
     pub t: Vec<T>,
@@ -56,16 +56,16 @@ pub struct P {
     pub saw_nl: bool,
     pub oc: usize,
     /// Namespaces `import * as M` — `M.k` émet `Attr` (module),
-    /// pas `Sub` (dict).
+    /// not `Sub` (dict).
     pub im: Vec<String>,
-    /// Noms des `function*` déclarées — `f()` → `jgen(f())`
-    /// (itérateur `{_it, _i}` pour `.next()`).
+    /// Names of declared `function*`s — `f()` → `jgen(f())`
+    /// (iterator `{_it, _i}` for `.next()`).
     pub gens: Vec<String>,
     /// Dossier du fichier source — résolution `export * from`
-    /// (relecture du module cible pour lister ses exports).
+    /// (re-reads the target module to list its exports).
     pub dir: std::path::PathBuf,
-    /// Noms exportés du module en cours (`export …` les pousse) —
-    /// lus par le module parent pour `export *` par nom.
+    /// Exported names of the current module (`export …` pushes them) —
+    /// read by the parent module for by-name `export *`.
     pub exports: Vec<String>,
     /// Profondeur de résolution `export *` (anti-cycle, borne 8).
     pub depth: u8,
@@ -75,7 +75,7 @@ impl P {
     pub fn peek(&self) -> &T {
         &self.t[self.i]
     }
-    /// Regarde `n` tokens plus loin (en sautant les `Nl`).
+    /// Looks `n` tokens ahead (skipping `Nl`s).
     pub fn at(&self, n: usize) -> &T {
         let (mut j, mut k) = (self.i, n);
         loop {
@@ -94,8 +94,8 @@ impl P {
         self.i += 1;
         x
     }
-    /// Saute tous les `Nl` (appelé quand la grammaire l'autorise) —
-    /// mémorise le passage hors `([{` pour `boundary`.
+    /// Skips all `Nl`s (called when the grammar allows) —
+    /// remembers passing outside `([{` for `boundary`.
     pub fn nl(&mut self) {
         let mut seen = false;
         while matches!(self.peek(), T::Nl) {
@@ -131,8 +131,8 @@ impl P {
             Err(format!("'{}' attendu (vu {:?})", c as char, self.peek()))
         }
     }
-    /// `(` ou `[` en position d'expression : les `Nl` internes
-    /// deviennent invisibles jusqu'à la fermeture.
+    /// `(` or `[` in expression position: inner `Nl`s
+    /// become invisible until the close.
     pub fn open(&mut self, c: u8) -> Result<(), String> {
         self.p(c)?;
         self.dp += 1;

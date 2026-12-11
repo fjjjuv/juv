@@ -6,8 +6,8 @@
 use super::jsl::T;
 
 /// Nombre : `0x`/`0o`/`0b`/décimal, `_` ignorés, suffixe sauté.
-/// Un `.` n'est pris que s'il est suivi d'un chiffre et non
-/// précédé d'un autre `.` (protège `1..2`).
+/// A `.` is only taken if followed by a digit and not
+/// preceded by another `.` (protects `1..2`).
 pub fn num(s: &str, i: &mut usize) -> Result<T, String> {
     let b = s.as_bytes();
     let j = *i;
@@ -76,7 +76,7 @@ pub fn num(s: &str, i: &mut usize) -> Result<T, String> {
         .map_err(|_| format!("nombre Rust `{w}` illisible"))
 }
 
-/// `r"…"` `r#"…"#` `b"…"` `br"…"` — pas d'échappements ; `#`
+/// `r"…"` `r#"…"#` `b"…"` `br"…"` — no escapes; `#`
 /// répétés en ouverture = fermeture exigée.
 pub fn raw(s: &str, i: &mut usize) -> Result<String, String> {
     let b = s.as_bytes();
@@ -107,7 +107,7 @@ pub fn raw(s: &str, i: &mut usize) -> Result<String, String> {
     Err("chaîne brute Rust non fermée".into())
 }
 
-/// `'x'`/`'\n'`/`'\x41'` → Str (Juv n'a pas de type char).
+/// `'x'`/`'\n'`/`'\x41'` → Str (Juv has no char type).
 pub fn chr(s: &str, i: &mut usize) -> Result<String, String> {
     super::clx2::string(s, i, b'\'')
 }

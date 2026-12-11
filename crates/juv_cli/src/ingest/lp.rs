@@ -1,7 +1,7 @@
-//! Statements Lua → Json AST-Python (même forme que `jsp`) :
-//! `block` collecte jusqu'à un mot-clé de fermeture (`end`,
+//! Lua statements → Python-AST Json (same shape as `jsp`):
+//! `block` collects until a closing keyword (`end`,
 //! `else`, `elseif`, `until`). Blocs `do`/`then` aplatis ;
-//! dispatch ici, exprs `lpe`, contrôle `lps`.
+//! dispatch here, exprs `lpe`, control `lps`.
 
 use super::jsl::T;
 use super::ll::lex;
@@ -23,13 +23,13 @@ impl P {
         }
         t
     }
-    /// Saute les `Nl` (ignorés partout — pas d'ASI en Lua).
+    /// Skips `Nl`s (ignored everywhere — no ASI in Lua).
     pub fn nl(&mut self) {
         while matches!(self.peek(), T::Nl) {
             self.i += 1;
         }
     }
-    /// Mot-clé courant (`end`/`then`/… sont des `Id`).
+    /// Current keyword (`end`/`then`/… are `Id`s).
     pub fn kw(&self, k: &str) -> bool {
         matches!(self.peek(), T::Id(s) if s == k)
     }
@@ -47,7 +47,7 @@ impl P {
     pub fn at_p(&self, p: u8) -> bool {
         matches!(self.peek(), T::P(c) if *c == p)
     }
-    /// `;`/`Nl` vides entre statements.
+    /// `;`/empty `Nl`s between statements.
     pub fn semi(&mut self) {
         loop {
             self.nl();
@@ -82,7 +82,7 @@ pub fn file(src: &str) -> Result<Json, String> {
     Ok(super::jsj::obj("Module", &[("body", Json::Arr(body))]))
 }
 
-/// Stmts jusqu'à `end`/`else`/`elseif`/`until`/eof (non consommé).
+/// Stmts until `end`/`else`/`elseif`/`until`/eof (not consumed).
 pub(super) fn block(p: &mut P) -> Result<Vec<Json>, String> {
     let mut body = vec![];
     loop {

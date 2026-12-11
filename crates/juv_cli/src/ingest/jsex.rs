@@ -1,6 +1,6 @@
-//! `export *` — résolution par nom : le module cible `.js` est
-//! relu (`jsp::parse`) pour lister ses exports → `import "m.juv"
-//! as _im` + `n = _im.n` (ré-export nommé). Module absent,
+//! `export *` — by-name resolution: the target `.js` module is
+//! re-read (`jsp::parse`) to list its exports → `import "m.juv"
+//! as _im` + `n = _im.n` (named re-export). Missing module,
 //! illisible, ou profondeur > 8 (cycle) → namespace seul (v0).
 
 use super::jsj::P;
@@ -11,7 +11,7 @@ use juv_eval::json_parse::Json;
 pub fn star(p: &mut P) -> Result<Vec<Json>, String> {
     p.i += 1; // `*`
     p.nl();
-    // `export * as ns from 'm'` → namespace seul sous `ns`.
+    // `export * as ns from 'm'` → namespace alone under `ns`.
     if p.kw("as") {
         p.i += 1;
         p.nl();
@@ -33,7 +33,7 @@ pub fn star(p: &mut P) -> Result<Vec<Json>, String> {
 }
 
 /// Exports du module `m` (`x.juv` → `x.js` relu, depth+1) —
-/// paires `(nom, nom)` pour `jimp`. Échec → liste vide.
+/// `(name, name)` pairs for `jimp`. Failure → empty list.
 fn child_exports(p: &P, m: &str) -> Vec<(String, String)> {
     if p.depth >= 8 {
         return vec![];
@@ -49,8 +49,8 @@ fn child_exports(p: &P, m: &str) -> Vec<(String, String)> {
     ex.into_iter().map(|n| (n.clone(), n)).collect()
 }
 
-/// Noms liés par les stmts émis d'une déclaration (`Fn`/`Class`
-/// → `name` ; `Assign` → cibles `Name`, récursif dans `List`/`Star`).
+/// Names bound by a declaration's emitted stmts (`Fn`/`Class`
+/// → `name`; `Assign` → `Name` targets, recursive in `List`/`Star`).
 pub fn decl_names(v: &[Json]) -> Vec<String> {
     let mut out = vec![];
     for st in v {

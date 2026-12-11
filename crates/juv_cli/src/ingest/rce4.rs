@@ -7,8 +7,8 @@ use super::jsl::T;
 use super::rc::P;
 use juv_eval::json_parse::Json;
 
-/// `N { f: v, g, ..rest }` → `N(args)` positionnels dans l'ordre
-/// des champs déclarés (enregistre l'ordre si inconnu).
+/// `N { f: v, g, ..rest }` → `N(args)` positionals in declared
+/// field order (records the order if unknown).
 pub(super) fn struct_lit(p: &mut P, n: &str) -> Result<Json, String> {
     p.p(b'{')?;
     let mut kvs: Vec<(String, Json)> = vec![];
@@ -54,7 +54,7 @@ pub(super) fn struct_lit(p: &mut P, n: &str) -> Result<Json, String> {
     Ok(call(name(n), args))
 }
 
-/// `A::B::m` — tables connues (`Vec::new`→`[]`…) sinon
+/// `A::B::m` — known tables (`Vec::new`→`[]`…) else
 /// `attr(A,"m")` (statique de classe).
 pub(super) fn path_expr(p: &mut P, n: &str) -> Result<Json, String> {
     let mut segs = vec![n.to_string()];
@@ -105,7 +105,7 @@ pub(super) fn path_expr(p: &mut P, n: &str) -> Result<Json, String> {
 }
 
 /// `ident` : booléens, `Self`, chemin `A::b`, `N{…}` littéral,
-/// `m!` macro → rce2b, sinon `Name`.
+/// `m!` macro → rce2b, else `Name`.
 pub(super) fn ident_expr(p: &mut P, n: String) -> Result<Json, String> {
     match n.as_str() {
         "true" => return Ok(obj("Const", &[("v", Json::Bool(true))])),

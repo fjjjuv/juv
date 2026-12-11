@@ -1,6 +1,6 @@
-//! Émission des expressions Juv pour `juv ingest` (X1) : arbre JSON
+//! Juv expression emission for `juv ingest` (X1): JSON tree
 //! tagué (`pyast.rs`) → texte d'expression Juv parentésé.
-//! Helpers d'accès JSON : `tag/get/arr/s`.
+//! JSON access helpers: `tag/get/arr/s`.
 
 use juv_eval::json_parse::Json;
 
@@ -39,8 +39,8 @@ pub fn expr(j: &Json) -> Result<String, String> {
             _ => "none".into(),
         },
         "Name" => s(j, "id").to_string(),
-        // `(x := v)` — runtime `__walrus` : lie dans le scope
-        // courant, retourne v (lazy : seulement si évaluée).
+        // `(x := v)` — runtime `__walrus`: binds in the current
+        // scope, returns v (lazy: only if evaluated).
         "Walrus" => format!(
             "__walrus(\"{}\", {})",
             s(j, "n"),
@@ -51,7 +51,7 @@ pub fn expr(j: &Json) -> Result<String, String> {
                 expr(get(j, "l").unwrap())?,
                 expr(get(j, "r").unwrap())?,
             );
-            // Juv n'a pas `<<`/`>>`/`&`/`|`/`^` → builtins bitwise.
+            // Juv has no `<<`/`>>`/`&`/`|`/`^` → bitwise builtins.
             match s(j, "op") {
                 "LShift" => format!("shl({l}, {r})"),
                 "RShift" => format!("shr({l}, {r})"),

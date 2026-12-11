@@ -1,5 +1,5 @@
 //! Boucles Lua + statement `a = e`/`f(…)` : `while`, `for`
-//! numérique (`range(lo, hi + sign(st), st)` — signe gère le pas
+//! numeric (`range(lo, hi + sign(st), st)` — sign handles the
 //! négatif) et générique (`pairs`→`items`, `ipairs`→`enumerate`),
 //! `repeat … until` (→ `while true` + `if cond break`).
 
@@ -12,7 +12,7 @@ fn ncall(n: &str, a: Vec<Json>) -> Json {
     call(name(n), a)
 }
 
-/// `Const` numérique (`jn` nu n'est pas un nœud).
+/// numeric `Const` (a bare `jn` isn't a node).
 fn jnc(n: f64) -> Json {
     obj("Const", &[("v", Json::Num(n))])
 }
@@ -99,7 +99,7 @@ pub fn for_(p: &mut P) -> Result<Json, String> {
             ("Call", Some(f))
                 if super::pyexpr::s(f, "id") == "ipairs" =>
             {
-                // ipairs est 1-base → `i = i + 1` en tête de corps.
+                // ipairs is 1-based → `i = i + 1` at body top.
                 ipairs1 = true;
                 ncall("enumerate", super::pyexpr::arr(&e, "a").to_vec())
             }
@@ -113,7 +113,7 @@ pub fn for_(p: &mut P) -> Result<Json, String> {
     p.i += 1;
     let mut b = block(p)?;
     if ipairs1 {
-        // `i` = 1er nom de la cible `[i, v]`.
+        // `i` = 1st name of the `[i, v]` target.
         if let Json::Arr(e) = super::pyexpr::get(&tg, "elts")
             .unwrap_or(&Json::Null)
         {

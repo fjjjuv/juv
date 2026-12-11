@@ -1,8 +1,8 @@
-//! Outils SDK hôtes pour `juv build` (M9) — détection du nécessaire :
-//!  - `javac`/`keytool` : JDK présent sur la machine
+//! Host SDK tools for `juv build` (M9) — detection of what's needed:
+//!  - `javac`/`keytool`: JDK present on the machine
 //!  - SDK Android : `ANDROID_HOME`/`ANDROID_SDK_ROOT` ou `~/.juvsdk`
-//!    (cmdline-tools auto-installés par `jsdki`)
-//! L'installation/téléchargement vit dans `jsdki.rs`.
+//!    (cmdline-tools auto-installed by `jsdki`)
+//! Installation/download lives in `jsdki.rs`.
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -24,9 +24,9 @@ fn dirs_home() -> PathBuf {
         .unwrap_or_else(|_| PathBuf::from("."))
 }
 
-/// `java`/`javac`/`keytool` : chemin vers l'outil JDK s'il existe.
-/// Cherche `~/.juvsdk/jdk` (JDK portable auto-installé par
-/// `jsdki::ensure_jdk`), puis `JAVA_HOME`, puis le PATH.
+/// `java`/`javac`/`keytool`: path to the JDK tool if it exists.
+/// Searches `~/.juvsdk/jdk` (portable JDK auto-installed by
+/// `jsdki::ensure_jdk`), then `JAVA_HOME`, then PATH.
 pub fn jdk_tool(name: &str) -> Option<PathBuf> {
     let exe = if cfg!(windows) { format!("{name}.exe") } else { name.into() };
     let local = sdk_dir().join("jdk/bin").join(&exe);
@@ -39,7 +39,7 @@ pub fn jdk_tool(name: &str) -> Option<PathBuf> {
             return Some(p);
         }
     }
-    // sur le PATH ?
+    // on the PATH?
     let out = Command::new(if cfg!(windows) { "where" } else { "which" })
         .arg(&exe)
         .output()
@@ -51,7 +51,7 @@ pub fn jdk_tool(name: &str) -> Option<PathBuf> {
     None
 }
 
-/// Outil dans `<sdk>/build-tools/<v>/` (dernière version installée).
+/// Tool inside `<sdk>/build-tools/<v>/` (latest installed version).
 pub fn build_tool(name: &str) -> Option<PathBuf> {
     let bt = sdk_dir().join("build-tools");
     let mut vers: Vec<_> = std::fs::read_dir(bt).ok()?.flatten().collect();
@@ -67,7 +67,7 @@ pub fn build_tool(name: &str) -> Option<PathBuf> {
     None
 }
 
-/// `platforms/android-N/android.jar` le plus récent.
+/// Latest `platforms/android-N/android.jar`.
 pub fn android_jar() -> Option<PathBuf> {
     let pf = sdk_dir().join("platforms");
     let mut vers: Vec<_> = std::fs::read_dir(pf).ok()?.flatten().collect();
@@ -79,7 +79,7 @@ pub fn android_jar() -> Option<PathBuf> {
 }
 
 /// `ndk/<v>/toolchains/llvm/prebuilt/<host>/bin/` — linker clang NDK.
-/// `.cmd` en dernier : les batch explosent sur les chemins avec espaces.
+/// `.cmd` last: batches explode on paths with spaces.
 pub fn ndk_clang(abi_triple: &str, api: u32) -> Option<PathBuf> {
     let ndk = sdk_dir().join("ndk");
     let mut vers: Vec<_> = std::fs::read_dir(ndk).ok()?.flatten().collect();
@@ -97,8 +97,8 @@ pub fn ndk_clang(abi_triple: &str, api: u32) -> Option<PathBuf> {
     None
 }
 
-/// `clang.exe` du NDK (vrai binaire — contrairement aux wrappers
-/// `.cmd` il tolère les espaces dans les chemins d'objets).
+/// NDK `clang.exe` (real binary — unlike `.cmd` wrappers
+/// it tolerates spaces in object paths).
 pub fn ndk_clang_exe() -> Option<PathBuf> {
     let ndk = sdk_dir().join("ndk");
     let mut vers: Vec<_> = std::fs::read_dir(ndk).ok()?.flatten().collect();
@@ -115,7 +115,7 @@ pub fn ndk_clang_exe() -> Option<PathBuf> {
     })
 }
 
-/// sdkmanager des cmdline-tools installés.
+/// sdkmanager of the installed cmdline-tools.
 pub fn sdkmanager() -> Option<PathBuf> {
     let p = sdk_dir()
         .join("cmdline-tools/latest/bin")

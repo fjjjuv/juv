@@ -1,4 +1,4 @@
-//! Expressions JS → Json AST-Python (`pyast.rs`) — Pratt sur
+//! JS expressions → Python-AST Json (`pyast.rs`) — Pratt on
 //! `jsj::P`, haut de l'échelle : ternaire > `||` > `&&` > `??` >
 //! comparaisons simples (bas : `jse3`, postfixe : `jse2`).
 //! `x ?? y` → `x if x is not none else y`.
@@ -60,7 +60,7 @@ fn ands(p: &mut P) -> Result<Json, String> {
 }
 
 /// `x ?? y` → `(x if x is not none else y)` — x évalué deux fois
-/// (v0 : ok hors effets de bord).
+/// (v0: ok without side effects).
 fn nullish(p: &mut P) -> Result<Json, String> {
     let x = eqs(p)?;
     p.nl_before_cont();
@@ -105,8 +105,8 @@ fn rel(p: &mut P) -> Result<Json, String> {
         p.nl();
         let r = bit(p)?;
         // Types JS nommés → `type(x) == "…"` (`list`/`dict` ne
-        // sont pas des classes Juv — `isinstance` échouerait) ;
-        // primitives → faux (pas d'objets boxés) ; sinon classe.
+        // aren't Juv classes — `isinstance` would fail);
+        // primitives → false (no boxed objects); else class.
         let ty = || call(name("type"), vec![l.clone()]);
         let s = |v: &str| obj("Const", &[("v", js(v))]);
         return Ok(match (super::pyexpr::tag(&r), super::pyexpr::s(&r, "id")) {

@@ -1,13 +1,13 @@
 //! `def` multi-clauses → `Fn` (`_pN` + `if` interne) ou `Fn`
 //! direct (1 clause params noms), `fn` → `Lambda`, `tailify`
-//! (retour implicite), `destructure` (`{a,b}`/`[h|t]` = v).
+//! (implicit return), `destructure` (`{a,b}`/`[h|t]` = v).
 
 use super::jsj::*;
 use juv_eval::json_parse::Json;
 
-/// Clauses `(nom, params-Pair, garde, corps)` → `Fn`.
-/// 1 clause params tous `Name` → `def f(a, b=d)` ; sinon args
-/// `_p0.._pn` + `if` chaîné sur patterns (ore = clause suiv.)
+/// `(name, params-Pair, guard, body)` clauses → `Fn`.
+/// 1 clause with all-`Name` params → `def f(a, b=d)`; else args
+/// `_p0.._pn` + `if` chain on patterns (ore = next clause)
 pub fn merge_clauses(
     name: &str,
     cs: &[(String, Vec<Json>, Option<Json>, Vec<Json>)],
@@ -38,8 +38,8 @@ pub fn merge_clauses(
     let mut top: Option<Json> = None;
     for (_, ps, g, body) in cs.iter().rev() {
         let (mut cond, mut binds) = (None, vec![]);
-        // `pat` = nom nu → le `when` parle de ce nom : substitue
-        // `n` → `_pN` dans la garde (le bind reste en corps).
+        // `pat` = bare name → the `when` talks about that name:
+        // substitutes `n` → `_pN` in the guard (bind stays in body).
         let mut g = g.clone();
         for (i, pr) in ps.iter().enumerate() {
             let k = super::pyexpr::get(pr, "k").unwrap_or(&Json::Null);
@@ -89,7 +89,7 @@ pub fn merge_clauses(
         name, args, vec![], vec![top.unwrap_or(Json::Null)]))
 }
 
-/// Remplace `Name(n)` par `Name(m)` récursivement dans `j`.
+/// Replaces `Name(n)` with `Name(m)` recursively in `j`.
 fn subst_name(j: &mut Json, n: &str, m: &str) {
     match j {
         Json::Obj(o) => {
@@ -114,8 +114,8 @@ fn subst_name(j: &mut Json, n: &str, m: &str) {
 
 // `fn_` : `elps5.rs`.
 
-/// Elixir = retour implicite : dernier `ExprStmt` → `Return`
-/// (dans `if`/`while`/`for`/`try` en queue aussi).
+/// Elixir = implicit return: last `ExprStmt` → `Return`
+/// (inside tail `if`/`while`/`for`/`try` too).
 pub fn tailify(body: &mut Vec<Json>) {
     use super::pyexpr::{arr, get, tag};
     let Some(last) = body.last().cloned() else { return };

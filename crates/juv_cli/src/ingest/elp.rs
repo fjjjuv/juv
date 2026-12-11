@@ -66,7 +66,7 @@ impl P {
             Err(format!("`{o}` attendu"))
         }
     }
-    /// `;`/`Nl` vides entre statements.
+    /// `;`/empty `Nl`s between statements.
     pub fn semi(&mut self) {
         loop {
             self.nl();
@@ -78,7 +78,7 @@ impl P {
         }
     }
     /// Fin d'un bloc `do…end` : `end`/`else`/`after`/`rescue`/
-    /// `catch`/`->`/`}`/Eof (non consommés — le parent décide).
+    /// `catch`/`->`/`}`/Eof (not consumed — the parent decides).
     pub fn at_end(&self) -> bool {
         self.at_p(b'}')
             || matches!(self.peek(), T::Eof | T::Op("->"))

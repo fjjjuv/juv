@@ -28,8 +28,8 @@ pub(super) fn one(a: &[Json], m: &str) -> Result<Json, String> {
     a.first().cloned().ok_or_else(|| format!(".{m} attend un arg"))
 }
 
-/// `o.k` hors appel : `length` → `len`, `this.x`/`self.x` → Attr,
-/// constantes nommées — sinon `o["k"]` (objets JS → dicts Juv).
+/// `o.k` outside a call: `length` → `len`, `this.x`/`self.x` → Attr,
+/// named constants — else `o["k"]` (JS objects → Juv dicts).
 pub fn prop(recv: Json, nm: &str) -> Json {
     if is_name(&recv, "Math") {
         let v = match nm {
@@ -63,13 +63,13 @@ pub fn prop(recv: Json, nm: &str) -> Json {
     // `.size` (Map/Set) → `len` gardé (`jsm4::sizep`).
     if nm == "size" { return super::jsm4::sizep(recv, nm); }
     if nm == "length" { return ncall("len", vec![recv]); }
-    // `o.k` → `jget(o, "k")` : dict ET objet (champs) ; clé
-    // absente → `none` = `undefined` (JS ne jette pas).
+    // `o.k` → `jget(o, "k")`: dict AND object (fields); key
+    // absent → `none` = `undefined` (JS doesn't throw).
     ncall("jget", vec![recv, obj("Const", &[("v", js(nm))])])
 }
 
 /// `o.m(a…)` — receveurs nommés d'abord (Math/console/Object/…),
-/// sinon table des méthodes d'instance.
+/// else instance methods table.
 pub fn method(
     p: &mut P,
     recv: Json,
@@ -83,7 +83,7 @@ pub fn method(
     super::jsm2::inst(recv, m, &a, oc)
 }
 
-/// Lit `(...)` — args de l'appel `o.m(…)`.
+/// Reads `(...)` — args of the `o.m(…)` call.
 fn args(p: &mut P) -> Result<Vec<Json>, String> {
     p.open(b'(')?;
     let mut a = vec![];
@@ -105,7 +105,7 @@ fn args(p: &mut P) -> Result<Vec<Json>, String> {
     Ok(a)
 }
 
-/// Callee nu (`f(a)` où f est un Name) — voir `jsm2::callee`.
+/// Bare callee (`f(a)` where f is a Name) — see `jsm2::callee`.
 pub fn callee(f: Json, a: Vec<Json>) -> Json {
     super::jsm2::callee(f, a)
 }

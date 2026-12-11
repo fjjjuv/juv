@@ -1,12 +1,12 @@
 //! Table de routage `M.f` Elixir (extraite `elpe4`, ≤150) :
 //! `String.*`/`List.*`/`Map.*`/`Kernel.*`/`:math.*`/`:lists.*`/
 //! `:maps.*`/`Integer.*`/`Float.*`/`is_*`/`div`/`rem`/`abs`…
-//! Noms non routés → appel brut `call(f, a)` (fn utilisateur).
+//! Unrouted names → raw `call(f, a)` (user fn).
 
 use super::jsj::*;
 use juv_eval::json_parse::Json;
 
-/// `type(v) == "t"` — factorise les prédicats `is_*`/`Kernel.is_*`.
+/// `type(v) == "t"` — factors the `is_*`/`Kernel.is_*` predicates.
 fn tycmp(v: &Json, t: &str) -> Json {
     cmp(call(name("type"), vec![v.clone()]), "Eq",
         obj("Const", &[("v", Json::Str(t.into()))]))
@@ -136,7 +136,7 @@ pub fn route(n: &str, e: &Json, a: Vec<Json>) -> Result<Json, String> {
             &[("v", jn(6.283185307179586))]),
         ("Kernel.send" | "send" | "self" | "Kernel.self" | "spawn" |
          "Kernel.spawn" | "Process.sleep" | "exit" | "Kernel.exit",
-            _) => call(e.clone(), a), // stubs v0 — runtime erreur
+            _) => call(e.clone(), a), // v0 stubs — runtime error
         _ => call(e.clone(), a),     // fn utilisateur / autre M.f
     })
 }

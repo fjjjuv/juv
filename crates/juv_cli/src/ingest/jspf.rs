@@ -1,6 +1,6 @@
 //! C-style `for(init;test;step)` (`jsp3`) : canonique
 //! `for(let i=a;i<n;i+=k)` → `for i in range(a,n[,k])`
-//! (décrément `i>n`/`i>=n` → step négatif) ; sinon dé-sucrage
+//! (decrement `i>n`/`i>=n` → negative step); else desugar
 //! `init; while(test){body; step}` (scope de `init` fuit — v0).
 
 use super::jse::expr;
@@ -35,7 +35,7 @@ pub fn cfor(p: &mut P) -> Result<Vec<Json>, String> {
     Ok(out)
 }
 
-/// Une partie de C-for : `let x=e`/`x=e`/`x++`… → stmts Json.
+/// A C-for part: `let x=e`/`x=e`/`x++`… → Json stmts.
 fn part(p: &mut P) -> Result<Vec<Json>, String> {
     p.nl();
     if p.at_op(";") || p.at_p(b')') {
@@ -56,7 +56,7 @@ fn part(p: &mut P) -> Result<Vec<Json>, String> {
 }
 
 /// `(w(x, x±1) ∓1)` — wrap de `x++` en expression — re-détecté
-/// ici (update de `for`) → `Aug(x, ±, 1)` pour `range_desugar`.
+/// here (`for` update) → `Aug(x, ±, 1)` for `range_desugar`.
 fn unwinc(e: &Json) -> Option<Json> {
     if tag(e) != "BinOp" {
         return None;

@@ -8,9 +8,9 @@ use super::jsl::T;
 use super::elp::P;
 use juv_eval::json_parse::Json;
 
-/// `defmodule M do corps end` → corps au top niveau ; les
-/// `def` internes sont nommés `M_f`? v0 : noms BRUTS
-/// (flatten — `M.f` → `f` par `route` au cas où).
+/// `defmodule M do body end` → body at top level; inner
+/// `def`s get named `M_f`? v0: RAW names
+/// (flatten — `M.f` → `f` via `route` just in case).
 pub fn module_(p: &mut P) -> Result<Vec<Json>, String> {
     p.nl();
     let mut n = super::elpb::ident(p)?;
@@ -19,7 +19,7 @@ pub fn module_(p: &mut P) -> Result<Vec<Json>, String> {
         n = format!("{n}.{}", super::elpb::ident(p)?);
     }
     p.mods.push(n);
-    // `do` ou attributs avant `do`.
+    // `do` or attributes before `do`.
     let mut b = super::elpb::do_block(p)?;
     p.nl();
     if p.kw("end") {
@@ -69,7 +69,7 @@ pub fn defstruct_(p: &mut P) -> Result<Vec<Json>, String> {
     ])])
 }
 
-/// Saute toute la ligne (directive sans effet v0).
+/// Skips the whole line (no-op directive in v0).
 pub fn skip_stmt(p: &mut P) -> Result<Vec<Json>, String> {
     while !p.at_end()
         && !p.at_op(";")
@@ -80,7 +80,7 @@ pub fn skip_stmt(p: &mut P) -> Result<Vec<Json>, String> {
     Ok(vec![])
 }
 
-/// `quote`/`defprotocol`/`defimpl` — saute `do…end` entier.
+/// `quote`/`defprotocol`/`defimpl` — skips the whole `do…end`.
 pub fn skip_block(p: &mut P) -> Result<Vec<Json>, String> {
     let mut depth = 0;
     while !matches!(p.peek(), T::Eof) {
@@ -108,7 +108,7 @@ pub fn raise_(p: &mut P) -> Result<Vec<Json>, String> {
     Ok(vec![obj("ExprStmt",
         &[("v", call(name("rpanic"), vec![v]))])])
 }
-/// `throw v` — même traitement (v0 : `catch`/`rescue` non
+/// `throw v` — same treatment (v0: `catch`/`rescue` not
 /// liés → `rpanic` aussi).
 pub fn throw_(p: &mut P) -> Result<Vec<Json>, String> {
     raise_(p)

@@ -5,7 +5,7 @@ use super::jlp::P;
 use super::jsl::T;
 use juv_eval::json_parse::Json;
 
-/// Stmts jusqu'à un mot fermant (non consommé).
+/// Stmts until a closing keyword (not consumed).
 pub fn block(p: &mut P) -> Result<Vec<Json>, String> {
     let mut body = vec![];
     loop {
@@ -76,7 +76,7 @@ pub fn stmt(p: &mut P) -> Result<Vec<Json>, String> {
     super::jlpe7::stmt(p).map(|s| vec![s])
 }
 
-/// `Id` attendu (nom de fonction/variable).
+/// `Id` expected (function/variable name).
 pub fn ident(p: &mut P) -> Result<String, String> {
     match p.bump() {
         T::Id(s) => Ok(s),

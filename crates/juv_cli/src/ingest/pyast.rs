@@ -1,7 +1,7 @@
 //! Script `python -c` de `juv ingest` : `ast.parse` → arbre de dicts
-//! tagués `{"t":…}` → `json.dumps`. Le mapping Rust est dans
-//! `../ingest.rs` + `pyexpr.rs`. Sous-ensemble X1 v0 — le reste
-//! tombe en `{"t":"?","k":<classe>}` → erreur FR côté Rust.
+//! `{"t":…}`-tagged → `json.dumps`. The Rust mapping is in
+//! `../ingest.rs` + `pyexpr.rs`. X1 v0 subset — the rest
+//! falls to `{"t":"?","k":<class>}` → error on the Rust side.
 
 pub const PYAST: &str = r#"import ast,json,sys
 def cv(n):

@@ -1,5 +1,5 @@
 //! Primaires JS (`jse`) : littéraux, idents, `(e)`, `[l]`, `{o}`,
-//! gabarits→FStr, `this`→`self`. Flèches/`new` : `jse5.rs`.
+//! templates→FStr, `this`→`self`. Arrows/`new`: `jse5.rs`.
 
 use super::jse::expr;
 use super::jse5::{arrow, arrow_params, new_};
@@ -99,8 +99,8 @@ pub fn primary(p: &mut P) -> Result<Json, String> {
 }
 
 /// `{k: v, "k": v, x, ...o}` → Dict ; shorthand `x` → `{"x": x}` ;
-/// `...o` → clé `null` (l'émetteur replie en `dmerge(…)` — Python
-/// `{**o}` passe par là aussi).
+/// `...o` → `null` key (the emitter folds into `dmerge(…)` — Python
+/// `{**o}` goes through here too).
 fn object(p: &mut P) -> Result<Json, String> {
     p.open(b'{')?;
     let (mut ks, mut vs) = (vec![], vec![]);

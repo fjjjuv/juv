@@ -1,9 +1,9 @@
-//! Helpers lexer Lua : chaînes longues `[[…]]`/`[=[…]=]`,
+//! Lua lexer helpers: long strings `[[…]]`/`[=[…]=]`,
 //! courtes `'…'`/`"…"`, nombres déc/hex/exp.
 
 use super::jsl::T;
 
-/// `[=*[` ouvrant → (niveau `=`, index après le `[`).
+/// opening `[=*[` → (level `=`, index after the `[`).
 pub(super) fn long_open(b: &[u8], i: usize) -> Option<(usize, usize)> {
     if b.get(i) != Some(&b'[') {
         return None;

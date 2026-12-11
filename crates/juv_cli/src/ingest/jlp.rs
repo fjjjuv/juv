@@ -1,6 +1,6 @@
-//! Parseur Julia v0 (T3) → Json AST-Python. `end` ferme les
+//! Julia parser v0 (T3) → Python-AST Json. `end` closes
 //! blocs (`function`/`if`/`while`/`for`/`let`/`begin`/`try`/
-//! `struct`) ; `Nl`/`;` séparent les stmts. Exprs `jlpe`.
+//! `struct`); `Nl`/`;` separate stmts. Exprs `jlpe`.
 
 use super::jsl::T;
 use juv_eval::json_parse::Json;
@@ -51,7 +51,7 @@ impl P {
             Err(format!("`{}` attendu", c as char))
         }
     }
-    /// `;`/`Nl` vides entre statements.
+    /// `;`/empty `Nl`s between statements.
     pub fn semi(&mut self) {
         loop {
             self.nl();
@@ -62,8 +62,8 @@ impl P {
             }
         }
     }
-    /// Mot-clé fermant un bloc (`else`/`elseif`/`catch`/`finally`
-    /// inclus — le `stmt` parent les consomme).
+/// Block-closing keyword (`else`/`elseif`/`catch`/`finally`
+    /// included — the parent `stmt` consumes them).
     pub fn at_end(&self) -> bool {
         ["end", "else", "elseif", "catch", "finally", "until"]
             .iter()

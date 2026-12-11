@@ -1,16 +1,16 @@
 //! Patterns `case` de `juv ingest` : descripteurs Python → texte
-//! de pattern Juv (extraits de `stmt_extra.rs`, règle ≤150).
+//! of Juv patterns (extracted from `stmt_extra.rs`, ≤150 rule).
 
 use super::pyexpr::{arr, expr, get, s, tag};
 use juv_eval::json_parse::Json;
 
-/// Pattern Python tagué → (pattern Juv, garde extra). La garde
+/// Tagged Python pattern → (Juv pattern, extra guard). The
 /// extra sert `PC` : `case Point(x=0,y=y)` se désucre en capture
-/// `_mcls` + conditions `isinstance`/`==`/walrus sur ses attributs
-/// — la garde de case est fusionnée par l'appelant.
+/// `_mcls` + `isinstance`/`==`/walrus conditions on its attributes
+/// — the case guard is merged by the caller.
 pub(super) fn pat(j: &Json) -> Result<(String, Option<String>), String> {
-    // Sous-patterns : un gardé ne peut pas s'imbriquer (sa capture
-    // `_mcls` n'est liée qu'en tête de case).
+    // Sub-patterns: a guarded one can't nest (its `_mcls`
+    // capture is only bound at case head).
     let sub = |js: &[Json]| -> Result<Vec<String>, String> {
         let mut v = Vec::new();
         for p in js {
@@ -36,8 +36,8 @@ pub(super) fn pat(j: &Json) -> Result<(String, Option<String>), String> {
             }
             format!("{{{}}}", ps.join(", "))
         }
-        // `PC` : pattern remplacé par la capture `_mcls` — la
-        // vraie logique est la garde extra (second match).
+        // `PC`: pattern replaced by the `_mcls` capture — the
+        // real logic is the extra guard (second match).
         "PC" => "_mcls".to_string(),
         k => return Err(format!("pattern Python non supporté : {k}")),
     }, match tag(j) {
@@ -56,7 +56,7 @@ pub(super) fn pat(j: &Json) -> Result<(String, Option<String>), String> {
                     "PV" => format!("{t} == {}", expr(get(kp, "e").unwrap())?),
                     "PA" => match s(kp, "n") {
                         "_" => continue,
-                        // `__walrus` direct (Juv ne lit pas `:=`).
+                        // direct `__walrus` (Juv doesn't read `:=`).
                         n => format!("__walrus(\"{n}\", {t})"),
                     },
                     k => return Err(format!("pattern kwd non supporté : {k}")),

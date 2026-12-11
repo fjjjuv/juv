@@ -47,7 +47,7 @@ pub fn func(p: &mut P) -> Result<Vec<Json>, String> {
         return Ok(vec![]); // prototype (extern ffi)
     }
     let mut b = super::rcs::braces(p)?;
-    // Rust : la dernière expression du corps est la valeur de retour.
+    // Rust: the body's last expression is the return value.
     if let Some(last) = b.last_mut() {
         tailify(last);
     }
@@ -57,7 +57,7 @@ pub fn func(p: &mut P) -> Result<Vec<Json>, String> {
     Ok(vec![super::lpf::fn_obj(&nm, args, None, b)])
 }
 
-/// Un paramètre : `self`-variantes → `self` ; `[mut|ref] nom [: T]`.
+/// One param: `self` variants → `self`; `[mut|ref] name [: T]`.
 fn param(p: &mut P, args: &mut Vec<String>) -> Result<(), String> {
     for k in ["&", "&&", "mut", "ref"] {
         while p.at_op(k) || p.kw(k) {
@@ -88,8 +88,8 @@ fn param(p: &mut P, args: &mut Vec<String>) -> Result<(), String> {
     Ok(())
 }
 
-/// Dernière expr d'un corps → `Return` (récursif dans `If`/`ore` —
-/// un `if`/`match` terminal est la valeur de retour Rust).
+/// Last expr of a body → `Return` (recursive in `If`/`ore` —
+/// a terminal `if`/`match` is the Rust return value).
 fn tailify(s: &mut Json) {
     let pe = super::pyexpr::get;
     match super::pyexpr::tag(s) {

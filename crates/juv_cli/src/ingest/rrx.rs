@@ -25,7 +25,7 @@ fn custom_op(src: &str, i: &mut usize) -> Result<T, String> {
     let rest = &src[*i..];
     match rest[1..].find('%') {
         Some(k) => {
-            // fuite volontaire : `T::Op` veut un `&'static str`
+            // intentional leak: `T::Op` wants a `&'static str`
             // (pattern jlx OPS — ops customs illimités).
             let o: &'static str = Box::leak(rest[..k + 2].into());
             *i += k + 2;

@@ -1,10 +1,10 @@
-//! Atomes composites (X1) : `()` tuple, `[]` liste, `{}` dict/set,
+//! Composite atoms (X1): `()` tuple, `[]` list, `{}` dict/set,
 //! compréhensions `for … if …` — args/slices/f-str : `pypexpr4`.
 
 use super::pyp::{a, n, o, s, P};
 use juv_eval::json_parse::Json;
 
-/// `(…)` : unitaire `()`, tuple `a,` / `a, b`, groupe simple `(e)`.
+/// `(…)` : unit `()`, tuple `a,` / `a, b`, plain group `(e)`.
 pub fn paren(p: &mut P) -> Result<Json, String> {
     p.need_op("(")?;
     if p.eat_op(")") {
@@ -15,8 +15,8 @@ pub fn paren(p: &mut P) -> Result<Json, String> {
     Ok(e)
 }
 
-/// `[…]` : liste littérale ou compréhension `[e for t in it if c]`
-/// — un élément seul reste une `List` (`[x]` ≠ `(x)`).
+/// `[…]` : literal list or comprehension `[e for t in it if c]`
+/// — a lone element stays a `List` (`[x]` ≠ `(x)`).
 pub fn bracket(p: &mut P) -> Result<Json, String> {
     p.need_op("[")?;
     if p.eat_op("]") {
@@ -27,8 +27,8 @@ pub fn bracket(p: &mut P) -> Result<Json, String> {
     Ok(e)
 }
 
-/// Élément puis soit `for` (compréhension) soit `,` (tuple/liste).
-/// `unwrap` : `(e)` → e ; `[e]` reste `List` quand unwrap=false.
+/// Element then either `for` (comprehension) or `,` (tuple/list).
+/// `unwrap`: `(e)` → e; `[e]` stays `List` when unwrap=false.
 fn comp_or(p: &mut P, close: &str, unwrap: bool) -> Result<Json, String> {
     let e = star_or(p)?;
     if p.is_id("for") || p.is_id("async") {
@@ -57,7 +57,7 @@ fn comp_or(p: &mut P, close: &str, unwrap: bool) -> Result<Json, String> {
     }
 }
 
-/// `*e` → Star, sinon expr — factorise les boucles `,`.
+/// `*e` → Star, else expr — factors the `,` loops.
 fn star_or(p: &mut P) -> Result<Json, String> {
     if p.eat_op("*") {
         let v = super::pypexpr::expr(p)?;
@@ -117,7 +117,7 @@ pub fn brace(p: &mut P) -> Result<Json, String> {
     Ok(o(&[("t", s("SetLit")), ("elts", a(xs))]))
 }
 
-/// `, k: v, **d`… après la première paire (ou `{**d` d'entrée).
+/// `, k: v, **d`… after the first pair (or `{**d` upfront).
 fn dict_rest(
     p: &mut P,
     mut ks: Vec<Json>,

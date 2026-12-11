@@ -1,11 +1,11 @@
-//! Chaînes et gabarits du lexer JS (`jsl.rs`) — échappements
-//! `\n \t \r \\ \' \" \0 \xNN \uNNNN`, gabarits `` `…${…}… `` dont
-//! le contenu `${…}` est relexé récursivement (accolades
-//! équilibrées, chaînes internes respectées).
+//! JS lexer strings and templates (`jsl.rs`) — escapes
+//! `\n \t \r \\ \' \" \0 \xNN \uNNNN`, templates `` `…${…}… `` whose
+//! `${…}` content is re-lexed recursively (balanced
+//! braces, inner strings respected).
 
 use super::jsl::{lex, Pt, T};
 
-/// Échappement `\x` → octets dans `out`.
+/// `\x` escape → bytes into `out`.
 fn esc(b: &[u8], i: &mut usize, out: &mut Vec<u8>) -> Result<(), String> {
     *i += 1;
     let Some(&c) = b.get(*i) else { return Err("échappement tronqué".into()) };
@@ -35,7 +35,7 @@ fn esc(b: &[u8], i: &mut usize, out: &mut Vec<u8>) -> Result<(), String> {
     Ok(())
 }
 
-/// `'…'`/`"…"` — avance `i` au-delà du quote fermant.
+/// `'…'`/`"…"` — advances `i` past the closing quote.
 pub fn quoted(b: &[u8], i: &mut usize, q: u8) -> Result<String, String> {
     *i += 1;
     let mut out = Vec::new();
@@ -56,7 +56,7 @@ pub fn quoted(b: &[u8], i: &mut usize, q: u8) -> Result<String, String> {
     Err("chaîne non fermée".into())
 }
 
-/// Fin d'une chaîne brute dans un `${…}` : avance après le quote.
+/// End of a raw string inside a `${…}`: advances past the quote.
 fn skip_str(b: &[u8], i: &mut usize) {
     let q = b[*i];
     *i += 1;
@@ -84,8 +84,8 @@ pub fn tpl(b: &[u8], i: &mut usize) -> Result<T, String> {
                 let st = *i;
                 let mut d = 1;
                 while *i < b.len() && d > 0 {
-                    // Chaque bras possède son avancement : `skip_str`
-                    // laisse *i après le quote (le `}` suivant doit
+                    // Each arm owns its advance: `skip_str`
+                    // leaves *i after the quote (the next `}` must
                     // rester visible — bug `${"x"}`/`${`t`}`).
                     match b[*i] {
                         b'{' => {

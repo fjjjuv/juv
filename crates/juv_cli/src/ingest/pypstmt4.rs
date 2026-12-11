@@ -1,5 +1,5 @@
 //! `try`/`except`/`else`/`finally` + `match`/`case` (soft kw,
-//! rewind en cas d'échec — `match = 5` reste une expression).
+//! rewind on failure — `match = 5` stays an expression).
 
 use super::pyp::{a, n, o, s, P};
 use juv_eval::json_parse::Json;
