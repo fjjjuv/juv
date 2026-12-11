@@ -1,7 +1,7 @@
 //! T1 — primitives OS mémoire partagée (`shm.rs`) :
 //! Windows `CreateFileMappingW`/`OpenFileMappingW`/`MapViewOfFile`/
 //! `CloseHandle` ; POSIX `shm_open`/`mmap`/`shm_unlink`/`close`.
-//! `map` → `(handle, ptr)` ; `closeh` ferme le handle/fd.
+//! `map` → `(handle, ptr)`; `closeh` closes the handle/fd.
 
 #[cfg(windows)]
 pub mod imp {
@@ -18,15 +18,15 @@ pub mod imp {
     pub fn closeh(h: usize) {
         unsafe { CloseHandle(h as isize) };
     }
-    /// Windows : l'objet meurt quand tous les handles ferment —
-    /// le nom n'a pas besoin d'être retiré.
+    /// Windows: the object dies once all handles close —
+    /// the name doesn't need removing.
     pub fn unlink(_: &str) {}
     const RW: u32 = 0x4; // PAGE_READWRITE
     const ACC: u32 = 0xF001F; // FILE_MAP_ALL_ACCESS
     fn wide(n: &str) -> Vec<u16> {
         n.encode_utf16().chain(std::iter::once(0)).collect()
     }
-    /// `(handle, ptr)` — `create` sinon `open`.
+    /// `(handle, ptr)` — `create` else `open`.
     pub fn map(name: &str, size: usize, create: bool) -> Option<(usize, usize)> {
         let w = wide(name);
         let h = unsafe {
@@ -70,8 +70,8 @@ pub mod imp {
     }
     pub fn map(name: &str, size: usize, create: bool) -> Option<(usize, usize)> {
         let c = std::ffi::CString::new(format!("/juv_{name}")).ok()?;
-        // create=false → O_RDWR seul : un segment absent doit échouer
-        // (sinon on recréerait un fichier vide → SIGBUS au premier accès).
+        // create=false → O_RDWR only: an absent segment must fail
+        // (else we'd recreate an empty file → SIGBUS on first access).
         let flags = if create { 0o102 } else { 0o002 };
         let fd = unsafe { shm_open(c.as_ptr(), flags, 0o600) };
         if fd < 0 {

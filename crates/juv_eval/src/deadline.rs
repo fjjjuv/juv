@@ -1,8 +1,8 @@
-//! Deadline coopérative pour `timeout(f, ms)` (DX.2) —
-//! un compte-à-rebours global (µs depuis le lancement) vérifié
-//! à chaque `call_fn` et à chaque itération de boucle. Zéro
-//! préemption brutale : la fonction s'arrête au prochain point
-//! de contrôle avec une erreur `délai dépassé`.
+//! Cooperative deadline for `timeout(f, ms)` (DX.2) —
+//! a global countdown (µs since launch) checked
+//! on each `call_fn` and each loop iteration. Zero
+//! hard preemption: the function stops at the next
+//! checkpoint with a `deadline exceeded` error.
 
 use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
 use std::sync::OnceLock;
@@ -18,18 +18,18 @@ fn now_us() -> u64 {
     base().elapsed().as_micros() as u64
 }
 
-/// Arme la deadline dans `ms` millisecondes → ancienne valeur
-/// (0 = inactive) pour restauration par le caller.
+/// Arms the deadline `ms` milliseconds out → previous value
+/// (0 = inactive) for restoration by the caller.
 pub fn arm(ms: u64) -> u64 {
     DEADLINE.swap(now_us() + ms * 1000, Relaxed)
 }
 
-/// Restaure une valeur précédemment lue (`arm` la retourne).
+/// Restores a previously read value (`arm` returns it).
 pub fn restore(prev: u64) {
     DEADLINE.store(prev, Relaxed);
 }
 
-/// `true` si une deadline est armée et dépassée.
+/// `true` if a deadline is armed and exceeded.
 pub fn hit() -> bool {
     let d = DEADLINE.load(Relaxed);
     d != 0 && now_us() >= d

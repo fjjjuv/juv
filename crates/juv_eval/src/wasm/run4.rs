@@ -3,8 +3,8 @@
 use super::bin::V;
 use super::run::Inst;
 
-/// Label de contrôle : br → `end` (bloc/if) ou `st` (loop).
-/// `cs` = clauses `catch` du `try_table` (vide ailleurs).
+/// Control label: br → `end` (block/if) or `st` (loop).
+/// `cs` = `try_table`'s `catch` clauses (empty elsewhere).
 pub struct Ctl {
     pub lo: bool,
     pub st: usize,
@@ -14,7 +14,7 @@ pub struct Ctl {
     pub cs: Vec<(u8, u32, u32)>,
 }
 
-/// `br l` : dépile l(+1 pour bloc) labels, saute à la cible.
+/// `br l`: pops l(+1 for block) labels, jumps to the target.
 pub fn br(ctl: &mut Vec<Ctl>, vs: &mut Vec<V>, l: u32) -> Result<usize, String> {
     let n = ctl.len();
     if l as usize >= n {
@@ -37,9 +37,9 @@ pub fn br(ctl: &mut Vec<Ctl>, vs: &mut Vec<V>, l: u32) -> Result<usize, String> 
     }
 }
 
-/// `throw t` — dépile la charge du tag, déroule vers la clause
-/// `catch` la plus profonde → `Some(pc)` ; `Err` non rattrapée.
-/// `l` est relatif au try — profondeur absolue `br` = (n-1)-k+l.
+/// `throw t` — pops the tag payload, unwinds to the deepest
+/// `catch` clause → `Some(pc)`; uncaught `Err`.
+/// `l` is relative to the try — absolute br depth = (n-1)-k+l.
 pub fn throw(st: &Inst, ctl: &mut Vec<Ctl>, vs: &mut Vec<V>, t: u32)
     -> Result<usize, String>
 {

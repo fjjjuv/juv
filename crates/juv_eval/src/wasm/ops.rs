@@ -1,4 +1,4 @@
-//! Pas d'exécution non-contrôle (T2) — locals/globals/consts/
+//! No non-control execution (T2) — locals/globals/consts/
 //! drop. Mémoire = `ops2.rs`, numérique = `num.rs`.
 
 use super::bin::V;
@@ -12,7 +12,7 @@ pub fn pop_i32(vs: &mut Vec<V>) -> Result<i32, String> {
     }
 }
 
-/// `Op` hors flot de contrôle → mutate piles/mémoire.
+/// Non-control-flow `Op` → mutates stacks/memory.
 pub fn step(st: &mut Inst, op: &Op, vs: &mut Vec<V>, loc: &mut Vec<V>)
     -> Result<(), String>
 {

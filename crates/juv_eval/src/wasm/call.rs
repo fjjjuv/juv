@@ -1,5 +1,5 @@
 //! Point d'entrée (T2) — `call(path, f, args, wstr)` → `Json` ;
-//! `icall` = appel interne partagé par `call`/`call_indirect`.
+//! `icall` = internal call shared by `call`/`call_indirect`.
 
 use super::bin::V;
 use super::run::{exec, Inst, INSTS};
@@ -10,12 +10,12 @@ use std::collections::BTreeMap;
 use std::sync::Mutex;
 
 /// Point d'entrée : export `f` du module `path` → `Json`.
-/// `wstr` : `-> str` — résultat i32 = pointeur NUL-terminé lu
-/// dans la mémoire de l'instance (convention C).
+/// `wstr`: `-> str` — i32 result = NUL-terminated pointer read
+/// in the instance's memory (C convention).
 pub fn call(path: &str, f: &str, a: &[Value], wstr: bool)
     -> Result<Json, EvalError>
 {
-    // En-tête `\0asm 0x0d 0x00 0x01 0x00` = binaire *composant*
+    // Header `\0asm 0x0d 0x00 0x01 0x00` = *component* binary
     // (Component Model) — résolution via `comp2` (T2).
     if let Ok(h) = std::fs::read(path) {
         if h.len() >= 8 && h[..8] == [0x00, 0x61, 0x73, 0x6d, 0x0d, 0x00, 0x01, 0x00] {
@@ -31,7 +31,7 @@ pub fn call(path: &str, f: &str, a: &[Value], wstr: bool)
     call_st(st, f, a, wstr)
 }
 
-/// Corps de `call` sur une `Inst` déjà montée — partagé avec
+/// `call` body on an instantiated `Inst` — shared with
 /// `comp2` (export composant → export core de l'instance résolue).
 pub fn call_st(st: &mut Inst, f: &str, a: &[Value], wstr: bool)
     -> Result<Json, EvalError>
@@ -73,8 +73,8 @@ pub fn call_st(st: &mut Inst, f: &str, a: &[Value], wstr: bool)
         V::F32(x) => Json::Num(*x as f64),
         V::F64(x) => Json::Num(*x),
     };
-    // Multi-valeurs (spec 1.1) : >1 résultat → liste — `-> any`
-    // ou `-> list` la décodent en liste Juv.
+    // Multi-value (spec 1.1): >1 result → list — `-> any`
+    // or `-> list` decodes it into a Juv list.
     Ok(if out.len() > 1 {
         Json::Arr(out.iter().map(one).collect())
     } else {
@@ -82,8 +82,8 @@ pub fn call_st(st: &mut Inst, f: &str, a: &[Value], wstr: bool)
     })
 }
 
-/// Appel de `fns`/`fimps[g]` : dépile les args selon sa signature,
-/// local → `exec`, import hôte → `host::call` (push si résultat).
+/// Calls `fns`/`fimps[g]`: pops args per its signature,
+/// local → `exec`, host import → `host::call` (push if result).
 pub fn icall(st: &mut Inst, g: usize, vs: &mut Vec<V>, depth: u32)
     -> Result<(), String>
 {

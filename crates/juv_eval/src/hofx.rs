@@ -1,6 +1,6 @@
-//! HOFs « tâches masquées » (DX.2) — `pmap`/`pfilter` (pool
+//! "Masked task" HOFs (DX.2) — `pmap`/`pfilter` (cooperative
 //! M2, ordre préservé), `retry`, `timeout` (deadline
-//! coopérative), `memoize` (closure emballée à cache dict).
+//! pool), `memoize` (wrapped closure with dict cache).
 
 use crate::env::Env;
 use crate::error::EvalError;
@@ -8,7 +8,7 @@ use crate::eval_expr::Ctx;
 use crate::eval_stmt::{call_fn, iter_items};
 use crate::value::Value;
 
-/// `Some` si `name` est géré ici (appelé depuis `call_hof`).
+/// `Some` if `name` is handled here (called from `call_hof`).
 pub fn call(
     name: &str,
     args: &[Value],
@@ -34,9 +34,9 @@ fn bad(name: &str, v: &Value, want: &str, line: u32) -> EvalError {
     )
 }
 
-/// `pmap(f, xs)`/`pfilter(f, xs)` — chaque appel part au pool
-/// (saturation → inline, même règle que `par`) ; l'ordre des
-/// résultats suit l'entrée. `f` partagé entre workers.
+/// `pmap(f, xs)`/`pfilter(f, xs)` — each call goes to the pool
+/// (saturation → inline, same rule as `par`); result order
+/// follows input. `f` shared between workers.
 fn pmap(
     f: &Value,
     it: &Value,
@@ -50,8 +50,8 @@ fn pmap(
     for v in items {
         let f2 = f.clone();
         let v2 = v.clone();
-        // Safety : chaque Receiver est consommé ci-dessous avant
-        // le retour — `ctx`/`env` restent empruntés valides.
+        // Safety: each Receiver is consumed below before
+        // the return — `ctx`/`env` borrows stay valid.
         let h = unsafe {
             crate::pool::submit_scoped(move || call_fn(ctx, env, f2, vec![v2], line))
         };
@@ -76,8 +76,8 @@ fn pmap(
     Ok(Value::list(out))
 }
 
-/// `retry(f, n[, delay_ms])` — jusqu'à n tentatives ; l'erreur de
-/// la dernière remonte. `f` reçoit le n° d'essai (0-based).
+/// `retry(f, n[, delay_ms])` — up to n attempts; the last
+/// one's error propagates. `f` gets the try number (0-based).
 fn retry(
     f: &Value,
     n: &Value,
@@ -107,9 +107,9 @@ fn retry(
     Err(last)
 }
 
-/// `timeout(f, ms)` — deadline coopérative : vérifiée à chaque
-/// appel de fonction et itération de boucle (pas de préemption
-/// brutale — `f` s'arrête au prochain point de contrôle).
+/// `timeout(f, ms)` — cooperative deadline: checked on each
+/// function call and loop iteration (no hard
+/// preemption — `f` stops at the next checkpoint).
 fn timeout(
     f: &Value,
     ms: &Value,
@@ -126,10 +126,10 @@ fn timeout(
     r
 }
 
-/// `memoize(f)` → closure emballée : cache dict sur la clé
-/// `args` (repr debug — déterministe, couvre tous les types).
-/// L'enveloppe vit dans le registre des closures (corps `Memo` :
-/// `__memo_f` = fn interne, `__memo_c` = dict cache dans l'env
+/// `memoize(f)` → wrapped closure: dict cache on the `args`
+/// key (debug repr — deterministic, covers all types).
+/// The wrapper lives in the closure registry (`Memo` body:
+/// `__memo_f` = internal fn, `__memo_c` = cache dict in the
 /// capturé).
 fn memoize(f: &Value, ctx: &Ctx, env: &Env, line: u32) -> Result<Value, EvalError> {
     if !matches!(f, Value::Func(_) | Value::Closure(_) | Value::Builtin(_)) {

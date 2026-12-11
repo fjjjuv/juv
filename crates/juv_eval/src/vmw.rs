@@ -1,7 +1,7 @@
-//! Bras de compilation « étendus » de la VM — `vmc.rs`/`vmx.rs`
-//! délèguent ici : conteneurs, index/attributs/méthodes, ternaire,
+//! "Extended" VM compile arms — `vmc.rs`/`vmx.rs` delegate
+//! here: containers, index/attrs/methods, ternary,
 //! assert/raise/yield, unpacking, multi-assign, `seq`.
-//! Refuse = `None` → fn à l'interpréteur.
+//! Refuse = `None` → fn to the interpreter.
 
 use crate::env::Env;
 use crate::vm::Instr;
@@ -9,7 +9,7 @@ use crate::vmc::C;
 use juv_gsp::{Graph, NodeId, NodeKind};
 
 impl C {
-    /// Statements étendus (appelé depuis le catchall de `stmt`).
+    /// Extended statements (called from `stmt`'s catchall).
     pub(crate) fn stmt2(
         &mut self,
         g: &Graph,
@@ -75,7 +75,7 @@ impl C {
         Some(())
     }
 
-    /// Expressions étendues (appelé depuis le catchall de `expr`).
+    /// Extended expressions (called from `expr`'s catchall).
     pub(crate) fn expr2(&mut self, g: &Graph, id: NodeId, home: &Env) -> Option<()> {
         match g.kind(id).clone() {
             NodeKind::Ternary { cond, then, else_ } => {

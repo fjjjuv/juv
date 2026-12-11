@@ -1,8 +1,8 @@
 //! Pont Node.js (M7) — `foreign "node:mod": f(args) -> ty`.
 //!
-//! Registre des déclarations `node:` + routage vers `jsworker`
+//! Registry of `node:` declarations + routing to `jsworker`
 //! (process `node` persistant, protocole lignes-JSON). Le module
-//! est chargé par `require("mod")` — natifs `node:` et paquets
+//! is loaded by `require("mod")` — `node:` natives and
 //! npm installés inclus.
 
 use crate::env::Env;
@@ -32,7 +32,7 @@ pub fn register_js(
     ret: &Option<String>,
     line: u32,
 ) -> Result<(), EvalError> {
-    // Anti-injection : le module devient require("mod") dans le
+    // Anti-injection: the module becomes require("mod") in the
     // script `-e` — identifiants/segments de chemins seulement
     // (`node:crypto` et `lodash/fp` OK).
     let ok = |s: &str| {
@@ -65,9 +65,9 @@ pub fn register_js(
     Ok(())
 }
 
-/// T2 — `foreign "wasm:path.wasm": name(params) -> ret` : le fichier
-/// doit exister ; symbole = export wasm. Transport = worker Node
-/// (`WebAssembly.Instance`) — même registre que `node:`.
+/// T2 — `foreign "wasm:path.wasm": name(params) -> ret`: the file
+/// must exist; symbol = wasm export. Transport = Node worker
+/// (`WebAssembly.Instance`) — same registry as `node:`.
 pub fn register_wasm(
     env: &Env,
     path: &str,
@@ -106,10 +106,10 @@ pub fn register_wasm(
     Ok(())
 }
 
-/// `Some(..)` si `name` est une déclaration `foreign node:` —
-/// transport = worker persistant (`jsworker`), pas un spawn/appel.
-/// `ctx`/`env` : contexte de l'appelant pour les imports Juv
-/// (`wasm_imp`) — posé en TLS le temps de l'exécution wasm.
+/// `Some(..)` if `name` is a `foreign node:` declaration —
+/// transport = persistent worker (`jsworker`), not a spawn/call.
+/// `ctx`/`env`: caller context for Juv imports
+/// (`wasm_imp`) — set in TLS for the wasm execution.
 pub fn call_js(
     name: &str,
     args: &[Value],

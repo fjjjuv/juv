@@ -1,15 +1,15 @@
 //! Objets distants (M7) — un résultat non sérialisable du worker
-//! devient un *handle* côté Juv : `{"__fobj":"py"|"js","__foid":id}`.
-//! `h.m(a)`, `h[k]` et `h[k]=v` sont interceptés avant le desucre/
-//! l'index dict : l'appel repart au worker, ce qui rend utilisables
-//! les objets stateful (streams, sessions, curseurs…) plutôt que
-//! des fonctions pures seulement.
+//! becomes a *handle* on the Juv side: `{"__fobj":"py"|"js","__foid":id}`.
+//! `h.m(a)`, `h[k]` and `h[k]=v` are intercepted before desugaring/
+//! dict indexing: the call goes back to the worker, making stateful
+//! objects usable (streams, sessions, cursors…) rather than
+//! pure functions only.
 
 use crate::error::EvalError;
 use crate::json_parse::Json;
 use crate::value::Value;
 
-/// Construit le `Json` du handle (devient un `Dict` Juv via la
+/// Builds the handle's `Json` (becomes a Juv `Dict` via
 /// conversion `-> any` de `pyconv`).
 pub fn marker(kind: &str, id: i64) -> Json {
     Json::Obj(
@@ -22,7 +22,7 @@ pub fn marker(kind: &str, id: i64) -> Json {
     )
 }
 
-/// `(kind, id)` si `o` est un dict-handle foreign.
+/// `(kind, id)` if `o` is a foreign dict-handle.
 fn parts(o: &Value) -> Option<(String, i64)> {
     let Value::Dict(d) = o else { return None };
     let g = d.lock().unwrap();
@@ -53,7 +53,7 @@ fn remote(
     res.and_then(|j| crate::pyconv::to_value(j, "any", name, line))
 }
 
-/// `Some(..)` si `o` est un handle — `h.m(args)` distant.
+/// `Some(..)` if `o` is a handle — remote `h.m(args)`.
 pub fn call_method(
     o: &Value,
     name: &str,

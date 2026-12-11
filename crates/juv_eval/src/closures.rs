@@ -1,32 +1,32 @@
-//! Types des closures — `Value::Closure(i)` n'est qu'un index dans
-//! `Rt` (registre par-run : pas d'état global → pas de pollution
-//! entre sessions/tests parallèles).
+//! Closure types — `Value::Closure(i)` is only an index into
+//! `Rt` (per-run registry: no global state → no pollution
+//! between parallel sessions/tests).
 //!
 //! Deux corps possibles :
-//! - `Lambda(node)` : `lambda p: e` — une expression.
+//! - `Lambda(node)`: `lambda p: e` — one expression.
 //! - `BoundFn(fn_index)` : un `def` exécuté — capture l'env de
-//!   définition pour que `def w` imbriqué voie les params du parent
-//!   (chaque exécution produit une fermeture distincte).
+//!   definition so a nested `def w` sees the parent's params
+//!   (each execution produces a distinct closure).
 
 use crate::env::Env;
 use juv_gsp::NodeId;
 
-/// Corps d'une valeur `Closure` — lambda ou fonction liée.
+/// Body of a `Closure` value — lambda or bound function.
 #[derive(Clone, Copy)]
 pub enum ClosureBody {
-    /// `lambda params: expr` — corps = une expression
+    /// `lambda params: expr` — body = one expression
     Lambda(NodeId),
-    /// `def` exécuté → capture d'env ; la définition vit dans
+    /// executed `def` → env capture; the definition lives in
     /// `ctx.fns[fn_index]` (params/defaults/corps partagés).
     BoundFn(u32),
     /// Enveloppe `memoize(f)` (DX.2) — l'env capturé porte
-    /// `__memo_f` (fn interne) et `__memo_c` (dict cache) ; les
-    /// args passent bruts, sans liaison de params.
+    /// `__memo_f` (internal fn) and `__memo_c` (cache dict);
+    /// args pass raw, without param binding.
     Memo,
 }
 
-/// Définition d'une closure : params + corps + env capturé (les noms
-/// libres se résolvent dans cet env, pas le site d'appel — portée
+/// Closure definition: params + body + captured env (free
+/// names resolve in that env, not the call site — lexical
 /// lexicale).
 pub struct ClosureDef {
     pub params: Vec<String>,

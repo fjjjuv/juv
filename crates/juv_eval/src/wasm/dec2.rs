@@ -1,17 +1,17 @@
 //! Ops mémoire (T2) — loads/stores 0x28..=0x3e. `memarg` =
-//! `align offset` — align ignoré (le host tolère le non-aligné).
+//! `align offset` — align ignored (the host tolerates unaligned).
 
 use super::dec::Op;
 use super::rd::R;
 
-/// `flags [memidx] offset` — bit 6 de `flags` = memidx présent
+/// `flags [memidx] offset` — bit 6 of `flags` = memidx present
 /// (multi-mémoire) ; align (bits <6) ignoré.
 fn memarg(r: &mut R) -> Result<super::dec::Ma, String> {
     let a = r.u32()?;
     Ok((if a & 0x40 != 0 { r.u32()? } else { 0 }, r.u32()?))
 }
 
-/// `r` positionné après l'opcode `op` (0x28..=0x3e).
+/// `r` positioned after opcode `op` (0x28..=0x3e).
 pub fn mem(r: &mut R, op: u8) -> Result<Op, String> {
     Ok(match op {
         0x28 => Op::I32Load(memarg(r)?),
@@ -41,7 +41,7 @@ pub fn mem(r: &mut R, op: u8) -> Result<Op, String> {
     })
 }
 
-/// Décode un op simple (≥0x20) : locals/globals, tables/réfs,
+/// Decodes a simple op (≥0x20): locals/globals, tables/refs,
 /// mémoire, constantes, groupes numériques et conversions.
 pub fn op(r: &mut R, op: u8) -> Result<Op, String> {
     Ok(match op {
@@ -90,9 +90,9 @@ pub fn tryt(r: &mut R) -> Result<Vec<(u8, u32, u32)>, String> {
     Ok(cs)
 }
 
-/// `r` positionné après le préfixe `0xfc` — sous-opcode LEB :
-/// table.init/drop/size/grow/fill (les mémoire `0x08..0x0b`
-/// sont refusées v0 → repli Node).
+/// `r` positioned after the `0xfc` prefix — LEB sub-opcode:
+/// table.init/drop/size/grow/fill (memory `0x08..0x0b`
+/// refused in v0 → Node fallback).
 pub fn tab(r: &mut R) -> Result<Op, String> {
     Ok(match r.u32()? {
         s @ 0x00..=0x07 => Op::Sat(s),

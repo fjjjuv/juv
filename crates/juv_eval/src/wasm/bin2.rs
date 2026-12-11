@@ -22,9 +22,9 @@ pub fn tables(r: &mut R, m: &mut Mod) -> Result<(), String> {
     Ok(())
 }
 
-/// Elems : flag 0 actif table 0 (offset expr), 1 passif,
-/// 2 actif table explicite, 3 déclaré — formes `kind 0` fidx
-/// seules (les formes à expressions sont refusées v0).
+/// Elems: flag 0 active table 0 (offset expr), 1 passive,
+/// 2 active explicit table, 3 declared — only `kind 0` fidx
+/// forms (expr forms refused in v0).
 pub fn elems(r: &mut R, m: &mut Mod) -> Result<(), String> {
     for _ in 0..r.u32()? {
         let off = match r.u32()? {
@@ -54,8 +54,8 @@ pub fn elems(r: &mut R, m: &mut Mod) -> Result<(), String> {
 }
 
 /// Imports : `mod.nom` kind — fonctions enregistrées ; tables et
-/// mémoire importées comblent les déclarées (limites de l'import
-/// si pas de section locale — patron Emscripten `env.`).
+/// imported memories fill declared ones (import limits if no
+/// local section — Emscripten `env.` pattern).
 pub fn imports(r: &mut R, m: &mut Mod) -> Result<(), String> {
     for _ in 0..r.u32()? {
         let (md, nm, k) = (r.name()?, r.name()?, r.u8()?);

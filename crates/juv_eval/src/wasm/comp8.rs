@@ -23,9 +23,9 @@ pub fn exports(c: &mut Comp, s: &mut R) -> Result<(), String> {
     Ok(())
 }
 
-/// `externtype?` optionnel : tentative bornée — accepté si le
-/// curseur finit la section OU si l'entrée suivante s'ouvre sur
-/// un `nameattributes` valide ; sinon retour arrière.
+/// optional `externtype?`: bounded attempt — accepted if the
+/// cursor ends the section OR the next entry opens on a
+/// valid `nameattributes`; else backtrack.
 fn maybe_externtype(s: &mut R, last: bool) -> Result<(), String> {
     if s.done() {
         return Ok(());
@@ -40,8 +40,8 @@ fn maybe_externtype(s: &mut R, last: bool) -> Result<(), String> {
     Ok(())
 }
 
-/// Position courante = début plausible d'une entrée export :
-/// `nameattributes` (tag ≤2) + `len` dans les bornes.
+/// Current position = plausible start of an export entry:
+/// `nameattributes` (tag ≤2) + `len` within bounds.
 fn next_is_nameattr(s: &R) -> bool {
     let b = s.b;
     if s.i + 1 >= b.len() || b[s.i] > 2 {

@@ -1,8 +1,8 @@
-//! `jget`/`jset`/`jdel`/`jadd`/`jtypeof` — accès JS agnostique.
+//! `jget`/`jset`/`jdel`/`jadd`/`jtypeof` — agnostic JS access.
 //! Objet : champ local → `get_k`/`set_k` (MRO) → défaut. Dict :
 //! `get`/insert `RtKey`/`del`. Liste : `jget` OOB→défaut, `jset`
-//! au-delà→extension `none`, `jdel`→trou `none`. Str→index.
-//! `none` → erreur (`null.x` JS = TypeError attrapable).
+//! beyond→`none` extension, `jdel`→`none` hole. Str→index.
+//! `none` → error (`null.x` JS = catchable TypeError).
 
 use crate::env::Env;
 use crate::error::EvalError;
@@ -30,7 +30,7 @@ pub fn js_prop(
             line,
         ));
     };
-    // args[2] = défaut pour jget, valeur écrite pour jset.
+    // args[2] = default for jget, written value for jset.
     let def = args.get(2).cloned().unwrap_or(Value::None);
     match v {
         Value::Object(o) => {
@@ -59,7 +59,7 @@ pub fn js_prop(
             if let Some(v) = f.get_local(&key) {
                 return Ok(v);
             }
-            // Propriété calculée JS : méthode `get_k` de la classe.
+            // Computed JS property: the class's `get_k` method.
             let m = format!("get_{key}");
             if class_member(ctx, class, &m).is_some() {
                 return call_method_named(
@@ -67,8 +67,8 @@ pub fn js_prop(
             }
             Ok(def)
         }
-        // `C.m`/`C.x` JS : membres statiques dans l'env de classe
-        // (attributs émis `x = e` et méthodes `static` sans self).
+        // `C.m`/`C.x` JS: static members in the class env
+        // (`x = e` emitted attributes and `static` methods without self).
         Value::Class(c) => {
             let key = match k {
                 Value::Str(s) => s.clone(),
@@ -111,7 +111,7 @@ pub fn js_prop(
                     }
                     Ok(Value::None)
                 }
-                // `arr[i]=v` au-delà → extension de `none` (JS).
+                // `arr[i]=v` beyond → `none` extension (JS).
                 "jset" => {
                     if *i >= 0 {
                         while items.len() < *i as usize {
@@ -125,7 +125,7 @@ pub fn js_prop(
                     }
                     Ok(def)
                 }
-                // `arr[i]` hors-limites/négatif → `undefined`.
+                // out-of-bounds/negative `arr[i]` → `undefined`.
                 _ => Ok(if *i >= 0 {
                     items.get(*i as usize).cloned().unwrap_or(def)
                 } else {

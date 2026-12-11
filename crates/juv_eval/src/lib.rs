@@ -1,12 +1,12 @@
 //! juv_eval — Évaluateur causal (invention I-5).
 //!
-//! L'ordre d'exécution est dérivé du graphe de dépendances des données :
-//! dans `a + b`, `a` et `b` n'ont pas de lien causal → ils peuvent être
-//! évalués **en parallèle automatiquement**. Aucun `par`, `spawn`,
-//! `await` dans le langage : le parallélisme émerge du graphe.
+//! Execution order is derived from the data-dependency graph:
+//! in `a + b`, `a` and `b` have no causal link → they can be
+//! evaluated **in parallel automatically**. No `par`, `spawn`,
+//! `await` in the language: parallelism emerges from the graph.
 //!
-//! Budget de parallélisme borné (≈2× cœurs) : sur 1 cœur, l'exécution
-//! est simplement séquentielle — la scalabilité n'est pas une décision.
+//! Bounded parallelism budget (≈2× cores): on 1 core, execution
+//! is simply sequential — scalability is not a decision.
 
 mod appsession;
 mod binop;
@@ -107,12 +107,12 @@ pub use value::{FnDef, Value};
 
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-/// Budget global de tâches parallèles en vol.
-/// `usize::MAX` = non initialisé (sera mis à 2×cœurs au premier run).
+/// Global in-flight parallel task budget.
+/// `usize::MAX` = uninitialized (set to 2×cores at first run).
 pub(crate) static PAR_BUDGET: AtomicUsize = AtomicUsize::new(usize::MAX);
 
-/// Initialise le budget : ~2× le nombre de cœurs.
-/// N'écrase pas un réglage explicite (`set_par_budget` / `--seq`).
+/// Initializes the budget: ~2× the core count.
+/// Doesn't overwrite an explicit setting (`set_par_budget` / `--seq`).
 pub fn init_parallelism() {
     let n = std::thread::available_parallelism()
         .map(|v| v.get())
@@ -122,12 +122,12 @@ pub fn init_parallelism() {
         .ok();
 }
 
-/// Force le budget parallèle (0 = totalement séquentiel). Benchmarks.
+/// Forces the parallel budget (0 = fully sequential). Benchmarks.
 pub fn set_par_budget(n: usize) {
     PAR_BUDGET.store(n, Ordering::Relaxed);
 }
 
-/// Tente de réserver un slot parallèle. Le guard le rend à la fin.
+/// Tries to reserve a parallel slot. The guard returns it at the end.
 pub(crate) struct ParSlot;
 
 pub(crate) fn try_take_slot() -> Option<ParSlot> {

@@ -1,5 +1,5 @@
 //! Helpers `obj.m()`/`obj.x` — lookup MRO (`class_member`),
-//! membre d'instance (`obj_member`), appel méthode avec `self`
+//! instance member (`obj_member`), method call with `self`
 //! injecté (`call_method_named`), champ (`set_field`).
 
 use crate::env::Env;
@@ -8,7 +8,7 @@ use crate::eval_expr::Ctx;
 use crate::eval_stmt::call_fn_named;
 use crate::value::Value;
 
-/// Membre d'une classe ou de ses bases (lookup MRO linéaire, local).
+/// Member of a class or its bases (linear MRO lookup, local).
 pub fn class_member(ctx: &Ctx, mut class: u32, name: &str) -> Option<Value> {
     loop {
         if let Some(v) = ctx.rt.class_env(class).and_then(|c| c.get_local(name)) {
@@ -39,7 +39,7 @@ pub fn obj_member(
         .ok_or_else(|| EvalError::new(format!("objet sans membre '{name}'"), line))
 }
 
-/// `obj.m(args)` → `classe.m(obj, args)` (avec kwargs possibles).
+/// `obj.m(args)` → `class.m(obj, args)` (kwargs possible).
 pub fn call_method_named(
     ctx: &Ctx,
     env: &Env,
@@ -62,7 +62,7 @@ pub fn call_method_named(
     call_fn_named(ctx, env, f, all, named, line)
 }
 
-/// `obj.x = v` — écrit dans les champs de l'instance.
+/// `obj.x = v` — writes into the instance's fields.
 pub fn set_field(
     ctx: &Ctx,
     obj_idx: u32,

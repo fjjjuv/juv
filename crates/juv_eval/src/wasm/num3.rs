@@ -3,7 +3,7 @@
 
 use super::bin::V;
 
-/// `i32|i64.trunc_sat_f32|f64_s|u` — sous-opcode `s` : bit2 = 64
+/// `i32|i64.trunc_sat_f32|f64_s|u` — sub-opcode `s`: bit2 = 64
 /// bits, bit0 = non-signé ; NaN→0, ±∞/débordement → borne.
 pub fn sat(s: u32, vs: &mut Vec<V>) -> Result<(), String> {
     let f = match vs.pop() {

@@ -1,7 +1,7 @@
-//! Cache de la bibliothèque cristal : empreinte FNV-1a de la
-//! source C émise, persistée dans `<lib>.sha` — gcc ne tourne
-//! que si la source a changé ; une dll identique est rechargée
-//! directement via dlopen (zéro recompilation entre runs).
+//! Crystal library cache: FNV-1a fingerprint of the
+//! emitted C source, persisted in `<lib>.sha` — gcc only runs
+//! if the source changed; an identical dll is reloaded
+//! directly via dlopen (zero recompilation between runs).
 
 use std::path::Path;
 
@@ -13,12 +13,12 @@ pub(crate) fn fresh(lib: &Path, src: &str) -> bool {
             .unwrap_or(false)
 }
 
-/// Persiste l'empreinte de `src` à côté de `lib` (post-build_lib).
+/// Persists `src`'s fingerprint next to `lib` (post-build_lib).
 pub(crate) fn stamp(lib: &Path, src: &str) {
     let _ = std::fs::write(lib.with_extension("sha"), fnv1a(src));
 }
 
-/// FNV-1a 64 bits hex — stable entre runs, zéro dépendance.
+/// FNV-1a 64-bit hex — stable between runs, zero deps.
 fn fnv1a(s: &str) -> String {
     let mut h: u64 = 0xcbf29ce484222325;
     for b in s.as_bytes() {

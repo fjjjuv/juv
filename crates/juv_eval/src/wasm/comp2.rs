@@ -1,9 +1,9 @@
-//! Component Model — marche des sections (suite de `comp.rs`) :
-//! sec 1 modules core → `bin::parse` ; sec 2 instances core avec
-//! **`with`** (imports fn→lien `wlink`, globales→valeur) ; sec 4
+//! Component Model — section walk (cont. of `comp.rs`):
+//! sec 1 core modules → `bin::parse`; sec 2 core instances with
+//! **`with`** (fn imports→`wlink` link, globals→value); sec 4
 //! composants imbriqués (octets bruts) ; sec 5 instanciation de
 //! composant (`with` → `provided`) ; sec 7/8/9 = types/canon/start.
-//! `ccall` = `wasm::call` pour un binaire `0x0d 0x00 0x01 0x00`.
+//! `ccall` = `wasm::call` for a `0x0d 0x00 0x01 0x00` binary.
 
 use super::comp::*;
 use super::rd::R;
@@ -60,7 +60,7 @@ pub fn parse_bytes(b: &[u8]) -> Result<Comp, String> {
 }
 
 /// `parse_bytes` + imports pré-fournis (`with` du `instantiate`
-/// de composant — `provided` : nom → valeur résolue du parent).
+/// component — `provided`: name → resolved parent value).
 pub fn parse_prov(
     b: &[u8],
     provided: &BTreeMap<String, Prov>,
@@ -92,7 +92,7 @@ fn section(c: &mut Comp, id: u8, s: &mut R) -> Result<(), String> {
         1 => c.mods.push(Some(super::bin::parse(s.b)?)),
         2 => super::comp11::core_insts(c, s)?,
         3 => c.note("core types (sec 3) hors v0"),
-        4 => c.comps.push(s.b.to_vec()), // imbriqué : instancié à la demande
+        4 => c.comps.push(s.b.to_vec()), // nested: instantiated on demand
         5 => super::comp11::comp_insts(c, s)?,
         6 => super::comp3::aliases(c, s)?,
         7 => super::comp5::types(c, s)?,

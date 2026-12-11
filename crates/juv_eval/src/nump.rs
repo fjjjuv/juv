@@ -1,7 +1,7 @@
-//! Fast-paths numériques de la VM (registres spécialisés
-//! int/float) : les opérandes sont lues PAR RÉFÉRENCE — aucun
-//! clone `Value` ni refcount `Arc` quand les deux côtés sont
-//! scalaires ; `None` = le chemin général `apply_binop` reprend.
+//! VM numeric fast paths (specialized int/float registers):
+//! operands are read BY REFERENCE — no `Value` clone nor `Arc`
+//! refcount when both sides are scalars; `None` = the general
+//! `apply_binop` path takes over.
 
 use crate::binop::{apply_binop, float_op, int_op};
 use crate::error::EvalError;
@@ -9,7 +9,7 @@ use crate::value::Value;
 use crate::vm::Fr;
 use juv_syntax::BinOp;
 
-/// `l`/`r` tous deux scalaires int/float → `Some(résultat)`.
+/// `l`/`r` both int/float scalars → `Some(result)`.
 #[inline]
 pub(crate) fn num_binop(
     op: BinOp,
@@ -27,8 +27,8 @@ pub(crate) fn num_binop(
     })
 }
 
-/// Idem avec `r` = constante i64 (SBinK/CmpJK — un `Value`
-/// temporaire en moins).
+/// Same with `r` = i64 constant (SBinK/CmpJK — one fewer
+/// temporary `Value`).
 #[inline]
 pub(crate) fn num_binop_i(
     op: BinOp,
@@ -45,7 +45,7 @@ pub(crate) fn num_binop_i(
 }
 
 /// Binop slot×slot : registres typés d'abord (`i64`/`f64` bruts,
-/// zéro `Value` ni clone), sinon fast-path `Value`/`apply_binop`.
+/// zero `Value` nor clone), else `Value`/`apply_binop` fast path.
 #[inline]
 pub(crate) fn slot_bin(
     op: BinOp,
@@ -93,8 +93,8 @@ pub(crate) fn slot_bin_i(
     }
 }
 
-/// `Bin` : 2 scalaires au sommet lus par référence → remplacement
-/// in place ; sinon pops + `apply_binop` général.
+/// `Bin`: 2 scalars on top read by reference → in-place
+/// replacement; else pops + general `apply_binop`.
 #[inline]
 pub(crate) fn stk_bin(
     op: BinOp,

@@ -1,6 +1,6 @@
 //! Flottants + conversions (T2) — f32/f64 cmp/arith et `Cv`
 //! 0xa7..=0xbf (wrap/extend/trunc/convert/demote/reinterpret).
-//! `trunc` piège NaN et hors bornes ; `nearest` = ties-to-even.
+//! `trunc` traps NaN and out-of-bounds; `nearest` = ties-to-even.
 
 use super::bin::V;
 
@@ -80,7 +80,7 @@ pub fn f64op(op: u8, vs: &mut Vec<V>) -> Result<V, String> {
     })
 }
 
-/// `f` → entier borné, NaN/infini/hors bornes = piège.
+/// `f` → bounded int, NaN/infinite/out-of-bounds = trap.
 fn trunc_f(f: f64, lo: f64, hi: f64) -> Result<i64, String> {
     if f.is_nan() || f.is_infinite() || f < lo || f > hi {
         return Err("wasm : troncature hors bornes".into());

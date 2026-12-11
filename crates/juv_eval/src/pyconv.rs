@@ -1,12 +1,12 @@
-//! Conversion `Json` → `Value` Juv pour le pont Python (M7) —
-//! le `-> ty` déclaré décide la forme (`int`/`float`/`bool`/`str`/
-//! `none`/`list`), `any` se laisse dicter par la donnée.
+//! `Json` → Juv `Value` conversion for the Python bridge (M7) —
+//! the declared `-> ty` decides the shape (`int`/`float`/`bool`/`str`/
+//! `none`/`list`), `any` lets the data dictate.
 
 use crate::error::EvalError;
 use crate::json_parse::Json;
 use crate::value::Value;
 
-/// `Json` → `Value` selon le `-> ty` déclaré de la fonction.
+/// `Json` → `Value` by the function's declared `-> ty`.
 pub fn to_value(j: Json, ret: &str, name: &str, line: u32) -> Result<Value, EvalError> {
     let err = |w: &str| {
         EvalError::new(format!("{name} : retour Python {w}, attendu {ret}"), line)
@@ -35,13 +35,13 @@ pub fn to_value(j: Json, ret: &str, name: &str, line: u32) -> Result<Value, Eval
             Json::Arr(xs) => Value::list(xs.into_iter().map(auto).collect()),
             _ => return Err(err("non-liste")),
         },
-        // `any` : forme dictée par la donnée elle-même
+        // `any`: shape dictated by the data itself
         _ => auto(j),
     })
 }
 
-/// Conversion auto : Num entier fini → Int sinon Float ; Obj → Dict
-/// (clés str) ; récursif pour les conteneurs.
+/// Auto conversion: finite integral Num → Int else Float; Obj → Dict
+/// (str keys); recursive for containers.
 fn auto(j: Json) -> Value {
     match j {
         Json::Null => Value::None,

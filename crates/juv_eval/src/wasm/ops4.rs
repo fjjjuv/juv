@@ -6,12 +6,12 @@ use super::dec::Op;
 use super::ops::pop_i32;
 use super::run::Inst;
 
-/// `mems[i]` ou erreur.
+/// `mems[i]` or error.
 fn mat(mems: &mut [Vec<u8>], i: u32) -> Result<&mut Vec<u8>, String> {
     mems.get_mut(i as usize).ok_or("wasm : mémoire inconnue".into())
 }
 
-/// Exécute un op bulk-mémoire — `op` est `MemInit`/`DataDrop`/
+/// Executes a bulk-memory op — `op` is `MemInit`/`DataDrop`/
 /// `MemCopy`/`MemFill`.
 pub fn bulk(st: &mut Inst, op: &Op, vs: &mut Vec<V>)
     -> Result<(), String>

@@ -1,8 +1,8 @@
 //! Component Model — section 7 `type` : `functype 0x40` (params
-//! labellés + résultat unique) → `CTy::Func` pour `canon lift` ;
+//! labelled + single result) → `CTy::Func` for `canon lift`;
 //! `defvaltype` (record/list/variant/…) consommés → `CTy::Other`
-//! (numérotation fidèle) ; componenttype/instancetype → `Err`
-//! honnête (non skippable sans parse complet).
+//! (faithful numbering); componenttype/instancetype → honest
+//! `Err` (not skippable without a full parse).
 
 use super::comp::*;
 use super::comp0::*;
@@ -15,13 +15,13 @@ pub fn types(c: &mut Comp, s: &mut R) -> Result<(), String> {
     Ok(())
 }
 
-/// `deftype` — functype utile ; le reste est consommé (`Other`)
-/// pour garder la numérotation des `typeidx` fidèle.
+/// `deftype` — useful functype; the rest is consumed (`Other`)
+/// to keep `typeidx` numbering faithful.
 fn deftype(s: &mut R) -> Result<CTy, String> {
     match s.u8()? {
         0x40 => functype(s),
         0x3f => {
-            // resourcetype : rep corevaltype + dtor optionnel.
+            // resourcetype: rep corevaltype + optional dtor.
             s.u8()?;
             if s.u8()? == 0x01 {
                 s.u32()?;

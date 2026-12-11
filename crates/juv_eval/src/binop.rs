@@ -1,21 +1,21 @@
-//! Application des opérateurs binaires sur les valeurs.
+//! Applies binary operators to values.
 //!
-//! Promotion numérique : int op float → float. `+` concatène aussi
-//! les chaînes et les listes (ergonomie Python).
+//! Numeric promotion: int op float → float. `+` also concatenates
+//! strings and lists (Python ergonomics).
 
 use crate::error::EvalError;
 use crate::value::Value;
 use juv_rt::RtValue::*;
 use juv_syntax::BinOp;
 
-/// Applique un opérateur binaire à deux valeurs.
+/// Applies a binary operator to two values.
 pub fn apply_binop(op: BinOp, l: Value, r: Value, line: u32) -> Result<Value, EvalError> {
     match (op, l, r) {
-        // Appartenance : `x in conteneur` (avant la promotion numérique)
+        // Membership: `x in container` (before numeric promotion)
         (BinOp::In, a, b) => contains(&a, &b, line),
         (BinOp::NotIn, a, b) => Ok(Bool(!contains(&a, &b, line)?.truthy())),
-        // Identité : `is` = même objet (ptr) pour les types partagés,
-        // égalité de valeur pour les scalaires immuables.
+        // Identity: `is` = same object (ptr) for shared types,
+        // value equality for immutable scalars.
         (BinOp::Is, a, b) => Ok(Bool(identical(&a, &b))),
         (BinOp::IsNot, a, b) => Ok(Bool(!identical(&a, &b))),
         // Promotion numérique
@@ -48,10 +48,10 @@ pub fn apply_binop(op: BinOp, l: Value, r: Value, line: u32) -> Result<Value, Ev
             out.extend(b.lock().unwrap().iter().cloned());
             Ok(Value::list(out))
         }
-        // Égalité structurelle (tous types)
+        // Structural equality (all types)
         (BinOp::Eq, a, b) => Ok(Bool(a == b)),
         (BinOp::Ne, a, b) => Ok(Bool(a != b)),
-        // Comparaisons chaînes
+        // String comparisons
         (BinOp::Lt, Str(a), Str(b)) => Ok(Bool(a < b)),
         (BinOp::Le, Str(a), Str(b)) => Ok(Bool(a <= b)),
         (BinOp::Gt, Str(a), Str(b)) => Ok(Bool(a > b)),
@@ -69,7 +69,7 @@ pub fn apply_binop(op: BinOp, l: Value, r: Value, line: u32) -> Result<Value, Ev
 
 pub(crate) fn int_op(op: BinOp, a: i64, b: i64, line: u32) -> Result<Value, EvalError> {
     use juv_rt::RtValue::*;
-    // Débordement → erreur propre, jamais de wrap silencieux.
+    // Overflow → clean error, never silent wrap.
     let ovf = |what: &str| EvalError::new(format!("débordement i64 ({what})"), line);
     Ok(match op {
         BinOp::Add => Int(a.checked_add(b).ok_or_else(|| ovf("add"))?),
@@ -150,7 +150,7 @@ pub(crate) fn float_op(op: BinOp, a: f64, b: f64, line: u32) -> Result<Value, Ev
     })
 }
 
-/// `x is y` : ptr_eq pour les conteneurs partagés, valeur sinon.
+/// `x is y`: ptr_eq for shared containers, value otherwise.
 fn identical(a: &Value, b: &Value) -> bool {
     match (a, b) {
         (List(x), List(y)) => std::sync::Arc::ptr_eq(x, y),
@@ -159,7 +159,7 @@ fn identical(a: &Value, b: &Value) -> bool {
     }
 }
 
-/// `x in c` : sous-chaîne pour Str, égalité structurelle pour List.
+/// `x in c`: substring for Str, structural equality for List.
 fn contains(x: &Value, c: &Value, line: u32) -> Result<Value, EvalError> {
     match c {
         Str(s) => match x {

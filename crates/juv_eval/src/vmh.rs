@@ -1,5 +1,5 @@
 //! Helpers de `vmc::C` (émission d'ops, slots, globales) —
-//! scindés de `vmf.rs` (règle des 150 lignes).
+//! split from `vmf.rs` (150-line rule).
 
 use crate::env::Env;
 use crate::value::Value;
@@ -11,7 +11,7 @@ impl crate::vmc::C {
         self.ops.push(i);
         (self.ops.len() - 1) as u32
     }
-    /// Écrit la cible d'un saut émis (Jmp/JmpIf*/Next).
+    /// Writes the target of an emitted jump (Jmp/JmpIf*/Next).
     pub fn patch(&mut self, at: u32, to: u32) {
         match &mut self.ops[at as usize] {
             Instr::Jmp(t) | Instr::JmpIfF(t) | Instr::Next(_, t)
@@ -22,7 +22,7 @@ impl crate::vmc::C {
     pub fn pos(&self) -> u32 {
         self.ops.len() as u32
     }
-    /// Stmt à `Flow::Normal(None)` en dernière position de la fn
+    /// Stmt yielding `Flow::Normal(None)` in last position of the fn
     /// (Assign, boucles, index/attr/unpack/assert…) → rend none.
     pub fn endv(&mut self, last: bool) {
         if last {
@@ -30,8 +30,8 @@ impl crate::vmc::C {
             self.emit(Instr::Ret);
         }
     }
-    /// Slot local : nouveau si le nom n'existe pas dans `home`
-    /// (sinon = globale → fn non compilable).
+    /// Local slot: new if the name doesn't exist in `home`
+    /// (else = global → fn not compilable).
     pub fn slot(&mut self, n: &str, home: &Env) -> Option<u16> {
         if let Some(s) = self.slots.get(n) {
             return Some(*s);
@@ -44,7 +44,7 @@ impl crate::vmc::C {
         self.slots.insert(n.to_string(), s);
         Some(s)
     }
-    /// Store d'une variable : slot local (fn) ou `StoreG` (top).
+    /// Variable store: local slot (fn) or `StoreG` (top).
     pub fn store_var(&mut self, n: &str, home: &Env) -> Option<()> {
         if self.is_top {
             let g = self.glob(n);
@@ -65,8 +65,8 @@ impl crate::vmc::C {
         (self.names.len() - 1) as u16
     }
 
-    /// `range(..)` littéral dans un `for` → args paresseux
-    /// (`Some`); `None` si `range` est redéfini ou args exotiques.
+    /// Literal `range(..)` in a `for` → lazy args
+    /// (`Some`); `None` if `range` is redefined or args exotic.
     pub fn range_call(
         &mut self,
         g: &Graph,

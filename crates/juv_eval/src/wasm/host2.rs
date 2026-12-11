@@ -1,12 +1,12 @@
-//! WASI-lite (T2) — sous-ensemble `wasi_snapshot_preview1` des
+//! WASI-lite (T2) — `wasi_snapshot_preview1` subset of
 //! modules Emscripten : io stdio, horloge, aléa, argv/env vides,
-//! aucun descripteur pré-ouvert. errno 0/8 EBADF/21 EFAULT/29 ESPIPE.
+//! no pre-opened descriptor. errno 0/8 EBADF/21 EFAULT/29 ESPIPE.
 
 use super::bin::V;
 use super::run::Inst;
 use std::io::Write;
 
-/// Écriture bornée → EFAULT si hors limites (WASI = mémoire 0).
+/// Bounded write → EFAULT if out of bounds (WASI = memory 0).
 fn wr(st: &mut Inst, p: i32, b: &[u8]) -> Result<(), u32> {
     let (p, Some(mem)) = (p as usize, st.mems.get_mut(0)) else {
         return Err(21);
@@ -18,8 +18,8 @@ fn wr(st: &mut Inst, p: i32, b: &[u8]) -> Result<(), u32> {
     Ok(())
 }
 
-/// `fd_write(fd, iovs, niovs, nwr)` — iovecs `[ptr,len]…` vers
-/// fd 1/2, nombre écrit à `nwr`.
+/// `fd_write(fd, iovs, niovs, nwr)` — `[ptr,len]…` iovecs to
+/// fd 1/2, written count to `nwr`.
 fn fd_write(st: &mut Inst, a: &[V]) -> Result<V, String> {
     let [V::I32(fd), V::I32(iovs), V::I32(niovs), V::I32(nwr)] = a else {
         return Err("wasm : fd_write arité".into());
@@ -58,7 +58,7 @@ fn fd_write(st: &mut Inst, a: &[V]) -> Result<V, String> {
     Ok(V::I32(0))
 }
 
-/// `proc_exit(code)` — arrêt propre signalé comme erreur.
+/// `proc_exit(code)` — clean stop reported as error.
 fn proc_exit(a: &[V]) -> Result<V, String> {
     let [V::I32(c)] = a else {
         return Err("wasm : proc_exit arité".into());
@@ -76,7 +76,7 @@ fn sizes(st: &mut Inst, a: &[V]) -> Result<V, String> {
     Ok(V::I32(e.err().unwrap_or(0) as i32))
 }
 
-/// `clock_time_get(clk, prec, t)` — nanosecondes UNIX à `t`.
+/// `clock_time_get(clk, prec, t)` — UNIX nanoseconds to `t`.
 fn clock(st: &mut Inst, a: &[V]) -> Result<V, String> {
     let [V::I32(_), V::I64(_), V::I32(t)] = a else {
         return Err("wasm : clock_time_get arité".into());
@@ -88,8 +88,8 @@ fn clock(st: &mut Inst, a: &[V]) -> Result<V, String> {
     Ok(V::I32(wr(st, *t, &ns.to_le_bytes()).err().unwrap_or(0) as i32))
 }
 
-/// `random_get(buf, n)` — entropie sans dép : `RandomState`
-/// (graine OS par process) hache un compteur, 8 octets/tour.
+/// `random_get(buf, n)` — dep-free entropy: `RandomState`
+/// (per-process OS seed) hashes a counter, 8 bytes/round.
 fn random(st: &mut Inst, a: &[V]) -> Result<V, String> {
     use std::hash::{BuildHasher, Hasher};
     let [V::I32(b), V::I32(n)] = a else {
@@ -110,8 +110,8 @@ fn random(st: &mut Inst, a: &[V]) -> Result<V, String> {
     Ok(V::I32(0))
 }
 
-/// `fd_fdstat_get(fd, st)` — 24 octets : filetype 2 (caractère)
-/// sur stdio ; EBADF sinon.
+/// `fd_fdstat_get(fd, st)` — 24 bytes: filetype 2 (character)
+/// on stdio; EBADF else.
 fn fdstat(st: &mut Inst, a: &[V]) -> Result<V, String> {
     let [V::I32(fd), V::I32(p)] = a else {
         return Err("wasm : fd_fdstat_get arité".into());
@@ -124,7 +124,7 @@ fn fdstat(st: &mut Inst, a: &[V]) -> Result<V, String> {
     Ok(V::I32(wr(st, *p, &b).err().unwrap_or(0) as i32))
 }
 
-/// Table WASI → `Some` si le nom est couvert, `None` sinon.
+/// WASI table → `Some` if the name is covered, `None` else.
 pub fn wasi(st: &mut Inst, n: &str, a: &[V]) -> Result<Option<V>, String> {
     Ok(Some(match n {
         "fd_write" => fd_write(st, a)?,

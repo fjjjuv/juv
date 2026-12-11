@@ -1,6 +1,6 @@
-//! Bras de la boucle VM (`vm.rs`) : Iter/Next/PopIter + conteneurs
+//! VM loop arm (`vm.rs`): Iter/Next/PopIter + containers
 //! /objets/effets — retourne `Some(saut)` ou `None` = `pc += 1`.
-//! Mêmes sémantiques que l'interpréteur (helpers partagés).
+//! Same semantics as the interpreter (shared helpers).
 
 use crate::env::Env;
 use crate::error::EvalError;
@@ -23,10 +23,10 @@ pub(super) fn misc(
         | Instr::Next(_, _) | Instr::NextG(_, _) | Instr::PopIter) => {
             return crate::vmi::iter_arm(op, fr, env, c, line);
         }
-        // `Interp` — stmt de module hors sous-ensemble → vmg.rs.
+        // `Interp` — module stmt outside subset → vmg.rs.
         Instr::Interp(id) => crate::vmg::interp(ctx, env, *id, line)?,
         // Unaires → vmops ; fusions peephole (vmx.rs, passe 2) →
-        // vmops (même sémantique que binop+saut ou binop+store).
+        // vmops (same semantics as binop+jump or binop+store).
         op @ (Instr::Neg | Instr::Not | Instr::ToBool | Instr::Dup) => {
             crate::vmops::unary(op, fr, line)?;
         }

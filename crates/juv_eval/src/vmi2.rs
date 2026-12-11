@@ -1,12 +1,12 @@
-//! Bras itérateurs `Iter`/`IterRange`/`Next`/`PopIter` de la
-//! boucle VM (déclarés `IterSt`/`Fr` dans `vmi.rs`).
+//! `Iter`/`IterRange`/`Next`/`PopIter` iterator arms of the
+//! VM loop (`IterSt`/`Fr` declared in `vmi.rs`).
 
 use crate::env::Env;
 use crate::error::EvalError;
 use crate::value::Value;
 use crate::vm::{err, Compiled, Fr, Instr, IterSt};
 
-/// Item suivant de l'itérateur courant (partagé `Next`/`NextG`).
+/// Next item of the current iterator (shared `Next`/`NextG`).
 enum Nx {
     Done,
     V(Value),
@@ -30,7 +30,7 @@ fn iter_next(fr: &mut Fr, line: u32) -> Result<Nx, EvalError> {
                 Ok(Nx::Done)
             } else {
                 let x = *cur;
-                // Débordement du curseur → fin de boucle (comme Done).
+                // Cursor overflow → loop end (like Done).
                 *cur = cur.checked_add(*step).unwrap_or(*stop);
                 Ok(Nx::I(x))
             }
@@ -49,7 +49,7 @@ pub(crate) fn iter_arm(
 ) -> Result<Option<usize>, EvalError> {
     match op {
         Instr::Iter | Instr::IterP => {
-            // Mêmes sémantiques que l'interpréteur : liste/str/
+            // Same semantics as the interpreter: list/str/
             // dict (clés, ou paires si `IterP`) /set — helper partagé.
             let v = fr.pop();
             let items = crate::eval_stmt::iter_items(
@@ -83,10 +83,10 @@ pub(crate) fn iter_arm(
         }
         Instr::Next(s, end) | Instr::NextG(s, end) => {
             match iter_next(fr, line)? {
-                // Done : sauter vers `end` SANS dépiler — le `PopIter`
-                // de fin de boucle fait le pop (chemin normal et
-                // `break` convergent dessus ; dépiler ici tuait
-                // l'itérateur externe dans les `for` imbriqués).
+                // Done: jump to `end` WITHOUT popping — the
+                // loop-end `PopIter` does the pop (normal path and
+                // `break` converge on it; popping here killed
+                // the outer iterator in nested `for`s).
                 Nx::Done => {
                     return Ok(Some(*end as usize));
                 }

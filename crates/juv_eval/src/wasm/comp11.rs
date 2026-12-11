@@ -1,5 +1,5 @@
-//! Instanciations (scindé de comp2, règle 150) — sec 2 instances
-//! core avec `with` (args → comp6::with_map → inst_link),
+//! Instantiations (split from comp2, 150 rule) — sec 2 core
+//! instances with `with` (args → comp6::with_map → inst_link),
 //! sec 5 instances composant (args `with` → provided →
 //! parse_prov récursif → CInst::Nested).
 
@@ -9,8 +9,8 @@ use super::rd::R;
 use std::collections::BTreeMap;
 
 /// `(name, 0x12, instidx)` — paires `with` (module-name →
-/// instance fournisseur) ; la résolution `fimps/gimps` est dans
-/// `comp6::with_map` (le module n'est sorti qu'après).
+/// provider instance); `fimps/gimps` resolution is in
+/// `comp6::with_map` (the module only leaves after).
 pub fn with_args(s: &mut R) -> Result<Vec<(String, u32)>, String> {
     let mut a = Vec::new();
     for _ in 0..s.u32()? {

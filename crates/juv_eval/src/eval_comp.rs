@@ -1,7 +1,7 @@
 //! Compréhensions : `[e for vars in it if c]` et `{k: v for vars in it}`.
 //!
-//! Les variables de boucle vivent dans un scope dédié (elles ne fuient
-//! pas — sémantique Python 3). Itération déterministe : dicts = clés
+//! Loop variables live in a dedicated scope (they don't leak
+//! — Python 3 semantics). Deterministic iteration: dicts = keys
 //! triées, listes = ordre.
 
 use crate::env::Env;
@@ -68,7 +68,7 @@ pub fn eval_scomp(
     Ok(Value::set(s))
 }
 
-/// `{k: v for vars in iter if cond}` — clé dupliquée : dernier gagne
+/// `{k: v for vars in iter if cond}` — duplicate key: last wins
 /// (sémantique Python).
 pub fn eval_dcomp(
     ctx: &Ctx,

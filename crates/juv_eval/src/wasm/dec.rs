@@ -1,7 +1,7 @@
 //! Bytecode → `Vec<Op>` (T2) — cibles `end`/`else` résolues au
-//! décodage : `Block`/`If` branchent vers `end`, `Loop` vers son
-//! `start` (son propre index). Numériques = opcode brut groupé
-//! par type (`I32(0x6a)` = i32.add) — dispatch dans `ops.rs`.
+//! decoding: `Block`/`If` branch to `end`, `Loop` to its
+//! `start` (its own index). Numerics = raw opcode grouped
+//! by type (`I32(0x6a)` = i32.add) — dispatch in `ops.rs`.
 
 use super::rd::R;
 
@@ -13,9 +13,9 @@ pub enum Op {
     /// res = arité résultat du bloc (0/1 MVP), end = index post-End.
     Block { end: usize, res: usize },
     Loop,
-    /// els = index post-Else (ou `end` sans else).
+    /// els = post-Else index (or `end` without else).
     If { els: usize, end: usize, res: usize },
-    Else { end: usize }, // marqueur `else` → saute à `end`
+    Else { end: usize }, // `else` marker → jump to `end`
     End,
     Br(u32), BrIf(u32), BrTab(Vec<u32>, u32), Return, Call(u32), CallI(u32),
     CallR(u32), CallRI(u32), // return_call/_indirect (= call+ret)
@@ -31,7 +31,7 @@ pub enum Op {
     I32Store(Ma), I64Store(Ma), F32Store(Ma), F64Store(Ma),
     I32Store8(Ma), I32Store16(Ma),
     I64Store8(Ma), I64Store16(Ma), I64Store32(Ma),
-    /// Tables/réfs — funcref = `I32(index fonction)`, -1 = null.
+    /// Tables/refs — funcref = `I32(function index)`, -1 = null.
     TabGet, TabSet, TabInit(u32), TabDrop(u32), TabSize,
     TabGrow, TabFill, RefNull, RefIsNull, RefFunc(u32),
     /// Ops indexés mémoire : size/grow/init/copy/fill (memidx).
@@ -39,13 +39,13 @@ pub enum Op {
     MemInit(u32, u32), DataDrop(u32), MemCopy(u32, u32),
     MemFill(u32), TabCopy,
     I32C(i32), I64C(i64), F32C(f32), F64C(f64),
-    /// Numérique : opcode brut 0x45..=0xa6 groupé par type.
+    /// Numeric: raw opcode 0x45..=0xa6 grouped by type.
     I32(u8), I64(u8), F32(u8), F64(u8),
     Cv(u8), // conversion 0xa7..=0xc4 (sign-ext 0xc0+)
     Sat(u32), // troncature saturante `0xfc 0..7`
 }
 
-/// blocktype : -64 vide, valtype négatif → 1 rés., ≥0 index (refusé).
+/// blocktype: -64 empty, negative valtype → 1 res., ≥0 index (refused).
 fn btype(r: &mut R) -> Result<usize, String> {
     Ok(match r.i64()? {
         -64 => 0,
@@ -54,7 +54,7 @@ fn btype(r: &mut R) -> Result<usize, String> {
     })
 }
 
-/// Décode un corps de fonction — dernier `end` (0x0b) inclus.
+/// Decodes a function body — last `end` (0x0b) included.
 pub fn ops(r: &mut R) -> Result<Vec<Op>, String> {
     let mut out: Vec<Op> = Vec::new();
     // (index op de bloc, index du marqueur Else éventuel).

@@ -1,11 +1,11 @@
 //! `Rt` — état runtime PAR EXÉCUTION (modules, classes, objets).
 //!
-//! Aucun registre global : tout vit ici et est emprunté par `Ctx` —
-//! deux sessions/tests parallèles ne se contaminent jamais.
+//! No global registry: everything lives here and is borrowed by `Ctx` —
+//! two parallel sessions/tests never contaminate each other.
 //!
 //! - `roots`/`built`/`envs` : modules importés (`Value::Module(i)`)
 //! - `homes` : fn de module → env de définition (portée lexicale)
-//! - `classes` : `Value::Class(i)` → définition (nom + env des méthodes)
+//! - `classes`: `Value::Class(i)` → definition (name + methods env)
 //! - `objects` : `Value::Object(i)` → instance (classe + champs)
 
 use crate::closures::ClosureDef;
@@ -15,7 +15,7 @@ use std::collections::HashMap;
 use std::sync::Mutex;
 
 /// Une classe évaluée : nom + namespace de méthodes/attributs de classe
-/// + base optionnelle (héritage simple, lookup remonte la chaîne).
+/// + optional base (single inheritance, lookup walks the chain).
 pub struct ClassDef {
     pub name: String,
     pub env: Env,
@@ -29,29 +29,29 @@ pub struct ObjectInst {
 }
 
 pub struct Rt {
-    /// chemin (littéral ou canonique) → racine du module dans le graphe
+    /// path (literal or canonical) → module root in the graph
     pub roots: HashMap<String, NodeId>,
-    /// racine → index d'env (top-level déjà exécuté ?)
+    /// root → env index (top-level already executed?)
     built: Mutex<HashMap<NodeId, u32>>,
-    /// envs des modules — `Value::Module(i)` indexe ici
+    /// module envs — `Value::Module(i)` indexes here
     envs: Mutex<Vec<Env>>,
-    /// fn → env de définition (portée lexicale des fns de module)
+    /// fn → definition env (module fns' lexical scope)
     homes: Mutex<HashMap<u32, Env>>,
-    /// classes définies pendant l'exécution
+    /// classes defined during execution
     classes: Mutex<Vec<ClassDef>>,
     /// instances d'objets
     objects: Mutex<Vec<ObjectInst>>,
-    /// valeurs `yield` accumulées — drainées à la frontière d'une
-    /// fonction génératrice (générateurs EAGER : liste de retour)
+    /// accumulated `yield` values — drained at a generator
+    /// function's boundary (EAGER generators: return list)
     yields: Mutex<Vec<crate::value::Value>>,
-    /// `Value::Closure(i)` — lambdas et `def` exécutés (BoundFn) avec
-    /// leur env capturé. Par-run : pas de registre global → pas de
-    /// pollution entre sessions/tests parallèles.
+    /// `Value::Closure(i)` — lambdas and executed `def`s (BoundFn) with
+    /// their captured env. Per-run: no global registry → no
+    /// pollution between parallel sessions/tests.
     closures: Mutex<Vec<ClosureDef>>,
-    /// M6 `state:` — env persistant par INSTANCE de fn : (env,
-    /// initialisé). Clé = index fn pour `Func`, ou
-    /// `fn | (closure_idx+1)<<32` pour les closures (chaque `def`
-    /// exécuté porte son propre état — compteur par instance).
+    /// M6 `state:` — persistent env per fn INSTANCE: (env,
+    /// initialized). Key = fn index for `Func`, or
+    /// `fn | (closure_idx+1)<<32` for closures (each executed `def`
+    /// carries its own state — per-instance counter).
     states: Mutex<HashMap<u64, (Env, bool)>>,
 }
 
@@ -72,8 +72,8 @@ impl Rt {
 
     /// M6 `state:` — env persistant de l'instance `k` (clé fn ou
     /// fn|closure), enfant de `parent` (env home/appelant). Retourne
-    /// (env, à_initialiser) : true au premier appel seulement — le
-    /// bloc `state:` ne tourne qu'une fois ; les liaisons suivantes
+    /// (env, to_init): true at first call only — the `state:`
+    /// block runs once; later bindings
     /// y persistent via scope→state_env→home (env::assign remonte).
     pub fn state_env(&self, k: u64, parent: &Env) -> (Env, bool) {
         let mut m = self.states.lock().unwrap();
@@ -87,14 +87,14 @@ impl Rt {
         }
     }
 
-    /// Marque le bloc `state:` de l'instance `k` comme initialisé.
+    /// Marks instance `k`'s `state:` block as initialized.
     pub fn mark_state_init(&self, k: u64) {
         if let Some((_, inited)) = self.states.lock().unwrap().get_mut(&k) {
             *inited = true;
         }
     }
 
-    /// Enregistre une closure (lambda ou `def` exécuté) → index.
+    /// Registers a closure (lambda or executed `def`) → index.
     pub fn closure_register(&self, def: ClosureDef) -> u32 {
         let mut cs = self.closures.lock().unwrap();
         cs.push(def);
@@ -113,8 +113,8 @@ impl Rt {
             .map(|d| (d.params.clone(), d.body, d.env.clone()))
     }
 
-    /// `Value::Closure(i)` → (corps, env capturé) — léger : pas de
-    /// clone des params (chemin chaud de la VM).
+    /// `Value::Closure(i)` → (body, captured env) — light: no
+    /// params clone (VM hot path).
     pub fn closure_body(&self, i: u32) -> Option<(crate::closures::ClosureBody, Env)> {
         self.closures
             .lock()
@@ -123,7 +123,7 @@ impl Rt {
             .map(|d| (d.body, d.env.clone()))
     }
 
-    /// `yield v` — empile une valeur produite.
+    /// `yield v` — pushes a produced value.
     pub fn push_yield(&self, v: crate::value::Value) {
         self.yields.lock().unwrap().push(v);
     }
@@ -133,7 +133,7 @@ impl Rt {
         self.yields.lock().unwrap().len()
     }
 
-    /// Retire et retourne les valeurs yieldées depuis `from`.
+    /// Removes and returns values yielded since `from`.
     pub fn drain_yields(&self, from: usize) -> Vec<crate::value::Value> {
         let mut ys = self.yields.lock().unwrap();
         if ys.len() <= from {
@@ -147,14 +147,14 @@ impl Rt {
         self.envs.lock().unwrap().get(i as usize).cloned()
     }
 
-    /// Enregistre l'env d'un module (avant exécution du top-level).
+    /// Registers a module's env (before top-level execution).
     pub fn push_module(&self, env: Env) -> u32 {
         let mut es = self.envs.lock().unwrap();
         es.push(env);
         (es.len() - 1) as u32
     }
 
-    /// Racine de module déjà construite ?
+    /// Module root already built?
     pub fn built_of(&self, root: NodeId) -> Option<u32> {
         self.built.lock().unwrap().get(&root).copied()
     }
@@ -163,7 +163,7 @@ impl Rt {
         self.built.lock().unwrap().insert(root, idx);
     }
 
-    /// Lie une fn à son env de définition (portée lexicale module).
+    /// Binds a fn to its definition env (module lexical scope).
     pub fn set_home(&self, fn_idx: u32, env: &Env) {
         self.homes.lock().unwrap().insert(fn_idx, env.clone());
     }
@@ -172,14 +172,14 @@ impl Rt {
         self.homes.lock().unwrap().get(&idx).cloned()
     }
 
-    /// Enregistre une classe → `Value::Class(i)`.
+    /// Registers a class → `Value::Class(i)`.
     pub fn push_class(&self, def: ClassDef) -> u32 {
         let mut cs = self.classes.lock().unwrap();
         cs.push(def);
         (cs.len() - 1) as u32
     }
 
-    /// `Value::Class(i)` → env des méthodes.
+    /// `Value::Class(i)` → methods env.
     pub fn class_env(&self, i: u32) -> Option<Env> {
         self.classes.lock().unwrap().get(i as usize).map(|c| c.env.clone())
     }
@@ -188,12 +188,12 @@ impl Rt {
         self.classes.lock().unwrap().get(i as usize).map(|c| c.name.clone())
     }
 
-    /// Base d'une classe (index classe parente).
+    /// Base of a class (parent class index).
     pub fn class_base(&self, i: u32) -> Option<u32> {
         self.classes.lock().unwrap().get(i as usize).and_then(|c| c.base)
     }
 
-    /// `obj est-il instance de la classe i (ou d'une sous-classe) ?`
+    /// is `obj` an instance of class i (or a subclass)?
     pub fn is_instance(&self, obj_idx: u32, class_idx: u32) -> bool {
         let Some((mut c, _)) = self.object(obj_idx) else {
             return false;
@@ -209,7 +209,7 @@ impl Rt {
         }
     }
 
-    /// Crée une instance → `Value::Object(i)`.
+    /// Creates an instance → `Value::Object(i)`.
     pub fn push_object(&self, inst: ObjectInst) -> u32 {
         let mut os = self.objects.lock().unwrap();
         os.push(inst);

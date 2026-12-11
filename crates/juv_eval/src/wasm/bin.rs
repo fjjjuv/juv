@@ -1,6 +1,6 @@
 //! Module Wasm décodé (T2) — `parse` produit `Mod` ; `Inst` = état
 //! mutable (mémoire+globales). Fonctions importées = `fimps` (indices
-//! 0..n avant les `fns` locales) — dispatch hôte dans `host.rs`.
+//! 0..n before local `fns`) — host dispatch in `host.rs`.
 
 use super::rd::R;
 use std::collections::BTreeMap;
@@ -14,7 +14,7 @@ pub enum V {
 /// 0x7f=i32 0x7e=i64 0x7d=f32 0x7c=f64 — octet brut conservé.
 pub struct Fn {
     pub ty: u32,
-    /// Types des locals additionnels (répétés par groupe).
+    /// Types of additional locals (repeated by group).
     pub locals: Vec<u8>,
     /// Corps décodé en `Op` (voir dec.rs).
     pub ops: Vec<super::dec::Op>,
@@ -27,28 +27,28 @@ pub struct Mod {
     /// nom → (kind 0=func 2=mem 3=global, index).
     pub exps: BTreeMap<String, (u8, u32)>,
     /// Mémoires (multi-mémoire) : (min, max) pages — importées
-    /// puis déclarées (ordre de l'espace d'indices).
+    /// then declared (index-space order).
     pub mems: Vec<(u32, Option<u32>)>,
-    /// (octet type, valeur init) — globales locales.
+    /// (type byte, init value) — local globals.
     pub globs: Vec<(u8, V)>,
-    /// Data : `Some((memidx, off))` = actif, `None` = passif.
+    /// Data: `Some((memidx, off))` = active, `None` = passive.
     pub dsegs: Vec<(Option<(u32, u32)>, Vec<u8>)>,
-    /// (module, nom, ty) — fns importées avant `fns` locales.
+    /// (module, name, ty) — imported fns before local `fns`.
     pub fimps: Vec<(String, String, u32)>,
-    /// (module, nom, ty, mut) — globales avant `globs`.
+    /// (module, name, ty, mut) — globals before `globs`.
     pub gimps: Vec<(String, String, u8, bool)>,
     /// Table 0 funcref : taille min/max (`u32::MAX` = réf. nulle).
     pub tab_min: u32,
     pub tab_max: Option<u32>,
-    /// Elems : `Some(off)` = actif, `None` = passif/déclaré.
+    /// Elems: `Some(off)` = active, `None` = passive/declared.
     pub segs: Vec<(Option<u32>, Vec<u32>)>,
-    /// Section `start` : `()->()` lancée à l'instanciation.
+    /// `start` section: `()->()` launched at instantiation.
     pub start: Option<u32>,
     /// Tags d'exceptions (section 13) : typeidx.
     pub tags: Vec<u32>,
 }
 
-/// `type` de la fonction `idx` (importée ou locale).
+/// `type` of function `idx` (imported or local).
 impl Mod {
     pub fn fn_ty(&self, idx: usize) -> u32 {
         if idx < self.fimps.len() {
@@ -57,7 +57,7 @@ impl Mod {
             self.fns[idx - self.fimps.len()].ty
         }
     }
-    /// Index local `fns` — `None` si import hôte.
+/// Local `fns` index — `None` if host import.
     pub fn local(&self, idx: usize) -> Option<usize> {
         idx.checked_sub(self.fimps.len())
     }

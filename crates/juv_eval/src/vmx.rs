@@ -1,6 +1,6 @@
-//! Expressions → `Instr` pour la VM (`vmc.rs`) : littéraux, idents
+//! Expressions → `Instr` for the VM (`vmc.rs`): literals, idents
 //! (slot ou global), Binary/Unary, appels (`__walrus` → bind
-//! slot/env). Refuse = `None` (fn rendue à l'interpréteur).
+//! slot/env). Refuse = `None` (fn back to the interpreter).
 
 use crate::env::Env;
 use crate::value::Value;
@@ -37,8 +37,8 @@ impl C {
             NodeKind::Binary { op, lhs, rhs } => {
                 use juv_syntax::BinOp as B;
                 match B::try_from(op).ok()? {
-                    // `and`/`or` paresseux → sauts + ToBool (le
-                    // résultat Juv est toujours booléen).
+                    // lazy `and`/`or` → jumps + ToBool (the
+                    // Juv result is always boolean).
                     B::And => {
                         self.expr(g, lhs, home)?;
                         let jf = self.emit(Instr::JmpIfF(0));

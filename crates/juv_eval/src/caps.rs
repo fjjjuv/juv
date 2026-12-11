@@ -1,10 +1,10 @@
-//! I-4 PPS v0.5 — Protocole de Pont Sémantique : appels par
-//! capacité, sélection par coût **mesuré**.
+//! I-4 PPS v0.5 — Semantic Bridge Protocol: calls by
+//! capability, selection by **measured** cost.
 //! `tri = capable("tri", 1, ["python:heapq.nlargest", "node:lodash.sortBy",
-//! "c:sort.dll:sort_i64:int"])` enregistre TOUTES les implémentations
-//! disponibles, puis `call_cap` re-résout à chaud à chaque appel :
-//! round-robin tant qu'une impl n'a pas `PROBE` échantillons, puis
-//! argmin du coût moyen réel (ns CPU mesurés — la localité est
+//! "c:sort.dll:sort_i64:int")])` registers ALL available
+//! implementations, then `call_cap` re-resolves hot on each call:
+//! round-robin until an impl has `PROBE` samples, then
+//! argmin of real average cost (measured CPU ns — locality is
 //! capturée : subprocess ≫ dll in-process ≫ fn Juv).
 
 use crate::env::Env;
@@ -13,31 +13,31 @@ use crate::value::Value;
 use std::collections::HashMap;
 use std::sync::{Mutex, MutexGuard, OnceLock};
 
-/// Échantillons avant qu'une impl soit « mesurée » (sous ce seuil,
+/// Samples before an impl counts as "measured" (below this,
 /// round-robin d'exploration — l'ε-greedy du dispatch).
 const PROBE: u64 = 2;
-/// Re-sonde périodique post-convergence (1 pick forcé tous les
-/// `REPROBE` appels convergés — le coût mesuré peut dériver).
+/// Periodic re-probe post-convergence (1 forced pick every
+/// `REPROBE` converged calls — measured cost can drift).
 const REPROBE: u64 = 64;
 
 struct Cap {
-    /// (nom_impl, localité explicite) — la classe du spec (`c:`=1,
-    /// `wasm:`=2, managé=3, script=4) pèse le coût fenêtré : une
-    /// impl lointaine ne gagne que si son coût mesuré bat le
+    /// (impl_name, explicit locality) — the spec's class (`c:`=1,
+    /// `wasm:`=2, managed=3, script=4) weights the windowed cost: a
+    /// far impl only wins if its measured cost beats the
     /// facteur de localité.
     impls: Vec<(String, u64)>,
     rr: usize,
-    /// picks convergés d'affilée — à `REPROBE` on force une
-    /// re-sonde (dérive : subprocess qui chauffe, dll qui
-    /// dégrade — le argmin figé ne doit pas devenir dogme).
+    /// converged picks in a row — at `REPROBE` a
+    /// re-probe is forced (drift: a subprocess heating up, a dll
+    /// degrading — a frozen argmin must not become dogma).
     calm: u64,
 }
 
-/// `cap` → impls liées + curseur RR ; `impl` → coût fenêtré.
+/// `cap` → bound impls + RR cursor; `impl` → windowed cost.
 #[derive(Default)]
 pub(crate) struct Caps {
     map: HashMap<String, Cap>,
-    /// impl → coût fenêtré (pub(crate) : `capsw` lit/seme).
+    /// impl → windowed cost (pub(crate): `capsw` reads/seeds it).
     pub cost: HashMap<String, crate::capsw::Cw>,
 }
 
@@ -49,8 +49,8 @@ pub(crate) fn caps() -> MutexGuard<'static, Caps> {
         .unwrap()
 }
 
-/// `capable(cap, arité, specs)` → `Builtin(cap)` liée à TOUTES les
-/// impls dispo (le coût mesuré décidera à l'appel, pas l'ordre des
+/// `capable(cap, arity, specs)` → `Builtin(cap)` bound to ALL
+/// available impls (measured cost decides at call time, not
 /// specs). `None` propagé si aucune spec n'enregistre.
 pub fn capable(
     env: &Env,
@@ -83,9 +83,9 @@ pub fn capable(
     Ok(Value::Builtin(leaked))
 }
 
-/// `Some(..)` si `name` est une capacité liée → re-résolution à
-/// chaud : choisit l'impl la moins chère **mesurée** (exploration
-/// RR tant que non mesurée), chronomètre l'appel, cumule le coût.
+/// `Some(..)` if `name` is a bound capability → hot
+/// re-resolution: picks the cheapest **measured** impl (RR
+/// exploration while unmeasured), times the call, accumulates cost.
 pub fn call_cap(
     name: &str,
     args: &[Value],
@@ -102,9 +102,9 @@ pub fn call_cap(
     r
 }
 
-/// Impl à essayer : RR tant qu'une n'a pas `PROBE` mesures, sinon
-/// l'argmin du coût **fenêtré** (les `W` derniers appels — une
-/// impl qui dérive glisse, la moyenne à vie ne fige pas).
+/// Impl to try: RR while one lacks `PROBE` measures, else
+/// argmin of **windowed** cost (the last `W` calls — a
+/// drifting impl slides; the lifetime average doesn't freeze it).
 fn pick(s: &mut Caps, name: &str) -> Option<String> {
     let n_of = |i: &String| s.cost.get(i).map(|c| c.n).unwrap_or(0);
     let c = s.map.get_mut(name)?;
@@ -114,8 +114,8 @@ fn pick(s: &mut Caps, name: &str) -> Option<String> {
         c.calm = 0;
         return Some(i);
     }
-    // Convergé : argmin fenêtré — mais un pick forcé tous les
-    // `REPROBE` appels re-mesure les perdants (dérive).
+    // Converged: windowed argmin — but a forced pick every
+    // `REPROBE` calls re-measures the losers (drift).
     c.calm += 1;
     if c.calm >= REPROBE && c.impls.len() > 1 {
         c.calm = 0;

@@ -1,18 +1,18 @@
-//! I-2 — fenêtre glissante sur les preuves : les `W` derniers
-//! appels par `(fn, sig)` en masque binaire (bit 1 = succès, 0 =
-//! erreur, bit 0 = plus récent). Un succès ancien ne fige plus
-//! le score d'extraction : une impl qui se met à échouer bascule
-//! en `W` appels, pas en `W` + historique.
+//! I-2 — sliding window over proofs: the last `W` calls per
+//! `(fn, sig)` as a bitmask (bit 1 = success, 0 = error,
+//! bit 0 = most recent). An old success no longer freezes the
+//! extraction score: an impl that starts failing flips in `W`
+//! calls, not `W` + history.
 
 use std::collections::BTreeMap;
 use std::sync::Mutex;
 
-/// `(fn, sig)` → (événements vus, masque des `W` derniers).
-/// `None` = traçage off (même cycle de vie que `PROOFS`).
+/// `(fn, sig)` → (events seen, mask of the last `W`).
+/// `None` = tracing off (same lifecycle as `PROOFS`).
 static PWIN: Mutex<Option<BTreeMap<(String, String), (u64, u64)>>> =
     Mutex::new(None);
 
-/// Recyclée par `set_tracing` (None off / Some vide on).
+/// Recycled by `set_tracing` (None off / empty Some on).
 pub(crate) fn reset(on: bool) {
     *PWIN.lock().unwrap() = if on {
         Some(BTreeMap::new())
@@ -21,8 +21,8 @@ pub(crate) fn reset(on: bool) {
     };
 }
 
-/// Appel `f(sig)` terminé → pousse le résultat dans l'anneau.
-/// Appelé depuis `record_proof`/`record_err` (déjà gatés `PON`).
+/// Call `f(sig)` finished → pushes the result into the ring.
+/// Called from `record_proof`/`record_err` (already `PON`-gated).
 pub(crate) fn push(f: &str, sig: &str, ok: bool) {
     if let Some(m) = PWIN.lock().unwrap().as_mut() {
         let e = m
@@ -33,8 +33,8 @@ pub(crate) fn push(f: &str, sig: &str, ok: bool) {
     }
 }
 
-/// `(fn, sig)` → (n événements, masque) — `juv trace`/`run` le
-/// merge dans `.gspdb` (record `PRW`, concaténé après l'ancien).
+/// `(fn, sig)` → (n events, mask) — `juv trace`/`run` merges it
+/// into `.gspdb` (`PRW` record, concatenated after the old one).
 pub fn snapshot_pwin() -> BTreeMap<(String, String), (u64, u64)> {
     PWIN.lock().unwrap().clone().unwrap_or_default()
 }
@@ -53,7 +53,7 @@ mod t {
         let (n, mask) = m[&("f".into(), "int".into())];
         assert_eq!(n, 3);
         assert_eq!(mask & 0b111, 0b110); // récent=bit0 : 0,1,1
-        // Saturer : 64 vrais chassent les 3 initiaux (faux inclus).
+        // Saturate: 64 real ones chase the 3 initial (false included).
         for _ in 0..64 {
             push("f", "int", true);
         }

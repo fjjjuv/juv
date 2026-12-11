@@ -18,15 +18,15 @@ pub fn inst(path: &str) -> Result<Inst, EvalError> {
     inst_mod(m, path)
 }
 
-/// `m` déjà parsé → `Inst` (partagé par `inst` fichier et `comp`
-/// — modules core embarqués ; `label` = clé des globales importées).
+/// `m` already parsed → `Inst` (shared by file `inst` and `comp`
+/// — embedded core modules; `label` = imported globals' key).
 pub fn inst_mod(m: super::bin::Mod, label: &str) -> Result<Inst, EvalError> {
     inst_link(m, label, &Default::default(), &Default::default())
 }
 
-/// `inst_mod` + liaison `with` : `links` = (md,nm)→WPOOL pour les
-/// fns importées ; `gvals` = globales déjà résolues par valeur
-/// (prioritaires sur le registre `GLOBALS`).
+/// `inst_mod` + `with` linking: `links` = (md,nm)→WPOOL for
+/// imported fns; `gvals` = globals already resolved by value
+/// (take priority over the `GLOBALS` registry).
 pub fn inst_link(
     m: super::bin::Mod,
     label: &str,
@@ -67,7 +67,7 @@ pub fn inst_link(
         pelems.push(Some(fs.clone()));
     }
     // Globales : importées (registre → __stack_pointer → zéro)
-    // puis locales — espace index unifié.
+    // then locals — unified index space.
     let mut globs: Vec<V> = Vec::new();
     let gmap = super::run3::GLOBALS
         .get_or_init(|| Mutex::new(BTreeMap::new())).lock().unwrap();
@@ -93,8 +93,8 @@ pub fn inst_link(
     globs.extend(m.globs.iter().map(|g| g.1));
     let mut st = Inst { path: label.to_string(), globs, m, mems,
         tab, pelems, pdata, link: links.clone() };
-    // Section `start` : `()->()` lancée après init (mémoire,
-    // tables, globales prêtes — comme `Instance` Node).
+    // `start` section: `()->()` launched after init (memory,
+    // tables, globals ready — like a Node `Instance`).
     if let Some(s) = st.m.start {
         let Some(l) = st.m.local(s as usize) else {
             return Err(EvalError::new("wasm : start importé", 0));

@@ -1,8 +1,8 @@
-//! Évaluation des `import` — construction de l'env d'un module et
-//! liaison du `Value::Module` dans l'env importateur.
+//! `import` evaluation — building a module's env and
+//! binding the `Value::Module` in the importing env.
 //!
-//! L'état vit dans `crate::rt::Rt` (par exécution) ; la pré-passe de
-//! chargement est dans `imports_resolve.rs`.
+//! State lives in `crate::rt::Rt` (per execution); the loading
+//! pre-pass is in `imports_resolve.rs`.
 
 use crate::env::Env;
 use crate::error::EvalError;
@@ -13,8 +13,8 @@ use juv_gsp::{NodeId, NodeKind};
 
 pub use crate::imports_resolve::{bind_name, resolve_imports, resolve_path};
 
-/// Construit (ou récupère) l'env d'un module : env fraîche + defs
-/// top-level + exécution du top-level (une fois — cache par NodeId).
+/// Builds (or fetches) a module's env: fresh env + top-level
+/// defs + top-level execution (once — cached by NodeId).
 pub fn build_module_env(
     ctx: &Ctx,
     root: NodeId,
@@ -24,7 +24,7 @@ pub fn build_module_env(
         return Ok(i);
     }
     let env = Env::root();
-    register_fn_values(&env, ctx.g, &[]); // builtins visibles dans le module
+    register_fn_values(&env, ctx.g, &[]); // builtins visible in the module
     let NodeKind::Module(stmts) = ctx.g.kind(root) else {
         return Err(EvalError::new("import : racine invalide", line));
     };
@@ -38,8 +38,8 @@ pub fn build_module_env(
             }
         }
     }
-    // Enregistrer l'env AVANT le top-level : casse les cycles
-    // d'imports (module partiellement initialisé, comme Python).
+    // Register the env BEFORE top-level: breaks import
+    // cycles (partially initialized module, like Python).
     let idx = ctx.rt.push_module(env.clone());
     ctx.rt.mark_built(root, idx);
     // Top-level exécuté UNE fois (imports, assigns, effets)
@@ -47,7 +47,7 @@ pub fn build_module_env(
     Ok(idx)
 }
 
-/// `from "p" import a, b` — lie les membres du module dans l'env.
+/// `from "p" import a, b` — binds the module's members in the env.
 pub fn eval_from_import(
     ctx: &Ctx,
     env: &Env,
@@ -69,7 +69,7 @@ pub fn eval_from_import(
     Ok(())
 }
 
-/// Évalue `import "p" [as n]` : lie `Value::Module(idx)` sous `n`.
+/// Evaluates `import "p" [as n]`: binds `Value::Module(idx)` under `n`.
 pub fn eval_import(
     ctx: &Ctx,
     env: &Env,

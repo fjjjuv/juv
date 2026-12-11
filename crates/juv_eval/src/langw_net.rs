@@ -1,17 +1,17 @@
-//! Pont .NET (T3) — worker C# compilé UNE fois par `csc.exe`
-//! (.NET Framework présent sous Windows) dans `%TEMP%/juv/`,
+//! .NET bridge (T3) — C# worker compiled ONCE by `csc.exe`
+//! (.NET Framework present on Windows) into `%TEMP%/juv/`,
 //! protocole lignes-JSON identique aux autres workers :
 //! `{"m":"System.Math","f":"Sqrt","a":[..]}` → réflexion ;
-//! `Type.GetType` puis scan des `*.dll` du cwd pour les classes
+//! `Type.GetType` then scan of the cwd's `*.dll` for classes
 //! utilisateur (`csc -target:library`). Handles `h`, `g` =
-//! champ/propriété/getter, `__getitem__/__setitem__` sur
+//! field/property/getter, `__getitem__/__setitem__` on
 //! IList/IDictionary/tableaux.
 
 use crate::error::EvalError;
 use crate::worker::Worker;
 use std::process::Command;
 
-/// csc candidats : PATH puis frameworks .NET 4.x sous Windows.
+/// candidate csc: PATH then .NET 4.x frameworks on Windows.
 fn csc() -> Option<String> {
     if let Some(x) = crate::langworker::exe(&["csc", "csc.exe"]) {
         return Some(x);
@@ -38,7 +38,7 @@ pub fn spawn_net() -> Result<Worker, EvalError> {
         .map_err(|e| EvalError::new(format!("worker dotnet : {e}"), 0))?;
     let src = dir.join("JuvWorker.cs");
     let exe = dir.join("JuvWorker.exe");
-    // (Re)compile seulement si le source a changé ou l'exe manque.
+    // (Re)compiles only if the source changed or the exe is missing.
     let stale = !exe.exists()
         || std::fs::read_to_string(&src).map(|s| s != crate::cssrc::CSSCRIPT).unwrap_or(true);
     if stale {

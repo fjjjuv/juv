@@ -1,7 +1,7 @@
 //! Component Model — section 6 `alias` : `sort 0x00 ii name`
 //! (export d'instance composant, résolu via `inst_sort`),
 //! `sort 0x01 ii name` (export d'instance core → `core_funcs`/
-//! `core_globs`), `sort 0x02` (outer — noté, hors v0).
+//! `core_globs`), `sort 0x02` (outer — noted, outside v0).
 
 use super::comp::*;
 use super::comp0::*;
@@ -39,7 +39,7 @@ pub fn aliases(c: &mut Comp, s: &mut R) -> Result<(), String> {
     Ok(())
 }
 
-/// Une valeur résolue → l'index space du sort correspondant.
+/// A resolved value → the corresponding sort's index space.
 fn push_exval(c: &mut Comp, v: ExVal) -> Result<(), String> {
     match v {
         ExVal::Core(f) => c.core_funcs.push(f),

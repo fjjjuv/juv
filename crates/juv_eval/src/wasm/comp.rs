@@ -1,10 +1,10 @@
 //! Component Model **v1** (T2) — conteneur `\0asm 0x0d 0x00 0x01
 //! 0x00` : sections, modules core imbriqués (`bin`), instanciation
-//! **avec `with`** (imports fn→pool `wlink`, globales→valeur),
-//! composants imbriqués (sec 4) instanciés à la demande (sec 5),
+//! **with `with`** (fn imports→`wlink` pool, globals→value),
+//! nested components (sec 4) instantiated on demand (sec 5),
 //! `canon lift/lower` + ABI canonique (scalaires + string utf8),
-//! alias/imports/exports résolus. Jamais de résultat faux : tout
-//! sort non couvert → `Err`/`note` explicite.
+//! aliases/imports/exports resolved. Never a wrong result: every
+//! uncovered sort → explicit `Err`/`note`.
 
 use super::bin::Mod;
 use std::collections::BTreeMap;
@@ -23,21 +23,21 @@ pub struct CanonOpts {
     pub post: Option<CoreFn>,
 }
 
-/// Valtype composant ramenée aux cas couverts (`Ty` = typeidx non
-/// primitif — lift sur composite → `Err` honnête).
+/// Component valtype reduced to covered cases (`Ty` = non-
+/// primitive typeidx — lifting a composite → honest `Err`).
 #[derive(Clone, Copy, Debug)]
 pub enum CT {
     Bool, S(u8), U(u8), F(u8), Char, Str, Ty(u32),
 }
 
-/// Type de section 7 conservé : `Func` ou poids mort (`Other`).
+/// Section-7 type kept: `Func` or dead weight (`Other`).
 pub enum CTy {
     Func { ps: Vec<CT>, rs: Option<CT> },
     Other,
 }
 
 /// Fonction composant : `Lift` (core→composant) ou `Host`
-/// (importée — jamais appelable depuis l'hôte Juv).
+/// (imported — never callable from the Juv host).
 #[derive(Clone)]
 pub enum CFunc {
     Lift { cf: CoreFn, o: CanonOpts, ps: Vec<CT>, rs: Option<CT> },
@@ -53,7 +53,7 @@ pub enum ExVal {
     Glob(u32, u32),
 }
 
-/// Valeur `with` fournie à un `instantiate` de composant —
+/// `with` value provided to a component `instantiate` —
 /// résolue et clonable (index spaces du parent).
 #[derive(Clone)]
 pub enum Prov {
@@ -83,12 +83,12 @@ pub enum CInst {
 }
 
 pub struct Comp {
-    /// `Option` : `inst_mod` consomme le module (`.take()`).
+    /// `Option`: `inst_mod` consumes the module (`.take()`).
     pub mods: Vec<Option<Mod>>,
-    /// Octets bruts des composants imbriqués (sec 4) — instanciés
-    /// à la demande par `instantiate` (sec 5).
+    /// Raw bytes of nested components (sec 4) — instantiated
+    /// on demand by `instantiate` (sec 5).
     pub comps: Vec<Vec<u8>>,
-    /// Espace unifié des instances (core sec 2 + composant sec 5).
+    /// Unified instance space (core sec 2 + component sec 5).
     pub cinsts: Vec<CInst>,
     /// Index space `core func` composant (alias, lower).
     pub core_funcs: Vec<CoreFn>,
@@ -100,7 +100,7 @@ pub struct Comp {
     pub tys: Vec<CTy>,
     /// nom → export résolu.
     pub exports: BTreeMap<String, ExVal>,
-    /// `with` fournis au parse (composant instancié par sec 5).
+    /// `with`s provided at parse (component instantiated per sec 5).
     pub provided: BTreeMap<String, Prov>,
     pub notes: Vec<String>,
 }
@@ -119,6 +119,6 @@ impl Comp {
         self.notes.push(s.into());
     }
     // Résolution d'index spaces : `comp6` (resolve/inst_sort/
-    // with_map — règle 150).
+    // with_map — 150 rule).
 }
 

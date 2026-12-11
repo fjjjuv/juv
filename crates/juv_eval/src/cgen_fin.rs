@@ -1,14 +1,14 @@
 //! Finalisation du cristal : assemblage du source C (préambule +
 //! prototypes + fns émises + `juv_main`), cache `.cg.sha`,
-//! `build_lib` + `load_and_register` avec réparation d'une dll
-//! corrompue (rebuild une fois, pas de boucle).
+//! `build_lib` + `load_and_register` with repair of a corrupt
+//! dll (rebuild once, no loop).
 
 use juv_cgen::{Sigs, Ty};
 use juv_gsp::{Graph, NodeId};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
-/// Retourne le nombre de fns natives enregistrées.
+/// Returns the number of registered native fns.
 pub(crate) fn finish_lib(
     g: &Graph,
     root: NodeId,
@@ -20,7 +20,7 @@ pub(crate) fn finish_lib(
     dbg: bool,
 ) -> usize {
     let mut c = String::from(crate::cgen_preamble::PREAMBLE);
-    // Prototypes int64_t universels (récursion mutuelle possible) ;
+    // Universal int64_t prototypes (mutual recursion possible);
     // arité >8 → `f(int64_t* a)` (tableau, voir emit.rs).
     for n in alive {
         if ptys[n].len() > 8 {
@@ -37,9 +37,9 @@ pub(crate) fn finish_lib(
     for (_, src, _) in emitted {
         c += src;
     }
-    // `juv_main` : module entier compilé si tout le top-level
-    // exécutable entre dans le périmètre (déclarations pures
-    // sautées, déclarations à effet de bord → refus).
+    // `juv_main`: whole module compiled if all executable
+    // top-level fits the scope (pure declarations
+    // skipped, side-effect declarations → refused).
     let sigs_final: Sigs = ret
         .iter()
         .map(|(n, t)| (n.clone(), (ptys[n].clone(), *t)))
@@ -71,8 +71,8 @@ pub(crate) fn finish_lib(
         syms.push(("__main".into(), "juv_main".into(), Vec::new(), Ty::Int));
     }
     let got = juv_cgen::load_and_register(lib_path, &syms);
-    // dll « fraîche » mais symboles absents = fichier corrompu ou
-    // périmé (abi différente) → rebuild une fois, pas de boucle.
+    // "fresh" dll but missing symbols = corrupt or
+    // stale file (different abi) → rebuild once, no loop.
     if was_fresh
         && syms.iter().any(|(j, ..)| juv_cgen::native_sig(j).is_none())
         && juv_cgen::build_lib(&c, lib_path).is_ok()

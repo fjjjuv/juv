@@ -1,6 +1,6 @@
 //! Exécution Wasm maison (T2) — boucle `exec` + `Inst`/instances
-//! cachées par fichier (mémoire+globales+table persistent entre
-//! appels, comme l'`Instance` Node) ; `jsworker` retombe sur Node.
+//! cached per file (memory+globals+table persist between
+//! calls, like Node's `Instance`); `jsworker` falls back to Node.
 
 use super::bin::{Mod, V};
 use super::dec::Op;
@@ -10,7 +10,7 @@ use std::sync::{Mutex, OnceLock};
 
 /// État mutable d'un module instancié.
 pub struct Inst {
-    /// Chemin du fichier `.wasm` — clé des registres Juv.
+    /// `.wasm` file path — key of the Juv registries.
     pub path: String,
     pub m: Mod,
     /// Mémoires instanciées (multi-mémoire) — WASI/mem API = idx 0.
@@ -18,13 +18,13 @@ pub struct Inst {
     pub globs: Vec<V>,
     /// Table 0 funcref — `u32::MAX` = référence nulle.
     pub tab: Vec<u32>,
-    /// Segments elem vivants (`table.init` source) — `None` après
-    /// `elem.drop` ; les actifs restent lisibles jusqu'au drop.
+    /// Live elem segments (`table.init` source) — `None` after
+    /// `elem.drop`; active ones stay readable until drop.
     pub pelems: Vec<Option<Vec<u32>>>,
-    /// Idem pour les segments data (`memory.init`/`data.drop`).
+    /// Same for data segments (`memory.init`/`data.drop`).
     pub pdata: Vec<Option<Vec<u8>>>,
-    /// Imports `(module, nom)` liés par `with` → index `WPOOL`.
-    /// Vide hors composant (imports = hôte `host::call`).
+    /// `(module, name)` imports linked by `with` → `WPOOL` index.
+    /// Empty outside components (imports = `host::call` host).
     pub link: super::wlink::Links,
 }
 
@@ -40,7 +40,7 @@ pub fn exec(st: &mut Inst, fidx: usize, args: Vec<V>, depth: u32)
     }
     let f = &st.m.fns[fidx];
     let nres = st.m.tys[f.ty as usize].1.len();
-    // ops+locals clonés : la boucle mute `st` (mémoire/globales).
+    // ops+locals cloned: the loop mutates `st` (memory/globals).
     let ops = f.ops.clone();
     let mut loc = args;
     for &t in &f.locals {

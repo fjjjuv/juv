@@ -1,8 +1,8 @@
-//! Évaluation des statements et exécution d'un module.
+//! Statement evaluation and module execution.
 //!
-//! Deux passes : (1) collecte des `def` dans la table de fonctions,
-//! (2) exécution séquentielle des statements top-level.
-//! Seul `seq` impose un ordre explicite ; les expressions internes
+//! Two passes: (1) collect `def`s into the fn table,
+//! (2) sequential execution of top-level statements.
+//! Only `seq` imposes an explicit order; inner expressions
 //! restent causalement parallélisables.
 
 use crate::env::Env;
@@ -13,12 +13,12 @@ use juv_gsp::{Graph, NodeId, NodeKind};
 use juv_rt::{call_builtin, BUILTINS};
 use std::sync::Arc;
 
-/// Exécute un module : collecte les fonctions, puis le top-level.
-/// L'évaluation tourne dans un thread à pile large (64 Mo) : un
-/// interpréteur récursif a besoin de profondeur — la garde MAX_DEPTH
-/// transforme le débordement en erreur propre, pas en crash.
-/// Pose les hooks GPU (`set_thook`) une fois par processus —
-/// appelé par `run_module_inner` : couvre `run_module` ET
+/// Executes a module: collects functions, then the top-level.
+/// Evaluation runs on a wide-stack thread (64 MiB): a
+/// recursive interpreter needs depth — the MAX_DEPTH guard
+/// turns overflow into a clean error, not a crash.
+/// Installs GPU hooks (`set_thook`) once per process —
+/// called by `run_module_inner`: covers `run_module` AND
 /// `run_module_at` (l'entrée réelle de `juv run`).
 pub(crate) fn install_gpu_hooks() {
     static GPU: std::sync::Once = std::sync::Once::new();
@@ -35,8 +35,8 @@ pub(crate) fn install_gpu_hooks() {
             juv_cgen::gpu_ewa,
             juv_cgen::gpu_await,
         ));
-        // DX.2 — les builtins bloquants (sleep/run_cmd) sondent la
-        // deadline `timeout` via ce hook (kill réel pour run_cmd).
+        // DX.2 — blocking builtins (sleep/run_cmd) probe the
+        // `timeout` deadline via this hook (real kill for run_cmd).
         juv_rt::set_dhook(crate::deadline::hit);
     });
 }
@@ -55,8 +55,8 @@ pub fn run_module(g: &Graph, root: NodeId) -> Result<(), EvalError> {
     })
 }
 
-/// `juv run f.juv` — pré-passe d'imports (charge les fichiers dans le
-/// graphe AVANT l'éval : fns des libs collectées), puis exécution.
+/// `juv run f.juv` — import pre-pass (loads files into the
+/// graph BEFORE eval: lib fns collected), then execution.
 /// `base` = répertoire du fichier principal.
 pub fn run_module_at(
     g: &mut Graph,
@@ -64,7 +64,7 @@ pub fn run_module_at(
     base: &std::path::Path,
 ) -> Result<(), EvalError> {
     let mut rt = crate::rt::Rt::new();
-    // Résoudre les imports top-level déjà abaissés dans le graphe
+    // Resolve top-level imports already lowered into the graph
     if let NodeKind::Module(stmts) = g.kind(root).clone() {
         for &s in &stmts {
             let path = match g.kind(s) {
@@ -79,9 +79,9 @@ pub fn run_module_at(
     let rt = &rt;
     let g = &*g;
     std::thread::scope(|s| {
-        // Watcher de re-cristal à chaud (I-7) — fns croisant HOT
-        // pendant ce run compilées en tâche de fond (`g` lu seul,
-        // registres natifs sous Mutex). Armé seulement si `.gspdb`.
+        // Hot re-crystal watcher (I-7) — fns crossing HOT
+        // during this run compiled in the background (`g` read-only,
+        // native registries under Mutex). Armed only if `.gspdb`.
         if crate::traces::proofs_on() && crate::cgen_hot::armed() {
             std::thread::Builder::new()
                 .stack_size(64 * 1024 * 1024)
@@ -116,11 +116,11 @@ fn run_module_inner(
     run_module_body(&ctx, &env, root)
 }
 
-/// Corps du module : hook `on_start` (si défini — émis par le
-/// lanceur AVANT le corps ; `on_pause`/`on_resume` viennent des
-/// lanceurs mobiles générés) puis exécution (VM si le corps tient
-/// dans le sous-ensemble compilable, sinon interpréteur).
-/// Partagé par `run_module*` et `appsession` (apps natives M9).
+/// Module body: `on_start` hook (if defined — emitted by the
+/// launcher BEFORE the body; `on_pause`/`on_resume` come from
+/// generated mobile launchers) then execution (VM if the body fits
+/// the compilable subset, else interpreter).
+/// Shared by `run_module*` and `appsession` (M9 native apps).
 pub(crate) fn run_module_body(
     ctx: &Ctx,
     env: &Env,
@@ -130,16 +130,16 @@ pub(crate) fn run_module_body(
         call_fn(ctx, env, f, Vec::new(), 0)?;
     }
     if let NodeKind::Module(stmts) = ctx.g.kind(root) {
-        // VM : le corps du module est compilé en pseudo-fn
-        // (variables = globales via StoreG/NextG ; stmts hors
-        // sous-ensemble → Interp → interpréteur à la demande).
+        // VM: the module body is compiled as a pseudo-fn
+        // (variables = globals via StoreG/NextG; statements outside
+        // the subset → Interp → interpreter on demand).
         let run = if crate::vm::enabled() {
             crate::vmg::compile_module(ctx, env, stmts).map(|c| {
                 crate::vm::run_compiled(
                     ctx,
                     env,
                     // Fuite volontaire (1/module — cache `Compiled`
-                    // vit autant que le processus, flatten call
+                    // lives as long as the process, flatten call
                     // exige `&'static`).
                     Box::leak(Box::new(c)),
                     &[],
@@ -155,7 +155,7 @@ pub(crate) fn run_module_body(
             None => run_block(ctx, env, stmts),
         }
         .map_err(|e| {
-            // sentinelle `x?` atteignant le top-level : pas de fonction
+            // `x?` sentinel reaching top-level: no enclosing
             if e.propagate { EvalError::new("? hors fonction", e.line) } else { e }
         })?;
         match fl {
@@ -174,9 +174,9 @@ pub(crate) fn run_module_body(
     Ok(())
 }
 
-/// FnDef visibles globalement : celles listées directement dans un
-/// nœud Module (pas les méthodes de classe, qui vivent dans l'env de
-/// la classe, ni les defs imbriquées, liées à l'exécution).
+/// Globally visible FnDefs: those listed directly in a
+/// Module node (not class methods, which live in the class
+/// env, nor nested defs, bound at execution).
 pub(crate) fn top_level_fns(g: &Graph) -> std::collections::HashSet<NodeId> {
     let mut s = std::collections::HashSet::new();
     for i in 0..g.len() {
@@ -191,16 +191,16 @@ pub(crate) fn top_level_fns(g: &Graph) -> std::collections::HashSet<NodeId> {
     s
 }
 
-/// Map nom → valeur pour fonctions top-level et builtins : lookups
-/// lock-free pendant l'évaluation parallèle (évite la contention sur
-/// le scope global — chaque thread lit la map figée sans verrou).
+/// name → value map for top-level fns and builtins: lock-free
+/// lookups during parallel evaluation (avoids contention on
+/// the global scope — each thread reads the frozen map).
 pub(crate) fn build_resolve(
     g: &Graph,
     fns: &[FnDef],
 ) -> std::collections::HashMap<String, Value> {
     let top = top_level_fns(g);
     let mut m = std::collections::HashMap::new();
-    // Builtins d'abord : un `def` utilisateur masque le builtin
+    // Builtins first: a user `def` shadows the builtin
     for b in juv_rt::BUILTINS {
         m.insert(b.to_string(), Value::Builtin(b));
     }
@@ -212,12 +212,12 @@ pub(crate) fn build_resolve(
     m
 }
 
-/// Passe 1 : extrait tous les FnDef du graphe dans la table.
+/// Pass 1: extracts all FnDefs from the graph into the table.
 fn collect_fns(g: &Graph) -> Vec<FnDef> {
     collect_fns_pub(g)
 }
 
-/// Version pub pour `Session` (REPL).
+/// Public version for `Session` (REPL).
 pub(crate) fn collect_fns_pub(g: &Graph) -> Vec<FnDef> {
     let mut fns = Vec::new();
     for i in 0..g.len() {
@@ -242,8 +242,8 @@ pub(crate) fn collect_fns_pub(g: &Graph) -> Vec<FnDef> {
     fns
 }
 
-/// Le corps contient-il un `yield` ? DFS sur le DAG (hash-consé →
-/// les sous-graphes sont partagés : ensemble de visités requis).
+/// Does the body contain a `yield`? DFS on the DAG (hash-consed →
+/// subgraphs are shared: a visited set is required).
 fn contains_yield(g: &Graph, ids: &[NodeId]) -> bool {
     fn visit(g: &Graph, id: NodeId, seen: &mut std::collections::HashSet<NodeId>) -> bool {
         if !seen.insert(id) {
@@ -252,8 +252,8 @@ fn contains_yield(g: &Graph, ids: &[NodeId]) -> bool {
         if matches!(g.kind(id), NodeKind::Yield(_)) {
             return true;
         }
-        // Frontières de fonction : un yield dans une fn/classe/lambda
-        // imbriquée appartient à ELLE, pas à cette fonction.
+        // Function boundaries: a yield in a nested fn/class/lambda
+        // belongs to IT, not to this function.
         if matches!(
             g.kind(id),
             NodeKind::FnDef { .. } | NodeKind::Class { .. } | NodeKind::Lambda { .. }
@@ -272,18 +272,18 @@ fn contains_yield(g: &Graph, ids: &[NodeId]) -> bool {
     ids.iter().any(|&id| visit(g, id, &mut seen))
 }
 
-/// Index d'une fn dans ctx.fns PAR NŒUD FnDef — la résolution par nom
-/// (resolve map) ne suffit pas : méthodes de classes et fns de modules
-/// différents partagent des noms (`init`, `f`).
+/// Index of a fn in ctx.fns BY FnDef NODE — name resolution
+/// (resolve map) isn't enough: class methods and fns of different
+/// modules share names (`init`, `f`).
 pub(crate) fn fn_index_of(ctx: &Ctx, node: NodeId) -> Option<u32> {
     ctx.fns.iter().position(|f| f.node == node).map(|i| i as u32)
 }
 
-/// Lie fonctions top-level et builtins dans le scope global.
+/// Binds top-level fns and builtins in the global scope.
 pub(crate) fn register_fn_values(env: &Env, g: &Graph, fns: &[FnDef]) {
-    // Builtins d'abord : un `def` utilisateur masque le builtin.
-    // Ne pas écraser : un shadow utilisateur (`def find`) doit
-    // survivre aux re-évaluations de la session.
+    // Builtins first: a user `def` shadows the builtin.
+    // Don't overwrite: a user shadow (`def find`) must
+    // survive session re-evaluations.
     for b in BUILTINS {
         if env.get(b).is_none() {
             env.set(b, Value::Builtin(b));
@@ -292,8 +292,8 @@ pub(crate) fn register_fn_values(env: &Env, g: &Graph, fns: &[FnDef]) {
     let top = top_level_fns(g);
     for (i, f) in fns.iter().enumerate() {
         if top.contains(&f.node) {
-            // Ne pas écraser un nom déjà lié : en session, le `def`
-            // a pu être exécuté puis décoré/remplacé — la pré-liaison
+            // Don't overwrite an already-bound name: in a session,
+            // the `def` may have been executed then decorated/replaced
             // ne sert qu'au hissage (forward refs).
             if env.get(&f.name).is_none() {
                 env.set(&f.name, Value::Func(i as u32));
@@ -302,7 +302,7 @@ pub(crate) fn register_fn_values(env: &Env, g: &Graph, fns: &[FnDef]) {
     }
 }
 
-/// Exécute une suite de statements.
+/// Executes a suite of statements.
 pub(crate) fn run_block(
     ctx: &Ctx,
     env: &Env,
@@ -318,8 +318,8 @@ pub(crate) fn run_block(
     Ok(Flow::Normal(last))
 }
 
-/// Applique `@d1 @d2` à une valeur — le décorateur le plus proche
-/// de la déclaration est appliqué en premier (`f = d1(d2(f))`).
+/// Applies `@d1 @d2` to a value — the decorator closest to
+/// the declaration is applied first (`f = d1(d2(f))`).
 fn apply_decorators(
     ctx: &Ctx,
     env: &Env,
@@ -329,7 +329,7 @@ fn apply_decorators(
 ) -> Result<Value, EvalError> {
     for d in decs.iter().rev() {
         // `@static` = marqueur compile-time (cristallisation
-        // explicite) — pas une transformation à l'exécution.
+        // explicit) — not a runtime transformation.
         if matches!(ctx.g.kind(*d), NodeKind::Ident(n) if n == "static") {
             continue;
         }
@@ -342,15 +342,15 @@ fn apply_decorators(
 pub(crate) fn run_stmt(ctx: &Ctx, env: &Env, id: NodeId) -> Result<Flow, EvalError> {
     let node = ctx.g.get(id);
     match &node.kind {
-        // Portée : le `def` lie sa fonction dans l'env COURANT — les
-        // defs imbriquées/classe-deviennent locales (les top-level
-        // sont aussi pré-liées globalement pour le hissage).
+        // Scope: `def` binds its function in the CURRENT env —
+        // nested/class defs become local (top-level ones are
+        // also pre-bound globally for hoisting).
         NodeKind::FnDef { name, decorators, .. } => {
-            // Sous l'env racine, le `def` ne capture rien : `Func`
-            // direct (home figé — les appels sautent `closure_body`).
+            // Under the root env, `def` captures nothing: direct
+            // `Func` (frozen home — calls skip `closure_body`).
             // Sous un env fils, fermeture liée : l'env de définition
-            // devient le home lexical (defs imbriquées voient les
-            // params du parent — `def w` dans `trace` capture `f`).
+            // becomes the lexical home (nested defs see the
+            // parent's params — `def w` in `trace` captures `f`).
             let v = fn_index_of(ctx, id)
                 .map(|i| {
                     if env.is_root() {
@@ -372,8 +372,8 @@ pub(crate) fn run_stmt(ctx: &Ctx, env: &Env, id: NodeId) -> Result<Flow, EvalErr
             Ok(Flow::Normal(Value::None))
         }
         NodeKind::Return(e) => {
-            // TCO (C6) : `return f(args)` vers la fn en cours →
-            // TailCall → trampoline dans call_func, sans empiler.
+            // TCO (C6): `return f(args)` to the current fn →
+            // TailCall → trampoline in call_func, no pushing.
             if let NodeKind::Call { func, args } = ctx.g.kind(*e) {
                 if let Some(tc) = try_tailcall(ctx, env, *func, args)? {
                     return Ok(tc);
@@ -406,14 +406,14 @@ pub(crate) fn run_stmt(ctx: &Ctx, env: &Env, id: NodeId) -> Result<Flow, EvalErr
         NodeKind::Raise(e) => {
             let v = eval_expr(ctx, env, *e)?;
             let mut err = EvalError::raised(v.clone(), node.line);
-            // message plus lisible pour les objets (`<A>` vs `<object>`)
+            // nicer message for objects (`<A>` vs `<object>`)
             if matches!(v, Value::Object(_)) {
                 err.msg = display_value(ctx, env, &v, node.line)
                     .unwrap_or_else(|_| format!("{v}"));
             }
             Err(err)
         }
-        // `yield e` — produit une valeur vers le générateur englobant
+        // `yield e` — produces a value to the enclosing generator
         NodeKind::Yield(e) => {
             let v = eval_expr(ctx, env, *e)?;
             ctx.rt.push_yield(v);
@@ -423,7 +423,7 @@ pub(crate) fn run_stmt(ctx: &Ctx, env: &Env, id: NodeId) -> Result<Flow, EvalErr
             run_try(ctx, env, body, excepts, finally_, node.line)
         }
         // M6 — ces blocs n'ont de sens qu'en TÊTE d'un def :
-        // call_func les extrait avant d'exécuter le corps normal.
+        // call_func extracts them before running the normal body.
         NodeKind::Requires(_) | NodeKind::Ensures(_) | NodeKind::State(_) => {
             Err(EvalError::new(
                 "requires/ensures/state : en tête d'un def uniquement",
@@ -480,7 +480,7 @@ pub(crate) fn run_stmt(ctx: &Ctx, env: &Env, id: NodeId) -> Result<Flow, EvalErr
         NodeKind::Unpack { names, value } => {
             run_unpack(ctx, env, names, *value, node.line)
         }
-        // `a = b = v` — valeur évaluée UNE fois, liée à tous les noms
+        // `a = b = v` — value evaluated ONCE, bound to all names
         NodeKind::MultiAssign { names, value, .. } => {
             let v = eval_expr(ctx, env, *value)?;
             for n in names {
@@ -524,8 +524,8 @@ fn run_if(
     Ok(Flow::Normal(Value::None))
 }
 
-/// `match subject:` — premier case qui matche gagne (ordre source).
-/// Le pattern est un expr : `_` joker, ident = capture, liste =
+/// `match subject:` — first matching case wins (source order).
+/// The pattern is an expr: `_` wildcard, ident = capture, list =
 /// déstructuration récursive, autre = égalité littérale.
 fn run_match(
     ctx: &Ctx,
@@ -539,8 +539,8 @@ fn run_match(
         let NodeKind::MatchArm { pat, guard, body } = ctx.g.kind(arm) else {
             continue;
         };
-        // Scope de bras : les captures y vivent (visibles par la garde
-        // et le corps), jetées ensuite.
+        // Arm scope: captures live there (visible to the guard
+        // and the body), discarded afterwards.
         let scope = env.child();
         if !match_pattern(ctx, &scope, *pat, &v, line)? {
             continue;
@@ -559,7 +559,7 @@ fn run_match(
 }
 
 /// Tente de faire correspondre `v` au pattern `pat`. Les captures
-/// sont liées dans `scope`. `false` si ça ne matche pas.
+/// are bound in `scope`. `false` if no match.
 fn match_pattern(
     ctx: &Ctx,
     scope: &Env,
@@ -568,15 +568,15 @@ fn match_pattern(
     line: u32,
 ) -> Result<bool, EvalError> {
     match ctx.g.kind(pat) {
-        // `_` joker ; `x` capture (tout ident lie la valeur)
+        // `_` wildcard; `x` capture (any ident binds the value)
         NodeKind::Ident(name) => {
             if name != "_" {
                 scope.set(name, v.clone());
             }
             Ok(true)
         }
-        // `[p, q]` exacte ou `[p, *rest, q]` — un `Spread` dans le
-        // pattern liste capture la tranche du milieu (Python `*x`).
+        // exact `[p, q]` or `[p, *rest, q]` — a `Spread` in the
+        // list pattern captures the middle slice (Python `*x`).
         NodeKind::List(pats) => {
             let Value::List(items) = v else {
                 return Ok(false);
@@ -625,9 +625,9 @@ fn match_pattern(
             }
             Ok(true)
         }
-        // `{k: p, ..}` — dict exact sur les clés présentes : chaque
-        // clé évaluée doit exister dans le dict sujet et sa valeur
-        // correspondre au sous-pattern (X1 MatchMapping).
+        // `{k: p, ..}` — exact dict on present keys: each
+        // evaluated key must exist in the subject dict and its value
+        // match the sub-pattern (X1 MatchMapping).
         NodeKind::Dict(pairs) => {
             let Value::Dict(m) = v else {
                 return Ok(false);
@@ -646,7 +646,7 @@ fn match_pattern(
             }
             Ok(true)
         }
-        // Littéral / expr quelconque : égalité avec la valeur évaluée
+        // Literal / any expr: equality with the evaluated value
         _ => Ok(eval_expr(ctx, scope, pat)? == *v),
     }
 }
@@ -669,10 +669,10 @@ fn run_while(
                 broke = true;
                 break;
             }
-            f => return Ok(f), // Return | TailCall : remonte tel quel
+            f => return Ok(f), // Return | TailCall: propagate as-is
         }
     }
-    // `while...else` — exécuté si la boucle s'est terminée sans break
+    // `while...else` — runs if the loop ended without break
     if !broke && !else_.is_empty() {
         return run_block(ctx, env, else_);
     }
@@ -688,9 +688,9 @@ fn run_for(
     else_: &[NodeId],
 ) -> Result<Flow, EvalError> {
     let line = ctx.g.get(iter).line;
-    // `for i in range(...)`: itère PARESSEUX — `range` inline ne
-    // matérialise pas (2M éléments = 98 Mio mesurés ; ici = 0).
-    // `x = range(n)` reste une liste (semantics inchangée ailleurs).
+    // `for i in range(...)`: iterates LAZILY — inline `range` doesn't
+    // materialize (2M elements = 98 MiB measured; here = 0).
+    // `x = range(n)` stays a list (semantics unchanged elsewhere).
     if let Some((start, stop, step)) = range_call(ctx, env, iter)? {
         if step == 0 {
             return Err(EvalError::new("range: step nul", line));
@@ -722,8 +722,8 @@ fn run_for(
     let items = iter_items(&v, line, vars.len() > 1)?;
     let mut broke = false;
     for item in items {
-        // Les variables de boucle sont liées dans le scope COURANT :
-        // elles persistent après la boucle (sémantique famille Python).
+        // Loop variables are bound in the CURRENT scope:
+        // they persist after the loop (Python-family semantics).
         if crate::deadline::hit() {
             return Err(EvalError::new("délai dépassé (timeout)", line));
         }
@@ -734,19 +734,19 @@ fn run_for(
                 broke = true;
                 break;
             }
-            f => return Ok(f), // Return | TailCall : remonte tel quel
+            f => return Ok(f), // Return | TailCall: propagate as-is
         }
     }
-    // `for...else` — exécuté si la boucle s'est terminée sans break
+    // `for...else` — runs if the loop ended without break
     if !broke && !else_.is_empty() {
         return run_block(ctx, env, else_);
     }
     Ok(Flow::Normal(Value::None))
 }
 
-/// `iter` est-il un appel direct `range(a[,b[,s]])` à args int ?
-/// Retourne `(start, stop, step)` — l'appel range inline dans un
-/// `for` est paresseux (le cas chaud ; ailleurs `range` = liste).
+/// Is `iter` a direct `range(a[,b[,s]])` call with int args?
+/// Returns `(start, stop, step)` — an inline range call in a
+/// `for` is lazy (the hot case; elsewhere `range` = list).
 fn range_call(
     ctx: &Ctx,
     env: &Env,
@@ -776,9 +776,9 @@ fn range_call(
     })
 }
 
-/// Matérialise un itérable en items (snapshot → itération sûre même
-/// si le corps mute la collection). `want_pairs` : `for k, v in d`
-/// itère les paires du dict (triées par clé — déterminisme garanti).
+/// Materializes an iterable into items (snapshot → safe iteration
+/// even if the body mutates the collection). `want_pairs`: `for k, v in d`
+/// iterates dict pairs (sorted by key — guaranteed determinism).
 pub(crate) fn iter_items(
     v: &Value,
     line: u32,
@@ -813,10 +813,10 @@ pub(crate) fn iter_items(
     }
 }
 
-/// Lie 1 var → valeur, ou n vars → dépaquetage de liste.
-/// `set` : lie dans la frame courante (var de `for` — persiste après
-/// la boucle). `assign` : remonte au scope propriétaire (`a, b = v`,
-/// comme `x = v` — met à jour une var définie plus haut).
+/// Binds 1 var → value, or n vars → list unpacking.
+/// `set`: binds in the current frame (`for` var — persists after
+/// the loop). `assign`: walks to the owning scope (`a, b = v`,
+/// like `x = v` — updates a var defined higher up).
 pub(crate) fn bind_vars(
     env: &Env,
     vars: &[String],
@@ -873,9 +873,9 @@ fn run_unpack(
     Ok(Flow::Normal(Value::None))
 }
 
-/// Profondeur max d'appels imbriqués par thread.
-/// (Le module tourne dans un thread à pile de 128 Mo — voir run_module.
-/// En debug les frames d'éval sont grasses : ~5-8 Ko/niveau.)
+/// Max nested call depth per thread.
+/// (The module runs on a 128 MiB-stack thread — see run_module.
+/// In debug, eval frames are fat: ~5-8 KiB/level.)
 #[cfg(debug_assertions)]
 const MAX_DEPTH: u32 = 5000;
 #[cfg(not(debug_assertions))]
@@ -885,7 +885,7 @@ thread_local! {
     static DEPTH: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
 }
 
-/// RAII : décrémente le compteur en sortie de scope.
+/// RAII: decrements the counter on scope exit.
 struct DepthGuard;
 
 impl DepthGuard {
@@ -912,9 +912,9 @@ impl Drop for DepthGuard {
     }
 }
 
-/// `try:` — capture une EvalError, essaie les clauses `except` dans
-/// l'ordre, exécute le premier handler qui matche. `finally:` tourne
-/// TOUJOURS (et son flow l'emporte, comme en Python).
+/// `try:` — catches an EvalError, tries `except` clauses in
+/// order, runs the first matching handler. `finally:` runs
+/// ALWAYS (and its flow wins, as in Python).
 fn run_try(
     ctx: &Ctx,
     env: &Env,
@@ -923,11 +923,11 @@ fn run_try(
     finally_: &[NodeId],
     line: u32,
 ) -> Result<Flow, EvalError> {
-    // `expr?` n'est pas une exception — la sentinelle traverse except
-    // mais `finally` s'exécute quand même avant de repartir.
+    // `expr?` is not an exception — the sentinel crosses except
+    // but `finally` still runs before propagating.
     let mut sent: Option<EvalError> = None;
-    // Toute erreur (propagation, non-matchée, ou levée par un handler)
-    // est gardée dans `sent` : `finally` s'exécute AVANT la remontée.
+    // Any error (propagation, unmatched, or raised by a handler)
+    // is kept in `sent`: `finally` runs BEFORE rethrowing.
     let mut flow = match run_block(ctx, env, body) {
         Ok(f) => f,
         Err(e) if e.propagate => {
@@ -942,13 +942,13 @@ fn run_try(
                     Flow::Normal(Value::None)
                 }
                 Err(he) => {
-                    sent = Some(he); // le handler lui-même a levé
+                    sent = Some(he); // the handler itself raised
                     Flow::Normal(Value::None)
                 }
             }
         }
         Err(e) => {
-            sent = Some(e); // try/finally sans except
+            sent = Some(e); // try/finally without except
             Flow::Normal(Value::None)
         }
     };
@@ -956,7 +956,7 @@ fn run_try(
         let f = run_block(ctx, env, finally_)?;
         if !matches!(f, Flow::Normal(Value::None)) {
             flow = f;
-            sent = None; // le finally produit un flux qui remplace
+            sent = None; // the finally produced a replacing flow
         }
     }
     match sent {
@@ -965,11 +965,11 @@ fn run_try(
     }
 }
 
-/// Essaie les clauses `except` dans l'ordre ; retourne le Flow du
-/// premier handler qui matche (`None` = l'erreur remonte).
-/// `except T [as e]:` matche si la valeur levée est un objet
+/// Tries `except` clauses in order; returns the Flow of the
+/// first matching handler (`None` = error propagates).
+/// `except T [as e]:` matches if the raised value is an object
 /// `isinstance` de T. `except e:` (ident non-classe) = binding
-/// catch-all — compat M1, e reçoit la valeur levée ou le message.
+/// catch-all — M1 compat, e gets the raised value or message.
 fn try_except(
     ctx: &Ctx,
     env: &Env,
@@ -1033,9 +1033,9 @@ fn try_except(
     Ok(None)
 }
 
-/// `with expr [as n]:` — protocole enter()/exit(err) sur les objets :
-/// `enter` (optionnel) fournit la valeur liée ; `exit(err)` est
-/// TOUJOURS appelé après le corps — truthy = étouffe l'erreur.
+/// `with expr [as n]:` — enter()/exit(err) protocol on objects:
+/// `enter` (optional) provides the bound value; `exit(err)` is
+/// ALWAYS called after the body — truthy = swallows the error.
 fn run_with(
     ctx: &Ctx,
     env: &Env,
@@ -1053,7 +1053,7 @@ fn run_with(
         args.extend(extra);
         Some(call_fn_named(ctx, env, f, args, Vec::new(), line))
     };
-    // enter() → sa valeur de retour est liée à `name` (objet sinon)
+    // enter() → its return value is bound to `name` (object else)
     let bound = match v {
         Value::Object(i) => match call_dunder(i, "enter", Vec::new()) {
             Some(r) => r?,
@@ -1065,9 +1065,9 @@ fn run_with(
         env.set(n, bound);
     }
     let res = run_block(ctx, env, body);
-    // exit(err) — err = valeur levée ou son message, none si OK.
-    // `expr?` (propagate) traverse : exit est appelé mais ne peut
-    // pas étouffer la sentinelle.
+    // exit(err) — err = raised value or its message, none if OK.
+    // `expr?` (propagate) crosses: exit is called but can't
+    // swallow the sentinel.
     if let Value::Object(i) = v {
         let real_err = matches!(&res, Err(e) if !e.propagate);
         let err_val = match &res {
@@ -1086,7 +1086,7 @@ fn run_with(
     res
 }
 
-/// `o.name = v` sur valeurs — partagé interpréteur/VM (E2).
+/// `o.name = v` on values — shared interpreter/VM (E2).
 pub(crate) fn attr_set(
     ctx: &Ctx,
     o: Value,
@@ -1115,7 +1115,7 @@ pub(crate) fn attr_set(
     }
 }
 
-/// `t[idx] = v` sur valeurs — partagé interpréteur/VM (E2).
+/// `t[idx] = v` on values — shared interpreter/VM (E2).
 pub(crate) fn index_set(
     t: Value,
     idx: Value,
@@ -1123,7 +1123,7 @@ pub(crate) fn index_set(
     line: u32,
 ) -> Result<Value, EvalError> {
     match t {
-        // `d[k] = v` — insertion/mise à jour de clé (avant l'index int)
+        // `d[k] = v` — key insert/update (before int index)
         Value::Dict(d) => {
             if let Some(r) =
                 crate::fobj::set_index(&Value::Dict(d.clone()), &idx, &v, line)
@@ -1160,7 +1160,7 @@ pub(crate) fn index_set(
     }
 }
 
-/// Appelle une valeur : builtin ou fonction utilisateur.
+/// Calls a value: builtin or user function.
 pub(crate) fn call_fn(
     ctx: &Ctx,
     env: &Env,
@@ -1171,8 +1171,8 @@ pub(crate) fn call_fn(
     call_fn_named(ctx, env, f, args, Vec::new(), line)
 }
 
-/// Appel avec arguments nommés (`f(x=1)`) — positionnels d'abord,
-/// puis nommés liés par le bras Func (erreur sur builtin/lambda).
+/// Call with named args (`f(x=1)`) — positional first,
+/// then named bound by the Func arm (error on builtin/lambda).
 pub(crate) fn call_fn_named(
     ctx: &Ctx,
     env: &Env,
@@ -1182,19 +1182,19 @@ pub(crate) fn call_fn_named(
     line: u32,
 ) -> Result<Value, EvalError> {
     // DX.2 — deadline `timeout(f, ms)` : vérifiée aux points de
-    // contrôle (appel + boucle). Un load atomique ~1ns.
+    // checkpoint (call + loop). One atomic load ~1ns.
     if crate::deadline::hit() {
         return Err(EvalError::new("délai dépassé (timeout)", line));
     }
-    // `sorted` accepte `key`/`reverse` en kwargs — routé vers
-    // `hofs::sorted_named` (le builtin n'a pas de table de noms).
+    // `sorted` accepts `key`/`reverse` as kwargs — routed to
+    // `hofs::sorted_named` (the builtin has no name table).
     if !named.is_empty()
         && matches!(&f, Value::Builtin(n) if *n == "sorted")
     {
         return crate::hofsort::sorted_named(&args, &named, ctx, env, line);
     }
-    // Kwargs : Func, BoundFn (Closure) et Class les acceptent ; les
-    // bras internes gèrent (lambda → erreur explicite).
+    // Kwargs: Func, BoundFn (Closure) and Class accept them;
+    // inner arms handle it (lambda → explicit error).
     if !named.is_empty()
         && !matches!(
             f,
@@ -1208,17 +1208,17 @@ pub(crate) fn call_fn_named(
     }
     match f {
         Value::Builtin(name) => {
-            // FFI `foreign` : marshalling dynamique → appel natif.
+            // FFI `foreign`: dynamic marshalling → native call.
             if let Some(r) = crate::ffcall::call_foreign(name, &args, line, ctx, env) {
                 return r;
             }
             // HOF (map/filter/reduce/sorted+key) : ils rappellent du
-            // code Juv → besoin du ctx, interceptés ici.
+            // Juv code → needs ctx, intercepted here.
             if let Some(v) = crate::hofs::call_hof(name, &args, ctx, env, line)? {
                 return Ok(v);
             }
-            // I-4 PPS — `capable("tri", n, [specs])` : lie la 1re
-            // impl disponible (c/python/node/wasm/ruby/php).
+            // I-4 PPS — `capable("sort", n, [specs])`: binds the
+            // 1st available impl (c/python/node/wasm/ruby/php).
             if name == "capable" {
                 let (Some(Value::Str(cap)), Some(Value::Int(n)), Some(Value::List(sp))) =
                     (args.first(), args.get(1), args.get(2))
@@ -1232,7 +1232,7 @@ pub(crate) fn call_fn_named(
                 return crate::caps::capable(env, cap, *n as usize, &specs, line);
             }
             // T1 — mémoire partagée nommée zéro-copie (segments
-            // `shm_init/put/get` — visibles entre processus).
+            // `shm_init/put/get` — visible across processes).
             if matches!(name, "shm_init" | "shm_put" | "shm_get"
                 | "shm_getlist" | "shm_close" | "shm_refs" | "shm_free"
                 | "shm_put_t" | "shm_get_t" | "shm_sweep"
@@ -1281,8 +1281,8 @@ pub(crate) fn call_fn_named(
                     _ => crate::shmblk::get(n, i, line),
                 };
             }
-            // T2 — mémoire wasm exposée : `wasm_read/write` sur
-            // l'instance cachée (mémoire partagée avec les appels).
+            // T2 — exposed wasm memory: `wasm_read/write` on
+            // the cached instance (memory shared with calls).
             if matches!(name, "wasm_read" | "wasm_write"
                 | "wasm_setg" | "wasm_imp")
             {
@@ -1329,7 +1329,7 @@ pub(crate) fn call_fn_named(
                 };
             }
             // I-6 suite — `refondre("f")` : décristallise `f` —
-            // retire la signature du cristal ET délie le natif.
+            // removes the signature from the crystal AND unbinds native.
             if name == "refondre" {
                 let Some(Value::Str(n)) = args.first() else {
                     return Err(EvalError::new(
@@ -1341,7 +1341,7 @@ pub(crate) fn call_fn_named(
                 juv_cgen::unregister(n);
                 return Ok(Value::Bool(was));
             }
-            // `o.k`/`o.k=v` JS (ingest) : dict/objet/liste agnostique,
+            // `o.k`/`o.k=v` JS (ingest): dict/object/list agnostic,
             // getters/setters `get_k`/`set_k` compris.
             if name == "jget" || name == "jdel" || name == "jset"
                 || name == "jadd" || name == "jtypeof" {
@@ -1446,10 +1446,10 @@ pub(crate) fn call_fn_named(
                 return Err(EvalError::new("closure expirée (graphe rechargé)", line));
             };
             match body {
-                // `def` exécuté — même chemin qu'une Func, mais avec
-                // l'env capturé comme home (portée lexicale réelle).
+                // executed `def` — same path as a Func, but with
+                // the captured env as home (real lexical scope).
                 crate::closures::ClosureBody::BoundFn(j) => {
-                    // `state:` par instance : clé = fn|closure_idx.
+                    // per-instance `state:`: key = fn|closure_idx.
                     call_func(
                         ctx,
                         env,
@@ -1462,8 +1462,8 @@ pub(crate) fn call_fn_named(
                     )
                 }
                 crate::closures::ClosureBody::Memo => {
-                    // `memoize(f)` — cache dict sur la clé
-                    // debug-repr des args (voir hofx).
+                    //  — dict cache on the
+                    // debug-repr args key (see hofx).
                     let Some(inner) = cap.get("__memo_f") else {
                         return Err(EvalError::new("memoize sans fn", line));
                     };
@@ -1492,14 +1492,14 @@ pub(crate) fn call_fn_named(
                             line,
                         ));
                     }
-                    // Portée lexicale : le corps s'évalue dans l'env
+                    // Lexical scope: the body evaluates in the env
                     // CAPTURÉ.
                     let scope = cap.child();
                     for (p, a) in params.iter().zip(args) {
                         scope.set(p, a);
                     }
                     match eval_expr(ctx, &scope, body) {
-                        // `expr?` atteint la frontière de la lambda → none
+                        // `expr?` reaching the lambda boundary → none
                         Err(e) if e.propagate => Ok(Value::None),
                         r => r,
                     }
@@ -1507,9 +1507,9 @@ pub(crate) fn call_fn_named(
             }
         }
         Value::Func(i) => {
-            // Même comptage de garde que le bras Closure : deux
-            // entrées par niveau (ici + `call_func_in`) — sinon la
-            // récursion non-terminale déborde la pile avant 5000.
+            // Same guard counting as the Closure arm: two
+            // entries per level (here + `call_func_in`) — else
+            // non-tail recursion blows the stack before 5000.
             let _guard = DepthGuard::enter(line)?;
             call_func(ctx, env, i, args, named, line, None, i as u64)
         }
@@ -1517,7 +1517,7 @@ pub(crate) fn call_fn_named(
             // `C(args)` — instanciation (+ init si défini)
             crate::eval_class::instantiate(ctx, env, i, args, named, line)
         }
-        // handle d'objet distant → `__call__` sur le worker (M7)
+        // remote object handle → `__call__` on the worker (M7)
         Value::Dict(d) => match crate::fobj::call_method(
             &Value::Dict(d), "__call__", &args, &named, line,
         ) {
@@ -1531,9 +1531,9 @@ pub(crate) fn call_fn_named(
     }
 }
 
-/// `return f(args)` où `f` est une fn NOMMÉE (C6 suite — TCO
+/// `return f(args)` where `f` is a NAMED fn (C6 cont. — TCO
 /// mutuelle) → `TailCall` : `call_func_in` reboucle SUR LA CIBLE
-/// au lieu d'empiler — f↔g à pile constante. Cibles : `Func(i)`
+/// instead of pushing — f↔g at constant stack. Targets: `Func(i)`
 /// (fn de module) ou `Closure` BoundFn (env capturé emporté) ;
 /// args positionnels uniquement (Spread/Kwarg → éval normale).
 fn try_tailcall(
@@ -1576,10 +1576,10 @@ fn try_tailcall(
     Ok(Some(Flow::TailCall(Box::new(tc))))
 }
 
-/// Nom de signature pour la trace : liste homogène → `list<int>` /
-/// `list<float>` / `list<bool>` / `list<str>`, sinon `"list"` ;
-/// set homogène → `set<int>`/`set<str>` ; dict à clés et valeurs
-/// homogènes → `dict<int|str,int|float>` ; sinon `"set"`/`"dict"`.
+/// Signature name for tracing: homogeneous list → `list<int>` /
+/// `list<float>` / `list<bool>` / `list<str>`, else `"list"`;
+/// homogeneous set → `set<int>`/`set<str>`; dict with homogeneous
+/// keys and values → `dict<int|str,int|float>`; else `"set"`/`"dict"`.
 fn sig_name(v: &Value) -> &'static str {
     if let Value::Set(s) = v {
         let it = s.lock().unwrap();
@@ -1597,7 +1597,7 @@ fn sig_name(v: &Value) -> &'static str {
     }
     if let Value::Dict(d) = v {
         let it = d.lock().unwrap();
-        // Dict dont les clés str = un layout `foreign struct`
+        // Dict whose str keys = a `foreign struct` layout
         // déclaré → signature `struct:Nom` (ABI pointeur).
         if !it.is_empty()
             && it.keys()
@@ -1656,10 +1656,10 @@ fn sig_name(v: &Value) -> &'static str {
     }
 }
 
-/// Cœur d'appel d'une fonction utilisateur : traces, arité, liaison
+/// Core of a user-fn call: traces, arity, binding
 /// positionnels/nommés/défauts/*rest, exécution du corps.
-/// `home` : env capturé forcé (BoundFn — `def` imbriqué) ; sinon
-/// `home_of` (fn de module) puis env appelant.
+/// `home`: forced captured env (BoundFn — nested `def`); else
+/// `home_of` (module fn) then calling env.
 fn call_func(
     ctx: &Ctx,
     env: &Env,
@@ -1671,11 +1671,11 @@ fn call_func(
     skey: u64,
 ) -> Result<Value, EvalError> {
     let fd = &ctx.fns[i as usize];
-    // E2 : chemin rapide — fn compilable + appel positionnel + pas
-    // d'impl native → la VM exécute sans payer le préambule (sig,
-    // contrats, scope). `compile` refuse les fns à contrats/state/
-    // générateurs → elles gardent le chemin complet ci-dessous.
-    // Signatures/preuves comptées à la demande (ACTIVE/PON).
+    // E2: fast path — compilable fn + positional call + no
+    // native impl → the VM runs it without paying the preamble (sig,
+    // contracts, scope). `compile` refuses fns with contracts/state/
+    // generators → they keep the full path below.
+    // Signatures/proofs counted on demand (ACTIVE/PON).
     if crate::vm::enabled()
         && named.is_empty()
         && juv_cgen::native_sig(&fd.name).is_none()
@@ -1684,8 +1684,8 @@ fn call_func(
         if let Some(c) = crate::vm::compiled(ctx, i, env)
             .filter(|c| args.len() <= c.nslots as usize)
         {
-            // Garde de profondeur aussi : la récursion mixte
-            // VM↔interpréteur passe par ici à chaque hop.
+            // Depth guard too: mixed VM↔interpreter
+            // recursion goes through here at each hop.
             let _g = DepthGuard::enter(line)?;
             let fenv = home.as_ref().unwrap_or(&c.home);
             let r = crate::vm::run_compiled(ctx, fenv, c, &args, line);
@@ -1704,9 +1704,9 @@ fn call_func(
             return r;
         }
     }
-    // I-6/M6 : à la sortie de l'appel, la signature observée devient
-    // une preuve (succès) ou une arête causale d'erreur (échec) —
-    // comptés dans `.gspdb` sous `juv trace` uniquement.
+    // I-6/M6: at call exit, the observed signature becomes
+    // a proof (success) or a causal error edge (failure) —
+    // counted in `.gspdb` under `juv trace` only.
     let name = fd.name.clone();
     let sig: String = args
         .iter()
@@ -1724,8 +1724,8 @@ fn call_func(
     r
 }
 
-/// Genre d'erreur pour les arêtes causales — `e.msg` (le message
-/// métier, sans le préfixe « ligne N : »), premier segment borné.
+/// Error kind for causal edges — `e.msg` (the business
+/// message, without the "line N:" prefix), first segment capped.
 fn err_kind(e: &EvalError) -> String {
     let k = e.msg.split([':', '—', '\n']).next().unwrap_or("err");
     k.chars().take(32).collect::<String>().replace('|', "/")
@@ -1743,10 +1743,10 @@ fn call_func_in(
     sig: &str,
 ) -> Result<Value, EvalError> {
     // Garde anti stack-overflow : profondeur d'appels bornée.
-    // Compteur thread-local → correct aussi en éval parallèle.
+    // Thread-local counter → correct under parallel eval too.
     let _guard = DepthGuard::enter(line)?;
     // Trampoline TCO mutuelle : `return f(args)` → `TC` → reboucle
-    // ICI sur la cible — pile Rust constante (f↔g compris).
+    // HERE on the target — constant Rust stack (f↔g included).
     let mut cur = crate::error::TC { i, home, skey, args };
     let mut cur_named = named;
     let mut isig = sig.to_string();
@@ -1763,9 +1763,9 @@ fn call_func_in(
     }
 }
 
-/// Une itération du trampoline TCO : exécute l'appel `cur` (trace,
-/// déopt, dispatch natif, contrats, corps). `Hop` = la fn s'est
-/// terminée par un appel terminal → la cible devient `cur`.
+/// One TCO trampoline iteration: runs call `cur` (trace,
+/// deopt, native dispatch, contracts, body). `Hop` = the fn
+/// ended in a tail call → the target becomes `cur`.
 enum Step {
     Done(Value),
     Hop(Box<crate::error::TC>),
@@ -1785,32 +1785,32 @@ fn frame(
     let home = &cur.home;
     let skey = cur.skey;
     // Trace I-6 : signature observée (cristallisation future) —
-    // les listes homogènes portent leur élément (`list<int>`…).
-    // (`sig` calculé par l'enveloppe `call_func` — preuve/erreur.)
+    // homogeneous lists carry their element (`list<int>`…).
+    // (`sig` computed by the `call_func` envelope — proof/error.)
     crate::traces::record_call(&fd.name, sig.to_string());
     // Mode cristal (C9 douce) : fn monomorphe + signature inconnue
-    // → déopt : l'appel continue interprété et la trace s'élargit
-    // (la fn devient polymorphe — re-cristallisation future).
+    // → deopt: the call continues interpreted and the trace widens
+    // (the fn becomes polymorphic — future re-crystallization).
     if let Some(m) = crate::traces::check_crystal(&fd.name, &sig, line) {
         crate::traces::note_deopt(&fd.name, &sig);
         eprintln!("[déopt] {m}");
     }
-    // E2 : fn cristallisée compilée en C — appel natif si les args
-    // matchent la signature (Int valeur, Bool 0/1, Float bit-pattern,
-    // liste homogène → pointeur sur buffer `[len | data]` préparé
-    // ici — ABI int64_t universelle) ; sinon interprété (déopt C9).
+    // E2: crystallized fn compiled to C — native call if args
+    // match the signature (Int value, Bool 0/1, Float bit-pattern,
+    // homogeneous list → pointer to `[len | data]` buffer prepared
+    // here — universal int64_t ABI); else interpreted (C9 deopt).
     if let Some((kinds, ret)) = juv_cgen::native_sig(&fd.name) {
         if kinds.len() == args.len() {
-            // Buffers `[err|len|cap|data]` — `spills` les garde
-            // vivants ; `lists` = (arg, spill) pour le write-back ;
-            // `grow` = capacité supplémentaire demandée par `err=2`
-            // (push au-delà de cap → buffer agrandi, appel rejoué —
-            // sûr car les listes Juv ne sont écrites qu'au succès).
+            // `[err|len|cap|data]` buffers — `spills` keeps them
+            // alive; `lists` = (arg, spill) for write-back;
+            // `grow` = extra capacity requested by `err=2`
+            // (push beyond cap → grown buffer, call replayed —
+            // safe since Juv lists are only written on success).
             let mut grow = vec![0usize; args.len()];
             let mut attempt = 0usize;
-            // Hors de la boucle : le buffer retourné (`r` = ptr) doit
-            // rester vivant jusqu'au décodage du retour. `cstrs`
-            // garde les `char*` des params str vivants pendant l'appel.
+            // Outside the loop: the returned buffer (`r` = ptr) must
+            // stay alive until the return is decoded. `cstrs`
+            // keeps str params' `char*` alive during the call.
             let mut spills: Vec<Vec<i64>> = Vec::new();
             let mut cstrs: Vec<std::ffi::CString> = Vec::new();
             let r = 'native: loop {
@@ -1896,9 +1896,9 @@ fn frame(
                                 );
                                 true
                             }
-                            // `set<int>`/`set<str>` — même buffer
+                            // `set<int>`/`set<str>` — same buffer
                             // `[err|len|cap|data]` (lecture seule :
-                            // pas de write-back ni de croissance).
+                            // no write-back or growth).
                             (Value::Set(s), T::SetI | T::SetS) => {
                                 let want_s = matches!(k, T::SetS);
                                 let it = s.lock().unwrap();
@@ -2016,8 +2016,8 @@ fn frame(
                                 true
                             }
                             // `struct:Nom` — buffer `[err | champs…]`
-                            // (ptr passé = base+1 — même convention
-                            // d'index que le marshalling foreign).
+                            // (ptr passed = base+1 — same index
+                            // convention as foreign marshalling).
                             (Value::Dict(d), T::Struct(_)) => {
                                 let Ok(fs) = crate::ffstruct::marshal_struct(
                                     &fd.name, d, &mut cstrs, line,
@@ -2076,8 +2076,8 @@ fn frame(
                     }
                     _ => {}
                 }
-                // Contrats natifs (M6) : le code C a posé `juv_err`
-                // (3 = `requires`, 4 = `ensures`) avant de retourner.
+                // Native contracts (M6): the C code set `juv_err`
+                // (3 = `requires`, 4 = `ensures`) before returning.
                 match juv_cgen::last_err() {
                     0 => {}
                     3 => {
@@ -2112,11 +2112,11 @@ fn frame(
                     }
                     _ => {}
                 }
-                // Write-back : len/data du buffer → liste Juv. Le C a
-                // pu écrire au-delà du `len` Rust (push) → lecture
-                // brute dans la capacité du spill, pas `Vec::index`.
+                // Write-back: buffer len/data → Juv list. C may
+                // have written beyond the Rust `len` (push) → raw
+                // read within the spill's capacity, not `Vec::index`.
                 // Dicts : paires entrelacées `[k0,v0,k1,v1,…]` (cap en
-                // paires) — reconstruit la `BTreeMap` entière.
+                // pairs) — rebuilds the whole `BTreeMap`.
                 for &(ai, si) in &lists {
                     let b = &spills[si];
                     let cap = b.capacity();
@@ -2124,8 +2124,8 @@ fn frame(
                         std::slice::from_raw_parts(b.as_ptr(), cap)
                     };
                     // `struct:Nom` — buffer `[err | champs…]` :
-                    // réécrit chaque champ dans le dict (`char*`
-                    // str décodé avant le drop de `cstrs`).
+                    // rewrites each field into the dict (`char*`
+                    // str decoded before `cstrs` drops).
                     if let (Value::Dict(d), juv_cgen::Ty::Struct(sn)) =
                         (&args[ai], kinds[ai])
                     {
@@ -2140,8 +2140,8 @@ fn frame(
                                     juv_cgen::Ty::Bool => {
                                         Value::Bool(slot != 0)
                                     }
-                                    // `char*` écrit par le natif —
-                                    // décodé tant que `cstrs` vit.
+                                    // `char*` written by native —
+                                    // decoded while `cstrs` lives.
                                     juv_cgen::Ty::CStr => unsafe {
                                         if slot == 0 {
                                             continue;
@@ -2247,7 +2247,7 @@ fn frame(
                     Ty::Int => Value::Int(r),
                     Ty::Bool => Value::Bool(r != 0),
                     Ty::Float => Value::Float(f64::from_bits(r as u64)),
-                    // Retour de liste : `r` = ptr buffer `[err|len|cap|data]`.
+                    // List return: `r` = `[err|len|cap|data]` buffer ptr.
                     t @ (Ty::ListI | Ty::ListF | Ty::ListB | Ty::ListS) => {
                         let b = r as *const i64;
                         let (err, len, cap) =
@@ -2392,8 +2392,8 @@ fn frame(
             }
         }
     }
-    // M6 — partition du corps : `requires:`/`ensures:`/`state:` sont
-    // extraits (blocs en tête de def seulement) ; `normal` = corps.
+    // M6 — body partition: `requires:`/`ensures:`/`state:` are
+    // extracted (leading def blocks only); `normal` = body.
     let mut reqs: Vec<&Vec<NodeId>> = Vec::new();
     let mut enss: Vec<&Vec<NodeId>> = Vec::new();
     let mut stas: Vec<&Vec<NodeId>> = Vec::new();
@@ -2407,11 +2407,11 @@ fn frame(
         }
     }
     let cur_args = &cur.args;
-    // E2 suite : `juv run --vm` + fn compilable + appel simple →
-    // machine à pile ; sinon chemin normal (interpréteur/TCO).
-    // Les fns arrivent comme `Closure(BoundFn)` (chaque `def` lie
-    // son home) — pas de filtre sur skey : la VM compile par index
-    // fn et reçoit `home` (= env capturé) pour les globales.
+    // E2 cont.: `juv run --vm` + compilable fn + simple call →
+    // stack machine; else normal path (interpreter/TCO).
+    // Fns arrive as `Closure(BoundFn)` (each `def` binds
+    // its home) — no skey filter: the VM compiles by fn index
+    // and gets `home` (= captured env) for globals.
     if crate::vm::enabled() && cur_named.is_empty() && stas.is_empty() {
         if let Some(r) = crate::vm::call_vm(
             ctx,
@@ -2425,8 +2425,8 @@ fn frame(
         }
     }
     let home_env = home.clone().or_else(|| ctx.rt.home_of(i));
-        // `state:` → env persistant intercalé entre scope et home :
-        // les liaisons survivent aux appels (initialisé une fois).
+        // `state:` → persistent env interposed between scope and home:
+        // bindings survive across calls (initialized once).
         let (scope, state_init) = if stas.is_empty() {
             (
                 home_env.map(|h| h.child()).unwrap_or_else(|| env.child()),
@@ -2439,7 +2439,7 @@ fn frame(
         };
         {
             let mut bound = vec![false; fd.params.len()];
-            // Arité : [n_req, n_params] — format de message historique.
+            // Arity: [n_req, n_params] — historic message format.
             let n_req = fd
                 .defaults
                 .iter()
@@ -2457,7 +2457,7 @@ fn frame(
                     line,
                 )
             };
-            // 1) Positionnels → params[0..], l'excès → *rest.
+            // 1) Positionals → params[0..], excess → *rest.
             let mut rest: Vec<Value> = Vec::new();
             for (ai, a) in cur_args.iter().enumerate() {
                 if ai < fd.params.len() {
@@ -2469,8 +2469,8 @@ fn frame(
                     return Err(arity_err(cur_args.len()));
                 }
             }
-            // 2) Nommés → param du même nom non encore lié ; les
-            // inconnus → `**kw` (dict) si la fn le déclare.
+            // 2) Named → same-named unbound param;
+            // unknowns → `**kw` (dict) if the fn declares it.
             let mut kw_extra: Vec<(String, Value)> = Vec::new();
             for (n, v) in cur_named {
                 match fd.params.iter().position(|p| p == n) {
@@ -2495,8 +2495,8 @@ fn frame(
                     }
                 }
             }
-            // 3) Paramètres omis → défaut évalué dans le scope (peut
-            // référencer les params déjà liés : `def f(a, b=a)`).
+            // 3) Omitted params → default evaluated in scope (may
+            // reference already-bound params: `def f(a, b=a)`).
             for (i, def) in fd.defaults.iter().enumerate() {
                 if !bound[i] {
                     match def {
@@ -2510,11 +2510,11 @@ fn frame(
                     }
                 }
             }
-            // 4) `*rest` — toujours lié (liste vide si rien en trop).
+            // 4) `*rest` — always bound (empty list if nothing extra).
             if let Some(s) = &fd.star {
                 scope.set(s, Value::list(rest));
             }
-            // 5) `**kw` — dict des kwargs en trop (vide par défaut).
+            // 5) `**kw` — dict of extra kwargs (empty by default).
             if let Some(k) = &fd.kw {
                 let mut m = std::collections::BTreeMap::new();
                 for (n, v) in kw_extra {
@@ -2522,8 +2522,8 @@ fn frame(
                 }
                 scope.set(k, Value::dict(m));
             }
-            // M6 — `state:` : exécuté UNE fois, dans l'env persistant
-            // (pas le scope d'appel — il ne verrait pas les params).
+            // M6 — `state:`: run ONCE, in the persistent env
+            // (not the call scope — it couldn't see the params).
             if let Some(senv) = state_init {
                 for b in &stas {
                     for s in b.iter() {
@@ -2532,7 +2532,7 @@ fn frame(
                 }
                 ctx.rt.mark_state_init(skey);
             }
-            // M6 — `requires:` : re-vérifié à CHAQUE itération (args
+            // M6 — `requires:`: re-checked on EACH iteration (args
             // du trampoline = contrat appliqué aux nouveaux args).
             for b in &reqs {
                 for s in b.iter() {
@@ -2555,22 +2555,22 @@ fn frame(
                     }
                 }
             }
-            // Générateur eager : baseline de yields AVANT le corps —
-            // les yields internes sont drainés en liste de retour.
+            // Eager generator: yields baseline BEFORE the body —
+            // internal yields are drained into a return list.
             let base = ctx.rt.yields_len();
             match run_block(ctx, &scope, &normal) {
-                // `expr?` : none propage → la fonction retourne none
+                // `expr?`: none propagates → the function returns none
                 Err(e) if e.propagate => return Ok(Step::Done(Value::None)),
-                // M6 suite — arête causale : l'erreur emporte la
-                // chaîne d'appels (`boom ← g ← f`) — les frames
-                // traversées s'ajoutent à chaque propagation.
+                // M6 cont. — causal edge: the error carries the
+                // call chain (`boom ← g ← f`) — crossed frames
+                // are appended at each propagation.
                 Err(mut e) => {
                     e.msg = format!("{} ← {}", e.msg, fd.name);
                     return Err(e);
                 }
                 Ok(flow) => {
-                    // TCO : appel terminal vers soi-même → reboucle
-                    // avec les nouveaux args (frame constant).
+                    // TCO: tail call to self → re-loop
+                    // with the new args (constant frame).
                     if let Flow::TailCall(ta) = flow {
                         return Ok(Step::Hop(ta));
                     }
@@ -2580,8 +2580,8 @@ fn frame(
                     }
                     return match flow {
                         Flow::Return(v) | Flow::Normal(v) => {
-                            // M6 — `ensures:` : `result` lié à la
-                            // valeur retournée, contrats évalués.
+                            // M6 — `ensures:`: `result` bound to the
+                            // returned value, contracts evaluated.
                             if !enss.is_empty() {
                                 scope.set("result", v.clone());
                                 for b in &enss {
@@ -2621,8 +2621,8 @@ fn frame(
         }
 }
 
-/// Affichage d'une valeur — `def str(self)` personnalise les objets
-/// (dunder), sinon `<ClassName>`. Partagé avec l'interpolation f-string.
+/// Value display — `def str(self)` customizes objects
+/// (dunder), else `<ClassName>`. Shared with f-string interpolation.
 pub(crate) fn display_value(
     ctx: &Ctx,
     env: &Env,

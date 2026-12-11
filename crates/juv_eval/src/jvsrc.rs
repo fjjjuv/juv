@@ -1,8 +1,8 @@
 //! Source du worker Java (protocole lignes-JSON) — extraite de
-//! `langw_jvm.rs` (règle ≤150 lignes/fichier).
+//! `langw_jvm.rs` (≤150 lines/file rule).
 
-/// Worker Java : parseur JSON minimal (pas de JSON dans java.base)
-/// + appel par réflexion + registre de handles `O[]`.
+/// Java worker: minimal JSON parser (no JSON in java.base)
+/// + reflection call + `O[]` handle registry.
 pub(super) const JVSCRIPT: &str = r##"import java.io.*;import java.lang.reflect.*;import java.util.*;
 public class JuvWorker{
 static List<Object> O=new ArrayList<>();

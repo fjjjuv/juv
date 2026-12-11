@@ -1,13 +1,13 @@
 //! VM bytecode (E2 suite v0) — fn `Func` → `Vec<Instr>` (vmc.rs),
-//! machine à pile ; activée par `juv run --vm`. Hors sous-ensemble
-//! → `None` → la fn reste interprétée. Bras « conteneurs/objets »
-//! : `vmr.rs` ; appels (chaînage + TCO) : `vmt.rs` ; infra
+//! stack machine; enabled by `juv run --vm`. Outside the subset
+//! → `None` → the fn stays interpreted. "Containers/objects" arm:
+//! `vmr.rs`; calls (chaining + TCO): `vmt.rs`; infra
 //! (frames/pile/cache) : `vmf.rs`.
 //!
-//! Performance : **une seule pile d'opérandes partagée par thread**
-//! — les `locals` d'une frame sont une fenêtre `[base, base+nslots)`
-//! dessus ; `Call` vers une fn compilée chaîne une frame en place,
-//! `TCall` la réutilise (TCO réelle). Cache = `Vec<OnceLock>`.
+//! Performance: **one shared operand stack per thread** —
+//! a frame's `locals` are a `[base, base+nslots)` window
+//! over it; `Call` to a compiled fn chains a frame in place,
+//! `TCall` reuses it (real TCO). Cache = `Vec<OnceLock>`.
 
 use crate::env::Env;
 use crate::error::EvalError;
@@ -21,7 +21,7 @@ pub(crate) use crate::vmi::{Fr, IterSt};
 pub(crate) use crate::vmty::{Compiled, Instr};
 
 static VM: AtomicBool = AtomicBool::new(false);
-/// Garde récursion VM→VM (même seuil que l'interpréteur).
+/// VM→VM recursion guard (same threshold as the interpreter).
 pub(crate) const MAXD: u32 = 5000;
 
 pub fn set_vm(on: bool) { VM.store(on, Ordering::Relaxed); }
@@ -31,9 +31,9 @@ pub(crate) fn err(msg: impl Into<String>, line: u32) -> EvalError {
     EvalError::new(msg.into(), line)
 }
 
-/// Boucle d'une frame : locals = `v[base..base+nslots]`. `Call`
-/// empile un `Fsv` (vmstk) et continue dans CETTE boucle ; `Ret`
-/// dépile — zéro récursion Rust par appel VM→VM (flatten call).
+/// A frame's loop: locals = `v[base..base+nslots]`. `Call`
+/// pushes an `Fsv` (vmstk) and continues in THIS loop; `Ret`
+/// pops — zero Rust recursion per VM→VM call (flatten call).
 pub(crate) fn run_at(
     ctx: &Ctx,
     env: &Env,
@@ -52,8 +52,8 @@ pub(crate) fn run_at(
         top: base + c.nslots as usize,
         iters: Vec::new(),
     };
-    // Frame courante (TCall la remplace — `&'static` : copie directe,
-    // l'env reste en Cow car son Owned est requis).
+    // Current frame (TCall replaces it — `&'static`: direct copy,
+    // env stays Cow since its Owned is required).
     let mut cur: &'static Compiled = c;
     let mut cenv: std::borrow::Cow<Env> = std::borrow::Cow::Borrowed(env);
     let mut pc = 0usize;
@@ -141,8 +141,8 @@ pub(crate) fn run_at(
             pc = 0;
             continue;
         }
-        // DX.2 — deadline `timeout` : vérifiée sur les sauts en
-        // arrière (back-edges = boucles) + appels (vmt/call_fn).
+        // DX.2 — `timeout` deadline: checked on backward
+        // jumps (back-edges = loops) + calls (vmt/call_fn).
         if let Some(t) = jmp {
             if t < pc && crate::deadline::hit() {
                 return Err(err("délai dépassé (timeout)", line));

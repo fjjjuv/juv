@@ -1,19 +1,19 @@
-//! Peephole de la VM (`vmc.rs`) — `fuse` + motifs : `Load/Push/Bin`
+//! VM peephole (`vmc.rs`) — `fuse` + patterns: `Load/Push/Bin`
 //! → `SBinK`, `Load/Load/Bin` → `SBin2`, `SBin*+JmpIfF` → `CmpJ*`,
-//! `SBin*+Store` → `SBin*St`. La fusion va à la DERNIÈRE position
+//! `SBin*+Store` → `SBin*St`. Fusion goes to the LAST position
 //! du motif (`Nop` comble).
 //!
-//! Règle d'or : aucune cible de saut ne doit tomber en milieu de
-//! fenêtre — sauter en plein motif exécuterait l'instr fusionnée
+//! Golden rule: no jump target may land mid-window —
+//! jumping into a pattern would run the fused instr
 //! au lieu du suffixe original (corruption silencieuse).
 
 use crate::value::Value;
 use crate::vm::Instr;
 use crate::vmc::C;
 
-/// Fusionne les motifs de `w` instrs. `tgts` = cibles de sauts :
-/// fenêtre refusée si une cible tombe dans `k+1..k+w` (le début
-/// `k` reste permis — glisser via `Nop` = exécuter le motif entier).
+/// Fuses `w`-instr patterns. `tgts` = jump targets: a window is
+/// refused if a target lands in `k+1..k+w` (start `k` stays
+/// allowed — sliding via `Nop` = running the whole pattern).
 fn fuse(
     ops: &mut [Instr],
     w: usize,
@@ -39,8 +39,8 @@ fn fuse(
 impl C {
     /// Peephole, 2 passes de `fuse`.
     pub(crate) fn peephole(ops: &mut [Instr]) {
-        // Cibles de tous les sauts (Jmp*/Next*) : interdites en
-        // milieu de fenêtre — une instr ciblée ne peut être absorbée.
+        // Targets of all jumps (Jmp*/Next*): forbidden mid-window —
+        // a targeted instr can't be absorbed.
         let mut tgts = std::collections::HashSet::new();
         for op in ops.iter() {
             match op {

@@ -1,16 +1,16 @@
 //! Component Model — section 8 `canon` + section 9 `start` +
 //! **ABI canonique** (`call_func` = `canon lift` exécuté) :
 //! params → lower_flat (scalaires i32/i64/f32/f64, `string` utf8 =
-//! `(ptr,len)` écrit via `realloc` dans `memory`) ; résultat =
+//! `(ptr,len)` written via `realloc` in `memory`); result =
 //! lift_flat (flat>1 → retptr i32 lu en mémoire) ; `post-return`
-//! appelé avec les résultats bruts. `lower` d'un `lift` = la fn
-//! core d'origine (identité) ; lower d'une func hôte → `Err`.
+//! called with the raw results. A `lift`'s `lower` = the original
+//! core fn (identity); lowering a host func → `Err`.
 
 use super::comp::*;
 use super::rd::R;
 
 /// Sec 8 — `canon` : `0x00 0x00 f opts ft` = lift → `funcs` ;
-/// `0x01 0x00 f opts` = lower → `core_funcs` ; resource.* → note.
+/// `0x01 0x00 f opts` = lower → `core_funcs`; resource.* → note.
 pub fn canons(c: &mut Comp, s: &mut R) -> Result<(), String> {
     for _ in 0..s.u32()? {
         match s.u8()? {
@@ -89,8 +89,8 @@ fn opts(c: &Comp, s: &mut R) -> Result<CanonOpts, String> {
     Ok(o)
 }
 
-/// Sec 9 — `start f args r` : lancé à l'instanciation (= parse).
-/// `value` index space hors v0 → args non vides = note honnête.
+/// Sec 9 — `start f args r`: launched at instantiation (= parse).
+/// out-of-v0 `value` index space → non-empty args = honest note.
 pub fn start(c: &mut Comp, s: &mut R) -> Result<(), String> {
     let f = s.u32()? as usize;
     let nargs = s.u32()?;

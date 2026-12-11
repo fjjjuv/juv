@@ -1,4 +1,4 @@
-//! Structures de contrôle → sauts (`vmc.rs`) : `if/elif/else`,
+//! Control structures → jumps (`vmc.rs`): `if/elif/else`,
 //! `while…else`, `for…else` — break/continue patchés (`break` →
 //! `PopIter`, itérateur dépilé).
 
@@ -8,8 +8,8 @@ use crate::vmc::C;
 use juv_gsp::{Graph, NodeId, NodeKind};
 
 impl C {
-    /// `true` = émis. `last` = stmt en dernière position : `if` le
-    /// propage à ses corps ; `while`/`for` → `endv` en sortie.
+    /// `true` = emitted. `last` = stmt in last position: `if`
+    /// propagates it to its bodies; `while`/`for` → `endv` on exit.
     pub(crate) fn ctrl(
         &mut self,
         g: &Graph,

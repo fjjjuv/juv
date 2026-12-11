@@ -1,7 +1,7 @@
-//! Préambule C injecté devant chaque bibliothèque cristallisée :
+//! C preamble injected before each crystallized library:
 //! helpers bit-patterns (ABI i64), floor-div sémantique Python,
-//! buffers de retour (`juv_rb`/`juv_sb`), concat str, recherche
-//! dict/set et canal d'erreur des contrats (`juv_err`).
+//! return buffers (`juv_rb`/`juv_sb`), str concat, dict/set
+//! lookup and the contract error channel (`juv_err`).
 
 pub(crate) const PREAMBLE: &str = concat!(
     "#include <stdint.h>\n#include <string.h>\n#include <math.h>\n#include <stdio.h>\n#include <stdlib.h>\n",
@@ -13,8 +13,8 @@ pub(crate) const PREAMBLE: &str = concat!(
     "static void juv_bin(void){}\n#endif\n",
     "static void juv_pint(int64_t v){juv_bin();",
     "printf(\"%lld\\n\",(long long)v);}\n",
-    // float Display Juv : entier -> `%.1f`, sinon plus court
-    // round-trip SANS exponentielle (Rust n'en produit jamais).
+    // Juv float Display: integral -> `%.1f`, else shortest
+    // round-trip WITHOUT exponent (Rust never produces one).
     "static void juv_pflt(double d){juv_bin();",
     "if(isnan(d)){puts(\"NaN\");return;}",
     "if(isinf(d)){puts(d<0?\"-inf\":\"inf\");return;}",
@@ -65,16 +65,16 @@ pub(crate) const PREAMBLE: &str = concat!(
     "int64_t n=b[1];for(int64_t i=0;i<n;i++)",
     "if(!strcmp((char*)b[3+i],(char*)x))return 1;return 0;}\n",
     "static int64_t juv_err;\n",
-    // Profondeur d'appels natifs (par thread — pmap sûr) : les fns
-    // auto-récursives passent par un wrapper compteur ; dépassement
-    // → `juv_err=9`, même plafond que l'interpréteur (5000).
+    // Native call depth (per thread — pmap-safe):
+    // self-recursive fns go through a counting wrapper; overflow
+    // → `juv_err=9`, same ceiling as the interpreter (5000).
     "static _Thread_local int juv_d;\n",
-    // Décrément de juv_d via `cleanup` : exécuté à la sortie du
-    // scope de la var __gd sur TOUT `return` de `juvimpl_*`.
+    // juv_d decrement via `cleanup`: runs when the
+    // __gd var goes out of scope on EVERY `return` of `juvimpl_*`.
     "static void juv_ddec(int64_t*p){(void)p;--juv_d;}\n",
     // n_* 1-D float : buffers `[err|len|cap|data…]` de doubles —
-    // jamais libérés (référence possible partout) → arène statique
-    // bump 32Mio ; au-delà, repli malloc. Évite l'appel système.
+    // never freed (referenceable anywhere) → static
+    // 32Mio bump arena; beyond that, malloc fallback. Avoids the syscall.
     "static char juv_arena[33554432];static size_t juv_arenap=0;\n",
     "static void*juv_nalloc(int64_t n){size_t b=(size_t)(n+3)*8;",
     "void*r=juv_arenap+b<=sizeof(juv_arena)?juv_arena+juv_arenap:0;",

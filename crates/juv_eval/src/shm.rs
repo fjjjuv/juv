@@ -1,9 +1,9 @@
 //! T1 — mémoire partagée nommée zéro-copie (TMAD couche 3).
-//! `shm_init("t", n)` crée un segment nommé de `64 + 8n` octets
+//! `shm_init("t", n)` creates a named segment of `64 + 8n` bytes
 //! (header 64 réservé au format TMAD, n cellules i64) ; `shm_put`/
-//! `shm_get` lisent/écrivent par **mémoire commune** — un second
-//! processus `juv` (ou toute app sachant `shm_open`/`OpenFileMapping`)
-//! voit les mêmes octets sans copie ni sérialisation.
+//! `shm_get` read/write by **shared memory** — a second
+//! `juv` process (or any app knowing `shm_open`/`OpenFileMapping`)
+//! sees the same bytes with no copy or serialization.
 //! Windows : `CreateFileMappingW`/`MapViewOfFile`/`OpenFileMappingW`.
 //! POSIX : `shm_open`/`mmap`/`ftruncate` (libc, zéro dépendance).
 
@@ -12,8 +12,8 @@ use crate::value::Value;
 use std::collections::HashMap;
 use std::sync::{Mutex, MutexGuard, OnceLock};
 
-/// nom → (handle/os-obj, pointeur, nb cellules). Le handle garde le
-/// segment vivant dans ce processus (dernier détachement = mort).
+/// name → (handle/os-obj, pointer, nb cells). The handle keeps the
+/// segment alive in this process (last detach = death).
 static SHM: OnceLock<Mutex<HashMap<String, (usize, usize, usize)>>> =
     OnceLock::new();
 
@@ -42,7 +42,7 @@ pub fn init(name: &str, n: i64, line: u32) -> Result<Value, EvalError> {
     };
     unsafe { std::ptr::write_bytes(p as *mut u8, 0, size) };
     // Header : magic JSHM, nb cellules (pos 8), refs (pos 16) —
-    // le créateur détient 1 attachement.
+    // the creator holds 1 attachment.
     unsafe {
         *(p as *mut u32) = 0x4D48534A; // "JSHM"
         *((p as usize + 8) as *mut u64) = cells as u64;
@@ -53,15 +53,15 @@ pub fn init(name: &str, n: i64, line: u32) -> Result<Value, EvalError> {
     Ok(Value::Bool(true))
 }
 
-/// Pointeur sur les cellules — crée le segment si absent (open via
-/// la table locale ou `OpenFileMapping`/open POSIX).
+/// Pointer to the cells — creates the segment if absent (open via
+/// the local table or `OpenFileMapping`/POSIX open).
 pub(super) fn ptr_of(name: &str, line: u32) -> Result<(usize, usize), EvalError> {
     if let Some(&(_, p, c)) = table().get(name) {
         return Ok((p, c));
     }
-    // Ouverture d'un segment créé par un AUTRE processus : mappe
-    // le header (64 o), lit le nb de cellules, unmappe, remappe la
-    // totalité — accéder au-delà d'une view mappée = faute.
+    // Opening a segment created by ANOTHER process: maps
+    // the header (64 o), reads the cell count, unmaps, remaps
+    // everything — accessing beyond a mapped view = fault.
     let Some((_h1, p1)) = os::map(name, 64, false) else {
         return Err(err(format!("shm '{name}' : segment absent"), line));
     };
@@ -76,7 +76,7 @@ pub(super) fn ptr_of(name: &str, line: u32) -> Result<(usize, usize), EvalError>
     let Some((h, p)) = os::map(name, 64 + 8 * cells, false) else {
         return Err(err(format!("shm '{name}' : remap impossible"), line));
     };
-    // Attachement réussi → +1 ref (atomique — partagé entre OS).
+    // Successful attach → +1 ref (atomic — shared across OSes).
     unsafe {
         (*((p + 16) as *const std::sync::atomic::AtomicU64))
             .fetch_add(1, std::sync::atomic::Ordering::Relaxed);

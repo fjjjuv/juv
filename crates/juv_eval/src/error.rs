@@ -1,15 +1,15 @@
-//! Erreurs et flux de contrôle de l'évaluateur.
+//! Errors and control flow of the evaluator.
 
-/// Erreur d'exécution avec ligne source.
+/// Runtime error with source line.
 #[derive(Debug, Clone, PartialEq)]
 pub struct EvalError {
     pub msg: String,
     pub line: u32,
-    /// Sentinelle interne : propagation `expr?` (retour `none`
-    /// anticipé) — n'est PAS une erreur attrapable par `except`.
+    /// Internal sentinel: `expr?` propagation (early `none`
+    /// return) — NOT an error catchable by `except`.
     pub propagate: bool,
-    /// Valeur levée par `raise v` (objet de classe = exception
-    /// typée, string = message). `None` pour les erreurs internes.
+    /// Value raised by `raise v` (class object = typed
+    /// exception, string = message). `None` for internal errors.
     pub payload: Option<crate::value::Value>,
 }
 
@@ -23,7 +23,7 @@ impl EvalError {
         }
     }
 
-    /// `raise v` — la valeur devient le payload (filtrable par
+    /// `raise v` — the value becomes the payload (filterable by
     /// `except MaClasse:`).
     pub fn raised(v: crate::value::Value, line: u32) -> Self {
         Self {
@@ -34,7 +34,7 @@ impl EvalError {
         }
     }
 
-    /// Sentinelle de propagation `none` (`x?` avec x = none).
+    /// `none` propagation sentinel (`x?` with x = none).
     pub fn propagate_none(line: u32) -> Self {
         Self {
             msg: "propagation none".into(),
@@ -53,8 +53,8 @@ impl std::fmt::Display for EvalError {
 
 impl std::error::Error for EvalError {}
 
-/// Cible d'un appel terminal (C6 suite — TCO mutuelle) : la fn à
-/// reboucler dans le trampoline — `home`/`skey` comme `call_func`.
+/// Tail-call target (C6 cont. — mutual TCO): the fn to
+/// re-loop in the trampoline — `home`/`skey` as in `call_func`.
 pub(crate) struct TC {
     pub i: u32,
     pub home: Option<crate::env::Env>,
@@ -74,16 +74,16 @@ impl std::fmt::Debug for TC {
     }
 }
 
-/// Flux de contrôle d'un bloc : valeur normale ou propagation.
-/// `Normal(v)` — tout bloc produit la valeur de sa dernière
-/// expression (retour implicite, Juv est expression-orienté).
+/// Control flow of a block: normal value or propagation.
+/// `Normal(v)` — every block produces its last
+/// expression's value (implicit return, Juv is expression-oriented).
 #[derive(Debug)]
 pub(crate) enum Flow {
     Normal(crate::value::Value),
     Return(crate::value::Value),
-    /// `return f(args)` où f est une fn nommée (C6 TCO — mutuelle
-    /// comprise) : propagé comme Return jusqu'à `call_func`, qui
-    /// reboucle sans empiler (pile constante même pour f↔g).
+    /// `return f(args)` where f is a named fn (C6 TCO — mutual
+    /// included): propagated as Return up to `call_func`, which
+    /// re-loops without pushing (constant stack even for f↔g).
     TailCall(Box<TC>),
     Break,
     Continue,

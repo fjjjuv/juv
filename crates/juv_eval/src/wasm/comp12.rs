@@ -1,12 +1,12 @@
-//! defvaltype (record/variant/list/…) — consommés entièrement,
-//! resultat CTy::Other ; la numerotation typeidx reste exacte.
+//! defvaltype (record/variant/list/…) — fully consumed,
+//! result CTy::Other; the typeidx numbering stays exact.
 
 use super::comp::CT;
 use super::rd::R;
 
 use super::comp0::str_of;
 
-/// `defvaltype` est dans `comp12` (règle 150).
+/// `defvaltype` is in `comp12` (150 rule).
 pub fn valtype(s: &mut R) -> Result<CT, String> {
     if s.i >= s.b.len() {
         return Err("valtype : fin de section".into());
@@ -34,9 +34,9 @@ pub fn valtype(s: &mut R) -> Result<CT, String> {
     })
 }
 
-/// `defvaltype` — consommé entièrement, résultat `Other`
-/// (les types composés ne servent pas au lift v0… mais la
-/// numérotation `typeidx` doit rester exacte).
+/// `defvaltype` — fully consumed, result `Other` (compound
+/// types aren't useful to the v0 lift… but the `typeidx`
+/// numbering must stay exact).
 pub fn defvaltype(s: &mut R, b: u8) -> Result<(), String> {
     match b {
         0x73..=0x7f => {} // primvaltype seul

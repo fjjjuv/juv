@@ -1,7 +1,7 @@
-//! Component Model — section 10 `import` : si le nom est
-//! `provided` (with du `instantiate` composant), l'entrée est
-//! enregistrée dans l'espace du sort ; sinon **poids mort** — la
-//! numérotation des index spaces reste fidèle à la spec.
+//! Component Model — section 10 `import`: if the name is
+//! `provided` (component `instantiate`'s with), the entry is
+//! registered in the sort's space; else **dead weight** —
+//! index-space numbering stays faithful to the spec.
 
 use super::comp::*;
 use super::comp0::*;
@@ -19,7 +19,7 @@ pub fn imports(c: &mut Comp, s: &mut R) -> Result<(), String> {
     Ok(())
 }
 
-/// Enregistre une valeur `with` dans l'espace du sort attendu.
+/// Registers a `with` value in the expected sort's space.
 fn import_prov(c: &mut Comp, n: &str, et: u8, p: Prov)
     -> Result<(), String>
 {
@@ -36,7 +36,7 @@ fn import_prov(c: &mut Comp, n: &str, et: u8, p: Prov)
     Ok(())
 }
 
-/// Import non fourni : poids mort gardant la numérotation.
+/// Unprovided import: dead weight keeping the numbering.
 fn import_dead(c: &mut Comp, n: &str, et: u8) -> Result<(), String> {
     match et {
         0x00 => c.mods.push(None),

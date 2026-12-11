@@ -1,6 +1,6 @@
-//! Résolution d'index spaces (scindé de `comp.rs`, règle 150) :
+//! Index-space resolution (split from `comp.rs`, 150 rule):
 //! `resolve`/`resolve_core`/`inst_sort`/`inst_global_ref` +
-//! `with_map` — les args `with` d'un `instantiate` deviennent les
+//! `with_map` — a `instantiate`'s `with` args become the
 //! liens `(md,nm)→pool` (fns) et valeurs (globales) de `inst_link`.
 
 use super::bin::{Mod, V};
@@ -17,7 +17,7 @@ impl Comp {
             None
         }
     }
-    /// `(sort, csort, idx)` espace composant → valeur résolue —
+    /// `(sort, csort, idx)` component space → resolved value —
     /// sert aux `with`-args, alias d'exports et `ccall`.
     pub fn resolve(&self, so: u8, cs: u8, ix: u32) -> Option<ExVal> {
         match (so, cs) {
@@ -38,7 +38,7 @@ impl Comp {
             _ => None,
         }
     }
-    /// Alias/export `n` dans `cinsts[ii]` → valeur résolue.
+    /// Alias/export `n` in `cinsts[ii]` → resolved value.
     /// `so` = sort (0x00 core(cs) / 0x01 func / 0x05 instance).
     pub fn inst_sort(&self, ii: u32, n: &str, so: u8, cs: u8)
         -> Option<ExVal>
@@ -64,7 +64,7 @@ impl Comp {
 }
 
 /// `with`-args `(nom, sortidx)` d'un `instantiate` composant →
-/// `Prov` résolus dans les espaces **du parent** (clonables).
+/// `Prov`s resolved in the **parent's** spaces (clonable).
 pub fn resolve_prov(
     c: &Comp,
     a: &BTreeMap<String, (u8, u8, u32)>,
@@ -107,9 +107,9 @@ pub fn resolve_prov(
     Ok(out)
 }
 
-/// Imports `(md,nm)` de `m` fournis par `a` (`with`) →
-/// (liens fns → pool, globales → valeur). Un import couvert par un
-/// `with` dont le fournisseur n'exporte pas ce nom → `Err` nette.
+/// Imports `(md,nm)` of `m` provided by `a` (`with`) →
+/// (fn links → pool, globals → value). An import covered by a
+/// `with` whose provider doesn't export that name → clean `Err`.
 pub fn with_map(
     c: &Comp,
     m: &Mod,

@@ -1,24 +1,24 @@
-//! Bras itérateurs de la boucle VM : `Iter` (liste/str
+//! Iterator arms of the VM loop: `Iter` (list/str
 //! matérialisée), `IterRange` (`for x in range(...)` PARESSEUX —
-//! la liste n'est jamais construite), `Next`, `PopIter`.
+//! the list is never built), `Next`, `PopIter`.
 //! `IterSt::R` = curseur int (cur, stop, step) — mémoire O(1).
 
 use crate::value::Value;
 
-/// Itérateur d'un `for` de la frame : `V` = items matérialisés +
-/// curseur ; `R` = `range` PARESSEUX (cur, stop, step) — le `for x
-/// in range(n)` ne matérialise jamais la liste (mémoire O(1)).
+/// A frame `for` iterator: `V` = materialized items + cursor;
+/// `R` = LAZY `range` (cur, stop, step) — `for x
+/// in range(n)` never materializes the list (O(1) memory).
 pub enum IterSt {
     V(Vec<Value>, usize),
     R(i64, i64, i64),
 }
 
-/// Vue d'une frame : `v` = pile partagée, `[base, top)` = locals,
-/// `[top, len)` = opérandes. `pop` ne descend jamais sous `top`.
-/// `iters` = itérateurs des `for` de la frame — owned : suspendus
-/// dans le record `Fsv` pendant les appels aplaties (flatten call).
-/// `regs` = registres typés PARALLÈLES à `v` (index absolu) : un
-/// slot Int/Float vit dans `regs[base+s]` sans passer par `Value`.
+/// A frame's view: `v` = shared stack, `[base, top)` = locals,
+/// `[top, len)` = operands. `pop` never goes under `top`.
+/// `iters` = the frame's `for` iterators — owned: suspended
+/// in the `Fsv` record during flattened calls (flatten call).
+/// `regs` = typed registers PARALLEL to `v` (absolute index): an
+/// Int/Float slot lives in `regs[base+s]` without a `Value`.
 pub struct Fr<'a> {
     pub v: &'a mut Vec<Value>,
     pub regs: &'a mut Vec<crate::vmty::TSlot>,
@@ -35,17 +35,17 @@ impl Fr<'_> {
     }
     #[inline]
     pub fn peek(&self) -> Value { self.v.last().cloned().unwrap_or(Value::None) }
-    /// Draine les `n` valeurs du haut (ordre conservé).
+    /// Drains the top `n` values (order preserved).
     #[inline]
     pub fn drain(&mut self, n: usize) -> Vec<Value> {
         self.v.drain(self.v.len() - n..).collect()
     }
-    /// Registre du slot `s` (copie — `TSlot` est `Copy`).
+    /// Register of slot `s` (copy — `TSlot` is `Copy`).
     #[inline]
     pub fn ts(&self, s: u16) -> crate::vmty::TSlot {
         self.regs[self.base + s as usize]
     }
-    /// Lecture d'un slot — brut typé → `Value` à la frontière.
+    /// Slot read — raw typed → `Value` at the boundary.
     #[inline]
     pub fn get(&self, s: u16) -> Value {
         let r = self.ts(s);
@@ -55,7 +55,7 @@ impl Fr<'_> {
             _ => self.v[self.base + s as usize].clone(),
         }
     }
-    /// Écriture d'un slot — Int/Float vivent en brut dans `regs`.
+    /// Slot write — Int/Float live raw in `regs`.
     #[inline]
     pub fn set(&mut self, s: u16, x: Value) {
         let r = &mut self.regs[self.base + s as usize];

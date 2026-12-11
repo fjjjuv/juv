@@ -1,5 +1,5 @@
-//! T1 — aplatissement/reconstruction des blocs typés `shmt`
-//! (≤150) : `flat` (liste Juv → dims+data row-major) et
+//! T1 — flatten/rebuild of `shmt` typed blocks
+//! (≤150): `flat` (Juv list → dims+data row-major) and
 //! `get_t`/`unflat` (bloc shm → `Value`).
 
 use super::shm::{err, ptr_of};
@@ -9,8 +9,8 @@ use crate::value::Value;
 use std::sync::{Arc, Mutex};
 
 /// Passe 1 — `dims` (forme **rectangulaire stricte**) + `dt`
-/// (2 dès qu'un Float apparaît). Une feuille non-numérique ou
-/// une sous-liste à profondeur de feuille = non rectangulaire.
+/// (2 as soon as a Float appears). A non-numeric leaf or
+/// a leaf-depth sublist = non-rectangular.
 pub(super) fn scan(
     v: &Value,
     dims: &mut Vec<usize>,
@@ -40,8 +40,8 @@ pub(super) fn scan(
     }
 }
 
-/// Passe 2 — `data` row-major, `dt` connu : Int promu en bits
-/// f64 si nécessaire (promotion rétroactive couverte).
+/// Pass 2 — `data` row-major, `dt` known: Int promoted to
+/// f64 bits if needed (retroactive promotion covered).
 pub(super) fn fill(v: &Value, d: usize, nd: usize, dt: i64, data: &mut Vec<i64>) {
     match v {
         Value::Int(i) if d == nd => {
@@ -58,8 +58,8 @@ pub(super) fn fill(v: &Value, d: usize, nd: usize, dt: i64, data: &mut Vec<i64>)
 }
 
 /// `shm_get_t("t", off)` → `Value` reconstruite (dtype + dims).
-/// Scalaire `Int`/`Float` seul : `shm_put_t` l'exige liste —
-/// mais un bloc `[TM|dt|0|x]` relu donne la feuille directement.
+/// Lone `Int`/`Float` scalar: `shm_put_t` requires a list —
+/// but a `[TM|dt|0|x]` block re-read gives the leaf directly.
 pub fn get_t(name: &str, off: i64, line: u32) -> Result<Value, EvalError> {
     let (p, cells) = ptr_of(name, line)?;
     if off < 0 || off as usize + 3 > cells {
@@ -87,7 +87,7 @@ pub fn get_t(name: &str, off: i64, line: u32) -> Result<Value, EvalError> {
     Ok(unflat(&dims, dt, &mut it))
 }
 
-/// Reconstruit la liste imbriquée `dims` depuis `it` (row-major).
+/// Rebuilds the nested `dims` list from `it` (row-major).
 fn unflat(dims: &[usize], dt: i64, it: &mut impl Iterator<Item = i64>) -> Value {
     if dims.is_empty() {
         let x = it.next().unwrap_or(0);

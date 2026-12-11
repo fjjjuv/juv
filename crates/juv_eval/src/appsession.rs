@@ -1,8 +1,8 @@
 //! M9 — session applicative persistante (apps natives embarquées) :
-//! le module `main` est chargé et son corps exécuté sur un thread
-//! dédié, puis le contexte reste VIVANT pour recevoir les hooks de
-//! cycle de vie (`on_pause`/`on_resume`/`on_usb`/…) émis par le
-//! lanceur natif — c'est ça, une « app Juv ». Consommé par `juv_ffi`.
+//! the `main` module is loaded and its body executed on a
+//! dedicated thread, then the context stays ALIVE to receive
+//! lifecycle hooks (`on_pause`/`on_resume`/`on_usb`/…) emitted by the
+//! native launcher — that's what a "Juv app" is. Consumed by `juv_ffi`.
 
 use std::path::Path;
 use std::sync::mpsc;
@@ -20,15 +20,15 @@ use crate::eval_stmt::{
 use crate::value::Value;
 
 /// Session applicative vivante : `hook()` émet un événement de cycle
-/// de vie vers le thread applicatif ; `stop()`/`drop` l'arrêtent.
+/// hooks to the app thread; `stop()`/`drop` shut it down.
 pub struct AppSession {
     tx: mpsc::Sender<String>,
 }
 
 impl AppSession {
-    /// Démarre l'app `dir/main` sur un thread dédié : parse, imports,
-    /// enregistrement des fns, `on_start` + corps du module, puis la
-    /// pompe à hooks. Retourne dès que le boot a réussi — les erreurs
+    /// Starts the app `dir/main` on a dedicated thread: parse, imports,
+    /// fn registration, `on_start` + module body, then the
+    /// hook pump. Returns as soon as boot succeeded — errors
     /// de chargement/compil remontent en `Err` immédiatement.
     pub fn start(dir: &Path, main: &str) -> Result<Self, EvalError> {
         let dir = dir.to_path_buf();
@@ -52,13 +52,13 @@ impl AppSession {
             .map(|()| Self { tx })
     }
 
-    /// Émet un hook de cycle de vie — no-op si le module ne définit
-    /// pas une fonction de ce nom (hook optionnel par conception).
+    /// Emits a lifecycle hook — no-op if the module doesn't
+    /// define a function of that name (optional hook by design).
     pub fn hook(&self, name: &str) {
         let _ = self.tx.send(name.to_string());
     }
 
-    /// Arrêt propre : sort le thread applicatif de sa pompe à hooks.
+    /// Clean stop: pulls the app thread out of its hook pump.
     pub fn stop(&self) {
         let _ = self.tx.send("__quit".to_string());
     }
@@ -70,9 +70,9 @@ impl Drop for AppSession {
     }
 }
 
-/// Charge l'app : source → graphe → imports → contexte `'static`
-/// (fuites assumées : une session vit autant que le processus hôte),
-/// puis exécute le corps (`on_start` inclus) avant de rendre la main.
+/// Loads the app: source → graph → imports → `'static` context
+/// (intentional leaks: a session lives as long as the host process),
+/// then runs the body (`on_start` included) before handing back.
 fn app_boot(dir: &Path, main: &str) -> Result<(Ctx<'static>, Env), EvalError> {
     let p = dir.join(main);
     let src = std::fs::read_to_string(&p)
@@ -107,9 +107,9 @@ fn app_boot(dir: &Path, main: &str) -> Result<(Ctx<'static>, Env), EvalError> {
     Ok((ctx, env))
 }
 
-/// Pompe à hooks : bloque sur le canal — chaque message appelle la
-/// fonction Juv du même nom si le module la définit (erreurs → stderr,
-/// jamais fatales : un hook ne doit pas tuer l'app hôte).
+/// Hook pump: blocks on the channel — each message calls the
+/// same-named Juv function if the module defines it (errors → stderr,
+/// never fatal: a hook must not kill the host app).
 fn app_loop(ctx: &Ctx, env: &Env, rx: &mpsc::Receiver<String>) {
     while let Ok(h) = rx.recv() {
         if h == "__quit" {

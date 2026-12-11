@@ -1,8 +1,8 @@
 //! Ponts runtimes managés (T3) — `foreign "ruby:mod": f(a) -> ty`,
-//! `foreign "php:mod": f(a) -> ty`. Même registre/protocole que
+//! `foreign "php:mod": f(a) -> ty`. Same registry/protocol as
 //! `pybridge`/`jsbridge` ; transport = `langworker` (process
 //! persistant lignes-JSON). `ruby:Math` = classe/module ; `php:` seul
-//! = fonction globale (`call_user_func`).
+//! = global function (`call_user_func`).
 
 use crate::env::Env;
 use crate::error::EvalError;
@@ -61,7 +61,7 @@ pub fn register_lang(
     Ok(())
 }
 
-/// `Some(..)` si `name` est une déclaration `foreign ruby:/php:`.
+/// `Some(..)` if `name` is a `foreign ruby:/php:` declaration.
 pub fn call_lang(
     name: &str,
     args: &[Value],

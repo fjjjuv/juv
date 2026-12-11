@@ -1,7 +1,7 @@
-//! JSON minimal zéro-dépendance pour le pont Python (M7) :
-//! sérialisation des arguments Juv → JSON ; le parsing du résultat
-//! est dans `json_parse.rs` (Json → Value).
-//! Périmètre : ce que `json.dumps`/`json.loads` produisent.
+//! Minimal zero-dep JSON for the Python bridge (M7):
+//! serialization of Juv args → JSON; result parsing
+//! is in `json_parse.rs` (Json → Value).
+//! Scope: what `json.dumps`/`json.loads` produce.
 
 use crate::value::Value;
 
@@ -20,7 +20,7 @@ fn write_json(v: &Value, out: &mut String) -> Result<(), String> {
             if !f.is_finite() {
                 return Err("float non fini non sérialisable".into());
             }
-            // `{:?}` Rust produit `1.5`, `1.0`… — nombre JSON valide.
+            // Rust `{:?}` produces `1.5`, `1.0`… — valid JSON number.
             out.push_str(&format!("{f:?}"));
         }
         Value::None => out.push_str("null"),
@@ -41,7 +41,7 @@ fn write_json(v: &Value, out: &mut String) -> Result<(), String> {
                 if i > 0 {
                     out.push(',');
                 }
-                // json.dumps stringifie les clés non-str — idem.
+                // json.dumps stringifies non-str keys — same here.
                 write_str(&format!("{k}"), out);
                 out.push(':');
                 write_json(x, out)?;
@@ -55,7 +55,7 @@ fn write_json(v: &Value, out: &mut String) -> Result<(), String> {
     Ok(())
 }
 
-/// `&str` → littéral JSON `"…"` échappé (noms de champs de requête).
+/// `&str` → escaped JSON literal `"…"` (request field names).
 pub fn json_str(s: &str) -> String {
     let mut out = String::new();
     write_str(s, &mut out);

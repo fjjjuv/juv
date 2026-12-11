@@ -4,11 +4,11 @@ use crate::env::Env;
 use crate::error::EvalError;
 use crate::value::Value;
 
-/// Tente une spec → `Some((nom_impl, localité))` si enregistrée
+/// Tries a spec → `Some((impl_name, locality))` if registered
 /// et liée. Localité explicite (I-4) : 1 = dll in-process `c:`,
 /// 2 = `wasm:` sandboxé, 3 = runtimes managés via worker
 /// (`java:`/`dotnet:`), 4 = scripts via worker (`python:`/`node:`/
-/// `ruby:`/`php:`) — `pick` pèse le coût mesuré par cette classe.
+/// `ruby:`/`php:`) — `pick` weights measured cost by this class.
 pub(super) fn try_spec(
     env: &Env,
     spec: &str,
@@ -22,8 +22,8 @@ pub(super) fn try_spec(
         Some((imp.to_string(), loc))
     };
     crate::foreign::ext_mark();
-    // `python:mod.f` / `node:mod.f` / `ruby:Mod.f` : dernier segment
-    // = symbole ; `php:f` : fonction globale (module "").
+    // `python:mod.f` / `node:mod.f` / `ruby:Mod.f`: last segment
+    // = symbol; `php:f`: global function (module "").
     for lang in ["python", "node", "ruby"] {
         if let Some(mf) = spec.strip_prefix(&format!("{lang}:")) {
             let Some((m, f)) = mf.rsplit_once('.') else {
@@ -86,7 +86,7 @@ pub(super) fn try_spec(
         };
     }
     if let Some(rest) = spec.strip_prefix("c:") {
-        // `c:lib.dll:sym[:ret]` — ret optionnel (défaut `int`).
+        // `c:lib.dll:sym[:ret]` — ret optional (default `int`).
         let mut it = rest.rsplitn(2, ':');
         let (last, before) = (it.next().unwrap_or(""), it.next().unwrap_or(""));
         let rt = juv_cgen::parse_foreign_ret(Some(last)).map(|_| last);

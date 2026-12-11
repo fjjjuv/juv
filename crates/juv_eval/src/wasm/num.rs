@@ -1,6 +1,6 @@
 //! Numérique Wasm (T2) — tests/cmp/arith i32 i64 f32 f64 +
-//! conversions (`Cv`) → `num2.rs`. Pièges : div 0, débordement
-//! `MIN/-1`, trunc hors bornes — erreurs FR, pas de panic.
+//! conversions (`Cv`) → `num2.rs`. Traps: div 0, `MIN/-1`
+//! overflow, out-of-bounds trunc — clean errors, no panic.
 
 use super::bin::V;
 use super::dec::Op;
@@ -22,7 +22,7 @@ macro_rules! bin {
     }};
 }
 
-/// Comparaison entière signée/non signée → i32 (op - base ∈ 1..=9).
+/// Signed/unsigned int comparison → i32 (op - base ∈ 1..=9).
 fn cmp(rel: u8, a: i64, b: i64) -> i32 {
     let (au, bu) = (a as u64, b as u64);
     (match rel {
@@ -87,7 +87,7 @@ fn i64a(op: u8, vs: &mut Vec<V>) -> Result<V, String> {
     }))
 }
 
-/// div i32 — pièges : /0 et `i32::MIN / -1`.
+/// i32 div — traps: /0 and `i32::MIN / -1`.
 fn div32(vs: &mut Vec<V>, signed: bool) -> Result<i32, String> {
     let (b, a) = (pi!(vs, I32), pi!(vs, I32));
     if b == 0 {
@@ -126,7 +126,7 @@ fn rem64(vs: &mut Vec<V>, signed: bool) -> Result<i64, String> {
     Ok(if signed { a.wrapping_rem(b) } else { (a as u64 % b as u64) as i64 })
 }
 
-/// Dispatch numérique par variante `Op` (type porté par `o`).
+/// Numeric dispatch by `Op` variant (type carried by `o`).
 pub fn num(o: &Op, vs: &mut Vec<V>) -> Result<(), String> {
     let v = match o {
         Op::I32(0x45) => V::I32((pi!(vs, I32) == 0) as i32),

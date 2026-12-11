@@ -1,7 +1,7 @@
-//! `sorted` — les trois formes : `sorted(l)` (builtin juv_rt,
-//! homogène strict), `sorted(l, key)` (positionnel, tri décoré
-//! stable) et `sorted(l, key=f, reverse=b)` (kwargs, routé depuis
-//! `call_fn_named` — les builtins n'ont pas de table de noms).
+//! `sorted` — the three forms: `sorted(l)` (juv_rt builtin,
+//! strict homogeneous), `sorted(l, key)` (positional, decorated
+//! stable sort) and `sorted(l, key=f, reverse=b)` (kwargs, routed
+//! from `call_fn_named` — builtins have no name table).
 
 use crate::env::Env;
 use crate::error::EvalError;
@@ -9,7 +9,7 @@ use crate::eval_expr::Ctx;
 use crate::eval_stmt::{call_fn, iter_items};
 use crate::value::Value;
 
-/// `sorted(l, key)` — forme positionnelle (2 args) depuis `call_hof`.
+/// `sorted(l, key)` — positional form (2 args) from `call_hof`.
 pub fn sorted_key(
     it: &Value,
     key: &Value,
@@ -17,7 +17,7 @@ pub fn sorted_key(
     env: &Env,
     line: u32,
 ) -> Result<Value, EvalError> {
-    // Décoré : (clé, index, item) → tri stable par clé mixte
+    // Decorated: (key, index, item) → stable sort by mixed
     let items = iter_items(it, line, false)?;
     let mut decorated = Vec::with_capacity(items.len());
     for (i, v) in items.into_iter().enumerate() {
@@ -29,8 +29,8 @@ pub fn sorted_key(
 }
 
 /// `sorted(l, key=f, reverse=b)` — kwargs. `key` = tri décoré
-/// stable ; `reverse` = inversion post-tri (même sémantique que
-/// Python : tri stable puis retourné).
+/// stable; `reverse` = post-sort reversal (same semantics as
+/// Python: stable sort then reversed).
 pub fn sorted_named(
     args: &[Value],
     named: &[(String, Value)],
@@ -59,8 +59,8 @@ pub fn sorted_named(
         ));
     };
     let mut out: Vec<Value> = match key {
-        // Pas de key : délègue au builtin `sorted(l)` — une seule
-        // source de vérité pour le tri homogène strict.
+        // No key: delegate to the `sorted(l)` builtin — single
+        // source of truth for strict homogeneous sorting.
         None => {
             let v = call_fn(
                 ctx,
@@ -93,8 +93,8 @@ pub fn sorted_named(
     Ok(Value::list(out))
 }
 
-/// Ordre total mixte pour les clés de tri : nombres < chaînes < autres
-/// (cohérent avec `sorted` de juv_rt).
+/// Mixed total order for sort keys: numbers < strings < others
+/// (consistent with juv_rt's `sorted`).
 pub fn cmp_keys(a: &Value, b: &Value) -> std::cmp::Ordering {
     use std::cmp::Ordering::*;
     let rank = |v: &Value| match v {

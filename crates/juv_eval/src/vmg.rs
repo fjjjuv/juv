@@ -1,6 +1,6 @@
-//! Inline cache de `LoadG` (bras `vm.rs`) — les résolutions de
-//! globales vers `Func`/`Closure` sont mémoïsées par nom dans
-//! `Compiled.ic_*`, validées par `VGEN` (bump à chaque écriture)
+//! `LoadG` inline cache (`vm.rs` arm) — global→`Func`/`Closure`
+//! resolutions are memoized by name in `Compiled.ic_*`,
+//! validated by `VGEN` (bumped on each write)
 //! et armées seulement quand `cenv` EST `Compiled.home`.
 
 use crate::env::{vgen, Env};
@@ -13,8 +13,8 @@ use std::collections::HashMap;
 use std::sync::atomic::Ordering;
 
 /// Compile un corps de MODULE (top-level, vars = globales).
-/// Granularité stmt : hors sous-ensemble → `Interp(node)` (un
-/// `import`/`class`/`try` ne renvoie pas tout le module à
+/// Stmt granularity: outside subset → `Interp(node)` (one
+/// `import`/`class`/`try` doesn't throw the whole module back
 /// l'interpréteur). `None` seulement si `names` déborde u16.
 pub(crate) fn compile_module(
     ctx: &Ctx,
@@ -55,7 +55,7 @@ pub(crate) fn compile_module(
     })
 }
 
-/// `StoreG(n)` — var de module → `env.set` (bump VGEN = ic invalide).
+/// `StoreG(n)` — module var → `env.set` (VGEN bump = ic invalid).
 pub(super) fn storeg(cenv: &Env, c: &Compiled, n: u16, fr: &mut Fr) {
     let x = fr.pop();
     cenv.set(&c.names[n as usize], x);
@@ -67,7 +67,7 @@ pub(super) fn walrus(cenv: &Env, c: &Compiled, n: u16, fr: &mut Fr) {
     cenv.set(&c.names[n as usize], fr.peek());
 }
 
-/// `Interp(id)` — stmt de module hors sous-ensemble : interpréteur
+/// `Interp(id)` — module stmt outside subset: interpreter
 /// (import/class/try/match…) ; flow de surface interdit.
 pub(super) fn interp(
     ctx: &Ctx,
@@ -87,7 +87,7 @@ pub(super) fn interp(
 }
 
 /// `Builtin` pur → dispatch `juv_rt` direct ? Les noms interceptés
-/// par `call_fn` (HOF/caps/shm/wasm…) et `any_ext` gardent le
+/// by `call_fn` (HOF/caps/shm/wasm…) and `any_ext` keep the
 /// chemin complet.
 pub(crate) fn fast_builtin(nm: &str, n: usize, args: &[Value]) -> bool {
     if crate::foreign::any_ext() {
@@ -103,17 +103,17 @@ pub(crate) fn fast_builtin(nm: &str, n: usize, args: &[Value]) -> bool {
         | "jget" | "jdel" | "jset" | "jadd" | "jtypeof"
         | "type" | "map" | "filter" | "reduce"
         | "pmap" | "pfilter" | "retry" | "timeout" | "memoize" => false,
-        "sorted" => n != 2, // `sorted(l, key)` à 2 args = HOF
+        "sorted" => n != 2, // `sorted(l, key)` with 2 args = HOF
         "str" | "print" => {
-            // dunder quand un arg est un Object
+            // dunder when an arg is an Object
             !args.iter().any(|a| matches!(a, Value::Object(_)))
         }
         _ => true,
     }
 }
 
-/// `LoadG(n)` : cache chaud (2 loads atomiques + ptr_eq) quand la
-/// globale est une fn — sinon lookup chaîné puis armement.
+/// `LoadG(n)`: hot cache (2 atomic loads + ptr_eq) when the
+/// global is a fn — else chained lookup then arming.
 pub(super) fn loadg(
     ctx: &Ctx,
     cenv: &Env,
@@ -136,8 +136,8 @@ pub(super) fn loadg(
     let g0 = vgen();
     let x = cenv.get(nm).or_else(|| ctx.resolve.get(nm).cloned())
         .ok_or_else(|| err(format!("nom inconnu '{nm}'"), line))?;
-    // Arme le cache sous `home` seulement ; `g0` relu AVANT le
-    // lookup → une écriture concurrente invalide d'office.
+    // Arms the cache under `home` only; `g0` re-read BEFORE the
+    // lookup → a concurrent write invalidates outright.
     if cenv.same_env(&c.home) {
         let p = match &x {
             Value::Func(i) => 1u64 << 32 | *i as u64,

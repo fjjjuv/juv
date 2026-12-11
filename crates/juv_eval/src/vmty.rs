@@ -1,5 +1,5 @@
-//! Types de la VM : jeu d'instructions `Instr` et fn compilée
-//! `Compiled` (déclarations — la boucle vit dans `vm.rs`).
+//! VM types: `Instr` instruction set and `Compiled` fn
+//! (declarations — the loop lives in `vm.rs`).
 
 use crate::env::Env;
 use crate::value::Value;
@@ -23,10 +23,10 @@ pub enum Instr {
     Ret, Pop, Iter, IterP, IterRange(u8), Next(u16, u32), PopIter, Nop,
 }
 
-/// Registre typé d'un slot local : `t` 0 = valeur canonique dans
-/// `v[base+s]`, 1 = `i64` brut dans `i`, 2 = `f64` brut dans `f`.
-/// Les chemins numériques lisent/écrivent le brut — `Value`
-/// n'est matérialisé qu'aux frontières (Load, appels, conteneurs).
+/// Typed register of a local slot: `t` 0 = canonical value in
+/// `v[base+s]`, 1 = raw `i64` in `i`, 2 = raw `f64` in `f`.
+/// Numeric paths read/write the raw — `Value` is
+/// only materialized at boundaries (Load, calls, containers).
 #[derive(Clone, Copy)]
 pub struct TSlot {
     pub i: i64,
@@ -41,13 +41,13 @@ pub struct Compiled {
     pub ops: Vec<Instr>,
     pub nslots: u16,
     pub names: Vec<String>,
-    /// Env de définition (`home_of` résolu à la compile) — env des
-    /// globales pour les frames chaînées quand rien n'est capturé.
+    /// Definition env (`home_of` resolved at compile) — globals env
+    /// for chained frames when nothing is captured.
     pub home: Env,
-    /// Inline cache `LoadG` (par index de `names`) : `ic_val` =
+    /// `LoadG` inline cache (per `names` index): `ic_val` =
     /// `kind<<32|idx` (1=Func, 2=Closure) ; `ic_gen` = génération
-    /// `VGEN` au remplissage — invalide dès qu'une variable est
-    /// réécrite, et non armé hors `home` (caps différents).
+    /// `VGEN` at fill — invalid as soon as a variable is
+    /// rewritten, and unarmed outside `home` (different caps).
     pub ic_gen: Vec<AtomicU64>,
     pub ic_val: Vec<AtomicU64>,
 }

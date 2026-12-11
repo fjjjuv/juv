@@ -1,6 +1,6 @@
 //! API instance (T2) — `wasm_read`/`wasm_write` (mémoire
 //! exposée) et `wasm_setg` (globales importées). `with` =
-//! instanciation paresseuse + application sur l'`Inst` cachée.
+//! lazy instantiation + application on the cached `Inst`.
 
 use super::bin::V;
 use super::run::Inst;
@@ -10,14 +10,14 @@ use crate::value::Value;
 use std::collections::BTreeMap;
 use std::sync::{Mutex, OnceLock};
 
-/// Registre `wasm_setg` : (fichier, nom) → valeur de global
-/// importée — consultée à l'instanciation.
+/// `wasm_setg` registry: (file, name) → imported global value
+/// — consulted at instantiation.
 pub(crate) static GLOBALS: OnceLock<
     Mutex<BTreeMap<(String, String), V>>> = OnceLock::new();
 
-/// `wasm_setg("f.wasm", "nom", int|float)` — valeur d'une
-/// globale importée (avant instanciation) ou écriture directe
-/// dans l'instance vivante.
+/// `wasm_setg("f.wasm", "nom", int|float)` — value of an
+/// imported global (before instantiation) or direct write
+/// in the live instance.
 pub fn set_global(path: &str, n: &str, v: &Value, line: u32)
     -> Result<Value, EvalError>
 {
@@ -32,8 +32,8 @@ pub fn set_global(path: &str, n: &str, v: &Value, line: u32)
     let k = (path.to_string(), n.to_string());
     GLOBALS.get_or_init(|| Mutex::new(BTreeMap::new()))
         .lock().unwrap().insert(k, g);
-    // Instance vivante ? → écriture dans `globs[i]` (i = rang
-    // dans `gimps`) — sinon la valeur attendra l'instanciation.
+    // Live instance? → write into `globs[i]` (i = rank
+    // in `gimps`) — else the value awaits instantiation.
     if let Some(map) = super::run::INSTS.get() {
         let mut map = map.lock().unwrap();
         if let Some(st) = map.get_mut(path) {
@@ -48,7 +48,7 @@ pub fn set_global(path: &str, n: &str, v: &Value, line: u32)
     Ok(Value::None)
 }
 
-/// Accès mémoire : instancie `path` si besoin, applique `f` à
+/// Memory access: instantiates `path` if needed, applies `f` to
 /// l'`Inst` cachée — `wasm_read`/`wasm_write` (mémoire exposée).
 fn with(path: &str, line: u32,
     f: impl FnOnce(&mut Inst) -> Result<Value, EvalError>)
@@ -70,7 +70,7 @@ fn with(path: &str, line: u32,
     })
 }
 
-/// `Value` Juv → `V` wasm selon le type param attendu.
+/// Juv `Value` → wasm `V` per the expected param type.
 pub fn arg_of(v: &Value, t: u8) -> Result<V, String> {
     Ok(match (t, v) {
         (0x7f, Value::Int(i)) => V::I32(*i as i32),

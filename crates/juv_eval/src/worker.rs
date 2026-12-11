@@ -1,10 +1,10 @@
-//! Moteur de worker persistant (M7), partagé par `pyworker` et
-//! `jsworker` : un process vivant, protocole lignes-JSON —
-//!   `{"m":mod,"f":fn,"a":[..]}`  → appel `mod.fn(*a)`
+//! Persistent worker engine (M7), shared by `pyworker` and
+//! `jsworker`: one living process, JSON-lines protocol —
+//!   `{"m":mod,"f":fn,"a":[..]}`  → `mod.fn(*a)` call
 //!   `{"h":id,"f":m,"a":[..]}`    → méthode d'objet distant
 //! Réponses `{"ok":true,"r":v}` / `{"ok":true,"h":id}` (résultat non
 //! sérialisable → handle `fobj`) / `{"ok":false,"e":msg}`.
-//! Mutex (un seul tuyau), spawn paresseux, respawn + retry si mort.
+//! Mutex (one pipe), lazy spawn, respawn + retry if dead.
 
 use crate::error::EvalError;
 use crate::json_parse::{from_json, Json};
@@ -25,7 +25,7 @@ impl Drop for Worker {
 }
 
 impl Worker {
-    /// Lance `cmd` avec stdin/stdout pipés, stderr hérité.
+    /// Launches `cmd` with piped stdin/stdout, inherited stderr.
     pub fn spawn(mut cmd: Command) -> Result<Self, EvalError> {
         let mut child = cmd
             .stdin(Stdio::piped())
@@ -39,14 +39,14 @@ impl Worker {
     }
 }
 
-/// `OnceLock<Mutex<Option<Worker>>>` initialisé vide.
+/// `OnceLock<Mutex<Option<Worker>>>` initialized empty.
 pub fn slot(
     s: &'static OnceLock<Mutex<Option<Worker>>>,
 ) -> MutexGuard<'static, Option<Worker>> {
     s.get_or_init(|| Mutex::new(None)).lock().unwrap()
 }
 
-/// Requête → réponse (une ligne chaque sens). `Err` = worker mort.
+/// Request → response (one line each way). `Err` = dead worker.
 fn ask(w: &mut Worker, req: &str) -> Result<String, ()> {
     w.stdin
         .write_all(req.as_bytes())
@@ -60,9 +60,9 @@ fn ask(w: &mut Worker, req: &str) -> Result<String, ()> {
     }
 }
 
-/// Envoi ; worker mort → Drop, respawn, une seule retentative.
-/// `kind` tague le dict-handle (`"py"`/`"js"`) ; `label` nomme le
-/// pont dans les erreurs (`"python"`/`"node"`).
+/// Send; dead worker → Drop, respawn, a single retry.
+/// `kind` tags the dict-handle (`"py"`/`"js"`); `label` names the
+/// bridge in errors (`"python"`/`"node"`).
 pub fn roundtrip(
     s: &'static OnceLock<Mutex<Option<Worker>>>,
     spawn: impl Fn() -> Result<Worker, EvalError>,
@@ -88,7 +88,7 @@ pub fn roundtrip(
     ))
 }
 
-/// Sérialise les args en JSON pour le champ `"a"`.
+/// Serializes args to JSON for the `"a"` field.
 pub fn args_json(
     a: &[crate::value::Value],
     name: &str,
@@ -99,7 +99,7 @@ pub fn args_json(
 }
 
 /// `,"k":{...}` ou `""` — kwargs distants (Python `**kwargs` ;
-/// côté Node le dernier arg reçoit l'objet).
+/// on the Node side the last arg receives the object).
 pub fn kw_json(
     named: &[(String, crate::value::Value)],
     name: &str,

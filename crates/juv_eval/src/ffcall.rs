@@ -1,7 +1,7 @@
-//! `call_foreign` — marshalling par kind runtime → ABI i64
-//! universelle puis `native_call` (scindé de `foreign.rs` ≤150).
-//! Buffers/CString gardés vivants pendant l'appel ; `-> str` copie
-//! le `char*` C (mémoire au callee — pas de free ici).
+//! `call_foreign` — marshalling by runtime kind → universal i64
+//! ABI then `native_call` (split from `foreign.rs` ≤150).
+//! Buffers/CString kept alive during the call; `-> str` copies
+//! the C `char*` (callee memory — no free here).
 
 use crate::env::Env;
 use crate::error::EvalError;
@@ -10,8 +10,8 @@ use crate::value::Value;
 use juv_cgen::Ty;
 use std::ffi::{CStr, CString};
 
-/// Appel d'une fn `foreign` : marshalling par kind runtime → i64.
-/// `None` = `name` n'est pas une déclaration foreign.
+/// Calls a `foreign` fn: marshalling by runtime kind → i64.
+/// `None` = `name` isn't a foreign declaration.
 /// `ctx`/`env` servent aux callbacks Juv→C (Func → trampoline).
 pub fn call_foreign(
     name: &str,
@@ -20,12 +20,12 @@ pub fn call_foreign(
     ctx: &Ctx,
     env: &Env,
 ) -> Option<Result<Value, EvalError>> {
-    // I-4 PPS : capacité liée → routé vers l'impl résolue.
+    // I-4 PPS: bound capability → routed to the resolved impl.
     if let Some(r) = crate::caps::call_cap(name, args, line, ctx, env) {
         return Some(r);
     }
     let Some((arity, ret)) = juv_cgen::foreign_sig(name) else {
-        // M7 — pas dans le registre C : `python:` ou `node:`.
+        // M7 — not in the C registry: `python:` or `node:`.
         if let Some(r) = crate::pybridge::call_py(name, args, line) {
             return Some(r);
         }
@@ -40,8 +40,8 @@ pub fn call_foreign(
             line,
         )));
     }
-    // Buffers et CString gardés vivants pendant l'appel ; slots
-    // de callbacks libérés en fin d'appel (usage synchrone).
+    // Buffers and CString kept alive during the call; callback
+    // slots freed at call end (synchronous use).
     let mut bufs: Vec<Vec<i64>> = Vec::new();
     let mut cstrs: Vec<CString> = Vec::new();
     let mut cbs: Vec<usize> = Vec::new();
@@ -86,9 +86,9 @@ pub fn call_foreign(
                 bufs.push(b);
                 bits.push(bufs.last().unwrap().as_ptr() as i64);
             }
-            // Dict → struct déclaré : buffer `i64*` des champs dans
-            // l'ordre du layout (passage par pointeur — la fn C doit
-            // prendre `T*`/`void*`).
+            // Dict → declared struct: `i64*` buffer of fields in
+            // layout order (passed by pointer — the C fn must
+            // take `T*`/`void*`).
             Value::Dict(d) => match crate::ffstruct::marshal_struct(
                 name, d, &mut cstrs, line,
             ) {
@@ -137,14 +137,14 @@ pub fn call_foreign(
                 Value::Str(CStr::from_ptr(p).to_string_lossy().into_owned())
             }
         },
-        // `-> Point` : pointeur `i64*` sur les slots de champs →
-        // Dict Juv (layout déclaré par `struct`). Pointeur nul →
+        // `-> Point`: `i64*` pointer to field slots →
+        // Juv Dict (layout declared by `struct`). Null pointer →
         // none ; mémoire au callee.
         Ty::Struct(sn) => match crate::ffstruct::decode_struct(sn, r, line) {
             Ok(v) => v,
             Err(e) => return Some(Err(e)),
         },
-        // `-> none` et tout type non passé en retour : `none`.
+        // `-> none` and any non-returned type: `none`.
         _ => Value::None,
     }))
 }

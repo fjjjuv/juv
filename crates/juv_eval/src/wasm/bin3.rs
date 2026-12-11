@@ -1,11 +1,11 @@
 //! Sections secondaires (T2) — `init_expr` (`const` et
-//! `global.get` seuls, terminé par `end`), globals, tags
+//! `global.get` only, terminated by `end`), globals, tags
 //! (exceptions), data.
 
 use super::bin::{Mod, V};
 use super::rd::R;
 
-/// `expr` constante terminée par `end` : consts + global.get.
+/// Constant `expr` terminated by `end`: consts + global.get.
 pub fn init_expr(r: &mut R, m: &Mod) -> Result<V, String> {
     let v = match r.u8()? {
         0x41 => V::I32(r.i32()?),
@@ -13,7 +13,7 @@ pub fn init_expr(r: &mut R, m: &Mod) -> Result<V, String> {
         0x43 => V::F32(r.f32()?),
         0x44 => V::F64(r.f64()?),
         // `global.get` : espace index = importées ++ locales —
-        // les importées n'ont pas de valeur au parse (inst).
+        // imported ones have no value at parse (inst).
         0x23 => {
             let i = r.u32()? as usize;
             if i < m.gimps.len() {
@@ -30,7 +30,7 @@ pub fn init_expr(r: &mut R, m: &Mod) -> Result<V, String> {
     Ok(v)
 }
 
-/// Offset `i32` d'un segment actif (elem/data).
+/// `i32` offset of an active segment (elem/data).
 pub fn off_expr(r: &mut R, m: &Mod) -> Result<u32, String> {
     let V::I32(o) = init_expr(r, m)? else {
         return Err("wasm : offset non-i32".into());
@@ -38,7 +38,7 @@ pub fn off_expr(r: &mut R, m: &Mod) -> Result<u32, String> {
     Ok(o as u32)
 }
 
-/// Globales déclarées : `(octet type, valeur init)`.
+/// Declared globals: `(type byte, init value)`.
 pub fn globals(r: &mut R, m: &mut Mod) -> Result<(), String> {
     for _ in 0..r.u32()? {
         let t = r.u8()?;
@@ -59,8 +59,8 @@ pub fn tags(r: &mut R, m: &mut Mod) -> Result<(), String> {
     Ok(())
 }
 
-/// Data : flag 0 actif mémoire 0, 1 passif (`data.drop`),
-/// 2 actif memidx explicite (multi-mémoire).
+/// Data: flag 0 active memory 0, 1 passive (`data.drop`),
+/// 2 active explicit memidx (multi-memory).
 pub fn data(r: &mut R, m: &mut Mod) -> Result<(), String> {
     for _ in 0..r.u32()? {
         let off = match r.u32()? {

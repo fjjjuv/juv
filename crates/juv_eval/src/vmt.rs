@@ -1,7 +1,7 @@
-//! Bras `Call`/`TCall` de la boucle VM (`vm.rs`) — résolution de
-//! la cible (`Func`/`Closure(BoundFn)` → fn compilée + son home)
-//! puis chaînage de frame sur la pile partagée (zéro alloc) ou
-//! réutilisation en place pour l'appel terminal (TCO réelle).
+//! `Call`/`TCall` arms of the VM loop (`vm.rs`) — target
+//! resolution (`Func`/`Closure(BoundFn)` → compiled fn + its home)
+//! then frame chaining on the shared stack (zero alloc) or
+//! in-place reuse for the tail call (real TCO).
 
 use crate::closures::ClosureBody;
 use crate::env::Env;
@@ -12,7 +12,7 @@ use crate::value::Value;
 use crate::vm::{compiled, err, Compiled, Fr};
 
 /// `Func(i)`/`Closure(BoundFn i)` → (index fn, env capturé
-/// éventuel). `cap` = env de DÉFINITION de la closure — peut
+/// `cap` = the closure's DEFINITION env — may
 /// différer de `Compiled.home` (def imbriqué appelé ailleurs).
 fn tgt(ctx: &Ctx, v: &[Value], fpos: usize) -> Option<(u32, Option<Env>)> {
     match v.get(fpos) {
@@ -26,18 +26,18 @@ fn tgt(ctx: &Ctx, v: &[Value], fpos: usize) -> Option<(u32, Option<Env>)> {
 }
 
 /// Issue de `Call` : `Push` = cible compilée — l'appelant empile
-/// l'état de la frame courante et saute (flatten call : une seule
-/// boucle de dispatch, pas de récursion Rust par appel) ; `Done` =
-/// l'appel a été résolu ici (builtin rapide ou `call_fn`).
+/// the current frame's state and jumps (flatten call: one
+/// dispatch loop, no Rust recursion per call); `Done` =
+/// the call was resolved here (fast builtin or `call_fn`).
 pub(super) enum Ck {
     Push(&'static Compiled, Env, usize),
     Done,
 }
 
-/// `Call(n)` — chemin chaud : cible compilée → `Ck::Push` (les args
-/// sont déjà contigus — la frame appelée démarre au-dessus de la
-/// cible `fpos+1`, dépilée au retour par `truncate(fpos)`) ; sinon
-/// `call_fn` (machinerie complète interpréteur).
+/// `Call(n)` — hot path: compiled target → `Ck::Push` (args
+/// are already contiguous — the callee frame starts above the
+/// target `fpos+1`, popped on return by `truncate(fpos)`); else
+/// `call_fn` (full interpreter machinery).
 pub(super) fn call(
     ctx: &Ctx,
     env: &Env,
@@ -46,7 +46,7 @@ pub(super) fn call(
     line: u32,
 ) -> Result<Ck, EvalError> {
     let fpos = fr.v.len() - n - 1;
-    // Builtin pur : args en place (slice — zéro alloc), chaîne de
+    // Pure builtin: args in place (slice — zero alloc),
     // nom-interceptions sautée (foreign/hof/capable/shm/…).
     if let Some(&Value::Builtin(nm)) = fr.v.get(fpos) {
         if crate::vmg::fast_builtin(nm, n, &fr.v[fpos + 1..]) {
@@ -58,9 +58,9 @@ pub(super) fn call(
         }
     }
     if let Some((i, cap)) = tgt(ctx, fr.v, fpos) {
-        // `env` n'est qu'un indice de compile (home_of résolu dedans,
-        // cache par index). `c2.home` = env de définition. Cible
-        // dans la carte cristal → chemin complet (déopt à honorer).
+        // `env` is only a compile hint (`home_of` resolved inside,
+        // cached by index). `c2.home` = definition env. Target
+        // in the crystal map → full path (deopt to honor).
         let no_crys = !crate::traces::crystal_on()
             || !crate::traces::crystal_known(&ctx.fns[i as usize].name);
         if no_crys {
@@ -69,8 +69,8 @@ pub(super) fn call(
             {
                 let b2 = fpos + 1;
                 fr.v.resize(b2 + c2.nslots as usize, Value::None);
-                // Fenêtre registres de la callee à zéro (les tags
-                // d'une frame morte à ces adresses sont du poison).
+                // Callee's register window zeroed (tags of a
+                // dead frame at those addresses are poison).
                 let e2 = b2 + c2.nslots as usize;
                 if fr.regs.len() < e2 {
                     fr.regs.resize(e2, crate::vmty::TSlot::Z);
@@ -87,17 +87,17 @@ pub(super) fn call(
     Ok(Ck::Done)
 }
 
-/// Issue de `TCall` : `Tail` = la frame a été réutilisée (code +
-/// env à substituer), `Ret` = chemin lent — `v` est la valeur de
-/// retour de la fn courante.
+/// `TCall` outcome: `Tail` = frame was reused (code + env
+/// to substitute), `Ret` = slow path — `v` is the current
+/// fn's return value.
 pub(super) enum Tc {
     Tail(&'static Compiled, Env),
     Ret(Value),
 }
 
-/// `TCall(n)` — appel terminal : la frame est RÉUTILISÉE (args →
-/// nouvelles locals ; `cur`/`cenv` échangés par l'appelant après
-/// le match — le scrutinee emprunte `cur`).
+/// `TCall(n)` — tail call: the frame is REUSED (args → new
+/// locals; `cur`/`cenv` swapped by the caller after the match —
+/// the scrutinee borrows `cur`).
 pub(super) fn tcall(
     ctx: &Ctx,
     env: &Env,
@@ -108,7 +108,7 @@ pub(super) fn tcall(
 ) -> Result<Tc, EvalError> {
     let fpos = fr.v.len() - n - 1;
     if let Some((i, cap)) = tgt(ctx, fr.v, fpos) {
-        // Cible dans la carte cristal → `call_fn` (déopt à honorer).
+        // Target in the crystal map → `call_fn` (deopt to honor).
         let no_crys = !crate::traces::crystal_on()
             || !crate::traces::crystal_known(&ctx.fns[i as usize].name);
         let c2 = if no_crys {
@@ -118,8 +118,8 @@ pub(super) fn tcall(
         };
         if let Some(c2) = c2 {
             let fenv = cap.unwrap_or_else(|| c2.home.clone());
-            // Zéro-copie : les args sont déplacés en place vers
-            // les slots de la frame réutilisée (zéro alloc).
+            // Zero-copy: args are moved in place into
+            // the reused frame's slots (zero alloc).
             for k in 0..n {
                 fr.v[base + k] =
                     std::mem::replace(&mut fr.v[fpos + 1 + k], Value::None);
@@ -127,7 +127,7 @@ pub(super) fn tcall(
             fr.v.truncate(base + n);
             fr.v.resize(base + c2.nslots as usize, Value::None);
             fr.top = base + c2.nslots as usize;
-            // Frame réutilisée : registres de la fenêtre réinitialisés.
+            // Reused frame: the window's registers reset.
             fr.regs.truncate(base);
             fr.regs.resize(fr.top, crate::vmty::TSlot::Z);
             fr.iters.clear();

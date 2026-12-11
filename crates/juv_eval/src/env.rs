@@ -1,19 +1,19 @@
-//! Environnements : chaîne de scopes (frame courante → parent → ...).
+//! Environments: scope chain (current frame → parent → ...).
 //!
-//! Une frame est un `RwLock<HashMap>` dans un `Arc` : les lectures
-//! concurrentes (lookup parallèle des deux branches causales) ne se
-//! bloquent pas entre elles — sinon le parallélisme se serialise sur
-//! le mutex du scope global à chaque lookup.
+//! A frame is a `RwLock<HashMap>` inside an `Arc`: concurrent
+//! reads (parallel lookup of the two causal branches) don't
+//! block each other — otherwise parallelism would serialize
+//! on the global scope's mutex at every lookup.
 
 use crate::value::Value;
 use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, RwLock};
 
-/// Génération globale des liaisons — bumpée à CHAQUE écriture de
-/// variable (`set`/`assign`, tout scope) ; les inline-caches
-/// `LoadG` de la VM la comparent pour invalider. 64 bits : ne
-/// déborde jamais en pratique.
+/// Global binding generation — bumped on EVERY variable
+/// write (`set`/`assign`, any scope); the VM's `LoadG`
+/// inline caches compare it to invalidate. 64 bits:
+/// never overflows in practice.
 static VGEN: AtomicU64 = AtomicU64::new(1);
 pub(crate) fn vgen() -> u64 {
     VGEN.load(Ordering::Relaxed)
@@ -22,16 +22,16 @@ fn vgen_bump() {
     VGEN.fetch_add(1, Ordering::Relaxed);
 }
 
-/// Frame de scope : variables locales + lien vers le parent.
-/// `globals` = noms déclarés `global x` dans ce scope (écriture →
-/// racine, comme Python).
+/// Scope frame: local variables + link to the parent.
+/// `globals` = names declared `global x` in this scope (writes →
+/// root, like Python).
 struct Frame {
     vars: RwLock<HashMap<String, Value>>,
     globals: RwLock<HashSet<String>>,
     parent: Option<Env>,
 }
 
-/// Scope = pointeur partageable vers une frame.
+/// Scope = shareable pointer to a frame.
 #[derive(Clone)]
 pub struct Env {
     frame: Arc<Frame>,
@@ -49,7 +49,7 @@ impl Env {
         }
     }
 
-    /// Scope enfant (corps de fonction, bloc).
+    /// Child scope (function body, block).
     pub fn child(&self) -> Self {
         Self {
             frame: Arc::new(Frame {
@@ -60,13 +60,13 @@ impl Env {
         }
     }
 
-    /// `global x` — les assignations de `x` dans CE scope vont à la
-    /// racine (les lectures suivent déjà la chaîne de parents).
+    /// `global x` — assignments of `x` in THIS scope go to the
+    /// root (reads already follow the parent chain).
     pub fn declare_global(&self, name: &str) {
         self.frame.globals.write().unwrap().insert(name.to_string());
     }
 
-    /// La frame racine (module) en bout de chaîne.
+    /// The root (module) frame at the end of the chain.
     pub fn root_env(&self) -> Env {
         match &self.frame.parent {
             Some(p) => p.root_env(),
@@ -74,9 +74,9 @@ impl Env {
         }
     }
 
-    /// Lie un nom dans la frame courante.
+    /// Binds a name in the current frame.
     pub fn set(&self, name: &str, v: Value) {
-        // `get_mut` d'abord : une réécriture ne re-alloue pas la clé.
+        // `get_mut` first: rewriting doesn't re-allocate the key.
         let mut m = self.frame.vars.write().unwrap();
         match m.get_mut(name) {
             Some(s) => *s = v,
@@ -88,25 +88,25 @@ impl Env {
         vgen_bump();
     }
 
-    /// Frame racine (module) ? Un `def` sous racine ne capture
-    /// rien — la VM peut le lier en `Func` direct.
+    /// Root (module) frame? A `def` under root captures
+    /// nothing — the VM can bind it as a direct `Func`.
     pub fn is_root(&self) -> bool {
         self.frame.parent.is_none()
     }
 
-    /// Même frame sous-jacente ? (pointeur — inline cache VM :
-    /// le cache `LoadG` n'est valable que sous `Compiled.home`.)
+    /// Same underlying frame? (pointer — VM inline cache:
+    /// the `LoadG` cache is only valid under `Compiled.home`.)
     pub(crate) fn same_env(&self, other: &Env) -> bool {
         Arc::ptr_eq(&self.frame, &other.frame)
     }
 
-    /// Recherche dans la frame courante UNIQUEMENT (chemin rapide :
-    /// frame locale propre au thread → lock non contentié).
+    /// Lookup in the current frame ONLY (fast path:
+    /// thread-local frame → uncontended lock).
     pub fn get_local(&self, name: &str) -> Option<Value> {
         self.frame.vars.read().unwrap().get(name).cloned()
     }
 
-    /// Recherche remontant la chaîne de scopes (read lock par frame).
+    /// Lookup walking up the scope chain (read lock per frame).
     pub fn get(&self, name: &str) -> Option<Value> {
         let v = self.frame.vars.read().unwrap().get(name).cloned();
         match v {
@@ -115,10 +115,10 @@ impl Env {
         }
     }
 
-    /// Écrit dans la frame qui possède le nom, sinon dans la courante.
-    /// Un nom déclaré `global` écrit à la racine, point.
-    /// La recherche remonte TOUTE la chaîne de scopes — `m = 1` dans
-    /// un `if` imbriqué dans un `for` doit trouver le `m` de la fn.
+    /// Writes in the frame owning the name, else in the current one.
+    /// A name declared `global` writes at the root, period.
+    /// The lookup walks the WHOLE scope chain — `m = 1` in
+    /// an `if` nested in a `for` must find the fn's `m`.
     pub fn assign(&self, name: &str, v: Value) {
         if self.frame.globals.read().unwrap().contains(name) {
             self.root_env().set(name, v);

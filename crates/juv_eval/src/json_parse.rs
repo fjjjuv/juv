@@ -1,11 +1,11 @@
 //! Parseur JSON minimal zéro-dépendance (résultats du pont Python
-//! M7) — `from_json` → `Json`, puis conversion vers `Value` selon
-//! le `-> ty` déclaré (dans `pybridge.rs`).
+//! M7) — `from_json` → `Json`, then conversion to `Value` by
+//! the declared `-> ty` (in `pybridge.rs`).
 
 use std::collections::BTreeMap;
 
-/// Valeur JSON intermédiaire (un nombre peut viser `-> int` ou
-/// `-> float` — le kind ne peut pas être décidé à la lecture).
+/// Intermediate JSON value (a number may target `-> int` or
+/// `-> float` — the kind can't be decided while reading).
 #[derive(Debug, Clone)]
 pub enum Json {
     Null,
@@ -16,7 +16,7 @@ pub enum Json {
     Obj(BTreeMap<String, Json>),
 }
 
-/// Parse un document JSON complet (une valeur + espaces ignorés).
+/// Parses a complete JSON document (one value + trailing space).
 pub fn from_json(src: &str) -> Result<Json, String> {
     let mut p = P { b: src.as_bytes(), i: 0 };
     p.ws();
@@ -45,7 +45,7 @@ impl P<'_> {
             Some(b'n') => self.lit("null", Json::Null),
             Some(b't') => self.lit("true", Json::Bool(true)),
             Some(b'f') => self.lit("false", Json::Bool(false)),
-            // `json.loads` Python produit NaN/Infinity — on les lit
+            // Python's `json.loads` produces NaN/Infinity — we read
             Some(b'N') => self.lit("NaN", Json::Num(f64::NAN)),
             Some(b'I') => self.lit("Infinity", Json::Num(f64::INFINITY)),
             Some(b'-') if self.b.get(self.i + 1) == Some(&b'I') => {

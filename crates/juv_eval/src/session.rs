@@ -1,9 +1,9 @@
-//! Session d'évaluation persistante — le cœur du REPL.
+//! Persistent evaluation session — the REPL's core.
 //!
-//! Le GSP est **append-only** : chaque saisie est descendue dans le
-//! même graphe (NodeIds stables, déduplication entre lignes — taper
-//! `x+1` dix fois n'ajoute qu'un nœud). L'environnement survit entre
-//! les saisies. C'est l'embryon de la "compilation incrémentale totale".
+//! The GSP is **append-only**: each input is lowered into the
+//! same graph (stable NodeIds, dedup between lines — typing
+//! `x+1` ten times adds only one node). The environment survives
+//! between inputs. It's the embryo of "total incremental compilation".
 
 use crate::env::Env;
 use crate::error::Flow;
@@ -14,7 +14,7 @@ use crate::eval_stmt::{
 use crate::value::Value;
 use juv_gsp::{lower_module, Graph, NodeId, NodeKind};
 
-/// Une session : graphe cumulatif + scope global persistant.
+/// A session: cumulative graph + persistent global scope.
 pub struct Session {
     pub g: Graph,
     env: Env,
@@ -33,7 +33,7 @@ impl Session {
         Self::at(std::path::PathBuf::from("."))
     }
 
-    /// Session avec répertoire de base pour les `import`.
+    /// Session with a base directory for `import`s.
     pub fn at(base: std::path::PathBuf) -> Self {
         crate::init_parallelism();
         Self {
@@ -44,13 +44,13 @@ impl Session {
         }
     }
 
-    /// Évalue un fragment de source : parse, lower dans le graphe
-    /// persistant, exécute les statements. Les fonctions déjà
-    /// enregistrées restent ; les nouvelles s'ajoutent.
-    /// Retourne la valeur de la dernière expression (écho REPL).
+    /// Evaluates a source fragment: parse, lower into the
+    /// persistent graph, run the statements. Already-registered
+    /// functions stay; new ones are added.
+    /// Returns the last expression's value (REPL echo).
     pub fn eval_source(&mut self, src: &str) -> Result<Option<String>, String> {
         let module = juv_syntax::parse_source(src).map_err(|e| e.to_string())?;
-        // Pré-passe : importer les fichiers AVANT de collecter les fns
+        // Pre-pass: import files BEFORE collecting fns
         crate::imports::resolve_imports(
             &mut self.g,
             &module,
@@ -88,17 +88,17 @@ impl Session {
         Ok(None)
     }
 
-    /// Accès au graphe (pour `juv graph`, debug, métriques).
+    /// Graph access (for `juv graph`, debug, metrics).
     pub fn graph(&self) -> &Graph {
         &self.g
     }
 
-    /// NodeId racine du dernier module évalué (si besoin).
+    /// Root NodeId of the last evaluated module (if needed).
     pub fn root(&self) -> Option<NodeId> {
         self.g.root
     }
 
-    /// Sauvegarde le GSP sur disque (format JUVG1).
+    /// Saves the GSP to disk (JUVG1 format).
     pub fn save_graph(&self, path: &str) -> Result<(), String> {
         let mut f = std::fs::File::create(path).map_err(|e| e.to_string())?;
         let mut w = std::io::BufWriter::new(&mut f);
@@ -107,14 +107,14 @@ impl Session {
         w.flush().map_err(|e| e.to_string())
     }
 
-    /// Remplace le GSP par celui d'un fichier (l'env est conservé ;
-    /// les fonctions sont re-résolues à la prochaine évaluation).
+    /// Replaces the GSP with a file's (env is kept;
+    /// functions are re-resolved at the next evaluation).
     pub fn load_graph(&mut self, path: &str) -> Result<(), String> {
         let f = std::fs::File::open(path).map_err(|e| e.to_string())?;
         let mut r = std::io::BufReader::new(f);
         self.g = juv_gsp::persist::load(&mut r).map_err(|e| e.to_string())?;
-        // Closures, homes et envs de modules pointaient vers l'ANCIEN
-        // graphe : NodeIds obsolètes → Rt neuf réinitialise tout.
+        // Closures, homes and module envs pointed to the OLD
+        // graph: stale NodeIds → a fresh Rt resets everything.
         self.rt = crate::rt::Rt::new();
         Ok(())
     }

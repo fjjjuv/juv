@@ -1,5 +1,5 @@
 //! ABI canonique — `lift` : valeurs core brutes → `Json`
-//! (scalaire direct ; `string` utf8 → `(ptr,len)` lus dans la
+//! (direct scalar; utf8 `string` → `(ptr,len)` read in the
 //! mémoire `opts.memory` — via retptr quand flat > 1).
 
 use super::bin::V;
@@ -49,7 +49,7 @@ pub fn lift(
     })
 }
 
-/// `n` i32 consécutifs à `off` dans `mem`.
+/// `n` consecutive i32 at `off` in `mem`.
 fn read_i32s(mem: &[u8], off: usize, n: usize) -> Result<(i32, i32), String> {
     if off + n * 4 > mem.len() {
         return Err("canon : retptr hors mémoire".into());
@@ -60,7 +60,7 @@ fn read_i32s(mem: &[u8], off: usize, n: usize) -> Result<(i32, i32), String> {
     Ok((g(0), g(1)))
 }
 
-/// Chaîne utf8 à `(ptr,len)` — bornes vérifiées.
+/// utf8 string at `(ptr,len)` — bounds checked.
 fn read_str(mem: &[u8], ptr: i32, len: i32) -> Result<String, String> {
     let (p, l) = (ptr as usize, len as usize);
     if p + l > mem.len() {

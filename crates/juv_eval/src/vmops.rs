@@ -1,4 +1,4 @@
-//! Petits bras de la boucle VM : unaires (Neg/Not/ToBool/Dup) et
+//! Small VM-loop arms: unary (Neg/Not/ToBool/Dup) and
 //! fusions peephole (CmpJ/CmpJK = binop+saut ; SBin2St/SBinKSt =
 //! binop+store) — `Some(saut)` ou `None` = `pc += 1`.
 

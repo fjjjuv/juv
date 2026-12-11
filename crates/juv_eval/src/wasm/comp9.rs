@@ -1,10 +1,10 @@
 //! ABI canonique exécutée (`canon lift`) — `call_func` :
 //! params Juv → `lower` (scalaires directs ; `string` utf8 écrite
-//! via `realloc` dans la mémoire `opts.memory` → `(i32,i32)`) ;
+//! via `realloc` in `opts.memory` memory → `(i32,i32)`);
 //! résultat → `lift` (scalaire direct ; `string`/`list` → flat>1
-//! donc retptr i32 → `(ptr,len)` lus en mémoire) ; `post-return`
-//! appelé avec les résultats bruts. Composite (record, list…) →
-//! `Err` honnête — jamais de valeur adaptée à moitié.
+//! so retptr i32 → `(ptr,len)` read in memory); `post-return`
+//! called with raw results. Composite (record, list…) → honest
+//! `Err` — never a half-adapted value.
 
 use super::bin::V;
 use super::comp::*;
@@ -12,7 +12,7 @@ use super::wlink;
 use crate::json_parse::Json;
 use crate::value::Value;
 
-/// `funcs[fi]` appelée avec `a` args Juv → `Json`.
+/// `funcs[fi]` called with `a` Juv args → `Json`.
 pub fn call_func(c: &Comp, fi: u32, a: &[Value]) -> Result<Json, String> {
     let Some(CFunc::Lift { cf, o, ps, rs }) = c.funcs.get(fi as usize)
     else {
@@ -52,7 +52,7 @@ pub fn call_func(c: &Comp, fi: u32, a: &[Value]) -> Result<Json, String> {
     Ok(j)
 }
 
-/// `Value` Juv → valeurs core aplaties (push dans `vs`).
+/// Juv `Value` → flattened core values (push into `vs`).
 /// `string` : `realloc(0,0,1,len)` → ptr, octets utf8 → `(ptr,len)`.
 fn lower(
     st: &mut super::run::Inst,
@@ -98,8 +98,8 @@ fn lower(
     Ok(())
 }
 
-/// `string` utf8 : realloc(alloue) → écriture dans `mems[mem]` →
-/// `(ptr, len)` aplatis. `realloc`/`memory` requis par l'ABI.
+/// utf8 `string`: realloc(alloc) → write into `mems[mem]` →
+/// flattened `(ptr, len)`. `realloc`/`memory` required by the ABI.
 fn lower_str(
     st: &mut super::run::Inst,
     selfpool: u32,

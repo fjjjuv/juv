@@ -1,6 +1,6 @@
 //! Conteneurs JSON `[v, …]` / `{"k": v, …}` — méthode `coll` du
-//! parseur (`P` vit dans `json_parse.rs` ; sous-module pour la
-//! limite de 150 lignes par fichier).
+//! parser (`P` lives in `json_parse.rs`; submodule for the
+//! 150 lines/file limit).
 
 use super::{Json, P};
 use std::collections::BTreeMap;

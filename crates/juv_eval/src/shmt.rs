@@ -1,13 +1,13 @@
-//! T1 — layout Arrow/TMAD typé dans shm + registre de pids.
+//! T1 — typed Arrow/TMAD layout in shm + pid registry.
 //!
-//! Bloc typé à `off` : `['TM' | dtype | ndim | dims… | data…]`
+//! Typed block at `off`: `['TM' | dtype | ndim | dims… | data…]`
 //! — dtype 1=i64 / 2=f64 (bits), dims = forme n-dim, data
-//! row-major. Auto-descriptif : `shm_get_t` reconstruit la
-//! liste imbriquée sans connaître la forme à l'avance.
+//! row-major. Self-describing: `shm_get_t` rebuilds the
+//! nested list without knowing the shape in advance.
 //!
 //! Registre de pids : header octets 24..63 = 5 slots u64 — un
-//! attachement y note son pid ; `shm_sweep` réclame les refs des
-//! pids morts (processus tué sans `shm_close`).
+//! attach notes its pid there; `shm_sweep` reclaims refs from
+//! dead pids (process killed without `shm_close`).
 
 use super::shm::{err, ptr_of};
 use crate::error::EvalError;
@@ -28,9 +28,9 @@ fn refcnt(p: usize) -> &'static AtomicU64 {
     unsafe { &*((p + 16) as *const AtomicU64) }
 }
 
-/// Attachement → réclame un slot libre du registre (CAS) ;
-/// déjà enregistré → rien (idempotent — `sweep` l'invoque).
-/// Registre plein = attachement non suivi (limite documentée).
+/// Attach → claims a free registry slot (CAS);
+/// already registered → nothing (idempotent — `sweep` calls it).
+/// Full registry = untracked attachment (documented limit).
 pub fn claim_pid(p: usize) {
     let me = std::process::id() as u64;
     if (0..SLOTS).any(|k| slot(p, k).load(Ordering::Acquire) == me) {
@@ -46,7 +46,7 @@ pub fn claim_pid(p: usize) {
     }
 }
 
-/// Détachement → libère SON slot (close propre ou sweep).
+/// Detach → frees ITS slot (clean close or sweep).
 pub fn drop_pid(p: usize) {
     let me = std::process::id() as u64;
     for k in 0..SLOTS {
@@ -54,8 +54,8 @@ pub fn drop_pid(p: usize) {
     }
 }
 
-/// `shm_sweep("t")` → nb de refs réclamées. Pour chaque pid mort
-/// : libère le slot + décrémente refs (l'attachement fantôme).
+/// `shm_sweep("t")` → nb of reclaimed refs. For each dead pid:
+/// frees the slot + decrements refs (the ghost attachment).
 pub fn sweep(name: &str, line: u32) -> Result<Value, EvalError> {
     let (p, _) = ptr_of(name, line)?;
     let mut n = 0i64;
@@ -69,13 +69,13 @@ pub fn sweep(name: &str, line: u32) -> Result<Value, EvalError> {
             n += 1;
         }
     }
-    // sweep attache aussi → son propre slot peut être réclamé ;
-    // on le ré-enregistre (claim idempotent sur slot déjà pris).
+    // sweep attaches too → its own slot may be reclaimed;
+    // re-register it (idempotent claim on a taken slot).
     claim_pid(p);
     Ok(Value::Int(n))
 }
 
-/// pid vivant ? Conservateur : tout doute → vivant (jamais de
+/// pid alive? Conservative: any doubt → alive (never
 /// réclamation erronée). POSIX `kill -0` ; Windows `tasklist`.
 fn alive(pid: u64) -> bool {
     if pid == std::process::id() as u64 {
@@ -104,8 +104,8 @@ fn alive(pid: u64) -> bool {
     }
 }
 
-/// `shm_put_t("t", off, tenseur)` — liste (imbriquée) d'ints ou
-/// de nums ; mixte int/float → dtype f64 avec promotion.
+/// `shm_put_t("t", off, tensor)` — (nested) list of ints or
+/// nums; mixed int/float → f64 dtype with promotion.
 pub fn put_t(name: &str, off: i64, v: &Value, line: u32) -> Result<Value, EvalError> {
     let mut dims = Vec::new();
     let mut dt = 1i64; // 1=i64, 2=f64

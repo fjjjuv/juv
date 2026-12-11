@@ -1,7 +1,7 @@
 //! Fonctions d'ordre supérieur — `map`, `filter`, `reduce`,
-//! `sorted(l, key)`. Elles ne peuvent PAS vivre dans juv_rt : elles
-//! rappellent des fonctions Juv (closures ou nommées) → besoin du
-//! `Ctx` d'évaluation. Interceptées dans `call_fn` avant le dispatch.
+//! `sorted(l, key)`. They CANNOT live in juv_rt: they
+//! call back Juv functions (closures or named) → needs the
+//! evaluation `Ctx`. Intercepted in `call_fn` before dispatch.
 
 use crate::env::Env;
 use crate::error::EvalError;
@@ -9,8 +9,8 @@ use crate::eval_expr::Ctx;
 use crate::eval_stmt::{call_fn, iter_items};
 use crate::value::Value;
 
-/// `Some(result)` si `name` est un HOF géré ici, `None` sinon (le
-/// caller dispatche alors vers `call_builtin` standard).
+/// `Some(result)` if `name` is a HOF handled here, `None` else (the
+/// caller then dispatches to standard `call_builtin`).
 pub fn call_hof(
     name: &str,
     args: &[Value],
@@ -20,7 +20,7 @@ pub fn call_hof(
 ) -> Result<Option<Value>, EvalError> {
     match name {
         "map" | "filter" | "reduce" => hof(name, args, ctx, env, line).map(Some),
-        // `sorted(l, key)` à 2 args seulement ; `sorted(l)` → builtin.
+        // `sorted(l, key)` with 2 args only; `sorted(l)` → builtin.
         "sorted" if args.len() == 2 => hof(name, args, ctx, env, line).map(Some),
         // DX.2 : pmap/pfilter/retry/timeout/memoize (hofx.rs).
         _ => crate::hofx::call(name, args, ctx, env, line),
@@ -63,7 +63,7 @@ fn hof(
             Ok(acc)
         }
         ("reduce", [f, it]) => {
-            // sans init : premier élément = acc
+            // no init: first element = acc
             let items = iter_items(it, line, false)?;
             let mut it2 = items.into_iter();
             let mut acc = it2

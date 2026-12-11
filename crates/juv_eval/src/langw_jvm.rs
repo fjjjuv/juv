@@ -1,16 +1,16 @@
 //! Pont JVM (T3) — worker `java` en mode source unique
 //! (`java JuvWorker.java`, JDK ≥11), protocole lignes-JSON
-//! identique à `pyworker`/`jsworker` : `{"m":cls,"f":m,"a":[..]}`,
-//! handles `h`, `g` = champ/getter, `__getitem__/__setitem__` sur
+//! identical to `pyworker`/`jsworker`: `{"m":cls,"f":m,"a":[..]}`,
+//! handles `h`, `g` = field/getter, `__getitem__/__setitem__` on
 //! List/Map/tableau. Classe `m` = FQN (`java.lang.Math`) ou classe
-//! utilisateur compilée dans le cwd (`-cp .` + `JUV_JAVA_CP`).
+//! compiled in the cwd (`-cp .` + `JUV_JAVA_CP`).
 
 use crate::error::EvalError;
 use crate::worker::Worker;
 use std::process::Command;
 
-/// Écrit le worker dans `%TEMP%/juv/` (une fois — contenu comparé)
-/// puis le lance en mode source : pas de `javac` exigé.
+/// Writes the worker into `%TEMP%/juv/` (once — content compared)
+/// then launches it in source mode: no `javac` required.
 pub fn spawn_java() -> Result<Worker, EvalError> {
     crate::langworker::exe(&["java"]).ok_or_else(|| {
         EvalError::new("foreign java : runtime introuvable", 0)
@@ -27,8 +27,8 @@ pub fn spawn_java() -> Result<Worker, EvalError> {
         std::fs::write(&src, crate::jvsrc::JVSCRIPT)
             .map_err(|e| EvalError::new(format!("worker java : {e}"), 0))?;
     }
-    // `-cp .` : `Class.forName("MonClass")` résout les classes
-    // utilisateur du cwd ; `JUV_JAVA_CP` ajoute des répertoires.
+    // `-cp .`: `Class.forName("MonClass")` resolves the user's
+    // classes from the cwd; `JUV_JAVA_CP` adds directories.
     let mut cp = String::from(".");
     if let Ok(extra) = std::env::var("JUV_JAVA_CP") {
         if !extra.is_empty() {

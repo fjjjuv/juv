@@ -1,7 +1,7 @@
 //! Ops table/réfs (T2) — `table.get/set/init/size/grow/fill`,
 //! `elem.drop`, `ref.null/is_null/func`. Convention : funcref =
-//! `V::I32(index fonction)`, référence nulle = `I32(-1)`
-//! (stocké `u32::MAX` dans `tab`).
+//! `V::I32(function index)`, null ref = `I32(-1)`
+//! (stored `u32::MAX` in `tab`).
 
 use super::bin::V;
 use super::dec::Op;
@@ -12,7 +12,7 @@ fn rf(v: i32) -> V {
     V::I32(v)
 }
 
-/// Exécute un op table/réf — `op` est l'une des variantes
+/// Executes a table/ref op — `op` is one of the variants
 /// `Tab*`/`Ref*`.
 pub fn tab(st: &mut Inst, op: &Op, vs: &mut Vec<V>)
     -> Result<(), String>

@@ -1,7 +1,7 @@
-//! Pont Node.js persistant (M7) — worker `node` (moteur dans
-//! `worker.rs`) ; `f` pointé traversé après `require(m)` ; `enc`
-//! garde `undefined`/fn/bigint/circulaire dans `O` (objets distants) ;
-//! `o.apply` préserve `this` pour les méthodes (`"h"` présent).
+//! Persistent Node.js bridge (M7) — `node` worker (engine in
+//! `worker.rs`); `f` pointed through after `require(m)`; `enc`
+//! keeps `undefined`/fn/bigint/circular in `O` (remote objects);
+//! `o.apply` preserves `this` for methods (`"h"` present).
 
 use crate::error::EvalError;
 use crate::json::json_str;
@@ -58,7 +58,7 @@ fn spawn() -> Result<Worker, EvalError> {
     })
 }
 
-/// `require(m).f(args)` → `Json` brut (forme décidée par `-> ty`).
+/// `require(m).f(args)` → raw `Json` (shape decided by `-> ty`).
 pub fn call(m: &str, f: &str, a: &[Value], line: u32) -> Result<Json, EvalError> {
     let r = format!(
         "{{\"m\":{},\"f\":{},\"a\":{}}}",
@@ -71,11 +71,11 @@ pub fn call(m: &str, f: &str, a: &[Value], line: u32) -> Result<Json, EvalError>
 
 /// T2 — export wasm `path.f(args)` → `Json` brut. Args = nombres
 /// JSON (i64 > 2^53 perd en précision — limite du pont v0).
-/// `wstr` : `-> str` = pointeur i32 vers chaîne NUL-terminée dans
-/// la mémoire de l'instance — **host maison seulement** (Node n'a
-/// pas accès à la mémoire : échec → erreur directe).
-/// Host maison `wasm::call` d'abord (zéro dépendance) ; le worker
-/// Node reste le secours (imports, opcodes hors sous-ensemble).
+/// `wstr`: `-> str` = i32 pointer to NUL-terminated string in
+/// the instance's memory — **house host only** (Node has no
+/// memory access: failure → direct error).
+/// House host `wasm::call` first (zero deps); the Node
+/// worker stays as fallback (imports, out-of-subset opcodes).
 pub fn call_wasm(
     path: &str,
     f: &str,
@@ -109,7 +109,7 @@ pub fn get_prop(id: i64, name: &str, line: u32) -> Result<Json, EvalError> {
     roundtrip(&W, spawn, &r, name, "js", "node", line)
 }
 
-/// `O[id].name(args)` → `Json` brut ; kwargs → dernier arg objet.
+/// `O[id].name(args)` → raw `Json`; kwargs → last arg object.
 pub fn call_method(
     id: i64,
     name: &str,

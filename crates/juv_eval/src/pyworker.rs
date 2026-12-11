@@ -1,7 +1,7 @@
-//! Pont Python persistant (M7) — worker `python -u` (moteur dans
-//! `worker.rs`) ; `f` pointé traversé après `__import__` ; `enc`
-//! garde tout résultat non sérialisable dans `OBJS` (objets
-//! distants). Bonus : l'état Python survit entre appels Juv.
+//! Persistent Python bridge (M7) — `python -u` worker (engine in
+//! `worker.rs`); `f` pointed through after `__import__`; `enc`
+//! keeps any non-serializable result in `OBJS` (remote objects).
+//! Bonus: Python state survives between Juv calls.
 
 use crate::error::EvalError;
 use crate::json::json_str;
@@ -14,7 +14,7 @@ use std::sync::{Mutex, OnceLock};
 static W: OnceLock<Mutex<Option<Worker>>> = OnceLock::new();
 static PY_EXE: OnceLock<String> = OnceLock::new();
 
-/// `python` puis `python3` — `""` = absent.
+/// `python` then `python3` — `""` = absent.
 fn py_exe() -> Option<String> {
     match PY_EXE.get_or_init(|| {
         ["python", "python3"]
@@ -98,7 +98,7 @@ fn spawn() -> Result<Worker, EvalError> {
     })
 }
 
-/// `mod.fn(args)` → `Json` brut (forme décidée par `-> ty`).
+/// `mod.fn(args)` → raw `Json` (shape decided by `-> ty`).
 pub fn call(m: &str, f: &str, a: &[Value], line: u32) -> Result<Json, EvalError> {
     let r = format!(
         "{{\"m\":{},\"f\":{},\"a\":{}}}",

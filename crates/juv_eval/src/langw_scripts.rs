@@ -1,10 +1,10 @@
-//! Scripts des workers ruby/php — extraits de `langworker.rs`
-//! (règle ≤150 lignes/fichier). Voir `langworker::spawn` pour
-//! le lancement (`ruby -e` / `php -r`).
+//! ruby/php worker scripts — extracted from `langworker.rs`
+//! (≤150 lines/file rule). See `langworker::spawn` for
+//! launching (`ruby -e` / `php -r`).
 
 /// Script ruby : `m` = nom de module/classe (`Math`, `JSON`…),
-/// `f` pointé traversé puis `.send` — non sérialisable → handle `h`
-/// (`h.m`/`h[k]`/`h[k]=`/`h.attr` comme les autres workers).
+/// `f` pointed through then `.send` — non-serializable → handle `h`
+/// (`h.m`/`h[k]`/`h[k]=`/`h.attr` like the other workers).
 pub(super) const RBSCRIPT: &str = r##"require 'json'
 O=[]
 def enc(v)
@@ -33,8 +33,8 @@ STDIN.each_line{|l|
     puts JSON.generate({'ok'=>false,'e'=>"#{e.class}: #{e.message}"})
   end}"##;
 
-/// Script php : `m` = nom de classe (`Math`→fonction directe si vide)
-/// `f` = méthode statique ou fonction ; objets → handle `h`.
+/// php script: `m` = class name (`Math`→direct fn if empty)
+/// `f` = static method or function; objects → handle `h`.
 pub(super) const PHPSCRIPT: &str = r#"$O=[];
 function enc($v){global $O;
   if(is_null($v)||is_bool($v)||is_numeric($v)||is_string($v))return['ok'=>true,'r'=>$v];

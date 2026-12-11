@@ -1,8 +1,8 @@
-//! Imports Juv (T2) — `wasm_imp("f.wasm", "nom", f)` : une
-//! fonction Juv sert d'import hôte au module (interop
-//! bidirectionnelle). `(ctx, env)` de l'appelant sont posés en
-//! thread-local par `call_js` le temps de l'exécution — appels
-//! directs `wasm::call` (tests) → « hors contexte » refusé.
+//! Juv imports (T2) — `wasm_imp("f.wasm", "nom", f)`: a Juv
+//! function serves as a host import to the module (bidirectional
+//! interop). The caller's `(ctx, env)` are set thread-local by
+//! `call_js` for the execution — direct `wasm::call` calls (tests)
+//! → "out of context" refused.
 
 use super::bin::V;
 use super::run::Inst;
@@ -14,17 +14,17 @@ use std::cell::Cell;
 use std::collections::BTreeMap;
 use std::sync::{Mutex, OnceLock};
 
-/// (fichier, nom import) → valeur appelable Juv.
+/// (file, import name) → callable Juv value.
 static IMPS: OnceLock<Mutex<BTreeMap<(String, String), Value>>> =
     OnceLock::new();
 
 thread_local! {
-    /// (ctx, env) sous forme de pointeurs — durée de vie bornée
-    /// à l'appel `foreign wasm:` synchronisé (aucun await).
+    /// (ctx, env) as pointers — lifetime bounded
+    /// to the synchronized `foreign wasm:` call (no await).
     static CALLER: Cell<(usize, usize)> = const { Cell::new((0, 0)) };
 }
 
-/// `wasm_imp("f.wasm", "nom", f)` — enregistre `f` comme
+/// `wasm_imp("f.wasm", "nom", f)` — registers `f` as
 /// implémentation de l'import `nom` (module quelconque).
 pub fn set_imp(path: &str, name: &str, f: &Value, line: u32)
     -> Result<Value, EvalError>
@@ -40,8 +40,8 @@ pub fn set_imp(path: &str, name: &str, f: &Value, line: u32)
     Ok(Value::None)
 }
 
-/// Garde RAII du couple (ctx, env) — `call_js` le pose avant
-/// `wasm::call`, `Drop` le retire quoi qu'il arrive.
+/// RAII guard of the (ctx, env) pair — `call_js` sets it before
+/// `wasm::call`, `Drop` removes it whatever happens.
 pub struct Guard;
 
 pub fn enter(ctx: &Ctx, env: &Env) -> Guard {
@@ -57,9 +57,9 @@ impl Drop for Guard {
     }
 }
 
-/// `host::call` retombe ici : `nom` enregistré pour `st.path` ?
-/// `rt` = type wasm du résultat (0 = aucun) — `arg_of` convertit
-/// le `Value` retourné vers le type déclaré.
+/// `host::call` lands here: `nom` registered for `st.path`?
+/// `rt` = wasm type of the result (0 = none) — `arg_of` converts
+/// the returned `Value` to the declared type.
 pub fn call(st: &Inst, _md: &str, nm: &str, a: &[V], rt: u8)
     -> Result<Option<V>, String>
 {
@@ -71,8 +71,8 @@ pub fn call(st: &Inst, _md: &str, nm: &str, a: &[V], rt: u8)
     if c == 0 {
         return Err("wasm_imp : appel hors contexte Juv".into());
     }
-    // SAFETY : `enter` a posé des `&` valides de l'appelant ;
-    // l'exécution wasm est synchrone — elles vivent tout l'appel.
+    // SAFETY: `enter` set valid `&`s of the caller; wasm
+    // execution is synchronous — they live the whole call.
     let (ctx, env) =
         unsafe { (&*(c as *const Ctx), &*(e as *const Env)) };
     let jargs = a.iter().map(|v| match v {

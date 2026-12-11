@@ -1,6 +1,6 @@
-//! Host Wasm maison (T2) — `.wasm` → exports appelables sans
-//! runtime externe (remplace le worker Node quand le module est
-//! dans le sous-ensemble : imports refusés, mémoire ≤64 Mio,
+//! House Wasm host (T2) — `.wasm` → callable exports without
+//! an external runtime (replaces the Node worker when the module
+//! fits the subset: imports refused, memory ≤64 MiB,
 //! opcodes MVP + conversions). `run::call` = point d'entrée.
 
 pub mod bin;

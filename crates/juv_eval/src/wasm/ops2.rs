@@ -1,5 +1,5 @@
 //! Ops mémoire (T2) — loads/stores/sign-extends, `memory.size`
-//! et `memory.grow` (plafond = `max` déclaré, 1024 pages sinon).
+//! and `memory.grow` (ceiling = declared `max`, 1024 pages else).
 //! `ma` = (memidx, offset) — multi-mémoire.
 
 use super::bin::V;
@@ -7,7 +7,7 @@ use super::dec::{Ma, Op};
 use super::ops::pop_i32;
 use super::run::Inst;
 
-/// Adresse effective `i32 + off` bornée à `n` octets.
+/// Effective address `i32 + off` bounded to `n` bytes.
 fn ea(vs: &mut Vec<V>, mem: usize, off: u32, n: usize) -> Result<usize, String> {
     let a = pop_i32(vs)? as u32 as usize + off as usize;
     if a + n > mem {
@@ -25,7 +25,7 @@ fn ld<const N: usize>(st: &mut Inst, vs: &mut Vec<V>, ma: Ma)
     Ok(mem[a..a + N].try_into().unwrap())
 }
 
-/// Entier du haut de pile (i32/i64) tronqué à `N` octets LE.
+/// Top-of-stack int (i32/i64) truncated to `N` LE bytes.
 fn int_n<const N: usize>(vs: &mut Vec<V>) -> Result<[u8; N], String> {
     let v = match vs.pop() {
         Some(V::I32(i)) => i as i64,
@@ -45,7 +45,7 @@ fn sto<const N: usize>(st: &mut Inst, vs: &mut Vec<V>, ma: Ma, b: [u8; N])
     Ok(())
 }
 
-/// Loads : `V` construit depuis `N` octets little-endian.
+/// Loads: `V` built from `N` little-endian bytes.
 fn load(st: &mut Inst, vs: &mut Vec<V>, op: &Op) -> Result<bool, String> {
     let v = match op {
         Op::I32Load(m) => V::I32(i32::from_le_bytes(ld::<4>(st, vs, *m)?)),
@@ -68,7 +68,7 @@ fn load(st: &mut Inst, vs: &mut Vec<V>, op: &Op) -> Result<bool, String> {
     Ok(true)
 }
 
-/// Stores + size/grow — `Ok(false)` si l'op n'est pas mémoire.
+/// Stores + size/grow — `Ok(false)` if the op isn't memory.
 pub fn mem(st: &mut Inst, op: &Op, vs: &mut Vec<V>) -> Result<(), String> {
     if load(st, vs, op)? {
         return Ok(());

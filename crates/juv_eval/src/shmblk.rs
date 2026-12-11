@@ -1,6 +1,6 @@
-//! T1 — transferts bloc liste↔segment (`shm_put` liste /
-//! `shm_getlist`) : `[len | data…]` d'i64 bruts dans les cellules
-//! — memmove, pas de sérialisation (extraits de `shm.rs`, ≤150).
+//! T1 — list↔segment bulk transfers (`shm_put` list /
+//! `shm_getlist`): `[len | data…]` raw i64 in the cells —
+//! memmove, no serialization (extracted from `shm.rs`, ≤150).
 
 use crate::error::EvalError;
 use crate::value::Value;
@@ -13,9 +13,9 @@ fn refcnt(p: usize) -> &'static AtomicU64 {
 }
 
 /// `shm_put("t", off, [ints])` — bloc `[len | data…]` aux cellules
-/// `off..off+1+len` : un memmove d'i64 bruts, pas de sérialisation
-/// (zéro-copie données : le segment est directement relisible par
-/// un `shm_getlist` d'un autre processus — ou par index simples).
+/// `off..off+1+len`: one memmove of raw i64, no serialization
+/// (zero-copy data: the segment is directly rereadable by a
+/// `shm_getlist` from another process — or by plain indexing).
 pub fn put_blk(
     name: &str,
     off: i64,
@@ -42,8 +42,8 @@ pub fn put_blk(
 }
 
 /// `shm_getlist("t", off)` → `list<int>` relue du bloc `[len|data]`
-/// écrit par `shm_put(..., off, xs)` (cela inclut un autre
-/// processus : le contenu des cellules est commun).
+/// written by `shm_put(..., off, xs)` (this includes another
+/// process: the cells' content is shared).
 pub fn get_blk(name: &str, off: i64, line: u32) -> Result<Value, EvalError> {
     let (p, cells) = ptr_of(name, line)?;
     if off < 0 || off as usize >= cells {
@@ -63,7 +63,7 @@ pub fn get_blk(name: &str, off: i64, line: u32) -> Result<Value, EvalError> {
     Ok(Value::list(xs))
 }
 
-/// `shm_put("t", i, v)` — écrit la cellule i (int).
+/// `shm_put("t", i, v)` — writes cell i (int).
 pub fn put(name: &str, i: i64, v: i64, line: u32) -> Result<Value, EvalError> {
     let (p, cells) = ptr_of(name, line)?;
     if i < 0 || i as usize >= cells {
@@ -73,7 +73,7 @@ pub fn put(name: &str, i: i64, v: i64, line: u32) -> Result<Value, EvalError> {
     Ok(Value::None)
 }
 
-/// `shm_get("t", i)` → int de la cellule i.
+/// `shm_get("t", i)` → int of cell i.
 pub fn get(name: &str, i: i64, line: u32) -> Result<Value, EvalError> {
     let (p, cells) = ptr_of(name, line)?;
     if i < 0 || i as usize >= cells {
@@ -86,8 +86,8 @@ pub fn get(name: &str, i: i64, line: u32) -> Result<Value, EvalError> {
 
 /// `shm_close("t")` — détache ce processus : −1 ref atomique,
 /// unmap + fermeture du handle ; 0 restant → `shm_unlink` POSIX
-/// (Windows : l'objet meurt seul quand tous les handles ferment).
-/// Retourne le nombre d'attachements restants.
+/// (Windows: the object dies on its own once all handles close).
+/// Returns the number of remaining attachments.
 pub fn close(name: &str, line: u32) -> Result<Value, EvalError> {
     let Some((h, p, _c)) = table().remove(name) else {
         return Err(err(format!("shm_close '{name}' : non attaché"), line));
@@ -102,8 +102,8 @@ pub fn close(name: &str, line: u32) -> Result<Value, EvalError> {
     Ok(Value::Int(left as i64))
 }
 
-/// `shm_refs("t")` → nb d'attachements vivants (tous processus) —
-/// lecture seule, n'attache pas.
+/// `shm_refs("t")` → nb of live attachments (all processes) —
+/// read-only, doesn't attach.
 pub fn refs(name: &str, line: u32) -> Result<Value, EvalError> {
     if let Some(&(_, p, _)) = table().get(name) {
         return Ok(Value::Int(refcnt(p).load(Ordering::Relaxed) as i64));
@@ -122,12 +122,12 @@ pub fn refs(name: &str, line: u32) -> Result<Value, EvalError> {
 }
 
 /// `shm_free("t")` — libération forcée : détachement local s'il y
-/// a lieu + `shm_unlink` POSIX (Windows : fermeture de tous les
-/// handles locaux — l'objet meurt quand les autres processus
-/// ferment aussi). Le contenu des autres attaches devient caduc.
+/// place + POSIX `shm_unlink` (Windows: closing all local
+/// handles — the object dies when other processes
+/// also close). Other attaches' content becomes stale.
 pub fn free(name: &str, line: u32) -> Result<Value, EvalError> {
-    // Sonde d'abord : absent → erreur ; Windows : après le close
-    // local l'objet peut mourir — la sonde doit précéder.
+    // Probe first: absent → error; Windows: after the local
+    // close the object may die — the probe must come first.
     let Some((_h, p1)) = os::map(name, 64, false) else {
         return Err(err(format!("shm_free '{name}' : segment absent"), line));
     };

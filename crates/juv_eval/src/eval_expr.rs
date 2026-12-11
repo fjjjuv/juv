@@ -1,8 +1,8 @@
-//! Évaluation des expressions — c'est ici que vit la causalité (I-5).
+//! Expression evaluation — this is where causality lives (I-5).
 //!
-//! `Binary { lhs, rhs }` : lhs et rhs sont **causalement indépendants**
-//! → si le budget le permet, rhs part sur un autre thread pendant que
-//! le courant évalue lhs. Zéro annotation, parallélisme dérivé.
+//! `Binary { lhs, rhs }`: lhs and rhs are **causally independent**
+//! → if the budget allows, rhs goes to another thread while
+//! the current one evaluates lhs. Zero annotations, derived parallelism.
 
 use crate::binop::apply_binop;
 use crate::env::Env;
@@ -13,20 +13,20 @@ use crate::{try_take_slot, ParSlot};
 use juv_gsp::{Graph, NodeId, NodeKind};
 use juv_syntax::{BinOp, UnOp};
 
-/// Contexte d'évaluation : graphe + table de fonctions + map de
-/// résolution globale figée (lectures lock-free sous parallélisme).
+/// Evaluation context: graph + fn table + frozen
+/// global resolution map (lock-free reads under parallelism).
 pub struct Ctx<'a> {
     pub g: &'a Graph,
     pub fns: &'a [FnDef],
-    /// nom → valeur pour fns/builtins : résolution sans verrou.
+    /// name → value for fns/builtins: lock-free resolution.
     pub resolve: &'a std::collections::HashMap<String, Value>,
-    /// Racines des modules importés + cache de leurs envs.
+    /// Roots of imported modules + cache of their envs.
     pub rt: &'a crate::rt::Rt,
 }
 
-/// Évalue une expression (NodeId) dans un scope — wrapper
-/// chronométré (I-2 : coût appris en ns réels, sous `juv trace`
-/// uniquement ; sinon = un load atomique).
+/// Evaluates an expression (NodeId) in a scope — timed
+/// wrapper (I-2: cost learned in real ns, under `juv trace`
+/// only; otherwise = one atomic load).
 pub fn eval_expr(ctx: &Ctx, env: &Env, id: NodeId) -> Result<Value, EvalError> {
     let t0 = crate::traces::cost_start();
     let r = eval_inner(ctx, env, id);
@@ -43,14 +43,14 @@ fn eval_inner(ctx: &Ctx, env: &Env, id: NodeId) -> Result<Value, EvalError> {
         NodeKind::Bool(b) => Ok(Value::Bool(*b)),
         NodeKind::NoneLit => Ok(Value::None),
         NodeKind::Ident(name) => env
-            .get(name) // locals + chaîne de parents (params d'abord!)
+            .get(name) // locals + parent chain (params first!)
             .or_else(|| ctx.resolve.get(name).cloned()) // builtins/fns pré-liées
             .ok_or_else(|| EvalError::new(format!("nom inconnu '{name}'"), node.line)),
         NodeKind::List(items) => {
             let mut out = Vec::with_capacity(items.len());
             for i in items {
                 // `[a, *xs, b]` — un Spread splice ses éléments
-                // (et capture la tranche du milieu en pattern).
+                // (and captures the middle slice as a pattern).
                 if let NodeKind::Spread(e) = ctx.g.kind(*i) {
                     match eval_expr(ctx, env, *e)? {
                         Value::List(l) => {
@@ -139,8 +139,8 @@ fn eval_inner(ctx: &Ctx, env: &Env, id: NodeId) -> Result<Value, EvalError> {
         NodeKind::SComp { expr, vars, iter, cond } => crate::eval_comp::eval_scomp(
             ctx, env, *expr, vars, *iter, *cond, node.line,
         ),
-        // `e?` — none → sentinelle de propagation (retour none anticipé
-        // de la fonction englobante), sinon valeur de e
+        // `e?` — none → propagation sentinel (early none
+        // return of the enclosing function), else value of e
         NodeKind::Propagate(e) => {
             match eval_expr(ctx, env, *e)? {
                 Value::None => Err(EvalError::propagate_none(node.line)),
@@ -155,7 +155,7 @@ fn eval_inner(ctx: &Ctx, env: &Env, id: NodeId) -> Result<Value, EvalError> {
             eval_method_call(ctx, env, *obj, name, args, node.line)
         }
         // `lambda p: e` → closure : capture l'env COURANT (portée
-        // lexicale), indexée dans le registre.
+        // lexical), indexed in the registry.
         NodeKind::Lambda { params, body } => {
             let i = ctx.rt.closure_register(crate::closures::ClosureDef {
                 params: params.clone(),
@@ -168,7 +168,7 @@ fn eval_inner(ctx: &Ctx, env: &Env, id: NodeId) -> Result<Value, EvalError> {
     }
 }
 
-/// `o.name` sur valeur — partagé interpréteur/VM (E2).
+/// `o.name` on value — shared interpreter/VM (E2).
 pub(crate) fn attr_val(
     ctx: &Ctx,
     o: Value,
@@ -196,7 +196,7 @@ pub(crate) fn attr_val(
     }
 }
 
-/// Cœur causal : court-circuits séquentiels, sinon tentative parallèle.
+/// Causal core: sequential short-circuits, else parallel attempt.
 fn eval_binary(
     ctx: &Ctx,
     env: &Env,
@@ -223,10 +223,10 @@ fn eval_binary(
         }
         _ => {
             // Indépendance causale → parallélisme opportuniste, mais
-            // seulement si le travail le justifie : les deux branches
-            // doivent contenir un appel (évite l'atomic CAS sur les
-            // opérations triviales — contiguës en mémoire, la ligne de
-            // cache du budget serait disputée par tous les threads).
+            // only if the work justifies it: both branches
+            // must contain a call (avoids the atomic CAS on
+            // trivial operations — adjacent in memory, the budget's
+            // cache line would be contended by all threads).
             let heavy = matches!(ctx.g.kind(lhs), NodeKind::Call { .. })
                 || matches!(ctx.g.kind(rhs), NodeKind::Call { .. });
             if heavy {
@@ -241,8 +241,8 @@ fn eval_binary(
     }
 }
 
-/// Évalue lhs sur le thread courant, rhs sur un worker du pool (M2) —
-/// plus de thread neuf par branche : les workers dorment sur un canal.
+/// Evaluates lhs on the current thread, rhs on a pool worker (M2) —
+/// no more fresh thread per branch: workers sleep on a channel.
 fn eval_par(
     ctx: &Ctx,
     env: &Env,
@@ -252,18 +252,18 @@ fn eval_par(
     line: u32,
     _slot: ParSlot,
 ) -> Result<Value, EvalError> {
-    // Safety : `recv` bloque jusqu'à la fin du job — les emprunts
-    // `ctx`/`env` capturés restent valides pendant toute l'exécution.
-    // Pool saturé (jobs parallèles imbriqués) → rhs évalué inline,
-    // jamais de deadlock par starvation.
+    // Safety: `recv` blocks until the job ends — the
+    // captured `ctx`/`env` borrows stay valid throughout.
+    // Pool saturated (nested parallel jobs) → rhs evaluated inline,
+    // never deadlock by starvation.
     let h = unsafe { crate::pool::submit_scoped(|| eval_expr(ctx, env, rhs)) };
     let Some(h) = h else {
         let l = eval_expr(ctx, env, lhs)?;
         let r = eval_expr(ctx, env, rhs)?;
         return apply_binop(op, l, r, line);
     };
-    // Un panic de lhs court-circuiterait le recv → les emprunts
-    // échapperaient : catch_unwind garantit le join.
+    // An lhs panic would short-circuit the recv → borrows
+    // would escape: catch_unwind guarantees the join.
     let l = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         eval_expr(ctx, env, lhs)
     }));
@@ -275,8 +275,8 @@ fn eval_par(
     apply_binop(op, l?, r?, line)
 }
 
-/// `a < b < c` — chaque opérande du milieu n'est évaluée qu'une fois
-/// (le résultat de `rhs` devient le `lhs` de la comparaison suivante).
+/// `a < b < c` — each middle operand is evaluated only once
+/// (the `rhs` result becomes the next comparison's `lhs`).
 fn eval_cmp_chain(
     ctx: &Ctx,
     env: &Env,
@@ -296,7 +296,7 @@ fn eval_cmp_chain(
     Ok(Value::Bool(true))
 }
 
-/// `l[i]` — listes et chaînes ; indices négatifs façon Python.
+/// `l[i]` — lists and strings; negative indices Python-style.
 fn eval_index(
     ctx: &Ctx,
     env: &Env,
@@ -309,16 +309,16 @@ fn eval_index(
     index_val(target, idx, line)
 }
 
-/// `obj[idx]` sur valeurs — partagé interpréteur/VM (E2).
+/// `obj[idx]` on values — shared interpreter/VM (E2).
 pub(crate) fn index_val(
     target: Value,
     idx: Value,
     line: u32,
 ) -> Result<Value, EvalError> {
-    // `d[k]` — accès dict par clé hachable (avant l'index int)
+    // `d[k]` — dict access by hashable key (before int index)
     if let Value::Dict(d) = &target {
         if let Some(r) = crate::fobj::index(&target, &idx, line) {
-            return r; // objet distant → __getitem__ sur le worker
+            return r; // remote object → __getitem__ on the worker
         }
         let k = juv_rt::RtKey::of(&idx).map_err(|e| err(&e, line))?;
         return d
@@ -364,9 +364,9 @@ fn eval_call(
     args: &[NodeId],
     line: u32,
 ) -> Result<Value, EvalError> {
-    // `(x := v)` ingéré → `__walrus("x", v)` : lie `x` dans le
-    // scope courant et retourne `v`. Paresse correcte : `x` ne
-    // prend la valeur que si l'expression est réellement évaluée.
+    // `(x := v)` ingested → `__walrus("x", v)`: binds `x` in the
+    // current scope and returns `v`. Correct laziness: `x` only
+    // takes the value if the expression is actually evaluated.
     if let NodeKind::Ident(n) = ctx.g.kind(func) {
         if n == "__walrus" && args.len() == 2 {
             let NodeKind::Str(name) = ctx.g.kind(args[0]) else {
@@ -382,8 +382,8 @@ fn eval_call(
     crate::eval_stmt::call_fn_named(ctx, env, f, pos, named, line)
 }
 
-/// Évalue les args d'un appel → (positionnels, nommés).
-/// `*l` éclate un itérable ; `x = e` devient un argument nommé.
+/// Evaluates a call's args → (positional, named).
+/// `*l` splats an iterable; `x = e` becomes a named argument.
 fn eval_args(
     ctx: &Ctx,
     env: &Env,
@@ -429,7 +429,7 @@ fn eval_args(
     Ok((pos, named))
 }
 
-/// `e.name(args)` — module → membre appelé ; sinon sucre `name(e, ...)`.
+/// `e.name(args)` — module → called member; else `name(e, ...)` sugar.
 fn eval_method_call(
     ctx: &Ctx,
     env: &Env,
@@ -443,7 +443,7 @@ fn eval_method_call(
     method_val(ctx, env, o, name, vals, named, line)
 }
 
-/// `o.name(vals, named)` sur valeurs — partagé interpréteur/VM.
+/// `o.name(vals, named)` on values — shared interpreter/VM.
 pub(crate) fn method_val(
     ctx: &Ctx,
     env: &Env,
@@ -454,7 +454,7 @@ pub(crate) fn method_val(
     line: u32,
 ) -> Result<Value, EvalError> {
     if let Value::Module(i) = o {
-        // `lib.f(args)` — appel direct du membre du module
+        // `lib.f(args)` — direct call of the module member
         let f = ctx
             .rt
             .env_of(i)
@@ -470,14 +470,14 @@ pub(crate) fn method_val(
     }
     if let Value::Class(i) = o {
         // `C.m(self, args)` — méthode NON liée (idiome "super" :
-        // `Animal.init(self, x)` dans `Dog.init`)
+        // `Animal.init(self, x)` in `Dog.init`)
         let f = crate::eval_class::class_member(ctx, i, name).ok_or_else(|| {
             err(&format!("classe sans méthode '{name}'"), line)
         })?;
         return crate::eval_stmt::call_fn_named(ctx, env, f, vals, named, line);
     }
     if let Some(r) = crate::fobj::call_method(&o, name, &vals, &named, line) {
-        return r; // handle distant → appel worker (kwargs inclus)
+        return r; // remote handle → worker call (kwargs included)
     }
     if !named.is_empty() {
         return Err(err(&format!("kwargs sur la méthode-desucrée '{name}'"), line));

@@ -1,18 +1,18 @@
-//! Fenêtre glissante des coûts `capable` (I-4 suite) — extraite
-//! de `caps.rs` (règle ≤150 lignes/fichier).
+//! Sliding window of `capable` costs (I-4 cont.) — split out
+//! of `caps.rs` (≤150 lines/file rule).
 
-/// `W` derniers échantillons retenus — une impl qui dérive (latence
-/// réseau montant, machine chargée) voit sa moyenne glisser au
-/// lieu de rester collée à sa moyenne à vie.
+/// Last `W` samples kept — a drifting impl (latency
+/// climbing, loaded machine) sees its average slide instead
+/// of staying glued to its lifetime average.
 pub(crate) const W: usize = 8;
 
-/// Coût mesuré d'une impl : total à vie (persisté `CPC`) +
-/// fenêtre des `W` derniers appels (sélection `pick`).
+/// Measured cost of an impl: lifetime total (persisted `CPC`) +
+/// window of the last `W` calls (`pick` selection).
 #[derive(Clone, Default)]
 pub(crate) struct Cw {
-    /// ns cumulés depuis le début du processus (snapshot `.gspdb`).
+    /// ns accumulated since process start (`.gspdb` snapshot).
     pub tot: u64,
-    /// appels cumulés (porte `PROBE` : RR tant que < 2).
+    /// accumulated calls (carries `PROBE`: RR while < 2).
     pub n: u64,
     ring: [u64; W],
     i: usize,
@@ -20,7 +20,7 @@ pub(crate) struct Cw {
 }
 
 impl Cw {
-    /// Mesure d'un appel : cumul à vie + fenêtre.
+    /// Records one call: lifetime accumulation + window.
     pub(crate) fn push(&mut self, ns: u64) {
         self.tot += ns;
         self.n += 1;
@@ -29,15 +29,15 @@ impl Cw {
         self.filled = (self.filled + 1).min(W);
     }
 
-    /// Moyenne de la fenêtre (les `filled` derniers appels) —
-    /// `tot/n` du passé ne compte plus une fois la fenêtre pleine.
+    /// Window average (the last `filled` calls) —
+    /// past `tot/n` no longer counts once the window is full.
     pub(crate) fn wavg(&self) -> u64 {
         self.ring[..self.filled].iter().sum::<u64>() / self.filled.max(1) as u64
     }
 
-    /// Sème la fenêtre avec la moyenne historique (load `.gspdb`)
-    /// — la sélection repart informée ; les mesures réelles la
-    /// déplacent ensuite appel par appel.
+    /// Seeds the window with the historical average (`.gspdb` load)
+    /// — selection restarts informed; real measures then move it
+    /// call by call.
     pub(crate) fn seed(&mut self, avg: u64, n: usize) {
         self.ring[..n.min(W)].fill(avg);
         self.i = 0;
@@ -45,8 +45,8 @@ impl Cw {
     }
 }
 
-/// impl → (ns cumulés, n) — `juv trace`/`run` les merge dans
-/// `.gspdb` (records `CPC` : la mesure survit entre runs).
+/// impl → (ns accumulated, n) — `juv trace`/`run` merges them
+/// into `.gspdb` (`CPC` records: measurement survives runs).
 pub fn capcost_snapshot() -> std::collections::BTreeMap<String, (u64, u64)> {
     crate::caps::caps()
         .cost
@@ -55,17 +55,17 @@ pub fn capcost_snapshot() -> std::collections::BTreeMap<String, (u64, u64)> {
         .collect()
 }
 
-/// Sème les coûts mesurés d'un `.gspdb` chargé — `pick` repart
-/// informé (les impls déjà échantillonnées skip le RR). Le cumul
-/// sème aussi la fenêtre (décision initiale = historique récent).
+/// Seeds measured costs from a loaded `.gspdb` — `pick` restarts
+/// informed (already-sampled impls skip RR). The total
+/// also seeds the window (initial decision = recent history).
 pub fn capcost_load(m: &std::collections::BTreeMap<String, (u64, u64)>) {
     let mut s = crate::caps::caps();
     for (imp, (ns, n)) in m {
         let e = s.cost.entry(imp.clone()).or_default();
         e.tot += ns;
         e.n += n;
-        // La fenêtre reçoit la moyenne historique comme point de
-        // départ — les mesures réelles la déplaceront ensuite.
+        // The window gets the historical average as a starting
+        // point — real measures move it afterwards.
         e.seed(*ns / (*n).max(1), *n as usize);
     }
 }

@@ -1,9 +1,9 @@
-//! Codegen cristal (E2) : les fns dont la signature tracée est
-//! monomorphe sont émises en C, compilées en bibliothèque partagée
-//! et enregistrées — `call_func` les dispatche en natif.
-//! Double point fixe borné à 8 passes : `alive` rétrécit tant qu'une
-//! fn appelle une absente (sinon le C ne linkerait pas) ; `ret`
-//! monte Int→Float→… (les appels croisés la consomment).
+//! Crystal codegen (E2): fns whose traced signature is
+//! monomorphic are emitted to C, compiled into a shared library
+//! and registered — `call_func` dispatches to them natively.
+//! Double fixed-point capped at 8 passes: `alive` shrinks while
+//! a fn calls an absent one (else the C wouldn't link); `ret`
+//! widens Int→Float→… (cross calls consume it).
 
 use crate::eval_stmt::collect_fns_pub;
 use juv_cgen::{emit_fn, parse_sig, Sigs, Ty};
@@ -11,9 +11,9 @@ use juv_gsp::{Graph, NodeId};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
-/// Seuil de chaleur : preuves d'appels cumulées requises pour
-/// compiler une fn en C (garanties graduées — le JIT ne se
-/// déclenche que sur les chemins prouvés chauds). Configurable
+/// Heat threshold: cumulative call proofs required to
+/// compile a fn to C (graduated guarantees — the JIT only
+/// fires on paths proven hot). Configurable
 /// via `JUV_CRYSTAL_HOT` (défaut 8).
 pub(crate) fn hot() -> u64 {
     static H: std::sync::OnceLock<u64> = std::sync::OnceLock::new();
@@ -25,19 +25,19 @@ pub(crate) fn hot() -> u64 {
     })
 }
 
-/// Compile les fns cristallisables de `g` → `lib_path`. Retourne le
-/// nombre de fns natives enregistrées (0 = tout reste interprété).
-/// `root` = module racine (pour `juv_main`) — `g.root` n'est pas
-/// toujours renseigné sur le chemin `load()` normal.
+/// Compiles crystallizable fns of `g` → `lib_path`. Returns the
+/// number of registered native fns (0 = everything stays interpreted).
+/// `root` = root module (for `juv_main`) — `g.root` isn't
+/// always set on the normal `load()` path.
 pub fn crystal_codegen(g: &Graph, root: NodeId, lib_path: &Path) -> usize {
     crate::cgen_prescan::prescan_structs(g);
     let fns = collect_fns_pub(g);
     let crystal = crate::traces::crystal_map();
-    // Candidates : structure simple + une seule signature observée,
-    // entièrement numérique (int/float/bool — le reste est refusé)
-    // **et CHAUDE** : la cristallisation se mérite — sous `HOT`
-    // preuves cumulées (PRF du `.gspdb`) la fn reste interprétée
-    // (une fn appelée une fois au trace ne paie pas gcc).
+    // Candidates: simple structure + a single observed signature,
+    // fully numeric (int/float/bool — the rest is refused)
+    // **and HOT**: crystallization must be earned — under `HOT`
+    // cumulative proofs (`.gspdb` PRF) the fn stays interpreted
+    // (a fn called once during trace doesn't pay for gcc).
     let dbg = std::env::var("JUV_CG_DEBUG").is_ok();
     if dbg {
         eprintln!("[cg] fns={:?} crystal={:?}", fns.iter().map(|f| &f.name).collect::<Vec<_>>(), crystal.keys().collect::<Vec<_>>());
@@ -51,10 +51,10 @@ pub fn crystal_codegen(g: &Graph, root: NodeId, lib_path: &Path) -> usize {
             && (f.static_
                 || crate::traces::cs_proofs(&f.name)
                     // Baseline `.gspdb` + preuves de CE run —
-                    // le re-cristal à chaud voit la chaleur réelle.
+                    // hot re-crystal sees the real heat.
                     .map(|b| b + crate::traces::rt_proofs(&f.name))
                     .is_none_or(|n| n >= hot()));
-        // arité >8 → signature tableau `f(int64_t* a)` côté emit
+        // arity >8 → array signature `f(int64_t* a)` on the emit side
         let sig_num = crystal
             .get(&f.name)
             .filter(|s| s.len() == 1)
@@ -73,8 +73,8 @@ pub fn crystal_codegen(g: &Graph, root: NodeId, lib_path: &Path) -> usize {
             }
         }
     }
-    // pas de `return 0` quand ptys est vide : un module « tout
-    // top-level » peut encore être 100 % natif via `juv_main`.
+    // no `return 0` when ptys is empty: an "all
+    // top-level" module can still be 100% native via `juv_main`.
     let mut alive: BTreeSet<String> = ptys.keys().cloned().collect();
     let mut ret: BTreeMap<String, Ty> =
         alive.iter().map(|n| (n.clone(), Ty::Int)).collect();
@@ -98,7 +98,7 @@ pub fn crystal_codegen(g: &Graph, root: NodeId, lib_path: &Path) -> usize {
                     }
                     emitted.push((f.name.clone(), src, r));
                 }
-                None => {} // hors périmètre → mort
+                None => {} // out of scope → dead
             }
         }
         let now: BTreeSet<String> =

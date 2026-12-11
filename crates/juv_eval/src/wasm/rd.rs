@@ -1,6 +1,6 @@
 //! Lecteur binaire Wasm (T2) — curseur + LEB128 + littéraux IEEE.
 //! Tout dépassement → `Err("tronqué")` : un .wasm corrompu refusé
-//! proprement, jamais de panic.
+//! cleanly, never panic.
 
 pub struct R<'a> {
     pub b: &'a [u8],
@@ -88,7 +88,7 @@ impl<'a> R<'a> {
         let b = self.bytes(n)?;
         String::from_utf8(b.to_vec()).map_err(|_| "wasm : nom non utf-8".into())
     }
-    /// Section : `id u32size payload` → tranche de la charge utile.
+    /// Section: `id u32size payload` → payload slice.
     pub fn section(&mut self) -> Result<(u8, &'a [u8]), String> {
         let id = self.u8()?;
         let n = self.u32()? as usize;

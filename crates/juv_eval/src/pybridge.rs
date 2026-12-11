@@ -1,8 +1,8 @@
 //! Pont Python (M7) — `foreign "python:module": f(args) -> ty`.
 //!
-//! Registre des déclarations `python:` + routage vers `pyworker`
+//! Registry of `python:` declarations + routing to `pyworker`
 //! (process `python -u` persistant, protocole lignes-JSON).
-//! L'état Python survit entre les appels Juv (session partagée).
+//! Python state survives between Juv calls (shared session).
 
 use crate::env::Env;
 use crate::error::EvalError;
@@ -31,8 +31,8 @@ pub fn register_py(
     ret: &Option<String>,
     line: u32,
 ) -> Result<(), EvalError> {
-    // Noms restreints aux identifiants Python — anti-injection dans
-    // le script `-c` (le module devient `__import__("mod")`).
+    // Names restricted to Python identifiers — anti-injection into
+    // the `-c` script (the module becomes `__import__("mod")`).
     let ok = |s: &str| {
         !s.is_empty()
             && s.chars().all(|c| c.is_alphanumeric() || c == '_' || c == '.')
@@ -63,9 +63,9 @@ pub fn register_py(
     Ok(())
 }
 
-/// `Some(..)` si `name` est une déclaration `foreign python:` —
-/// le Some intérieur porte Ok(valeur) ou Err(erreur propre).
-/// Transport = worker persistant (`pyworker`), pas un spawn/appel.
+/// `Some(..)` if `name` is a `foreign python:` declaration —
+/// the inner Some carries Ok(value) or Err(clean error).
+/// Transport = persistent worker (`pyworker`), not a spawn/call.
 pub fn call_py(name: &str, args: &[Value], line: u32) -> Option<Result<Value, EvalError>> {
     let (module, arity, ret) = syms().get(name)?.clone();
     Some((|| {

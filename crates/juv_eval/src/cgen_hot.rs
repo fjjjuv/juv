@@ -1,10 +1,10 @@
-//! Re-cristal à chaud (I-7 suite — mutation continue) : watcher
-//! scoped lancé par `run_module_at` quand un `.gspdb` existe.
-//! Une fn qui croise `hot()` pendant CE run (`record_proof` →
-//! `HOTPEND`) est compilée en tâche de fond — `native_sig` la
-//! voit au prochain appel (registres sous Mutex). Chaque
-//! génération écrit une dll NOUVELLE (`*_hN.cg.dll`) — Windows
-//! verrouille une dll chargée, impossible de réécrire la même.
+//! Hot re-crystal (I-7 cont. — continuous mutation): scoped
+//! watcher launched by `run_module_at` when a `.gspdb` exists.
+//! A fn crossing `hot()` during THIS run (`record_proof` →
+//! `HOTPEND`) is compiled in the background — `native_sig`
+//! sees it at the next call (registries under Mutex). Each
+//! generation writes a NEW dll (`*_hN.cg.dll`) — Windows
+//! locks a loaded dll, the same file can't be rewritten.
 
 use juv_gsp::Graph;
 use std::path::{Path, PathBuf};
@@ -16,27 +16,27 @@ static DONE: AtomicBool = AtomicBool::new(false);
 static GEN: AtomicU64 = AtomicU64::new(0);
 static LIBP: Mutex<Option<PathBuf>> = Mutex::new(None);
 
-/// Armé par `juv run` avant l'éval quand la cristallisation est
-/// possible (`.gspdb` présent) : chemin de la dll du fichier.
+/// Armed by `juv run` before eval when crystallization is
+/// possible (`.gspdb` present): the file's dll path.
 pub fn arm(libp: PathBuf) {
     DONE.store(false, Ordering::Relaxed);
     *LIBP.lock().unwrap() = Some(libp);
 }
 
-/// Fin de l'éval → le watcher sort de sa boucle (join à la fin
+/// End of eval → the watcher exits its loop (joined at the
 /// du `thread::scope` de `run_module_at`).
 pub fn stop() {
     DONE.store(true, Ordering::Relaxed);
 }
 
-/// `true` si le watcher a du travail potentiel (armé + pas fini).
+/// `true` if the watcher has potential work (armed + not done).
 pub fn armed() -> bool {
     !DONE.load(Ordering::Relaxed) && LIBP.lock().unwrap().is_some()
 }
 
-/// Boucle du watcher : réveil périodique, les fns devenues
-/// chaudes déclenchent une régénération cristal. `g` est le
-/// graphe du programme (lecture seule, partagé avec l'éval).
+/// Watcher loop: periodic wake-up; fns that became
+/// hot trigger a crystal regeneration. `g` is the
+/// program graph (read-only, shared with eval).
 pub fn watch(g: &Graph) {
     while !DONE.load(Ordering::Relaxed) {
         std::thread::sleep(Duration::from_millis(20));
@@ -59,8 +59,8 @@ pub fn watch(g: &Graph) {
     }
 }
 
-/// `f.cg.dll` → `f.cg_hN.dll` — une dll chargée ne se réécrit
-/// pas sous Windows : chaque génération a son propre fichier.
+/// `f.cg.dll` → `f.cg_hN.dll` — a loaded dll can't be
+/// rewritten on Windows: each generation gets its own file.
 fn gen_path(libp: &Path, gen: u64) -> PathBuf {
     libp.with_file_name(format!(
         "{}_h{}.{}",

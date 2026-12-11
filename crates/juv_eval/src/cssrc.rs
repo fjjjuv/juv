@@ -1,5 +1,5 @@
 //! Source du worker C# (protocole lignes-JSON) — extraite de
-//! `langw_net.rs` (règle ≤150 lignes/fichier).
+//! `langw_net.rs` (≤150 lines/file rule).
 
 /// Worker C# : parseur JSON minimal + réflexion + handles `O[]`.
 pub(super) const CSSCRIPT: &str = r##"using System;using System.IO;using System.Reflection;

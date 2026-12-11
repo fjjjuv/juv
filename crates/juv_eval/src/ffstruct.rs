@@ -1,8 +1,8 @@
-//! Marshalling `foreign` des structs déclarés (B8 suite).
+//! `foreign` marshalling of declared structs (B8 cont.).
 //!
-//! Dict Juv → buffer `i64*` des champs dans l'ordre du layout ;
+//! Juv Dict → `i64*` buffer of fields in layout order;
 //! `-> NomDeStruct` → pointeur `i64*` décodé en Dict. La mémoire
-//! des pointeurs retournés appartient au callee (pas de free ici).
+//! returned pointers belong to the callee (no free here).
 
 use crate::error::EvalError;
 use crate::value::Value;
@@ -12,9 +12,9 @@ use std::collections::BTreeMap;
 use std::ffi::{CStr, CString};
 use std::sync::{Arc, Mutex};
 
-/// Dict → buffer `i64*` des champs dans l'ordre du layout déclaré.
-/// `cstrs` garde les `CString` vivants pendant l'appel.
-/// Erreurs FR : clés non-str, aucun layout correspondant, champ
+/// Dict → `i64*` buffer of fields in declared layout order.
+/// `cstrs` keeps the `CString`s alive during the call.
+/// Errors: non-str keys, no matching layout, missing field
 /// d'un type non passable.
 pub fn marshal_struct(
     name: &str,
@@ -77,7 +77,7 @@ pub fn marshal_struct(
     Ok(b)
 }
 
-/// `-> NomDeStruct` : pointeur `i64*` sur les slots de champs →
+/// `-> StructName`: `i64*` pointer to field slots →
 /// Dict Juv. Pointeur nul → `none` ; mémoire au callee.
 pub fn decode_struct(
     sn: &str,

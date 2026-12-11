@@ -1,8 +1,8 @@
-//! `jadd(l, r)` — `+` JS pour l'ingest : si un opérande est
+//! `jadd(l, r)` — JS `+` for ingest: if an operand is
 //! Str/List/Dict → concaténation texte JS (`"j"+1`→"j1",
-//! `[1,2]+3`→"1,23", dict→`[object Object]`) ; sinon `+` natif
-//! après coercition numérique (`none`→0, `bool`→int — `null+1`=1,
-//! `true+1`=2). `/`/`*`/`-` restent les op natifs Juv.
+//! `[1,2]+3`→"1,23", dict→`[object Object]`); else native `+`
+//! after numeric coercion (`none`→0, `bool`→int — `null+1`=1,
+//! `true+1`=2). `/`/`*`/`-` stay the native Juv ops.
 
 use crate::binop::apply_binop;
 use crate::env::Env;
@@ -29,8 +29,8 @@ pub fn js_add(args: &[Value], line: u32) -> Result<Value, EvalError> {
     apply_binop(BinOp::Add, num(l), num(r), line)
 }
 
-/// `String(v)` JS pour `+` : str brut, float intégral→int,
-/// `none`→`"null"`, liste jointe `,`, dict/objet→`[object Object]`.
+/// JS `String(v)` for `+`: raw str, integral float→int,
+/// `none`→`"null"`, list joined `,`, dict/object→`[object Object]`.
 fn jtxt(v: &Value) -> String {
     match v {
         Value::Str(s) => s.clone(),
@@ -52,9 +52,9 @@ fn jtxt(v: &Value) -> String {
     }
 }
 
-/// `jtypeof("nom")` : `typeof x` JS sur nom possiblement non lié —
-/// JS ne jette jamais → `"undefined"` (évalué paresseusement, le
-/// `Name` n'est pas résolu par l'appelant).
+/// `jtypeof("name")`: JS `typeof x` on a possibly unbound name —
+/// JS never throws → `"undefined"` (lazily evaluated, the
+/// `Name` isn't resolved by the caller).
 pub fn js_typeof(env: &Env, args: &[Value], line: u32)
     -> Result<Value, EvalError> {
     let Some(Value::Str(n)) = args.first() else {

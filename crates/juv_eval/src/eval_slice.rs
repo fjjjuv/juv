@@ -1,5 +1,5 @@
-//! Découpe `c[a:b:pas]` — sémantique Python : bornes négatives,
-//! clampées, pas négatif inverse l'ordre.
+//! Slices `c[a:b:step]` — Python semantics: negative bounds,
+//! clamped, negative step reverses the order.
 
 use crate::env::Env;
 use crate::error::EvalError;
@@ -7,7 +7,7 @@ use crate::eval_expr::{eval_expr, Ctx};
 use crate::value::Value;
 use juv_gsp::NodeId;
 
-/// Évalue `obj[lo:hi:step]` sur List et Str.
+/// Evaluates `obj[lo:hi:step]` on List and Str.
 pub(crate) fn eval_slice(
     ctx: &Ctx,
     env: &Env,
@@ -64,8 +64,8 @@ fn opt_int(
     }
 }
 
-/// Indices produits par `[lo:hi:step]` sur une séquence de `n` éléments.
-/// Suit Python : négatifs relatifs à `n`, bornes clampées.
+/// Indices produced by `[lo:hi:step]` on a sequence of `n` elements.
+/// Follows Python: negatives relative to `n`, bounds clamped.
 pub(crate) fn slice_indices(n: i64, lo: Option<i64>, hi: Option<i64>, step: i64) -> Vec<i64> {
     let mut out = Vec::new();
     if step > 0 {
@@ -93,7 +93,7 @@ pub(crate) fn slice_indices(n: i64, lo: Option<i64>, hi: Option<i64>, step: i64)
         }
         a = a.clamp(-1, n - 1);
         // hi omis → -1 sentinelle ("inclure l'index 0") ; hi explicite
-        // se normalise comme un vrai index (`l[5:-1:-1]` → vide).
+        // normalizes like a real index (`l[5:-1:-1]` → empty).
         let b = match hi {
             None => -1,
             Some(mut h) => {

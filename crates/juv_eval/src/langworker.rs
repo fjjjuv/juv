@@ -1,8 +1,8 @@
-//! Ponts runtimes managés génériques (T3) — même protocole
-//! lignes-JSON que `pyworker`/`jsworker`, script par langage.
+//! Generic managed-runtime bridges (T3) — same JSON-lines
+//! protocol as `pyworker`/`jsworker`, one script per language.
 //! v0 : `ruby` (Object.const_get(m).send(f,*a)) et `php`
-//! (call_user_func([m,f],...a) — classe ou fonction si m="").
-//! Lua = non fait (pas de JSON stdlib — exigerait un parseur maison).
+//! (call_user_func([m,f],...a) — class or function if m="").
+//! Lua = not done (no stdlib JSON — would need a custom parser).
 
 use crate::error::EvalError;
 use crate::json::json_str;
@@ -18,8 +18,8 @@ static JV: OnceLock<Mutex<Option<Worker>>> = OnceLock::new();
 static CS: OnceLock<Mutex<Option<Worker>>> = OnceLock::new();
 
 
-/// Slot worker par langage (`&'static` — un process persistant
-/// par lang, respawn paresseux via `roundtrip`).
+/// Worker slot per language (`&'static` — one persistent process
+/// per lang, lazy respawn via `roundtrip`).
 fn wfor(lang: &str) -> &'static OnceLock<Mutex<Option<Worker>>> {
     match lang {
         "java" => &JV,
@@ -85,7 +85,7 @@ pub fn call(
     roundtrip(w, || spawn(lang), &r, f, lang, lang, line)
 }
 
-/// `O[id].name` — propriété sur objet distant.
+/// `O[id].name` — property on a remote object.
 pub fn get_prop(
     lang: &str,
     id: i64,
@@ -97,7 +97,7 @@ pub fn get_prop(
     roundtrip(w, || spawn(lang), &r, name, lang, lang, line)
 }
 
-/// `O[id].name(args)` — méthode sur objet distant.
+/// `O[id].name(args)` — method on a remote object.
 pub fn call_method(
     lang: &str,
     id: i64,

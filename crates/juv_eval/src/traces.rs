@@ -1,18 +1,18 @@
-//! Traces d'exécution (I-6, M4-v0) — le registre des observations.
+//! Execution traces (I-6, M4-v0) — the observation registry.
 //!
-//! Chaque appel de fonction enregistre la **signature observée** :
-//! `f: int,int → int`. Accumulées dans le GSP (persisté), ces traces
-//! alimentent la cristallisation : une fn vue avec UNE seule signature
-//! est un candidat à la spécialisation (gazeux → cristal).
+//! Each function call records the **observed signature**:
+//! `f: int,int → int`. Accumulated in the GSP (persisted), these
+//! traces feed crystallization: a fn seen with ONE signature
+//! is a specialization candidate (gas → crystal).
 //!
-//! Activé par `set_tracing(true)` (flag `--trace` / `juv trace`).
-//! Thread-safe mais opt-in : aucun coût quand inactif.
+//! Enabled by `set_tracing(true)` (`--trace` flag / `juv trace`).
+//! Thread-safe but opt-in: zero cost when inactive.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 
-/// fn → signatures observées (triées pour un dump déterministe)
+/// fn → observed signatures (sorted for a deterministic dump)
 static TRACES: Mutex<Option<BTreeMap<String, BTreeSet<String>>>> =
     Mutex::new(None);
 static ACTIVE: AtomicBool = AtomicBool::new(false);
@@ -27,20 +27,20 @@ pub fn set_tracing(on: bool) {
     PON.store(on, Ordering::Relaxed);
 }
 
-/// Traçage des signatures actif (`juv trace`) — load atomique.
+/// Signature tracing active (`juv trace`) — atomic load.
 #[inline]
 pub fn tracing() -> bool {
     ACTIVE.load(Ordering::Relaxed)
 }
 
-/// Comptage de preuves actif (trace OU `.gspdb` présent au `run`).
+/// Proof counting active (trace OR `.gspdb` present at `run`).
 #[inline]
 pub fn proofs_on() -> bool {
     PON.load(Ordering::Relaxed)
 }
 
-/// `f` appelée avec des args de types `t1, t2…` → enregistre.
-/// Hot path : un load atomique avant tout lock.
+/// `f` called with args of types `t1, t2…` → record.
+/// Hot path: one atomic load before any lock.
 #[inline]
 pub fn record_call(name: &str, sig: String) {
     if !ACTIVE.load(Ordering::Relaxed) {
@@ -53,45 +53,44 @@ pub fn record_call(name: &str, sig: String) {
 
 // ---------- Preuves accumulées (I-6) + erreurs causales (M6) ----------
 //
-// Actives sous `juv trace` OU `juv run` quand un `.gspdb` existe
-// (les preuves ne servent que persistées — mesuré : +10 % sur le
-// micro-bench fib(25) quand actives, ~0 sinon grâce à l'atomique
-// `PON` testé avant tout lock). Chaque appel qui TERMINE sans
-// erreur renforce la preuve « (fn, sig) tient » ; chaque appel
-// qui échoue écrit une arête causale (fn, sig, genre). `juv run`
-// les merge dans le `.gspdb` existant (jamais créé par `run` —
-// la cristallisation reste opt-in via `juv trace`).
+// Active under `juv trace` OR `juv run` when a `.gspdb` exists
+// (proofs only matter persisted — measured: +10% on the
+// fib(25) micro-bench when on, ~0 else thanks to the `PON`
+// atomic tested before any lock). Each call that FINISHES
+// without error strengthens the "(fn, sig) holds" proof; each
+// failing call writes a causal edge (fn, sig, kind). `juv run`
+// merges them into the existing `.gspdb` (never created by `run` —
+// crystallization stays opt-in via `juv trace`).
 static PON: AtomicBool = AtomicBool::new(false);
 
-/// Active le comptage des preuves (trace, ou run avec `.gspdb`).
+/// Enables proof counting (trace, or run with `.gspdb`).
 pub fn set_proofs(on: bool) {
     PON.store(on, Ordering::Relaxed);
 }
 
-// Maps imbriquées `fn → (sig|kind) → n` : le chemin chaud est
-// `get_mut(&str)` ×2 — ZÉRO allocation quand la clé existe (le
-// coût mesuré venait des `to_string()` par appel, pas du mutex).
-// Le snapshot aplatit en (fn, sig[, kind]) → n pour le GSP.
+// Nested maps `fn → (sig|kind) → n`: the hot path is
+// `get_mut(&str)` ×2 — ZERO allocation when the key exists (the
+// measured cost came from `to_string()` per call, not the mutex).
+// The snapshot flattens to (fn, sig[, kind]) → n for the GSP.
 type Pf = BTreeMap<String, BTreeMap<String, u64>>;
 type Ef = BTreeMap<String, BTreeMap<(String, String), u64>>;
 static PROOFS: Mutex<Option<Pf>> = Mutex::new(Some(BTreeMap::new()));
 static ERRS: Mutex<Option<Ef>> = Mutex::new(Some(BTreeMap::new()));
-/// Coût appris I-2 : NodeId → **nanosecondes CPU EXCLUSIVES**
-/// cumulées sous cette forme (le temps propre du nœud — les
-/// enfants évalués sur CE thread sont soustraits via la pile
-/// ci-dessous ; sous `--par`, un enfant parti sur le pool se
-/// chronomètre lui-même → le total = CPU-temps toutes lanes,
-/// pas wall — c'est la bonne unité pour un coût). Base de
-/// l'extraction e-class.
+/// I-2 learned cost: NodeId → cumulative **EXCLUSIVE CPU
+/// nanoseconds** under this node (the node's own time — children
+/// evaluated on THIS thread are subtracted via the stack below;
+/// under `--par`, a child gone to the pool times itself → total =
+/// CPU-time all lanes, not wall — the right unit for a cost).
+/// e-class extraction base.
 static KEV: Mutex<Option<BTreeMap<u32, u64>>> = Mutex::new(None);
 
-// Pile des temps fils inclusifs des évals en cours (thread-local).
+// Stack of inclusive child-times for in-flight evals (thread-local).
 std::thread_local! {
     static CHACC: std::cell::RefCell<Vec<u64>> =
         const { std::cell::RefCell::new(Vec::new()) };
 }
 
-/// Début de mesure pour un nœud — `None` si trace inactive
+/// Measure start for a node — `None` if tracing inactive
 /// (hot path : un load atomique, rien d'autre).
 #[inline]
 pub fn cost_start() -> Option<std::time::Instant> {
@@ -102,8 +101,8 @@ pub fn cost_start() -> Option<std::time::Instant> {
     Some(std::time::Instant::now())
 }
 
-/// Fin de mesure : `id` a brûlé `elapsed - fils` ns propres →
-/// cumul exclusif dans `KEV` ; `elapsed` remonte au parent.
+/// Measure end: `id` burned `elapsed - children` own ns →
+/// exclusive accumulation in `KEV`; `elapsed` goes to the parent.
 #[inline]
 pub fn cost_end(id: u32, t0: Option<std::time::Instant>) {
     let Some(t0) = t0 else { return };
@@ -126,20 +125,20 @@ pub fn snapshot_costs() -> BTreeMap<u32, u64> {
     KEV.lock().unwrap().clone().unwrap_or_default()
 }
 
-/// Fns dont les preuves croisent `hot()` pendant CE run — lues
-/// par le watcher de re-cristal à chaud (`cgen_hot`, I-7).
+/// Fns whose proofs crossed `hot()` during THIS run — read
+/// by the hot re-crystal watcher (`cgen_hot`, I-7).
 static HOTPEND: Mutex<BTreeSet<String>> = Mutex::new(BTreeSet::new());
 
-/// Snapshot+purge des fns devenues chaudes (watcher périodique).
+/// Snapshot+purge of fns that became hot (periodic watcher).
 pub(crate) fn take_hotpend() -> Vec<String> {
     let mut p = HOTPEND.lock().unwrap();
     std::mem::take(&mut *p).into_iter().collect()
 }
 
-/// Appel `name(sig)` terminé avec succès → la preuve se renforce.
-/// Si le cumul `.gspdb`+runtime croise `hot()`, la fn devient
-/// candidate au re-cristal à chaud. Hot path : un load atomique
-/// `PON` ; hit path sans alloc ensuite.
+/// Call `name(sig)` finished OK → the proof strengthens.
+/// If the `.gspdb`+runtime cumul crosses `hot()`, the fn becomes
+/// a hot re-crystal candidate. Hot path: one `PON` atomic
+/// load; hit path without alloc afterwards.
 #[inline]
 pub fn record_proof(name: &str, sig: &str) {
     if !PON.load(Ordering::Relaxed) {
@@ -167,7 +166,7 @@ pub fn record_proof(name: &str, sig: &str) {
     }
 }
 
-/// Appel `name(sig)` terminé en erreur → arête causale `kind`.
+/// Call `name(sig)` finished in error → causal edge `kind`.
 #[inline]
 pub fn record_err(name: &str, sig: &str, kind: String) {
     if !PON.load(Ordering::Relaxed) {
@@ -190,7 +189,7 @@ pub fn record_err(name: &str, sig: &str, kind: String) {
 }
 
 /// (preuves, erreurs) observées, aplaties au schéma GSP —
-/// `juv trace`/`juv run` les merge dans `.gspdb`.
+/// `juv trace`/`juv run` merges them into `.gspdb`.
 pub fn snapshot_pf() -> (
     BTreeMap<(String, String), u64>,
     BTreeMap<(String, String, String), u64>,
@@ -208,7 +207,7 @@ pub fn snapshot_pf() -> (
 }
 
 /// Rapport : fns monomorphes (1 signature) vs polymorphes —
-/// les premières sont les candidates à la cristallisation.
+/// the first ones are crystallization candidates.
 pub fn dump() -> String {
     let g = TRACES.lock().unwrap();
     let Some(m) = g.as_ref() else {
@@ -258,38 +257,38 @@ pub fn dump() -> String {
     out
 }
 
-// ---------- Graduation des garanties (C9) ----------
+// ---------- Guarantees graduation (C9) ----------
 //
-// `juv trace` écrit `f.juvtraces` ; `juv run --crystal` le charge :
-// chaque fn MONOMORPHE devient un "cristal" — un appel avec une
-// signature inconnue est une erreur, pas un fallback silencieux.
+// `juv trace` writes `f.juvtraces`; `juv run --crystal` loads it:
+// each MONOMORPHIC fn becomes a "crystal" — a call with an
+// unknown signature is an error, not a silent fallback.
 
 static CRYSTAL: Mutex<Option<BTreeMap<String, BTreeSet<String>>>> =
     Mutex::new(None);
-/// Carte cristal NON VIDE installée (atomique — les chemins
-/// chauds VM ne paient `crystal_known` que si `true`).
+/// NON-EMPTY crystal map installed (atomic — VM hot paths
+/// only pay `crystal_known` when `true`).
 static CRYSON: std::sync::atomic::AtomicBool =
     std::sync::atomic::AtomicBool::new(false);
 pub fn crystal_on() -> bool {
     CRYSON.load(std::sync::atomic::Ordering::Relaxed)
 }
 
-/// Copie des traces observées (pour les merger dans le GSP — M4).
+/// Copy of observed traces (to merge into the GSP — M4).
 pub fn snapshot() -> BTreeMap<String, BTreeSet<String>> {
     TRACES.lock().unwrap().clone().unwrap_or_default()
 }
 
-/// Alimente le mode cristal depuis une map (traces du GSP ou fichier).
+/// Feeds crystal mode from a map (GSP or file traces).
 pub fn set_crystal(m: BTreeMap<String, BTreeSet<String>>) {
     CRYSON.store(!m.is_empty(), std::sync::atomic::Ordering::Relaxed);
     *CRYSTAL.lock().unwrap() = Some(m);
 }
 
-/// Sérialise les traces → `path` (format texte : `nom|sig1|sig2`).
+/// Serializes traces → `path` (text format: `name|sig1|sig2`).
 pub fn save(path: &std::path::Path) -> Result<(), String> {
     let g = TRACES.lock().unwrap();
     let Some(m) = g.as_ref() else {
-        return Ok(()); // rien observé → pas de fichier
+        return Ok(()); // nothing observed → no file
     };
     let mut s = String::from("JUVTRACE1\n");
     for (name, sigs) in m {
@@ -298,7 +297,7 @@ pub fn save(path: &std::path::Path) -> Result<(), String> {
     std::fs::write(path, s).map_err(|e| e.to_string())
 }
 
-/// Charge un `.juvtraces` → mode cristal actif.
+/// Loads a `.juvtraces` → crystal mode active.
 pub fn load_crystal(path: &std::path::Path) -> Result<(), String> {
     let src = std::fs::read_to_string(path).map_err(|e| e.to_string())?;
     if !src.starts_with("JUVTRACE1") {
@@ -324,9 +323,9 @@ pub fn clear_crystal() {
     *CRYSTAL.lock().unwrap() = None;
 }
 
-/// I-6 suite — `refondre("f")` : sort `f` du cristal → la fn repasse
+/// I-6 cont. — `refondre("f")`: pulls `f` out of crystal → the fn
 /// en interprété pur, et ses futures traces re-cristalliseront au
-/// prochain `juv trace`. Retourne `true` si `f` était cristallisée.
+/// next `juv trace`. Returns `true` if `f` was crystallized.
 pub fn refondre(name: &str) -> bool {
     let mut g = CRYSTAL.lock().unwrap();
     let r = g.as_mut().map(|m| m.remove(name).is_some()).unwrap_or(false);
@@ -337,15 +336,15 @@ pub fn refondre(name: &str) -> bool {
     r
 }
 
-/// Copie de la carte cristal (fn → signatures) — codegen E2 l'utilise
-/// pour choisir les fns monomorphes à compiler en C.
+/// Copy of the crystal map (fn → signatures) — E2 codegen uses it
+/// to pick monomorphic fns to compile to C.
 pub fn crystal_map() -> BTreeMap<String, BTreeSet<String>> {
     CRYSTAL.lock().unwrap().clone().unwrap_or_default()
 }
 
-/// Preuves du `.gspdb` chargé (fn,sig → n) — `crystal_codegen` les
-/// lit pour le seuil de chaleur `HOT` (le graphe passé au codegen
-/// est le graphe SOURCE, ses `proofs` sont vides).
+/// Proofs of the loaded `.gspdb` (fn,sig → n) — `crystal_codegen`
+/// reads them for the `HOT` heat threshold (the graph passed to
+/// codegen is the SOURCE graph, its `proofs` are empty).
 static CSPROOFS: Mutex<Option<BTreeMap<(String, String), u64>>> =
     Mutex::new(None);
 
@@ -353,9 +352,9 @@ pub fn set_cs_proofs(m: BTreeMap<(String, String), u64>) {
     *CSPROOFS.lock().unwrap() = Some(m);
 }
 
-/// Preuves accumulées pendant CE run (compteur `PROOFS`) —
-/// croisées avec `cs_proofs` pour le seuil de chaleur (le
-/// re-cristal à chaud juge baseline + runtime, pas baseline seule).
+/// Proofs accumulated during THIS run (`PROOFS` counter) —
+/// crossed with `cs_proofs` for the heat threshold (hot
+/// re-crystal judges baseline + runtime, not baseline alone).
 pub(crate) fn rt_proofs(name: &str) -> u64 {
     PROOFS
         .lock()
@@ -366,7 +365,7 @@ pub(crate) fn rt_proofs(name: &str) -> u64 {
 }
 
 /// `(fn, sig)` → preuves cumulées du `.gspdb`. `None` = carte
-/// jamais chargée (`.gspdb` pré-I-6 sans PRF) → le seuil de
+/// never loaded (pre-I-6 `.gspdb` without PRF) → the
 /// chaleur ne s'applique PAS (comportement historique).
 pub fn cs_proofs(name: &str) -> Option<u64> {
     CSPROOFS.lock().unwrap().as_ref().map(|m| {
@@ -377,8 +376,8 @@ pub fn cs_proofs(name: &str) -> Option<u64> {
     })
 }
 
-/// La fn a des signatures cristal connues → l'appel doit passer par
-/// `frame` (check_crystal/note_deopt — la VM n'a pas de déopt).
+/// The fn has known crystal signatures → the call must go through
+/// `frame` (check_crystal/note_deopt — the VM has no deopt).
 pub fn crystal_known(name: &str) -> bool {
     CRYSTAL
         .lock()
@@ -388,10 +387,10 @@ pub fn crystal_known(name: &str) -> bool {
         .unwrap_or(false)
 }
 
-/// Vérifie un appel en mode cristal (C9 douce) : `None` = ok (fn
+/// Checks a call in crystal mode (soft C9): `None` = ok (fn
 /// absente, polymorphe, ou signature connue) ; `Some(msg)` = fn
-/// monomorphe + signature inconnue → la caller déopte vers
-/// l'interpréteur au lieu de casser le programme.
+/// monomorphic + unknown signature → the caller deopts to the
+/// interpreter instead of breaking the program.
 pub fn check_crystal(name: &str, sig: &str, line: u32) -> Option<String> {
     let g = CRYSTAL.lock().unwrap();
     let m = g.as_ref()?;
@@ -406,9 +405,9 @@ pub fn check_crystal(name: &str, sig: &str, line: u32) -> Option<String> {
     None
 }
 
-/// Déopt : enregistre la signature inconnue dans la carte cristal.
-/// La fn devient polymorphe — plus jamais cristallisable jusqu'à
-/// re-traçage (c'est la re-cristallisation C9).
+/// Deopt: records the unknown signature in the crystal map.
+/// The fn becomes polymorphic — never crystallizable again until
+/// re-tracing (that's C9 re-crystallization).
 pub fn note_deopt(name: &str, sig: &str) {
     if let Some(m) = CRYSTAL.lock().unwrap().as_mut() {
         m.entry(name.to_string())

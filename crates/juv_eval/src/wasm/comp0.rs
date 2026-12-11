@@ -1,6 +1,6 @@
 //! Helpers de lecture binaire composant (scindés de `comp.rs`,
-//! règle 150) — `str_of`/`extername`/`semver`/`sort`/`sortidx`
-//! partagés par `comp2`/`comp3`/`comp4`.
+//! 150 rule) — `str_of`/`extername`/`semver`/`sort`/`sortidx`
+//! shared by `comp2`/`comp3`/`comp4`.
 
 use super::rd::R;
 
@@ -40,7 +40,7 @@ pub(super) fn extername(r: &mut R) -> Result<String, String> {
     Ok(s)
 }
 
-/// `semversuffix` : `0x00` = 3 u32, sinon nom (pré/build).
+/// `semversuffix`: `0x00` = 3 u32, else name (pre/build).
 pub(super) fn semver(r: &mut R) -> Result<(), String> {
     match r.u8()? {
         0x00 => {

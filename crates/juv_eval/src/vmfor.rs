@@ -1,5 +1,5 @@
 //! Compile `for vars in iter: body [else: else_]` — machine
-//! d'itération scindée de `vmh.rs` (règle des 150 lignes).
+//! iteration arm split from `vmh.rs` (150-line rule).
 
 use crate::env::Env;
 use crate::vm::Instr;
@@ -7,9 +7,9 @@ use juv_gsp::{Graph, NodeId};
 
 impl crate::vmc::C {
     /// `for vars in iter: body [else: else_]` — machine d'itération.
-    /// Au top-level un var seul vit en slot si le corps ne peut pas
-    /// observer l'env (pas de Call/TCall/Interp ni d'accès `*G` sur
-    /// le nom) — la valeur finale est republiée par `StoreG` en
+    /// At top-level a lone var lives in a slot if the body can't
+    /// observe the env (no Call/TCall/Interp nor `*G` access on
+    /// the name) — the final value is republished by `StoreG` at
     /// sortie (sortie normale et `break` ont chacun leur copie).
     pub(crate) fn for_compile(
         &mut self,
@@ -35,7 +35,7 @@ impl crate::vmc::C {
                 self.emit(if vars.len() > 1 { Instr::IterP } else { Instr::Iter });
             }
         }
-        // Corps du `for` (boucle + patch) — rejoué en `NextG` si le
+        // `for` body (loop + patch) — replayed in `NextG` if the
         // candidat slot échoue.
         let emit_body = |c: &mut Self, nx: u32| -> Option<()> {
             c.loops.push((Vec::new(), nx));
@@ -94,8 +94,8 @@ impl crate::vmc::C {
             };
             let nx = self.emit(Instr::Next(t, 0));
             if vars.len() > 1 {
-                // La paire vit dans `tmp` — la pousser pour
-                // `ToItems` (dépile la pile, pas les slots).
+                // The pair lives in `tmp` — push it for
+                // `ToItems` (pops the stack, not the slots).
                 self.emit(Instr::Load(t));
                 self.emit(Instr::ToItems(vars.len() as u8));
                 for n in vars.iter().rev() {
@@ -106,8 +106,8 @@ impl crate::vmc::C {
             nx
         };
         let _ = next;
-        // `else_` lit `x` publié — la copie devant `PopIter` sert au
-        // chemin `break` (qui saute `else_`).
+        // `else_` reads the published `x` — the copy before `PopIter`
+        // is for the `break` path (which skips `else_`).
         if let Some((t, gx)) = slot_var {
             self.emit(Instr::Load(t));
             self.emit(Instr::StoreG(gx));

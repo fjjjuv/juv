@@ -1,7 +1,7 @@
-//! Compilateur NodeKind → `Vec<Instr>` pour la VM — v0 : consts,
+//! NodeKind → `Vec<Instr>` compiler for the VM — v0: consts,
 //! locals/LoadG, ops, if/elif/else, while/for+else, break/continue,
-//! appels positionnels, return + retour implicite. Le reste →
-//! `None` = fn laissée à l'interpréteur.
+//! positional calls, return + implicit return. The rest →
+//! `None` = fn left to the interpreter.
 
 use crate::env::Env;
 use crate::eval_expr::Ctx;
@@ -14,23 +14,23 @@ pub(crate) struct C {
     pub ops: Vec<Instr>,
     pub slots: HashMap<String, u16>,
     pub names: Vec<String>,
-    /// (breaks à patcher, cible continue)
+    /// (breaks to patch, continue target)
     pub loops: Vec<(Vec<u32>, u32)>,
-    /// Corps de MODULE (top-level) : les variables nommées sont
-    /// des globales — `store_var` émet `StoreG`, `for` émet `NextG`.
+    /// MODULE body (top-level): named variables are globals —
+    /// `store_var` emits `StoreG`, `for` emits `NextG`.
     pub is_top: bool,
-    /// Plus haut index de slot jamais alloué (des bindings sont
-    /// retirés par le scan rétrograde de `for_compile`).
+    /// Highest slot index ever allocated (bindings are removed
+    /// by `for_compile`'s retrograde scan).
     pub used: u16,
 }
 
-/// Compile la fn `i` si tout son corps tient dans le sous-ensemble.
+/// Compiles fn `i` if its whole body fits the subset.
 pub fn compile(ctx: &Ctx, i: u32, home: &Env) -> Option<Compiled> {
     let fd = ctx.fns.get(i as usize)?;
     // Générateurs → interpréteur (YieldOp existe mais l'enrobage
-    // `Value::list(yields)` vit dans `call_func`, hors de la VM).
+    // `Value::list(yields)` lives in `call_func`, outside the VM).
     // `requires:`/`ensures:`/`state:` aussi — contrats exécutés
-    // dans `frame`, la VM n'y touche pas.
+    // in `frame`, the VM doesn't touch it.
     if fd.star.is_some() || fd.kw.is_some() || fd.gen
         || fd.defaults.iter().any(|d| d.is_some())
         || fd.body.iter().any(|s| {
@@ -56,8 +56,8 @@ pub fn compile(ctx: &Ctx, i: u32, home: &Env) -> Option<Compiled> {
     for (k, s) in fd.body.iter().enumerate() {
         c.stmt(ctx.g, *s, home, k + 1 == n)?;
     }
-    // Retour implicite : la dernière ExprStmt/Return a déjà émis
-    // `Ret` ; sinon la fn rend none.
+    // Implicit return: the last ExprStmt/Return already emitted
+    // `Ret`; else the fn returns none.
     match fd.body.last().map(|s| ctx.g.kind(*s)) {
         Some(NodeKind::ExprStmt(_)) | Some(NodeKind::Return(_)) => {}
         _ => {
@@ -100,8 +100,8 @@ impl C {
                 self.endv(last);
             }
             NodeKind::Return(e) => {
-                // `return f(args)` positionnel → `TCall` : la frame
-                // courante est réutilisée — TCO réelle en VM.
+                // positional `return f(args)` → `TCall`: the current
+                // frame is reused — real TCO in the VM.
                 if let NodeKind::Call { func, args } = g.kind(e) {
                     if args.iter().all(|a| {
                         !matches!(

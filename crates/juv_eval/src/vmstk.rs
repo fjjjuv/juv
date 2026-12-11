@@ -1,36 +1,36 @@
-//! Pile de frames suspendues (flatten call) : `Call` vers une fn
-//! compilée empile un record et la boucle de dispatch continue en
-//! place — plus de récursion Rust par appel VM→VM ; `Ret` dépile.
+//! Suspended-frame stack (flatten call): `Call` to a compiled
+//! fn pushes a record and the dispatch loop continues in
+//! place — no more Rust recursion per VM→VM call; `Ret` pops.
 
 use crate::env::Env;
 use crate::value::Value;
 use crate::vm::{Compiled, Fr, IterSt, MAXD};
 use std::borrow::Cow;
 
-/// État d'une frame suspendue par `Call`.
+/// State of a frame suspended by `Call`.
 pub(super) struct Fsv {
     pc: usize,
     cur: &'static Compiled,
     cenv: Env,
     base: usize,
-    /// Position du résultat : `truncate(fpos)` au retour.
+    /// Result position: `truncate(fpos)` on return.
     fpos: usize,
     iters: Vec<IterSt>,
 }
 
-/// Pile d'appels — `depth` = profondeur VM déjà consommée par les
+/// Call stack — `depth` = VM depth already consumed by
 /// frames Rust englobantes (entrée imbriquée interpréteur→VM).
 pub(super) struct Frames(pub Vec<Fsv>);
 
 impl Frames {
-    /// La profondeur totale resterait sous `MAXD` après un `Call`.
+    /// Total depth would stay under `MAXD` after a `Call`.
     pub(super) fn fits(&self, depth: u32) -> bool {
         depth + self.0.len() as u32 <= MAXD
     }
 
-    /// Suspend la frame courante et installe la callee `c2` :
-    /// base/top de `fr` basculent sur `[fpos+1, +nslots)`, iters
-    /// frais pour la callee (ceux de l'appelant vont au record).
+    /// Suspends the current frame and installs callee `c2`:
+    /// `fr`'s base/top switch to `[fpos+1, +nslots)`, fresh iters
+    /// for the callee (the caller's go into the record).
     pub(super) fn call(
         &mut self,
         fr: &mut Fr,
@@ -52,8 +52,8 @@ impl Frames {
         fr.top = fpos + 1 + c2.nslots as usize;
     }
 
-    /// `Ret`/`TCall→Ret` : dépile — résultat `x` sur la pile de
-    /// l'appelant à `fpos`, état restauré. `None` = retour top-level.
+    /// `Ret`/`TCall→Ret`: pops — result `x` on the caller's
+    /// stack at `fpos`, state restored. `None` = top-level return.
     pub(super) fn ret(
         &mut self,
         fr: &mut Fr,

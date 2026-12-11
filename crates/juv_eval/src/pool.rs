@@ -1,14 +1,14 @@
-//! Pool de threads réutilisable (M2) — remplace `thread::scope` qui
-//! spawnait UN thread neuf par branche `a + b` évaluée en parallèle.
+//! Reusable thread pool (M2) — replaces `thread::scope` which
+//! spawned ONE fresh thread per `a + b` branch evaluated in parallel.
 //!
-//! Workers dormants sur un canal partagé ; chaque job porte son propre
-//! canal de résultat. Le pool est GLOBAL (machinerie sans état — tout
-//! l'état utilisateur vit dans `Rt`, par-run) et paresseux : créé au
-//! premier `submit`, jamais détruit (threads daemon, inoffensifs).
+//! Workers sleeping on a shared channel; each job carries its own
+//! result channel. The pool is GLOBAL (stateless machinery — all
+//! user state lives in `Rt`, per-run) and lazy: created at the
+//! first `submit`, never destroyed (daemon threads, harmless).
 //!
-//! `submit_scoped` est unsafe : la closure emprunte `&Ctx`/`&Env` avec
-//! la durée de vie de l'appelant — garantie car l'appelant fait `recv()`
-//! (bloquant jusqu'à fin du job) AVANT de retourner, cf. `eval_par`.
+//! `submit_scoped` is unsafe: the closure borrows `&Ctx`/`&Env` with
+//! the caller's lifetime — guaranteed because the caller `recv()`s
+//! (blocking until job end) BEFORE returning, cf. `eval_par`.
 
 use crate::error::EvalError;
 use crate::value::Value;
@@ -21,8 +21,8 @@ type Res = Result<Value, EvalError>;
 
 struct Pool {
     tx: Sender<Job>,
-    /// Jobs soumis pas encore terminés — saturation → run inline
-    /// (sinon deadlock : workers bloqués à attendre leurs sous-jobs).
+    /// Submitted jobs not yet finished — saturation → run inline
+    /// (else deadlock: workers blocked waiting for their sub-jobs).
     pending: std::sync::atomic::AtomicUsize,
     n_workers: usize,
     // Receiver partagé : std channel = mono-consommateur → Mutex.
@@ -43,13 +43,13 @@ fn pool() -> &'static Pool {
         for _ in 0..n {
             let rx = rx.clone();
             let h = std::thread::Builder::new()
-                // même pile que le thread d'éval principal (récursion)
+                // same stack as the main eval thread (recursion)
                 .stack_size(128 * 1024 * 1024)
                 .spawn(move || loop {
                     let job = rx.lock().unwrap().recv();
                     match job {
                         Ok(j) => j(),
-                        Err(_) => break, // canal fermé → fin
+                        Err(_) => break, // channel closed → end
                     }
                 })
                 .expect("spawn pool worker");
@@ -64,10 +64,10 @@ fn pool() -> &'static Pool {
     })
 }
 
-/// Soumet un job `'env` au pool — DANGER : l'appelant doit consommer
-/// le `Receiver` avant de laisser mourir les emprunts capturés.
-/// `None` = pool saturé : l'appelant évalue le job inline (évite le
-/// deadlock par starvation sur jobs imbriqués).
+/// Submits a `'env` job to the pool — DANGER: the caller must consume
+/// the `Receiver` before letting the captured borrows die.
+/// `None` = pool saturated: the caller evaluates the job inline (avoids
+/// deadlock by starvation on nested jobs).
 pub(crate) unsafe fn submit_scoped<F>(f: F) -> Option<Receiver<Res>>
 where
     F: FnOnce() -> Res + Send,
@@ -75,7 +75,7 @@ where
     use std::sync::atomic::Ordering::Relaxed;
     let p = pool();
     if p.pending.load(Relaxed) >= p.n_workers {
-        return None; // tous les workers occupés → exécution locale
+        return None; // all workers busy → local execution
     }
     let (tx_r, rx_r) = channel::<Res>();
     p.pending.fetch_add(1, Relaxed);
@@ -85,7 +85,7 @@ where
         let _ = tx_r.send(r);
         pending.fetch_sub(1, Relaxed);
     });
-    // La durée de vie est garantie par le recv() bloquant de l'appelant.
+    // The lifetime is guaranteed by the caller's blocking recv().
     let job = unsafe {
         std::mem::transmute::<
             Box<dyn FnOnce() + Send + '_>,

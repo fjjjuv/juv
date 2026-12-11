@@ -1,10 +1,10 @@
 //! POO minimale : `class C:` → `Value::Class` ; `C(args)` →
-//! `Value::Object` (constructeur `init`) ; `obj.m()` → méthode avec
+//! `Value::Object` (`init` constructor); `obj.m()` → method with
 //! `self` injecté ; `obj.x` / `obj.x = v` → champs.
 //!
 //! Une classe = un env (méthodes + attributs de classe). Une instance =
-//! (classe, env de champs). `self` est un paramètre comme un autre —
-//! convention, pas de magie.
+//! (class, field env). `self` is a parameter like any other —
+//! convention, not magic.
 
 use crate::env::Env;
 use crate::error::EvalError;
@@ -18,8 +18,8 @@ pub use crate::member::{
     call_method_named, class_member, obj_member, set_field,
 };
 
-/// `class C [(Base)]: <body>` — exécute le corps dans un env dédié
-/// (méthodes + attributs de classe), enregistre la classe, lie son nom.
+/// `class C [(Base)]: <body>` — runs the body in a dedicated
+/// env (methods + class attributes), registers the class, binds its name.
 pub fn eval_class(
     ctx: &Ctx,
     env: &Env,
@@ -28,7 +28,7 @@ pub fn eval_class(
     body: &[NodeId],
     line: u32,
 ) -> Result<(), EvalError> {
-    // `class B(A)` — la base doit s'évaluer en une classe
+    // `class B(A)` — the base must evaluate to a class
     let base_idx = match base {
         Some(b) => match eval_expr(ctx, env, *b)? {
             Value::Class(i) => Some(i),
@@ -41,18 +41,18 @@ pub fn eval_class(
         },
         None => None,
     };
-    // Env de classe = enfant de l'env englobant : les méthodes voient
-    // le module/scope de définition (`Counter.total` dans `inc`).
+    // Class env = child of the enclosing env: methods see
+    // the defining module/scope (`Counter.total` in `inc`).
     let cenv = env.child();
-    // PAS de builtins dans le frame de classe : `get_local` est utilisé
-    // par class_member — un builtin local serait pris pour un membre
+    // NO builtins in the class frame: `get_local` is used
+    // by class_member — a local builtin would be mistaken for a member
     // (`str` dunder → récursion infinie). Les builtins restent
-    // visibles dans les corps de méthodes via la chaîne de parents.
-    // Pré-liage des méthodes (comme un module : resolve → Func + home)
+    // visible in method bodies via the parent chain.
+    // Method pre-binding (like a module: resolve → Func + home)
     for &s in body {
         if let juv_gsp::NodeKind::FnDef { name: m, .. } = ctx.g.kind(s) {
             // Résolution PAR NŒUD : plusieurs classes/modules peuvent
-            // définir `init` — la map nom→fn ne suffit pas.
+            // define `init` — the name→fn map isn't enough.
             if let Some(i) = fn_index_of(ctx, s) {
                 let v = Value::Func(i);
                 cenv.set(m, v);
@@ -60,9 +60,9 @@ pub fn eval_class(
             }
         }
     }
-    // Corps : `x = v` simple = attribut de CLASSE local (`cenv.set`),
-    // jamais l'assign global — un nom de builtin (`count`, `len`…)
-    // fuirait sinon vers l'env racine via `env.assign`.
+    // Body: plain `x = v` = local CLASS attribute (`cenv.set`),
+    // never the global assign — a builtin name (`count`, `len`…)
+    // would otherwise leak to the root env via `env.assign`.
     for &s in body {
         if let juv_gsp::NodeKind::Assign { name: m, value, .. } =
             ctx.g.kind(s)

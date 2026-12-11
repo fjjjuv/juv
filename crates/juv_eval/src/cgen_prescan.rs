@@ -1,8 +1,8 @@
-//! Pré-enregistre les layouts `foreign "lib": struct Name(f: ty)`
-//! du graphe avant le codegen : le cristal tourne AVANT l'exécution
-//! des stmts — sans ce scan, `parse_sig("struct:Nom")` et l'emit
-//! (`p["f"]` → slot) ne connaîtraient pas les champs. Le stmt
-//! re-déclare le layout à l'exécution (idempotent).
+//! Pre-registers the `foreign "lib": struct Name(f: ty)`
+//! layouts of the graph before codegen: crystal runs BEFORE
+//! stmt execution — without this scan, `parse_sig("struct:Nom")`
+//! and the emit (`p["f"]` → slot) wouldn't know the fields. The stmt
+//! re-declares the layout at execution (idempotent).
 
 use juv_gsp::{Graph, NodeKind};
 
@@ -26,8 +26,8 @@ pub(crate) fn prescan_structs(g: &Graph) {
                     ))
                 })
                 .collect();
-            // Champ de type inconnu → layout ignoré : la décl
-            // plantera à l'exécution avec son message précis.
+            // Field of unknown type → layout ignored: the decl
+            // will fail at execution with its precise message.
             if fs.len() == fields.len() {
                 juv_cgen::register_struct(name, fs);
             }

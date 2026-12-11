@@ -1,6 +1,6 @@
-//! Infra runtime de la VM : frame `Fr`, pile partagée `STK`,
-//! cache `compiled`, point d'entrée `call_vm`. La boucle vit dans
-//! `vm.rs`, les appels dans `vmt.rs`.
+//! VM runtime infra: frame `Fr`, shared stack `STK`,
+//! `compiled` cache, `call_vm` entry point. The loop lives in
+//! `vm.rs`, calls in `vmt.rs`.
 
 use crate::env::Env;
 use crate::error::EvalError;
@@ -11,9 +11,9 @@ use std::collections::HashMap;
 use std::sync::atomic::{AtomicPtr, Ordering};
 use std::sync::RwLock;
 
-/// Cache lock-free des fns compilées : `&'static Compiled` (fuite
-/// volontaire — entrées immuables, vivent autant que le processus).
-/// Table fixe + palier `HashMap` pour les index hors bornes.
+/// Lock-free cache of compiled fns: `&'static Compiled` (intentional
+/// leak — immutable entries, live as long as the process).
+/// Fixed table + `HashMap` fallback for out-of-bounds indices.
 const CFAST: usize = 4096;
 const NPTR: AtomicPtr<Compiled> = AtomicPtr::new(std::ptr::null_mut());
 static CFN: [AtomicPtr<Compiled>; CFAST] = [NPTR; CFAST];
@@ -21,31 +21,31 @@ static CSLOW: std::sync::LazyLock<RwLock<HashMap<u32, &'static Compiled>>> =
     std::sync::LazyLock::new(|| RwLock::new(HashMap::new()));
 
 std::thread_local! {
-    /// Pile opérandes+locales partagée — réentrée gérée par
-    /// `mem::replace` (le niveau imbriqué repart d'un Vec neuf).
+    /// Shared operands+locals stack — reentrancy handled by
+    /// `mem::replace` (the nested level restarts on a fresh Vec).
     static STK: std::cell::RefCell<Vec<Value>> =
         std::cell::RefCell::new(Vec::with_capacity(256));
-    /// Registres typés parallèles à `STK` (index absolu) — même
-    /// protocole de réentrée que la pile de valeurs.
+    /// Typed registers parallel to `STK` (absolute index) — same
+    /// reentrancy protocol as the value stack.
     static REGS: std::cell::RefCell<Vec<crate::vmty::TSlot>> =
         std::cell::RefCell::new(Vec::with_capacity(256));
 }
 
 /// Fn compilée — chemin chaud = 1 load atomique, zéro verrou ni
-/// clone (`&'static` : les entrées ne sont jamais libérées).
+/// clone (`&'static`: entries are never freed).
 pub(crate) fn compiled(ctx: &Ctx, i: u32, env: &Env) -> Option<&'static Compiled> {
     if let Some(slot) = CFN.get(i as usize) {
         let p = slot.load(Ordering::Acquire);
         if !p.is_null() {
-            // SAFETY : `p` pointe un Compiled fui dans `CFN`,
-            // immuable et jamais libéré tant que le processus vit.
+            // SAFETY: `p` points to a Compiled leaked in `CFN`,
+            // immutable and never freed while the process lives.
             return Some(unsafe { &*p });
         }
     } else if let Some(&c) = CSLOW.read().unwrap().get(&i) {
         return Some(c);
     }
-    // Compile déterministe : env de DÉFINITION (`home_of`), pas
-    // celui de l'appelant — le résultat garde `home`.
+    // Deterministic compile: DEFINITION env (`home_of`), not
+    // the caller's — the result keeps `home`.
     let cenv = ctx.rt.home_of(i).unwrap_or_else(|| env.clone());
     let c: &'static Compiled =
         Box::leak(Box::new(crate::vmc::compile(ctx, i, &cenv)?));
@@ -63,8 +63,8 @@ pub(crate) fn compiled(ctx: &Ctx, i: u32, env: &Env) -> Option<&'static Compiled
     Some(c)
 }
 
-/// `Func i` via la VM : compilée une fois, `None` = hors
-/// sous-ensemble → l'appelant garde l'interpréteur.
+/// `Func i` via the VM: compiled once, `None` = outside the
+/// subset → the caller keeps the interpreter.
 pub fn call_vm(
     ctx: &Ctx,
     i: u32,
@@ -79,7 +79,7 @@ pub fn call_vm(
     Some(run_compiled(ctx, env, &c, args, line))
 }
 
-/// Exécute une fn déjà compilée sur la pile partagée.
+/// Runs an already-compiled fn on the shared stack.
 pub(crate) fn run_compiled(
     ctx: &Ctx,
     env: &Env,
@@ -89,9 +89,9 @@ pub(crate) fn run_compiled(
 ) -> Result<Value, EvalError> {
     STK.with(|s| {
         REGS.with(|g| {
-            // `Vec::new()` (pas with_capacity) : la cell garde une pile
-            // VIDE pendant l'appel — les appels imbriqués créent la
-            // leur ; au retour la plus grande reste poolée.
+            // `Vec::new()` (not with_capacity): the cell keeps an
+            // EMPTY stack during the call — nested calls create
+            // theirs; on return the largest stays pooled.
             let mut v = std::mem::replace(&mut *s.borrow_mut(), Vec::new());
             let mut rg = std::mem::replace(&mut *g.borrow_mut(), Vec::new());
             let base = v.len();
