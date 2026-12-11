@@ -2,9 +2,12 @@
 
 [English](README.md) · **Français**
 
-> Un langage universel : syntaxe simple comme Python, runtime
-> parallèle causal, et `juv build` — de vraies apps installables
-> pour Windows, Linux, Android, iOS et macOS depuis un seul dossier.
+> **Simple à écrire comme Python, natif C à l'exécution** — et il
+> importe votre code Python, JavaScript, C ou Rust existant au lieu
+> de le remplacer. `juv build` transforme un dossier en vraies apps
+> installables pour Windows, Linux, Android, iOS et macOS. À prendre
+> en main en un après-midi ; la puissance suit : graphes causaux,
+> tenseurs, GPU et recompilation native.
 
 ![ci](https://github.com/fjjjuv/juv/actions/workflows/ci.yml/badge.svg)
 [![license](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
@@ -26,7 +29,16 @@ simple.
 - **Un seul binaire fait tout** — exécuter des scripts, tester,
   packager des apps pour 5 OS, self-update, configurer l'IDE.
 - **Zéro dépendance externe** — tout le workspace tient en ~60k
-  lignes de Rust, Apache-2.0, messages d'erreur en français.
+  lignes de Rust, Apache-2.0, messages d'erreur en anglais par
+  défaut (français via `juv lang fr` ou `JUV_LANG=fr`).
+- **Polyglotte par construction** — `juv ingest` abaisse Python
+  (parité stdlib complète), JS, Lua, C, Rust, Julia, R, Elixir dans
+  le même graphe causal ; `foreign` appelle le C directement. Pas de
+  jardin clos, pas de dépendance à un gestionnaire de paquets.
+- **Deux publics, un langage** — `examples/01-premiers-pas/` met un
+  débutant en route en quelques minutes ; le même runtime expose
+  aux utilisateurs avancés graphes causaux, tenseurs n-dim,
+  dispatch GPU automatique et recompilation native `.gspdb`.
 
 ## Tout est inclus
 

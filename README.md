@@ -2,9 +2,11 @@
 
 **English** · [Français](README_FR.md)
 
-> A universal language: Python-simple syntax, a causal parallel
-> runtime, and `juv build` — real installable apps for Windows,
-> Linux, Android, iOS and macOS from a single folder.
+> **Python-simple to write, C-native to run** — and it imports your
+> existing Python, JavaScript, C or Rust code instead of replacing it.
+> `juv build` turns one folder into real installable apps for Windows,
+> Linux, Android, iOS and macOS. Learn it in an afternoon; grow into
+> causal graphs, tensors, GPU and native compilation.
 
 ![ci](https://github.com/fjjjuv/juv/actions/workflows/ci.yml/badge.svg)
 [![license](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
@@ -27,6 +29,14 @@ call — while the engine underneath stays radically simple.
 - **Zero external dependencies** — the whole workspace is ~60k
   lines of Rust, Apache-2.0, error messages in English by default
   (French available via `juv lang fr` or `JUV_LANG=fr`).
+- **Polyglot by construction** — `juv ingest` lowers Python (full
+  stdlib parity), JS, Lua, C, Rust, Julia, R, Elixir into the same
+  causal graph; `foreign` calls C directly. No walled garden, no
+  package-manager lock-in.
+- **Two audiences, one language** — `examples/01-premiers-pas/` gets
+  a beginner running in minutes; the same runtime exposes causal
+  graphs, n-dim tensors, GPU auto-dispatch and `.gspdb` native
+  recompilation to power users.
 
 ## Batteries included
 
