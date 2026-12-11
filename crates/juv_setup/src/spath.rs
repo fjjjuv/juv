@@ -1,6 +1,6 @@
-//! PATH utilisateur Windows — lecture/ajout via le registre HKCU
-//! (`reg query`/`reg add`), sans crate winreg. REG_EXPAND_SZ pour
-//! garder les %VAR% non expansés ; setx est évité (troncature 1024).
+//! Windows user PATH — read/append via the HKCU registry
+//! (`reg query`/`reg add`), no winreg crate. REG_EXPAND_SZ keeps
+//! %VAR% unexpanded; setx is avoided (1024-char truncation).
 
 use std::path::Path;
 use std::process::Command;
@@ -17,7 +17,7 @@ fn reg(args: &[&str]) -> Result<String, String> {
     }
 }
 
-/// PATH utilisateur actuel (chaîne vide si la valeur n'existe pas).
+/// Current user PATH (empty string if the value does not exist).
 pub fn user_path() -> String {
     reg(&["query", r"HKCU\Environment", "/v", "Path"])
         .ok()
@@ -27,7 +27,7 @@ pub fn user_path() -> String {
                 .map(|l| l.splitn(2, "REG_").nth(1).unwrap_or("").to_string())
         })
         .map(|rest| {
-            // "REG_EXPAND_SZ    <valeur>" → saute le type
+            // "REG_EXPAND_SZ    <value>" → skip the type
             rest.split_whitespace()
                 .skip(1)
                 .collect::<Vec<_>>()
@@ -36,8 +36,8 @@ pub fn user_path() -> String {
         .unwrap_or_default()
 }
 
-/// Ajoute `dir` au PATH utilisateur si absent (insensible à la casse).
-/// Retourne true si le PATH a été modifié.
+/// Appends `dir` to the user PATH if absent (case-insensitive).
+/// Returns true if the PATH was modified.
 pub fn add_to_path(dir: &Path) -> Result<bool, String> {
     let d = dir.display().to_string();
     let cur = user_path();

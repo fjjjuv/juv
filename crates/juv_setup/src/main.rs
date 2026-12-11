@@ -1,8 +1,8 @@
-//! `juv-setup.exe` — assistant d'installation Windows de Juv.
-//! Embarque `juv.exe` (release) + LICENSE + docs ; installe sous
-//! `%LOCALAPPDATA%\Programs\Juv`, ajoute au PATH utilisateur,
-//! propose `juv ide` (icône+syntaxe dans les IDE détectés).
-//! Windows uniquement : stub nommé ailleurs (compile partout en CI).
+//! `juv-setup.exe` — Windows install wizard for Juv.
+//! Embeds `juv.exe` (release) + LICENSE + docs; installs under
+//! `%LOCALAPPDATA%\Programs\Juv`, adds to the user PATH, offers
+//! `juv ide` (icon+syntax in detected IDEs).
+//! Windows only: named stub elsewhere (compiles everywhere in CI).
 
 #[cfg(windows)]
 mod spath;

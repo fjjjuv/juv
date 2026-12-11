@@ -1,5 +1,5 @@
-//! Implémentation Windows de `juv-setup` — assistant interactif 4
-//! étapes : licence → dossier → fichiers → PATH (+ `juv ide`).
+//! Windows implementation of `juv-setup` — interactive 4-step
+//! wizard: license → folder → files → PATH (+ `juv ide`).
 
 use crate::spath;
 use std::io::{BufRead, Write};
