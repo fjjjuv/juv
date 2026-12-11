@@ -23,7 +23,10 @@ pub(crate) fn expr(
             Some((format!("{:?}", f64::from_bits(*v)), Ty::Float))
         }
         Bool(b) => Some((if *b { "1".into() } else { "0".into() }, Ty::Bool)),
-        Ident(n) => ctx.vars.get(n).map(|t| (n.clone(), *t)),
+        Ident(n) => ctx.vars.get(n).map(|t| {
+            ctx.reads.borrow_mut().insert(n.clone());
+            (n.clone(), *t)
+        }),
         // Littéral str → `const char*` C (UTF-8, octal pour les
         // contrôles) ; NUL interne refusé (marshal l'exige aussi).
         Str(s) if !s.contains('\0') => {

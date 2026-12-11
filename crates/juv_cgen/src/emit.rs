@@ -69,6 +69,7 @@ pub fn emit_fn(
         sigs,
         ret: None,
         ens: Vec::new(),
+        reads: std::cell::RefCell::new(std::collections::BTreeSet::new()),
     };
     // Pré-passe : type de chaque variable (ordre d'apparition ;
     // réassignation d'un autre type → refus).

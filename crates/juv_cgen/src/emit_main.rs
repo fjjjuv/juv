@@ -48,6 +48,7 @@ pub fn emit_main(g: &Graph, root: NodeId, sigs: &Sigs) -> Option<String> {
         sigs,
         ret: None,
         ens: Vec::new(),
+        reads: std::cell::RefCell::new(std::collections::BTreeSet::new()),
     };
     for s in &exec {
         if crate::emit_vars::collect_vars(&mut ctx, *s).is_none() {

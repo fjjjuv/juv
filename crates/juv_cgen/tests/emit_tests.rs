@@ -99,11 +99,24 @@ fn refuses_fallthrough() {
 /// Réassignation d'un autre type → refus (int puis float).
 #[test]
 fn refuses_type_changing_var() {
+    // y lue en phase Int (`z = y + 1`) AVANT la réassignation
+    // Float → promotion impossible → refus (parité affichage).
+    assert!(emit(
+        "def f(x):\n    mut y = x\n    z = y + 1\n    y = 1.5\n    return y\n",
+        &[Ty::Int]
+    )
+    .is_none());
+}
+
+#[test]
+fn promotes_unread_int_to_float() {
+    // y jamais lue pendant sa phase Int → promotion autorisée :
+    // la fn compile et retourne Float.
     assert!(emit(
         "def f(x):\n    mut y = x\n    y = 1.5\n    return y\n",
         &[Ty::Int]
     )
-    .is_none());
+    .is_some());
 }
 
 #[test]

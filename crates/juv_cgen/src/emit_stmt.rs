@@ -14,6 +14,10 @@ pub(crate) struct Ctx<'a> {
     pub ret: Option<Ty>,
     /// `ensures:` accumulés — émis au point de retour (`result` lié).
     pub ens: Vec<NodeId>,
+    /// Variables lues pendant `collect_vars` (promotion Int→Float :
+    /// refusée si la var a été lue en phase Int — parité affichage).
+    /// `RefCell` : `expr` ne prend que `&Ctx`.
+    pub reads: std::cell::RefCell<std::collections::BTreeSet<String>>,
 }
 
 fn pad(w: &mut String, n: usize) {

@@ -11,9 +11,18 @@ use juv_gsp::NodeKind::*;
 pub(crate) fn collect_vars(ctx: &mut Ctx, id: NodeId) -> Option<()> {
     match ctx.g.kind(id) {
         Assign { name, value, .. } => {
+            // Promotion Int→Float : la var n'a été lue dans AUCUN
+            // statement précédent (capture avant `expr` — une lecture
+            // dans sa propre RHS lit l'ancienne valeur, numériquement
+            // identique en double) → la phase Int était invisible,
+            // promouvoir ne change rien d'observable.
+            let read_int = ctx.reads.borrow().contains(name);
             let (_, t) = expr(ctx, *value)?;
             match ctx.vars.get(name) {
                 Some(v) if *v == t => {}
+                Some(&Ty::Int) if t == Ty::Float && !read_int => {
+                    ctx.vars.insert(name.clone(), Ty::Float);
+                }
                 None => {
                     ctx.vars.insert(name.clone(), t);
                 }
@@ -105,6 +114,11 @@ pub(crate) fn collect_vars(ctx: &mut Ctx, id: NodeId) -> Option<()> {
             if let Some(c) = cond {
                 collect_vars(ctx, *c)?;
             }
+        }
+        // `Ident` hors `expr()` (ExprStmt/cond…) : lecture réelle
+        // pendant la collecte → enregistrée pour la promotion.
+        Ident(n) => {
+            ctx.reads.borrow_mut().insert(n.clone());
         }
         _ => {
             let mut out = Some(());

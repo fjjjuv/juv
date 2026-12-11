@@ -1,5 +1,54 @@
 # JOURNAL — Juv : détail historique du développement
 
+## Salve « promotion Int→Float + Ident-reads » → v0.1.3
+
+Re-mesure honnête du plateau précédent (3 runs à chaud, wall-clock
+inclus) : la « régression calls à 15,5 s » du brief était un coût
+one-shot de gcc — à chaud `calls` = **2,7–3,6 ms** (Node 139 ms).
+Le trou réel restant : `tmp_tens` à **3,1 s**.
+
+**Cause racine** : `mut acc = 0` (Int) puis `acc = acc + n_sum(c)`
+(Float) — une variable changeant de type était refusée par
+`collect_vars` → module entier interprété → n_* appelés par FFI
+élément par élément.
+
+**Fix — promotion Int→Float gardée** (`emit_vars.rs`) : la
+réassignation Int→Float est autorisée SI la variable n'a été lue
+dans AUCUN statement précédent (sinon `print(acc)` en phase Int
+afficherait `0.0` au lieu de `0` — divergence). `Ctx.reads`
+(`RefCell<BTreeSet>`) enregistre les lectures : bras `Ident` de
+`expr()` + bras `Ident` de `collect_vars` (les lectures hors
+`expr()` — args de `print` dans `ExprStmt`, conditions — passent
+par `map_children`, jamais par `expr` : trou corrigé après test
+m4 qui a débusqué la divergence `0`→`0.0`). Lecture dans sa
+propre RHS (`acc = acc + n_sum`) autorisée — numériquement
+identique en double. Tout autre cas → refus → interprété → correct.
+
+**Résultat : tens 3100ms → 21–39ms** — sous Node (138ms) ×5,
+sous Python (357ms) ×11.
+
+Tests : emit_tests 19/19 (`refuses_type_changing_var` réécrit sur
+le cas garde + nouveau `promotes_unread_int_to_float`), golden
+17/17, m4 vérifie le refus → interprété (`0`/`1.5` exacts).
+
+**Vérification parallèle** (`parh.juv`, 8×fib(30) natif ~215ms/
+tâche) : `--seq` 1730ms vs auto **172ms → speedup ×10**. Le ×1,13
+du brief était un artefact : fib natif ≈3ms/tâche, le pool n'a
+plus de travail à diviser — le parallélisme est intact.
+
+Tableau final (cette machine, 3 runs à chaud, `--time` interne) :
+
+| bench | Juv natif | VM pure | Python 3.14 | Node 22 |
+|---|---|---|---|---|
+| fib(25)×8 | **30–36ms** | 545ms | 300ms | 86ms |
+| calls 2M | **2.7–3.6ms** | 408ms | 543ms | 139ms |
+| loop 2M | **1.7–3.7ms** | 254ms | 334ms | 118ms |
+| tens 100k×20 | **21–39ms** | 1.23s | 357ms | 138ms |
+| par pmap×8 | **24–27ms** (×10) | 301ms | mp 2612ms | — |
+
+Wall-clock processus complet : juv-fib ~110ms vs node ~200ms —
+startup inclus, Juv gagne encore.
+
 ## Salve « QA + durcissement natif » → v0.1.2 (session perf, suite)
 
 Batterie de tests hostile sur le nouveau cristal : modification
