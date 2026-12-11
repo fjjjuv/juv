@@ -1,6 +1,6 @@
 # Juv documentation index
 
-**[Français](INDEX_FR.md)** · English
+**English** · [Français](INDEX_FR.md)
 
 Every document below is linked; `*_FR.md` files are the French
 counterparts.

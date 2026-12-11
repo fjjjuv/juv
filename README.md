@@ -1,6 +1,6 @@
 # Juv
 
-**[Français](README_FR.md)** · English
+**English** · [Français](README_FR.md)
 
 > A universal language: Python-simple syntax, a causal parallel
 > runtime, and `juv build` — real installable apps for Windows,
@@ -25,7 +25,8 @@ call — while the engine underneath stays radically simple.
 - **One binary does everything** — run scripts, run tests, package
   apps for 5 OSes, self-update, configure your IDE.
 - **Zero external dependencies** — the whole workspace is ~60k
-  lines of Rust, Apache-2.0, error messages in French.
+  lines of Rust, Apache-2.0, error messages in English by default
+  (French available via `juv lang fr` or `JUV_LANG=fr`).
 
 ## Batteries included
 
@@ -143,8 +144,9 @@ juv test tests/golden     # golden e2e
 ```
 
 House rules: files ≤150 lines, zero external dependencies,
-French error messages, every feature ships with unit + golden +
-stress tests. See [GOVERNANCE.md](GOVERNANCE.md) for the workflow.
+error messages in English by default (`juv lang fr` for French),
+every feature ships with unit + golden + stress tests. See
+[GOVERNANCE.md](GOVERNANCE.md) for the workflow.
 
 ## Documentation
 

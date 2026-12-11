@@ -1,5 +1,29 @@
 # JOURNAL — Juv : détail historique du développement
 
+## Salve « i18n : anglais par défaut + config persistante » (post-0.1.3)
+
+- **`lang.rs`** : défaut passé de FR → **EN** (langue
+  internationale). Priorité : `JUV_LANG` > `~/.juv/config`
+  (`lang = "fr"`) > `LANG`/`LC_*` > EN.
+- **`~/.juv/config`** : fichier utilisateur clé=valeur —
+  `config_get`/`config_set` préservent toutes les lignes
+  inconnues (prêt pour les futurs réglages cpu/gpu) ; les
+  installateurs et updates ne l'écrasent jamais.
+- **`juv lang [en|fr]`** : affiche ou persiste la langue —
+  le français se choisit depuis la ligne de commande et reste
+  mémorisé entre les sessions.
+- **Inno** : `[Languages]` english en premier (défaut),
+  français toujours proposé à l'installation.
+- **Docs** : README/WIKI/INDEX — lien EN canonique en premier ;
+  mentions « erreurs en français » corrigées (GOVERNANCE,
+  CONTRIBUTING) ; commentaires de code → anglais (règle
+  GOVERNANCE), migration progressive.
+- **Tests** : `cgen_tests.rs` — helper `crystal_banner[_n]`
+  accepte les bannières FR et EN (le process hérite du lang).
+- Reste à faire : messages d'erreur du runtime (`juv_eval`/
+  `juv_rt` sont en français en dur — le `t()` ne couvre que
+  `juv_cli`) et traduction des commentaires FR existants.
+
 ## Salve « i18n universelle EN/FR » (post-0.1.3)
 
 - **`crates/juv_cli/src/lang.rs`** : détection `JUV_LANG` →

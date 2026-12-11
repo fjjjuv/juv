@@ -34,8 +34,8 @@ CloseApplications=yes
 RestartApplications=no
 
 [Languages]
-Name: "french";  MessagesFile: "compiler:Languages\French.isl"
 Name: "english"; MessagesFile: "compiler:Default.isl"
+Name: "french";  MessagesFile: "compiler:Languages\French.isl"
 
 [CustomMessages]
 french.GroupTasks=Integration :

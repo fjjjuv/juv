@@ -76,6 +76,7 @@ fn main() {
         Some("update") | Some("check-update") => upd::update(&args[1..]),
         Some("upgrade") | Some("self-update") => upd::update(&["--apply".into()]),
         Some("test") => testcmd::test(args.get(1)),
+        Some("lang") => lang::lang_cmd(&args[1..]),
         Some("repl") => repl::repl(),
         Some("--help") | Some("-h") | None => {
             print_usage();
@@ -113,9 +114,10 @@ fn print_usage() {
              \x20 juv version | --version | -v            print version\n\
              \x20 juv update [--apply]                    check (+ apply) latest version\n\
              \x20 juv upgrade                             = update --apply\n\
+             \x20 juv lang   [en|fr]                      show/set display language (~/.juv/config)\n\
              \x20 juv repl                                interactive loop\n\
              \n\
-             lang: JUV_LANG=en|fr (default: français)\n"
+             lang: JUV_LANG=en|fr, or `juv lang fr` (default: English)\n"
         );
         return;
     }
@@ -140,6 +142,9 @@ fn print_usage() {
          \x20 juv version | --version | -v            affiche la version\n\
          \x20 juv update [--apply]                    vérifie (+ applique) la dernière version\n\
          \x20 juv upgrade                             = update --apply (installe la nouvelle version)\n\
-         \x20 juv repl                                boucle interactive\n"
+         \x20 juv lang   [en|fr]                      affiche/change la langue (~/.juv/config)\n\
+         \x20 juv repl                                boucle interactive\n\
+         \n\
+         langue : JUV_LANG=en|fr ou `juv lang fr` (défaut : anglais)\n"
     );
 }

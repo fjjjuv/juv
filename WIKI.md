@@ -1,6 +1,6 @@
 # Juv Wiki — complete guide & troubleshooting
 
-**[Français](WIKI_FR.md)** · English · [README](README.md) · [Docs index](docs/INDEX.md)
+**English** · [Français](WIKI_FR.md) · [README](README.md) · [Docs index](docs/INDEX.md)
 
 Everything you need to install, run, build apps, set up your editor,
 and fix every known issue — nothing else to download.
@@ -166,7 +166,7 @@ hooks `on_start on_pause on_resume on_usb`.
 
 ## 6. Repo hygiene
 
-Files ≤150 lines (split beyond) · zero external deps · French error
-messages · commits only as `fjjjuv` · tests: `cargo test --workspace`
+Files ≤150 lines (split beyond) · zero external deps · error
+messages in English by default (`juv lang fr` for French) · commits only as `fjjjuv` · tests: `cargo test --workspace`
 + `juv test tests/golden` (17/17 incl. `full.juv` covering the whole
 language identically on 3 engines).

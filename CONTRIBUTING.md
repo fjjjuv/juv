@@ -29,8 +29,8 @@ rule**; std only.
 
 - **≤ ~150 lines per source file** — split into a submodule
   instead of growing one.
-- **Error messages in French** by default, code comments in French
-  where they explain *why*.
+- **Error messages in English** by default, code comments in
+  English where they explain *why*.
 - New feature = **unit test + golden e2e** (`juv test tests/golden`)
   + a line in `TRACKING.md` (detail in `JOURNAL.md` for big salves).
 - Docs: English file is canonical + `_FR` mirror kept in sync
@@ -39,13 +39,14 @@ rule**; std only.
 
 ## Translations welcome
 
-Juv speaks French first, English on demand — help is very welcome
+Juv speaks English first, French on demand — help is very welcome
 to widen that:
 
-- **CLI**: `JUV_LANG=en` switches banners/status messages. The
-  machinery is `crates/juv_cli/src/lang.rs` (`t("fr", "en")`) —
-  covering more commands/messages is a great first PR. Error
-  messages stay French by default (golden tests depend on it).
+- **CLI**: `JUV_LANG=fr` or `juv lang fr` switches banners/status
+  messages (persisted in `~/.juv/config`). The machinery is
+  `crates/juv_cli/src/lang.rs` (`t("fr", "en")`) — covering more
+  commands/messages is a great first PR. Error messages are
+  English by default (golden tests depend on it).
 - **Installer** (Inno `installer/juv.iss`): strings live in
   `[CustomMessages]` (`french.*`/`english.*`) — add a language by
   appending `Language.MessagesFile` + `mylang.Key=` lines.

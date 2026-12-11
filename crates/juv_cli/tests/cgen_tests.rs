@@ -41,6 +41,15 @@ fn dir(tag: &str) -> std::path::PathBuf {
     d
 }
 
+/// Bannières cristal dans les deux langues (défaut EN, FR possible
+/// via JUV_LANG / ~/.juv/config hérités du process de test).
+fn crystal_banner(err: &str) -> bool {
+    err.contains("fn compilées") || err.contains("fns compiled")
+}
+fn crystal_banner_n(err: &str, n: usize) -> bool {
+    err.contains(&format!("{n} fn compilées")) || err.contains(&format!("{n} fns compiled"))
+}
+
 const FIB: &str = "def fib(n):\n    if n < 2:\n        return n\n    return fib(n-1) + fib(n-2)\nprint(fib(20))\n";
 
 /// Interprété == compilé : `juv trace` puis `juv run --crystal`
@@ -57,7 +66,7 @@ fn crystal_matches_interpreter() {
     run(&d, &["trace", "f.juv"]);
     let (c_out, c_err, c_ok) = run(&d, &["run", "--crystal", "f.juv"]);
     assert_eq!(c_out, i_out, "sortie native ≠ interprétée");
-    assert!(c_ok && c_err.contains("fn compilées"));
+    assert!(c_ok && crystal_banner(&c_err));
     std::fs::remove_dir_all(&d).ok();
 }
 
@@ -118,7 +127,7 @@ fn float_and_mixed_sigs_compile() {
     run(&d, &["trace", "f.juv"]);
     let (c_out, c_err, c_ok) = run(&d, &["run", "--crystal", "f.juv"]);
     assert_eq!(c_out, i_out, "sortie native ≠ interprétée");
-    assert!(c_ok && c_err.contains("3 fn compilées"));
+    assert!(c_ok && crystal_banner_n(&c_err, 3));
     std::fs::remove_dir_all(&d).ok();
 }
 
@@ -144,7 +153,7 @@ fn list_int_compiles_native() {
     run(&d, &["trace", "f.juv"]);
     let (c_out, c_err, c_ok) = run(&d, &["run", "--crystal", "f.juv"]);
     assert_eq!(c_out, i_out, "sortie native ≠ interprétée");
-    assert!(c_ok && c_err.contains("fn compilées"), "err: {c_err}");
+    assert!(c_ok && crystal_banner(&c_err), "err: {c_err}");
     std::fs::remove_dir_all(&d).ok();
 }
 
@@ -159,10 +168,10 @@ fn auto_crystal_on_gspdb() {
     std::fs::write(d.join("f.juv"), FIB).unwrap();
     run(&d, &["trace", "f.juv"]);
     let (out, err, ok) = run(&d, &["run", "f.juv"]);
-    assert!(ok && err.contains("fn compilées"), "auto-cristal: {err}");
+    assert!(ok && crystal_banner(&err), "auto-cristal: {err}");
     assert_eq!(out.trim(), "6765");
     let (_, err, _) = run(&d, &["run", "--no-crystal", "f.juv"]);
-    assert!(!err.contains("fn compilées"), "--no-crystal: {err}");
+    assert!(!crystal_banner(&err), "--no-crystal: {err}");
     std::fs::remove_dir_all(&d).ok();
 }
 
@@ -188,7 +197,7 @@ fn list_mutation_native() {
     run(&d, &["trace", "f.juv"]);
     let (c_out, c_err, c_ok) = run(&d, &["run", "--crystal", "f.juv"]);
     assert_eq!(c_out, i_out, "sortie native ≠ interprétée");
-    assert!(c_ok && c_err.contains("fn compilées"), "err: {c_err}");
+    assert!(c_ok && crystal_banner(&c_err), "err: {c_err}");
     assert!(c_out.contains("[2, 4, 6]"), "out: {c_out}");
     assert!(c_out.contains("300 89401"), "out: {c_out}");
     assert!(c_out.contains("99 [2, 4, 99]"), "out: {c_out}");
@@ -227,7 +236,7 @@ fn dict_set_compile_native() {
     run(&d, &["trace", "f.juv"]);
     let (c_out, c_err, c_ok) = run(&d, &["run", "--crystal", "f.juv"]);
     assert_eq!(c_out, i_out, "sortie native ≠ interprétée");
-    assert!(c_ok && c_err.contains("fn compilées"), "err: {c_err}");
+    assert!(c_ok && crystal_banner(&c_err), "err: {c_err}");
     assert!(c_out.contains("69 20 10"), "out: {c_out}");
     assert!(c_out.contains("3 true false 6"), "out: {c_out}");
     assert!(c_out.contains("200 398"), "out: {c_out}");
@@ -262,7 +271,7 @@ fn ret_collections_native() {
     run(&d, &["trace", "f.juv"]);
     let (c_out, c_err, c_ok) = run(&d, &["run", "--crystal", "f.juv"]);
     assert_eq!(c_out, i_out, "sortie native ≠ interprétée");
-    assert!(c_ok && c_err.contains("fn compilées"), "err: {c_err}");
+    assert!(c_ok && crystal_banner(&c_err), "err: {c_err}");
     assert!(c_out.contains("10 20 9.5 7"), "out: {c_out}");
     assert!(c_out.contains("3 true true 99 2"), "out: {c_out}");
     std::fs::remove_dir_all(&d).ok();
@@ -325,6 +334,6 @@ fn implicit_return_compiles() {
     let (c_out, c_err, c_ok) = run(&d, &["run", "--crystal", "f.juv"]);
     assert_eq!(c_out, i_out, "sortie native ≠ interprétée");
     // sq + sgn + dbl cristallisent ; sh (queue `print` = none) non.
-    assert!(c_ok && c_err.contains("3 fn compilées"), "err: {c_err}");
+    assert!(c_ok && crystal_banner_n(&c_err, 3), "err: {c_err}");
     std::fs::remove_dir_all(&d).ok();
 }
