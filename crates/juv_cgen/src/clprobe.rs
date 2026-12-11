@@ -1,5 +1,5 @@
-//! Sonde OpenCL — compile `jv_add` f32 sur le device réel et
-//! vérifie [1,2,3]+[4,5,6]=[5,7,9]. Rapport par étape.
+//! OpenCL probe — compiles `jv_add` f32 on the real device and
+//! checks [1,2,3]+[4,5,6]=[5,7,9]. Per-step report.
 
 use super::cl;
 use super::clfn;
@@ -13,8 +13,8 @@ pub fn probe() -> String {
     };
     log.push_str(&format!("device={} exts_f64={} ", d.name,
         d.exts.contains("cl_khr_fp64")));
-    // Compile la VRAIE source (`clsrc::SRC32` — 6 kernels) : si le
-    // pilote rejette un kernel, on voit le log de build exact.
+    // Compiles the REAL source (`clsrc::SRC32` — 6 kernels): if the
+    // driver rejects a kernel, we see the exact build log.
     unsafe {
         let mut e = 0;
         let src = [super::clsrc::SRC32.as_ptr()];

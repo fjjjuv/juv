@@ -1,8 +1,8 @@
-//! Palier GPU : `vki::init` une fois (`OnceLock`), file sérialisée
-//! (`vkQueueSubmit` exige la synchro externe), et surtout
-//! **auto-validation au premier dispatch** — le premier calcul
-//! réel est vérifié contre la référence CPU. Échec → GPU
-//! désactivé pour le processus : jamais de mauvais résultat.
+//! GPU stage: `vki::init` once (`OnceLock`), serialized queue
+//! (`vkQueueSubmit` requires external sync), and above all
+//! **self-validation on first dispatch** — the first real
+//! computation is checked against the CPU reference. Failure → GPU
+//! disabled for the process: never a wrong result.
 
 use super::gpupick::pick;
 use std::sync::atomic::{AtomicU8, Ordering};
@@ -10,9 +10,9 @@ use std::sync::{Mutex, OnceLock};
 
 static GPU: OnceLock<Option<super::vki::Gpu>> = OnceLock::new();
 static GUARD: Mutex<()> = Mutex::new(());
-static SELFTEST: AtomicU8 = AtomicU8::new(0); // 0=à tester, 1=bon, 2=mort
+static SELFTEST: AtomicU8 = AtomicU8::new(0); // 0=to test, 1=good, 2=dead
 static MMTEST: AtomicU8 = AtomicU8::new(0); // idem, shader matmul
-static RDTEST: AtomicU8 = AtomicU8::new(0); // idem, réduction multi-pass
+static RDTEST: AtomicU8 = AtomicU8::new(0); // same, multi-pass reduction
 static I32TEST: AtomicU8 = AtomicU8::new(0); // idem, shader ew i32
 
 fn gpu() -> Option<&'static super::vki::Gpu> {
@@ -22,19 +22,19 @@ fn gpu() -> Option<&'static super::vki::Gpu> {
     GPU.get_or_init(|| super::vki::init()).as_ref()
 }
 
-/// Accès partagé pour `gpu2` (async/f32).
+/// Shared access for `gpu2` (async/f32).
 pub(super) fn gpu_ref() -> Option<&'static super::vki::Gpu> {
     gpu()
 }
 
-/// La queue Vulkan exige la synchro externe — le garde sérialise
-/// les submits (et seulement eux : l'attente fence est libre).
+/// The Vulkan queue requires external sync — the guard serializes
+/// submits (and only them: the fence wait is free).
 pub(super) fn guard() -> Result<std::sync::MutexGuard<'static, ()>, ()> {
     GUARD.lock().map_err(|_| ())
 }
 
-/// `a[i] OP b[i]` élément par élément f64 sur GPU ; `None` = CPU.
-/// Ne renvoie `Some` que si la validation initiale a réussi.
+/// `a[i] OP b[i]` element-wise f64 on GPU; `None` = CPU.
+/// Only returns `Some` if the initial validation succeeded.
 /// Ordre : Vulkan → CUDA (CC≥3.0) → OpenCL (cl_khr_fp64).
 pub fn ew_f64(a: &[f64], b: &[f64], mul: bool) -> Option<Vec<f64>> {
     if let Some(g) = gpu() {
@@ -54,8 +54,8 @@ pub fn ew_f64(a: &[f64], b: &[f64], mul: bool) -> Option<Vec<f64>> {
         if SELFTEST.load(Ordering::Relaxed) != 1 {
             return None;
         }
-        // Device-local présent → staging + copies (rentable sur GPU
-        // discret) ; mémoire unifiée → chemin direct (optimal déjà).
+        // Device-local present → staging + copies (worth it on a
+        // discrete GPU); unified memory → direct path (already optimal).
         if super::vks::has_dl(g) {
             return super::vks::run_st(g, mul, a, b);
         }
@@ -66,8 +66,8 @@ pub fn ew_f64(a: &[f64], b: &[f64], mul: bool) -> Option<Vec<f64>> {
         .or_else(|| pick("opencl", || super::clops2::ew64(a, b, mul)))
 }
 
-/// Matmul `a`(m·k) × `b`(k·n) → `m·n` f64 sur GPU ; `None` = CPU.
-/// Même garde : auto-validation du shader matmul au 1er dispatch.
+/// Matmul `a`(m·k) × `b`(k·n) → `m·n` f64 on GPU; `None` = CPU.
+/// Same guard: matmul shader self-validation on 1st dispatch.
 /// Ordre : Vulkan → CUDA → OpenCL (cl_khr_fp64).
 pub fn dot_f64(a: &[f64], m: usize, k: usize, b: &[f64], n: usize) -> Option<Vec<f64>> {
     if let Some(g) = gpu() {
@@ -91,9 +91,9 @@ pub fn dot_f64(a: &[f64], m: usize, k: usize, b: &[f64], n: usize) -> Option<Vec
         .or_else(|| pick("opencl", || super::clops2::dot64(a, m, k, b, n)))
 }
 
-/// `Σ a[i]` f64 par **réduction multi-pass** GPU (arbre ping-pong,
-/// `vkn::run_red`) ; `None` = CPU. Même garde : auto-validation
-/// du pipeline réduction au premier dispatch.
+/// `Σ a[i]` f64 by **multi-pass** GPU reduction (ping-pong tree,
+/// `vkn::run_red`); `None` = CPU. Same guard: self-validation
+/// of the reduction pipeline on first dispatch.
 pub fn red_f64(a: &[f64]) -> Option<f64> {
     if let Some(g) = gpu() {
         if a.is_empty() {
@@ -116,9 +116,9 @@ pub fn red_f64(a: &[f64]) -> Option<f64> {
         .or_else(|| pick("opencl", || super::clops2::red64(a)))
 }
 
-/// `a[i] OP b[i]` **i32** sur GPU (`spv::shader_i` — fil natif
-/// entier, zéro `Float64`) ; `None` = CPU. Auto-validation i32
-/// au premier dispatch, indépendante de la f64.
+/// `a[i] OP b[i]` **i32** on GPU (`spv::shader_i` — native int
+/// thread, zero `Float64`); `None` = CPU. i32 self-validation
+/// on first dispatch, independent of f64's.
 pub fn ew_i32(a: &[i32], b: &[i32], mul: bool) -> Option<Vec<i32>> {
     if let Some(g) = gpu() {
         if a.len() != b.len() || a.is_empty() {

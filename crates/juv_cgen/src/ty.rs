@@ -1,39 +1,39 @@
-//! Types du sous-ensemble compilable + signatures de trace.
+//! Types of the compilable subset + trace signatures.
 //!
-//! ABI universelle : tout paramètre et tout retour passent dans un
+//! Universal ABI: every parameter and return passes in an
 //! slot `int64_t` — Int/Bool directement, Float en bit-pattern
-//! (`juv_i2d`/`juv_d2i`), listes = pointeur vers un buffer
-//! `[len:i64 | données]` préparé par l'appelant (lecture seule v0).
+//! (`juv_i2d`/`juv_d2i`), lists = pointer to a buffer
+//! `[len:i64 | data]` prepared by the caller (read-only v0).
 
-/// Type d'un paramètre, d'une variable ou d'un retour compilé.
+/// Type of a parameter, variable or compiled return.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Ty {
     Int,
     Float,
     Bool,
-    /// `list<int>` — buffer i64 `[len | data]` (lecture seule v0).
+    /// `list<int>` — i64 buffer `[len | data]` (read-only v0).
     ListI,
-    /// `list<float>` — buffer f64 `[len | data]` (idem).
+    /// `list<float>` — f64 buffer `[len | data]` (same).
     ListF,
     /// `list<bool>` — buffer i64 0/1 (idem).
     ListB,
-    /// `-> none` (foreign) : le i64 retourné est ignoré.
+    /// `-> none` (foreign): the returned i64 is ignored.
     Void,
-    /// `-> str` (foreign) : retour = `char*` C copié en String Juv.
+    /// `-> str` (foreign): return = C `char*` copied to a Juv String.
     CStr,
-    /// `NomDeStruct` déclaré (`foreign "lib": struct Point(..)`) :
-    /// paramètre ou retour = pointeur `i64*` sur les slots de
-    /// champs — layout via `struct_fields(&'static nom)`.
+    /// Declared `StructName` (`foreign "lib": struct Point(..)`):
+    /// parameter or return = `i64*` pointer to the field
+    /// slots — layout via `struct_fields(&'static name)`.
     Struct(&'static str),
-    /// `list<str>` — buffer de `char*` (même en-tête).
+    /// `list<str>` — `char*` buffer (same header).
     ListS,
-    /// `set<int>` — même buffer `[err|len|cap|data]`, lecture seule
-    /// (`RtKey` n'a pas de float → pas de `set<float>`).
+    /// `set<int>` — same `[err|len|cap|data]` buffer, read-only
+    /// (`RtKey` has no float → no `set<float>`).
     SetI,
-    /// `set<str>` — idem, slots `char*` triés.
+    /// `set<str>` — same, sorted `char*` slots.
     SetS,
-    /// Dicts — buffer paires entrelacées `[err|len|cap | k0,v0,…]`
-    /// trié par clé (`BTreeMap`). `D`+clé(`I`nt/`S`tr)+valeur
+    /// Dicts — interleaved pairs buffer `[err|len|cap | k0,v0,…]`
+    /// sorted by key (`BTreeMap`). `D`+key(`I`nt/`S`tr)+value
     /// (`I`nt/`F`loat bits/`S`tr `char*`/`B`ool 0-1).
     DII,
     DIF,
@@ -45,8 +45,8 @@ pub enum Ty {
     DSB,
 }
 
-/// Annotation `-> ty` d'une déclaration `foreign` → `Ty`.
-/// `none`/absent → `Void`. Inconnu → `None` (erreur à la décl).
+/// `-> ty` annotation of a `foreign` declaration → `Ty`.
+/// `none`/absent → `Void`. Unknown → `None` (error at decl).
 pub fn parse_foreign_ret(s: Option<&str>) -> Option<Ty> {
     Some(match s.unwrap_or("none") {
         "int" => Ty::Int,
@@ -54,8 +54,8 @@ pub fn parse_foreign_ret(s: Option<&str>) -> Option<Ty> {
         "bool" => Ty::Bool,
         "str" => Ty::CStr,
         "none" => Ty::Void,
-        // Nom de struct déclaré (`foreign "lib": struct Point(...)`)
-        // → pointeur de champs décodé en Dict.
+        // Declared struct name (`foreign "lib": struct Point(...)`)
+        // → field pointer decoded as Dict.
         other if crate::structs::struct_fields(other).is_some() => {
             Ty::Struct(Box::leak(other.to_string().into_boxed_str()))
         }
@@ -63,13 +63,13 @@ pub fn parse_foreign_ret(s: Option<&str>) -> Option<Ty> {
     })
 }
 
-/// `t` est-il un scalaire numérique (arithmétique/comparaison) ?
+/// Is `t` a numeric scalar (arithmetic/comparison)?
 pub fn is_num(t: Ty) -> bool {
     matches!(t, Ty::Int | Ty::Float | Ty::Bool)
 }
 
-/// `t` est-il une liste ou un set itérable ? → type de l'élément
-/// (`for x in s` — sets compris : le buffer a le même layout).
+/// Is `t` an iterable list or set? → element type
+/// (`for x in s` — sets included: the buffer has the same layout).
 pub fn elem(t: Ty) -> Option<Ty> {
     match t {
         Ty::ListI | Ty::SetI => Some(Ty::Int),
@@ -80,7 +80,7 @@ pub fn elem(t: Ty) -> Option<Ty> {
     }
 }
 
-/// `t` est-il un dict ? → `(type_clé, type_valeur)` — clé Int/CStr,
+/// Is `t` a dict? → `(key_type, value_type)` — Int/CStr key,
 /// valeur Int/Float/CStr/Bool (slots i64 ; `char*` en bits).
 pub fn dkv(t: Ty) -> Option<(Ty, Ty)> {
     match t {
@@ -96,10 +96,10 @@ pub fn dkv(t: Ty) -> Option<(Ty, Ty)> {
     }
 }
 
-/// Jointure de deux types numériques (ternaire, expressions) :
-/// le type résultant en C après promotions. Bool compte comme Int
-/// pour l'arithmétique (Python : `True + True == 2`).
-/// Listes : `join` n'est jamais appelé dessus (is_num gardé amont).
+/// Join of two numeric types (ternary, expressions):
+/// the resulting C type after promotions. Bool counts as Int
+/// for arithmetic (Python: `True + True == 2`).
+/// Lists: `join` is never called on them (is_num guarded upstream).
 pub fn join(a: Ty, b: Ty) -> Ty {
     use Ty::*;
     match (a, b) {

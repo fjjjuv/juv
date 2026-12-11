@@ -1,21 +1,21 @@
 //! Moteur Metal — init (probe + libs MSL via `mtlh`), buffers
-//! en mode `Shared` (CPU-visibles → lecture `[buf contents]`,
-//! zéro copie sur mémoire unifiée Apple), encoder/commit/wait.
-//! `None` partout = échec → le caller retombe sur CPU.
+//! in `Shared` mode (CPU-visible → `[buf contents]` readback,
+//! zero copy on Apple unified memory), encoder/commit/wait.
+//! `None` everywhere on failure → the caller falls back to CPU.
 
 use super::mtl::{self, Mt};
 use super::mtlh;
 use super::mtlsrc;
 use std::ffi::c_void;
 
-/// Device prêt + libs compilées (`lib64` = 0 si fp64 refusé).
+/// Device ready + compiled libs (`lib64` = 0 if fp64 refused).
 pub struct MtlDev {
     pub d: Mt,
     pub lib32: usize,
     pub lib64: usize,
 }
 
-/// Probe + build des 2 sources. `None` = pas de Metal.
+/// Probe + build of the 2 sources. `None` = no Metal.
 pub fn init() -> Option<MtlDev> {
     let d = mtl::probe()?;
     let lib32 = mtlh::lib(&d, mtlsrc::SRC32)?;
@@ -23,9 +23,9 @@ pub fn init() -> Option<MtlDev> {
     Some(MtlDev { d, lib32, lib64 })
 }
 
-/// Lance `lib/name` : `ins` = buffers copiés H→D, `osize` =
-/// taille de sortie, `extra` = args scalaires `setBytes:` aux
-/// indices `ins.len()+1+j`. Retour = octets lus via `contents`.
+/// Launches `lib/name`: `ins` = buffers copied H→D, `osize` =
+/// output size, `extra` = scalar args `setBytes:` at
+/// indices `ins.len()+1+j`. Return = bytes read via `contents`.
 pub fn run1(
     dv: &MtlDev,
     lib: usize,
@@ -37,7 +37,7 @@ pub fn run1(
 ) -> Option<Vec<u8>> {
     let o = &dv.d.o;
     unsafe {
-        let pp = (o.pp)(); // autoreleasepool pour l'encoder/cb
+        let pp = (o.pp)(); // autoreleasepool for the encoder/cb
         let r = go(&dv.d, lib, name, ins, osize, extra, nthr);
         (o.po)(pp);
         r

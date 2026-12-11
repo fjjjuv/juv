@@ -1,10 +1,10 @@
-//! Sources MSL (Metal Shading Language) — compilées par le
-//! pilote à l'exécution (`newLibraryWithSource:`), donc aucun
-//! toolchain requis : même logique que `clsrc` (f32/i32 toujours,
-//! `f64` en source séparée — beaucoup de GPU Apple n'ont pas le
-//! fp64 : le build échoue alors → `lib64` = 0 → abstention).
+//! MSL (Metal Shading Language) sources — compiled by the
+//! driver at runtime (`newLibraryWithSource:`), so no
+//! toolchain required: same logic as `clsrc` (f32/i32 always,
+//! `f64` in a separate source — many Apple GPUs lack
+//! fp64: the build then fails → `lib64` = 0 → abstention).
 
-/// Element-wise + matmul + réduction — f32 et i32.
+/// Element-wise + matmul + reduction — f32 and i32.
 pub const SRC32: &str = r#"
 #include <metal_stdlib>
 using namespace metal;
@@ -62,8 +62,8 @@ kernel void jv_sum(device const float *a [[buffer(0)]],
 }
 "#;
 
-/// Mêmes kernels en `double` — compilé seulement si le device
-/// l'accepte (fp64 absent de la plupart des GPU Apple).
+/// Same kernels in `double` — compiled only if the device
+/// accepts it (fp64 absent from most Apple GPUs).
 pub const SRC64: &str = r#"
 #include <metal_stdlib>
 using namespace metal;

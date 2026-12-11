@@ -1,8 +1,8 @@
 //! Dispatch compute : 3 storage buffers f64 → shader SPIR-V
-//! `o[i] = a[i] OP b[i]` → readback. Les buffers sont arrondis
-//! aux groupes de 64 fils (le shader n'a pas de borne `n` — la
-//! queue matelassée est ignorée au readback).
-//! Tout échec → `None` ; tout objet créé est détruit en sortie.
+//! `o[i] = a[i] OP b[i]` → readback. Buffers are rounded
+//! to groups of 64 threads (the shader has no `n` bound — the
+//! padded tail is ignored at readback).
+//! Any failure → `None`; every created object is destroyed on exit.
 
 use super::vk::*;
 use super::vki::{mtype, Gpu};

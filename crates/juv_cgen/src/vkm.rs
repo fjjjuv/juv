@@ -1,24 +1,24 @@
-//! Dispatch matmul : `a`(M·K) × `b`(K·N) → `o`(M·N) — shader
+//! Matmul dispatch: `a`(M·K) × `b`(K·N) → `o`(M·N) — shader
 //! `spv2::matmul`, dims cuites en constantes. Buffers NON arrondis
-//! pour a/b (le shader n'écrit que gx<MN ; les lectures restent
-//! dans les bornes quand i<M) — padding nécessaire seulement sur
-//! `o` et pour les lectures b[k*N+j] au-delà de la matrice ?
-//! Non : gx<MN garantit i<M et j<N → indices a/b toujours bornés.
-//! `cap` arrondit seulement le nombre de FILS (workgroups de 64) ;
-//! les buffers gardent leurs tailles exactes. Échec → `None`.
+//! for a/b (the shader only writes gx<MN; reads stay
+//! in bounds when i<M) — padding needed only on
+//! `o` and for b[k*N+j] reads beyond the matrix?
+//! No: gx<MN guarantees i<M and j<N → a/b indices always bounded.
+//! `cap` only rounds the number of THREADS (64 workgroups);
+//! buffers keep their exact sizes. Failure → `None`.
 
 use super::vk::*;
 use super::vkc::{free, mkbuf, write_in};
 use super::vki::Gpu;
 use std::ffi::c_void;
 
-/// `a` M·K, `b` K·N → `Some(o)` M·N ; `None` = CPU garde la main.
+/// `a` M·K, `b` K·N → `Some(o)` M·N; `None` = CPU keeps the hand.
 pub fn run_mm(g: &Gpu, a: &[f64], m: usize, k: usize, b: &[f64], n: usize) -> Option<Vec<f64>> {
     if a.len() != m * k || b.len() != k * n || m * n == 0 {
         return None;
     }
     let mn = m * n;
-    let cap = ((mn + 63) / 64) * 64; // fils groupés par 64
+    let cap = ((mn + 63) / 64) * 64; // threads grouped by 64
     let (sa, sb, so) = ((a.len() * 8) as u64, (b.len() * 8) as u64, (cap * 8) as u64);
     unsafe {
         let ba = mkbuf(g, sa)?;

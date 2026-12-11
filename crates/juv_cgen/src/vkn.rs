@@ -1,21 +1,21 @@
-//! Réduction `Σ a[i]` **multi-pass** : chaque passe lance le shader
-//! `spv3::reduce(half, n)` — `o[gx] = a[gx] + a[gx+half]` — puis on
-//! permute les deux buffers (ping-pong) jusqu'à `n == 1`. `log₂(n)`
-//! soumissions, une `vkr::pipe_run` chacune (binding 1 = dummy,
-//! même buffer que l'entrée). Échec → `None` (CPU garde la main).
+//! `Σ a[i]` **multi-pass** reduction: each pass launches the shader
+//! `spv3::reduce(half, n)` — `o[gx] = a[gx] + a[gx+half]` — then we
+//! swaps the two buffers (ping-pong) until `n == 1`. `log₂(n)`
+//! submissions, one `vkr::pipe_run` each (binding 1 = dummy,
+//! same buffer as input). Failure → `None` (CPU keeps the hand).
 
 use super::vk::*;
 use super::vkc::{free, mkbuf, write_in};
 use super::vki::Gpu;
 use std::ffi::c_void;
 
-/// `Some(Σ a[i])` ; `None` = CPU garde la sémantique.
+/// `Some(Σ a[i])`; `None` = CPU keeps the semantics.
 pub fn run_red(g: &Gpu, a: &[f64]) -> Option<f64> {
     let mut n = a.len();
     if n == 0 {
         return None;
     }
-    let cap0 = ((n + 63) / 64) * 64; // première passe = max de fils
+    let cap0 = ((n + 63) / 64) * 64; // first pass = max threads
     let bytes = (cap0 * 8) as u64;
     unsafe {
         let mut cur = mkbuf(g, bytes)?;
@@ -39,8 +39,8 @@ pub fn run_red(g: &Gpu, a: &[f64]) -> Option<f64> {
                 ok = None;
                 break;
             }
-            // fils = `half` arrondis au groupe de 64 ; binding 1 =
-            // dummy (même buffer que l'entrée, jamais lu).
+            // threads = `half` rounded to 64 group; binding 1 =
+            // dummy (same buffer as input, never read).
             let cap = half.div_ceil(64) * 64;
             ok = super::vkr::pipe_run(
                 g, sm, cur.buf, cur.buf, nxt.buf, [bytes; 3], cap,
@@ -64,8 +64,8 @@ pub fn run_red(g: &Gpu, a: &[f64]) -> Option<f64> {
     }
 }
 
-/// `Σ a[i]` **f32** (T4c) — même ping-pong, éléments 4 octets,
-/// shader `spv4::reduce_f32`. `None` = CPU garde la main.
+/// `Σ a[i]` **f32** (T4c) — same ping-pong, 4-byte elements,
+/// `spv4::reduce_f32` shader. `None` = CPU keeps the hand.
 pub fn run_red_f32(g: &Gpu, a: &[f32]) -> Option<f32> {
     let mut n = a.len();
     if n == 0 {
@@ -82,7 +82,7 @@ pub fn run_red_f32(g: &Gpu, a: &[f32]) -> Option<f32> {
                 return None;
             }
         };
-        // Écriture f32 directe (miroir de write_in, pas de f64).
+        // Direct f32 write (mirror of write_in, no f64).
         let ok0 = {
             let mut p: *mut c_void = std::ptr::null_mut();
             if (g.vk.map)(g.dev, cur.mem, 0, bytes, 0, &mut p) != 0 {

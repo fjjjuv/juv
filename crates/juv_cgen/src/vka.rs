@@ -1,7 +1,7 @@
-//! T4b — dispatch **async** : `submit_ew` enregistre + soumet avec
-//! fence SANS `qwait` ; `job_wait` attend le fence puis lit la
-//! sortie et détruit tout. `Job` garde vivants buffers+shader+
-//! pipeline entre les deux.
+//! T4b — **async** dispatch: `submit_ew` records + submits with
+//! fence WITHOUT `qwait`; `job_wait` waits the fence then reads
+//! the output and destroys everything. `Job` keeps buffers+shader+
+//! pipeline alive between the two.
 
 use super::vk::*;
 use super::vkc::{free, mkbuf, write_in, Buf};
@@ -11,7 +11,7 @@ use super::vkr::{drop_pipe, record, submit};
 use super::vkt::*;
 use std::ffi::c_void;
 
-/// Job async (T4b) : tout ce qui doit rester vivant jusqu'à
+/// Async job (T4b): everything that must stay alive until
 /// `vkWaitForFences` — buffers, shader, pipeline, fence.
 pub struct Job {
     p: Pipe,
@@ -24,8 +24,8 @@ pub struct Job {
     bytes: u64,
 }
 
-/// `o[i] = a[i] OP b[i]` soumis **sans attendre** — `Some(Job)`
-/// armé d'un fence ; `None` = construction échouée (tout détruit).
+/// `o[i] = a[i] OP b[i]` submitted **without waiting** — `Some(Job)`
+/// armed with a fence; `None` = construction failed (all destroyed).
 pub fn submit_ew(g: &Gpu, mul: bool, a: &[f64], b: &[f64]) -> Option<Job> {
     let n = a.len();
     if n == 0 || n != b.len() {
@@ -83,8 +83,8 @@ pub fn submit_ew(g: &Gpu, mul: bool, a: &[f64], b: &[f64]) -> Option<Job> {
     }
 }
 
-/// Attend le fence du job puis lit le buffer de sortie — libère
-/// tout (fence, pipeline, shader, buffers) quoi qu'il arrive.
+/// Waits for the job's fence then reads the output buffer — frees
+/// everything (fence, pipeline, shader, buffers) no matter what.
 pub fn job_wait(g: &Gpu, j: Job) -> Option<Vec<f64>> {
     unsafe {
         let ok = (g.vk.wfences)(g.dev, 1, &j.fence, 1, u64::MAX) == 0;

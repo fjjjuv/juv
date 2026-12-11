@@ -1,7 +1,7 @@
-//! Dispatch OpenCL typé — mêmes contrats que `gpu.rs` : `None`
-//! = le caller retombe CPU, et **auto-validation au 1er appel**
-//! (résultat réel vérifié contre la référence ; échec → backend
-//! marqué mort pour le processus). Helpers dans `clh`.
+//! Typed OpenCL dispatch — same contracts as `gpu.rs`: `None`
+//! = caller falls back to CPU, and **self-validation on 1st call**
+//! (real result checked against the reference; failure → backend
+//! marked dead for the process). Helpers in `clh`.
 
 use super::cld::{self, ClDev};
 use super::clh::{bytes, ew, ew_chk, gate, unbytes};
@@ -25,7 +25,7 @@ pub fn device_name() -> Option<String> {
     dev().map(|d| d.d.name.clone())
 }
 
-/// `a[i]+/×b[i]` f32 — auto-validé (GeForce 210 : fil réel).
+/// `a[i]+/×b[i]` f32 — self-validated (GeForce 210: real thread).
 pub fn ew32(a: &[f32], b: &[f32], mul: bool) -> Option<Vec<f32>> {
     let dv = dev()?;
     if !gate(&T32, || [
@@ -39,7 +39,7 @@ pub fn ew32(a: &[f32], b: &[f32], mul: bool) -> Option<Vec<f32>> {
         .map(|v| unbytes::<f32>(&v))
 }
 
-/// `a[i]+/×b[i]` i32 (kernels `jv_addi`/`jv_muli`).
+/// `a[i]+/×b[i]` i32 (`jv_addi`/`jv_muli` kernels).
 pub fn ewi(a: &[i32], b: &[i32], mul: bool) -> Option<Vec<i32>> {
     let dv = dev()?;
     if !gate(&TI, || [
@@ -53,8 +53,8 @@ pub fn ewi(a: &[i32], b: &[i32], mul: bool) -> Option<Vec<i32>> {
         .map(|v| unbytes::<i32>(&v))
 }
 
-/// `a[i]+/×b[i]` f64 — corps interne (entrée publique =
-/// `clops2::ew64` qui vérifie `prog64`).
+/// `a[i]+/×b[i]` f64 — internal body (public entry =
+/// `clops2::ew64` which checks `prog64`).
 pub(super) fn ew64_t(
     dv: &ClDev,
     a: &[f64],
@@ -75,7 +75,7 @@ pub(super) fn ew64_t(
         .map(|v| unbytes::<f64>(&v))
 }
 
-/// Helpers partagés avec `clops2` (réductions/matmul).
+/// Helpers shared with `clops2` (reductions/matmul).
 pub(super) fn dv() -> Option<&'static ClDev> {
     dev()
 }

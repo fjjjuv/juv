@@ -1,7 +1,7 @@
-//! FFI Vulkan brut (zéro crate) : handles, structs `repr(C)`
-//! strictement conformes aux en-têtes, table de pointeurs de
-//! fonctions résolus via `sysdl` (vulkan-1.dll / libvulkan.so.1).
-//! Le groupe compute f64 : instance→physdev→device→queue.
+//! Raw Vulkan FFI (zero crates): handles, `repr(C)` structs
+//! strictly conforming to the headers, function-pointer
+//! table resolved via `sysdl` (vulkan-1.dll / libvulkan.so.1).
+//! The f64 compute group: instance→physdev→device→queue.
 
 use std::ffi::{c_char, c_void};
 

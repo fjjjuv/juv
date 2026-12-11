@@ -1,9 +1,9 @@
-//! Sources PTX CUDA — `.version 6.5 .target sm_30` : acceptées par
-//! le JIT des pilotes modernes (CUDA ≥9), compilables pour tout
-//! device CC ≥ 3.0. La GeForce 210 (CC 1.2) est écartée en amont
-//! (`cud::init` exige CC ≥ 3.0) — sm_1x n'a plus de JIT depuis
-//! les pilotes 356+ (sondé : `mod_load=209` sur la matrice ISA).
-//! Params `.u64` : ptrs + compteurs passés par `cuLaunchKernel`.
+//! CUDA PTX sources — `.version 6.5 .target sm_30`: accepted by
+//! the modern drivers' JIT (CUDA ≥9), compilable for any
+//! CC ≥ 3.0 device. The GeForce 210 (CC 1.2) is ruled out upstream
+//! (`cud::init` requires CC ≥ 3.0) — sm_1x has had no JIT since
+//! drivers 356+ (probed: `mod_load=209` on the ISA matrix).
+//! `.u64` params: ptrs + counters passed via `cuLaunchKernel`.
 
 fn ew(op: &str, ty: &str, name: &str) -> String {
     let sz = if ty == "f64" { 3 } else { 2 }; // shl 2=4o, 3=8o
@@ -43,7 +43,7 @@ $L0:
     )
 }
 
-/// Réduction : `p[i] = Σ a[chunk]` — l'hôte somme les partiels.
+/// Reduction: `p[i] = Σ a[chunk]` — the host sums the partials.
 fn red(ty: &str, name: &str) -> String {
     let sz = if ty == "f64" { 3 } else { 2 };
     let zero = if ty == "f64" { "0d0000000000000000" } else { "0f00000000" };
@@ -93,8 +93,8 @@ $L1:
     )
 }
 
-/// Module PTX unique : ew f32/f64/i32 + dot f32/f64 + red f32/f64
-/// (`dot` vit dans `cuptx2` — limite 150 lignes).
+/// Single PTX module: ew f32/f64/i32 + dot f32/f64 + red f32/f64
+/// (`dot` lives in `cuptx2` — 150-line limit).
 pub fn module() -> String {
     let mut s = String::from(".version 6.5\n.target sm_30\n.address_size 64\n");
     for (op, ty, n) in [

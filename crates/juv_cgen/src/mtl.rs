@@ -1,19 +1,19 @@
 //! Pilier Metal (macOS) — dlopen `Metal.framework` + `libobjc`
-//! (`objc_msgSend` transmuté à la signature exacte de chaque
-//! appel) : zéro crate, zéro toolchain — les sources MSL sont
-//! compilées par le pilote (`newLibraryWithSource:`), comme
-//! OpenCL. Hors macOS les libs sont absentes → `probe` = None
-//! (abstention propre, jamais de panique) ; sur un vrai Mac
-//! l'auto-validation CPU de `mtlops` tranche avant tout dispatch
-//! — jamais de mauvais résultat possible.
+//! (`objc_msgSend` transmuted to the exact signature of each
+//! call): zero crates, zero toolchain — the MSL sources are
+//! compiled by the driver (`newLibraryWithSource:`), like
+//! OpenCL. Off macOS the libs are absent → `probe` = None
+//! (clean abstention, never panic); on a real Mac
+//! the `mtlops` CPU self-validation decides before any dispatch
+//! — a wrong result is impossible.
 
 use super::sysdl;
 use std::ffi::CString;
 use std::path::Path;
 
-/// Pont Objective-C minimal — classes + sélecteurs + `msgSend`
-/// brut. `msg` est un `usize` (Sync) transmuté par variante
-/// selon l'arité réelle de chaque appel.
+/// Minimal Objective-C bridge — classes + selectors + raw
+/// `msgSend`. `msg` is a `usize` (Sync) transmuted per-variant
+/// to each call's real arity.
 pub struct Obj {
     gc: unsafe extern "C" fn(*const u8) -> usize,
     sn: unsafe extern "C" fn(*const u8) -> usize,
@@ -23,8 +23,8 @@ pub struct Obj {
 }
 
 impl Obj {
-    /// Sélecteur par nom (`sel_registerName` dédupplique en
-    /// interne — la résolution par appel reste peu coûteuse).
+    /// Selector by name (`sel_registerName` dedups internally
+    /// — per-call resolution stays cheap).
     pub fn sel(&self, n: &str) -> usize {
         let c = CString::new(n).unwrap();
         unsafe { (self.sn)(c.as_ptr() as *const u8) }
@@ -48,12 +48,12 @@ impl Obj {
         std::mem::transmute::<_, unsafe extern "C" fn(usize, usize, usize, usize, usize) -> usize>(self.msg)(o, s, a, b, c)
     }
     /// `dispatchThreadgroups:threadsPerThreadgroup:` — 2×`MTLSize`
-    /// ([usize;3]) passées par valeur.
+    /// ([usize;3]) passed by value.
     pub unsafe fn sz2(&self, o: usize, s: usize, a: [usize; 3], b: [usize; 3]) {
         std::mem::transmute::<_, unsafe extern "C" fn(usize, usize, [usize; 3], [usize; 3])>(self.msg)(o, s, a, b)
     }
 
-    /// `NSString` depuis UTF-8 (+1 retenu — le caller `rel()`).
+    /// `NSString` from UTF-8 (+1 retained — the caller `rel()`).
     pub unsafe fn ns(&self, s: &str) -> usize {
         let c = CString::new(s).unwrap();
         let o = self.s0(self.cls("NSString"), self.sel("alloc"));
@@ -63,7 +63,7 @@ impl Obj {
         self.s1(o, self.sel("initWithUTF8String:"), c.as_ptr() as usize)
     }
 
-    /// `[o release]` — équilibre les `new*`/`alloc` (+1).
+    /// `[o release]` — balances the `new*`/`alloc` (+1).
     pub unsafe fn rel(&self, o: usize) {
         if o != 0 {
             self.s0(o, self.sel("release"));
@@ -71,7 +71,7 @@ impl Obj {
     }
 }
 
-/// Device Metal prêt : pont objc + device + queue + nom.
+/// Metal device ready: objc bridge + device + queue + name.
 pub struct Mt {
     pub o: Obj,
     pub dev: usize,
@@ -79,9 +79,9 @@ pub struct Mt {
     pub name: String,
 }
 
-/// Charge les libs + device défaut + queue. `Err(étape)` nommée
-/// pour la sonde ; `probe()` = `ok()`. Hors macOS → Err dès
-/// l'ouverture de `libobjc` (abstention propre).
+/// Loads the libs + default device + queue. Named `Err(step)`
+/// for the probe; `probe()` = `ok()`. Off macOS → Err from
+/// the `libobjc` open (clean abstention).
 pub fn probe_d() -> Result<Mt, String> {
     let objc = sysdl::open(Path::new("/usr/lib/libobjc.A.dylib"));
     if objc.is_null() {
@@ -143,7 +143,7 @@ pub fn probe_d() -> Result<Mt, String> {
     }
 }
 
-/// `None` = pas de Metal (les piliers suivants tenteront).
+/// `None` = no Metal (the following pillars will try).
 pub fn probe() -> Option<Mt> {
     probe_d().ok()
 }

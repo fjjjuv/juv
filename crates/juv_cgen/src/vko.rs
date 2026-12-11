@@ -1,6 +1,6 @@
-//! Table des PFNs Vulkan résolus depuis `vulkan-1.dll` /
-//! `libvulkan.so.1` via `sysdl` — zéro crate, zéro `Link`.
-//! Un symbole manquant → `None` (le pilier compute s'abstient).
+//! Vulkan PFN table resolved from `vulkan-1.dll` /
+//! `libvulkan.so.1` via `sysdl` — zero crates, zero `Link`.
+//! A missing symbol → `None` (the compute pillar abstains).
 
 use super::sysdl;
 use super::vk::*;
@@ -17,7 +17,7 @@ macro_rules! p {
     };
 }
 
-/// PFNs — types `extern "C"` exacts des en-têtes Vulkan 1.x.
+/// PFNs — exact `extern "C"` types of the Vulkan 1.x headers.
 pub struct Vk {
     pub create_inst:
         unsafe extern "C" fn(*const InstInfo, *const c_void, *mut usize) -> i32,
@@ -62,7 +62,7 @@ pub struct Vk {
     pub qwait: unsafe extern "C" fn(usize) -> i32,
     pub ddev: unsafe extern "C" fn(Dev, *const c_void),
     pub dinst: unsafe extern "C" fn(usize, *const c_void),
-    // T4 : copies staging↔device, barrières, fences async.
+    // T4: staging↔device copies, barriers, async fences.
     pub cmd_copy: unsafe extern "C" fn(*mut c_void, U64, U64, u32, *const BufCopy),
     pub pipe_bar: unsafe extern "C" fn(*mut c_void, u32, u32, u32, u32, *const MemBarrier, u32, *const c_void, u32, *const c_void),
     pub cfence: unsafe extern "C" fn(Dev, *const FenceInfo, *const c_void, *mut U64) -> i32,
@@ -88,7 +88,7 @@ pub struct MemProps {
     pub heaps: [u64; 32], // {size u64, flags u32, pad}
 }
 
-/// Charge la lib Vulkan ; `None` = GPU absent (palier CPU).
+/// Loads the Vulkan lib; `None` = no GPU (CPU stage).
 pub fn load() -> Option<Vk> {
     for n in ["vulkan-1", "vulkan-1.dll", "libvulkan.so.1", "libvulkan.so", "libvulkan.dylib", "libvulkan.1.dylib"] {
         let h = sysdl::open(&Path::new(n));

@@ -1,10 +1,10 @@
-//! `JUV_GPU` — forçage manuel du backend GPU. Absent → auto
-//! (chaîne Vulkan→CUDA→Metal→OpenCL, premier dispo par dtype).
-//! `off`/`none`/`0` désactive tout GPU ; une liste à virgules ou
-//! espaces (`JUV_GPU=cuda,opencl`) n'autorise que ces backends —
-//! l'ordre de préférence auto est conservé entre eux. Valeur
-//! inconnue → avertissement stderr + auto complet (jamais de
-//! GPU coupé par une faute de frappe). Lu une fois.
+//! `JUV_GPU` — manual GPU backend forcing. Absent → auto
+//! (Vulkan→CUDA→Metal→OpenCL chain, first available per dtype).
+//! `off`/`none`/`0` disables all GPU; a comma or space
+//! list (`JUV_GPU=cuda,opencl`) only allows those backends —
+//! the auto preference order is kept between them. Value
+//! unknown → stderr warning + full auto (never a
+//! GPU cut by a typo). Read once.
 
 use std::sync::OnceLock;
 
@@ -12,7 +12,7 @@ const NAMES: &[&str] = &["vulkan", "cuda", "metal", "opencl"];
 
 static ALLOWED: OnceLock<Option<Vec<&'static str>>> = OnceLock::new();
 
-/// `None` = auto (tout autorisé) ; `Some(liste)` = whitelist.
+/// `None` = auto (all allowed); `Some(list)` = whitelist.
 fn allowed() -> &'static Option<Vec<&'static str>> {
     ALLOWED.get_or_init(|| {
         let Ok(v) = std::env::var("JUV_GPU") else {
@@ -41,7 +41,7 @@ fn allowed() -> &'static Option<Vec<&'static str>> {
     })
 }
 
-/// `name` ∈ `NAMES` → le backend est-il autorisé par `JUV_GPU` ?
+/// `name` ∈ `NAMES` → is the backend allowed by `JUV_GPU`?
 pub fn on(name: &'static str) -> bool {
     match allowed() {
         None => true,
@@ -49,8 +49,8 @@ pub fn on(name: &'static str) -> bool {
     }
 }
 
-/// `f()` seulement si `name` est autorisé — sucre pour les
-/// chaînes `a().or_else(|| pick("x", b))`.
+/// `f()` only if `name` is allowed — sugar for
+/// `a().or_else(|| pick("x", b))` chains.
 pub fn pick<T>(name: &'static str, f: impl FnOnce() -> Option<T>) -> Option<T> {
     if on(name) {
         f()
@@ -59,9 +59,9 @@ pub fn pick<T>(name: &'static str, f: impl FnOnce() -> Option<T>) -> Option<T> {
     }
 }
 
-/// Vrai si **un** backend GPU autorisé est utilisable (Vulkan,
+/// True if **one** allowed GPU backend is usable (Vulkan,
 /// CUDA CC≥3.0, Metal macOS, ou OpenCL — GeForce 210 f32
-/// inclus). `JUV_GPU=off` → toujours `false`.
+/// included). `JUV_GPU=off` → always `false`.
 pub fn probe() -> bool {
     let (v, cu_, mt_, cl_) = (
         super::gpu::gpu_ref().is_some(),
@@ -75,7 +75,7 @@ pub fn probe() -> bool {
     v || cu_ || mt_ || cl_
 }
 
-/// Nom du premier device autorisé retenu (pour `gpu_device`).
+/// Name of the first allowed device selected (for `gpu_device`).
 pub fn device_name() -> Option<String> {
     super::gpu::gpu_ref()
         .map(|g| g.name.clone())

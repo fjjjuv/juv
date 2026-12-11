@@ -1,7 +1,7 @@
-//! SPIR-V **f32** (T4c) — opt-in précision réduite : `shader_f32`
-//! (`o[i] = a[i] OP b[i]`, même topologie que `spv::shader` mais
-//! `OpTypeFloat 32` + `ArrayStride 4`, pas de cap Float64) et
-//! `reduce_f32` (passe d'arbre, miroir de `spv3::reduce`).
+//! SPIR-V **f32** (T4c) — opt-in reduced precision: `shader_f32`
+//! (`o[i] = a[i] OP b[i]`, same topology as `spv::shader` but
+//! `OpTypeFloat 32` + `ArrayStride 4`, no Float64 cap) and
+//! `reduce_f32` (tree pass, mirror of `spv3::reduce`).
 
 use super::spv::{ins, sw};
 
@@ -57,8 +57,8 @@ pub fn shader_f32(mul: bool) -> Vec<u32> {
     v
 }
 
-/// Passe de réduction f32 `o[gx] = a[gx] + a[gx+HALF]` pour
-/// `gx < HALF` — miroir de `spv3::reduce`, éléments 4 octets.
+/// f32 reduction pass `o[gx] = a[gx] + a[gx+HALF]` for
+/// `gx < HALF` — mirror of `spv3::reduce`, 4-byte elements.
 pub fn reduce_f32(half: u32, n: u32) -> Vec<u32> {
     let mut v = vec![0x0723_0203, 0x0001_0000, 0, 90, 0];
     ins(&mut v, 17, &[1]); // OpCapability Shader

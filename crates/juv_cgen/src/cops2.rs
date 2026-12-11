@@ -1,5 +1,5 @@
-//! CUDA — matmul `jv_dot`/`jv_dotd` : 1 thread / élément de
-//! sortie (naïf, correct partout — tiling = optimisation future).
+//! CUDA — `jv_dot`/`jv_dotd` matmul: 1 thread / output
+//! element (naive, correct everywhere — tiling = future optimization).
 
 use super::cud::{self, CuDev};
 use std::ffi::c_void;
@@ -23,7 +23,7 @@ fn unbytes<T: Copy>(v: &[u8]) -> Vec<T> {
     }
 }
 
-/// `a`(m·k) × `b`(k·n) → `m·n` — params u64 (m,k,n).
+/// `a`(m·k) × `b`(k·n) → `m·n` — u64 params (m,k,n).
 fn dot<T: Copy>(
     dv: &CuDev,
     name: &str,

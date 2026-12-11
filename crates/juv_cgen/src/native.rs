@@ -1,9 +1,9 @@
-//! Registre des fns natives compilées + `foreign`.
+//! Registry of compiled native fns + `foreign`.
 //!
-//! Les fns sont `extern "C" int64_t f(int64_t…)` — **ABI universelle** :
-//! tout paramètre et tout retour est un slot i64 (floats =
-//! bit-patterns, listes = pointeurs `[err|len|cap|data]`). L'OS est
-//! chargé via `sysdl` ; l'appel lui-même via `native_call::call`.
+//! Fns are `extern "C" int64_t f(int64_t…)` — **universal ABI**:
+//! every parameter and return is an i64 slot (floats =
+//! bit-patterns, lists = `[err|len|cap|data]` pointers). The lib is
+//! loaded via `sysdl`; the call itself via `native_call::call`.
 
 use crate::sysdl::{open, sym};
 use crate::ty::Ty;
@@ -11,30 +11,30 @@ use std::collections::HashMap;
 use std::path::Path;
 use std::sync::Mutex;
 
-/// Fn native : pointeur (en usize → Send/Sync), kinds des params
-/// (codegen ; vide = foreign à marshalling dynamique), kind du
-/// retour. Le handle de lib est gardé chargé (leak assumé).
+/// Native fn: pointer (as usize → Send/Sync), param kinds
+/// (codegen; empty = foreign with dynamic marshalling), return
+/// kind. The lib handle is kept loaded (accepted leak).
 pub(crate) struct Nat {
     pub ptr: usize,
     pub params: Vec<Ty>,
     pub arity: usize,
     pub ret: Ty,
-    /// `foreign` : params libres (kinds décidés à l'appel runtime).
+    /// `foreign`: free params (kinds decided at runtime call).
     pub foreign: bool,
-    /// Codegen arité >8 : signature `int64_t f(int64_t* a)` —
-    /// params passés par pointeur tableau (foreign jamais concerné :
-    /// une vraie lib C garde sa signature varargs réelle → refus >8).
+    /// Codegen arity >8: signature `int64_t f(int64_t* a)` —
+    /// params passed by array pointer (never for foreign:
+    /// a real C lib keeps its real varargs signature → refuse >8).
     pub arr: bool,
-    /// Symbole `juv_get_err` de la même lib (contrats natifs) — 0 si
-    /// absent (fn sans `requires`/`ensures` émis, ou lib foreign).
+    /// `juv_get_err` symbol of the same lib (native contracts) — 0 if
+    /// absent (fn without emitted `requires`/`ensures`, or foreign lib).
     pub err: usize,
 }
 
 pub(crate) static NATIVES: Mutex<Option<(HashMap<String, Nat>, usize)>> =
     Mutex::new(None);
 
-/// Charge la bibliothèque et enregistre chaque `(nom_juv, nom_c,
-/// params, ret)`. Retourne le nombre de fns enregistrées.
+/// Loads the library and registers each `(juv_name, c_name,
+/// params, ret)`. Returns the number of registered fns.
 pub fn load_and_register(
     lib_path: &Path,
     fns: &[(String, String, Vec<Ty>, Ty)],
@@ -65,10 +65,10 @@ pub fn load_and_register(
     map.len()
 }
 
-/// `foreign "lib": f(a, b) -> ty` — ouvre `lib`, résout chaque
-/// symbole `name`, les enregistre en FFI dynamique (arité déclarée,
-/// kinds des args choisis au runtime). `Ok(manquants)` = lib chargée
-/// mais ces symboles sont introuvables ; `Err` = lib illisible.
+/// `foreign "lib": f(a, b) -> ty` — opens `lib`, resolves each
+/// `name` symbol, registers them for dynamic FFI (declared arity,
+/// arg kinds chosen at runtime). `Ok(missing)` = lib loaded
+/// but these symbols not found; `Err` = unreadable lib.
 pub fn register_foreign(
     lib_path: &Path,
     decls: &[(String, usize, Ty)],
@@ -102,7 +102,7 @@ pub fn register_foreign(
     Ok(missing)
 }
 
-/// Signature d'une fn `foreign` : `(arité, ret)` ; `None` = pas FFI.
+/// Signature of a `foreign` fn: `(arity, ret)`; `None` = not FFI.
 pub fn foreign_sig(name: &str) -> Option<(usize, Ty)> {
     let g = NATIVES.lock().unwrap();
     let (map, _) = g.as_ref()?;
@@ -110,9 +110,9 @@ pub fn foreign_sig(name: &str) -> Option<(usize, Ty)> {
     n.foreign.then_some((n.arity, n.ret))
 }
 
-/// Signature native d'une fn : `(kinds des params, kind du retour)`.
-/// `None` = non compilée. L'appelant convertit ses args en i64 selon
-/// les kinds (Int → valeur, Bool → 0/1, Float → `to_bits`).
+/// Native signature of a fn: `(param kinds, return kind)`.
+/// `None` = not compiled. The caller converts its args to i64 per
+/// the kinds (Int → value, Bool → 0/1, Float → `to_bits`).
 pub fn native_sig(name: &str) -> Option<(Vec<Ty>, Ty)> {
     let g = NATIVES.lock().unwrap();
     let (map, _) = g.as_ref()?;
@@ -123,8 +123,8 @@ pub fn native_sig(name: &str) -> Option<(Vec<Ty>, Ty)> {
     Some((n.params.clone(), n.ret))
 }
 
-/// I-6 suite — `refondre` côté natif : délie le symbole compilé
-/// (le handle de la lib reste ouvert — unload = non trivial).
+/// I-6 suite — native-side `refondre`: unlinks the compiled symbol
+/// (the lib handle stays open — unload is non-trivial).
 pub fn unregister(name: &str) -> bool {
     let mut g = NATIVES.lock().unwrap();
     g.as_mut()

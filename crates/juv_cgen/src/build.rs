@@ -1,20 +1,20 @@
-//! Compilation C → bibliothèque partagée via le compilateur système.
+//! C compilation → shared library via the system compiler.
 //!
-//! Cherche `cc`, puis `gcc`, puis `clang` sur le PATH — aucun crate.
-//! Écrit `<lib>.c` à côté de la bibliothèque (gardé pour le debug).
+//! Looks for `cc`, then `gcc`, then `clang` on PATH — no crates.
+//! Writes `<lib>.c` next to the library (kept for debugging).
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-/// Compile `c_src` en `.dll`/`.so` à `lib_path`. Erreur propre sinon.
+/// Compiles `c_src` into `.dll`/`.so` at `lib_path`. Clean error otherwise.
 pub fn build_lib(c_src: &str, lib_path: &Path) -> Result<(), String> {
     let cc = find_cc()
         .ok_or_else(|| "aucun compilateur C (cc/gcc/clang) sur le PATH".to_string())?;
     let src_path = lib_path.with_extension("c");
     std::fs::write(&src_path, c_src).map_err(|e| e.to_string())?;
-    // -O3 -march=native : vectorise les boucles n_* sur la machine
-    // locale (la dll est un cache — jamais distribuée). Repli -O2
-    // si le compilateur ne connaît pas `-march=native`.
+    // -O3 -march=native: vectorizes the n_* loops on the local
+    // machine (the dll is a cache — never distributed). Falls back
+    // to -O2 if the compiler doesn't know `-march=native`.
     for flags in [["-O3", "-march=native"], ["-O2", ""]] {
         let mut cmd = Command::new(&cc);
         cmd.arg(flags[0]).arg("-shared");
@@ -54,7 +54,7 @@ fn find_cc() -> Option<String> {
     None
 }
 
-/// Chemin de la bibliothèque pour un `.juv` donné (à côté du source).
+/// Library path for a given `.juv` (next to the source).
 pub fn lib_path_for(juv: &Path) -> PathBuf {
     let ext = if cfg!(windows) { "cg.dll" } else { "cg.so" };
     juv.with_extension(ext)

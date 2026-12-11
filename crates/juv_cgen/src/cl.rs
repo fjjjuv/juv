@@ -1,7 +1,7 @@
 //! Pilier OpenCL — `OpenCL.dll` ou DLL vendeur (`nvopencl64`,
-//! `OpenCL64.dll` du DriverStore, `intelocl64`, `amdocl64`) via
-//! `sysdl`, zéro crate. API 1.1 : la GeForce 210 (CC 1.2, sans
-//! Vulkan ni JIT PTX) a un pilote OpenCL — c'est LE seul fil
+//! `OpenCL64.dll` from the DriverStore, `intelocl64`, `amdocl64`) via
+//! `sysdl`, zero crates. API 1.1: the GeForce 210 (CC 1.2, no
+//! Vulkan or PTX JIT) has an OpenCL driver — the ONLY thread
 //! GPU de cette machine.
 
 use super::clfn::*;
@@ -9,7 +9,7 @@ use super::sysdl;
 use std::ffi::c_void;
 use std::path::Path;
 
-/// Device OpenCL prêt : handles + nom + extensions (f64 ?).
+/// OpenCL device ready: handles + name + extensions (f64?).
 pub struct Cld {
     pub cl: Cl,
     pub ctx: usize,
@@ -19,8 +19,8 @@ pub struct Cld {
     pub exts: String,
 }
 
-/// Charge la lib + premier device GPU + ctx + queue.
-/// `Err(étape)` nommée pour la sonde ; `probe()` = `ok()`.
+/// Loads the lib + first GPU device + ctx + queue.
+/// Named `Err(step)` for the probe; `probe()` = `ok()`.
 pub fn probe_d() -> Result<Cld, String> {
     let mut cands: Vec<String> = [
         "OpenCL.dll", "nvopencl.dll", "intelocl64.dll",
@@ -36,8 +36,8 @@ pub fn probe_d() -> Result<Cld, String> {
         if h.is_null() {
             continue;
         }
-        // Un stub ICD peut charger sans exporter les vrais cl* —
-        // on exige la table complète avant de continuer.
+        // An ICD stub may load without exporting the real cl* —
+        // we require the full table before continuing.
         if let Some(cl) = load_pfns(h) {
             return probe_h(cl);
         }
@@ -45,13 +45,13 @@ pub fn probe_d() -> Result<Cld, String> {
     Err(format!("lib/exports : aucune de {cands:?}"))
 }
 
-/// `None` = pas d'OpenCL (les piliers suivants tenteront).
+/// `None` = no OpenCL (the following pillars will try).
 pub fn probe() -> Option<Cld> {
     probe_d().ok()
 }
 
-/// Windows : chemins `*\OpenCL64.dll` sous le DriverStore
-/// (`nv_dispi*`, `igdlh*`, `amdk*` — hash variable par machine).
+/// Windows: `*\OpenCL64.dll` paths under the DriverStore
+/// (`nv_dispi*`, `igdlh*`, `amdk*` — hash varies per machine).
 fn driverstore_ocl() -> Vec<String> {
     let base = Path::new(r"C:\Windows\System32\DriverStore\FileRepository");
     let mut out = Vec::new();
@@ -69,7 +69,7 @@ fn driverstore_ocl() -> Vec<String> {
     out
 }
 
-/// Étapes internes une fois les PFNs résolus — erreurs nommées.
+/// Internal steps once the PFNs are resolved — named errors.
 fn probe_h(cl: Cl) -> Result<Cld, String> {
     unsafe {
         let (mut pf, mut np) = (0usize, 0u32);

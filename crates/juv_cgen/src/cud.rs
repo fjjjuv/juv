@@ -1,13 +1,13 @@
-//! Moteur CUDA — `cu::probe` + exige **CC ≥ 3.0** (le JIT PTX a
-//! abandonné sm_1x depuis les pilotes 356+ ; la GeForce 210 = 1.2
-//! s'abstient proprement → OpenCL prend le relais). Module PTX
-//! unique (`cuptx::module`), launch `cuLaunchKernel` grille×256.
+//! CUDA engine — `cu::probe` + requires **CC ≥ 3.0** (PTX JIT
+//! dropped sm_1x in drivers 356+; the GeForce 210 = 1.2
+//! abstains cleanly → OpenCL takes over). Single PTX module
+//! (`cuptx::module`), `cuLaunchKernel` launch grid×256.
 
 use super::cu::{self, Cuda};
 use std::ffi::c_void;
 use std::sync::OnceLock;
 
-/// Contexte + module PTX chargé (toutes fonctions résolues).
+/// Context + PTX module loaded (all functions resolved).
 pub struct CuDev {
     c: Cuda,
     m: usize,
@@ -19,7 +19,7 @@ fn dev() -> Option<&'static CuDev> {
     DEV.get_or_init(init).as_ref()
 }
 
-/// `None` = pas de CUDA ou CC < 3.0 (JIT sm_1x mort).
+/// `None` = no CUDA or CC < 3.0 (sm_1x JIT dead).
 fn init() -> Option<CuDev> {
     let c = cu::probe()?;
     if c.cc_major < 3 {
@@ -43,7 +43,7 @@ pub fn device_name() -> Option<String> {
     dev().map(|d| d.c.name.clone())
 }
 
-/// `kernel(name)` résolu dans le module — 0 = absent.
+/// `kernel(name)` resolved in the module — 0 = absent.
 fn kern(dv: &CuDev, name: &str) -> usize {
     unsafe {
         let n = std::ffi::CString::new(name).unwrap();
@@ -56,7 +56,7 @@ fn kern(dv: &CuDev, name: &str) -> usize {
 }
 
 /// Lance `name` : `ins` H→D, `osize` octets D→H, `extra` = args
-/// scalaires `(ptr, size)`, `nthr` threads (grille × bloc 256).
+/// scalars `(ptr, size)`, `nthr` threads (grid × 256 block).
 pub fn run(
     dv: &CuDev,
     name: &str,
@@ -114,7 +114,7 @@ pub fn run(
     }
 }
 
-/// Accès pour `cops` (entrées typées + auto-validation).
+/// Access for `cops` (typed entries + self-validation).
 pub(super) fn dv() -> Option<&'static CuDev> {
     dev()
 }

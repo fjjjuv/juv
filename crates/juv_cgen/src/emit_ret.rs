@@ -1,15 +1,15 @@
-//! `return` de littéraux collections → buffer statique `juv_rb`
-//! (`[err|len|cap|data]` — paires entrelacées pour les dicts).
-//! Le buffer est unique par appel : une seule fn compilée vit à
-//! la fois (pas d'appel natif imbriqué sur ce canal).
+//! `return` of collection literals → `juv_rb` static buffer
+//! (`[err|len|cap|data]` — interleaved pairs for dicts).
+//! The buffer is unique per call: only one compiled fn is alive
+//! at a time (no nested native call on this channel).
 
 use crate::emit_expr::expr;
 use crate::emit_stmt::Ctx;
 use crate::ty::Ty;
 use juv_gsp::NodeId;
 
-/// `return [e0, e1, ..]` — éléments numériques, pas de spread,
-/// cap `juv_rb` 4096. Écrit `[err|len|cap|data]` puis rend le ptr.
+/// `return [e0, e1, ..]` — numeric elements, no spread,
+/// `juv_rb` cap 4096. Writes `[err|len|cap|data]` then returns the ptr.
 pub(crate) fn ret_list(
     ctx: &mut Ctx,
     items: &[NodeId],
@@ -24,7 +24,7 @@ pub(crate) fn ret_list(
     for i in items {
         let (s, t) = expr(ctx, *i)?;
         if !crate::ty::is_num(t) && t != Ty::CStr {
-            return None; // spread/autres → refus
+            return None; // spread/others → refusal
         }
         et = Some(match et {
             None => t,
@@ -32,12 +32,12 @@ pub(crate) fn ret_list(
         });
         es.push((s, t));
     }
-    // Liste homogène seulement : un CStr parmi des num = refus.
+    // Homogeneous list only: a CStr among nums = refusal.
     if es.iter().any(|(_, t)| *t == Ty::CStr) && et != Some(Ty::CStr) {
         return None;
     }
-    // `list<str>` littéral : les `char*` des littéraux/statiques sont
-    // valides pendant le décodage (copy côté Juv avant drop cstrs).
+    // `list<str>` literal: the literals'/statics' `char*` are
+    // valid during decoding (copy on the Juv side before cstrs drop).
     let rt = match et.unwrap_or(Ty::Int) {
         Ty::Float => Ty::ListF,
         Ty::Bool => Ty::ListB,
@@ -60,7 +60,7 @@ pub(crate) fn ret_list(
         };
         *w += &format!("juv_rb[{}]={v};\n", k + 3);
     }
-    // `ensures:` sur retour-liste : `result` = ptr du buffer.
+    // `ensures:` on list-return: `result` = buffer ptr.
     if !ctx.ens.is_empty() {
         pad2(w, ind);
         *w += "int64_t result = (int64_t)juv_rb;\n";

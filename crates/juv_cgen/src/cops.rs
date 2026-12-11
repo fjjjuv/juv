@@ -1,7 +1,7 @@
-//! Dispatch CUDA typé — contrat identique à `clops`/`gpu.rs` :
-//! `None` → CPU reprend ; auto-validation au 1er appel (le
-//! résultat réel est vérifié, échec → backend marqué mort).
-//! Inactif sur GeForce 210 (CC 1.2 < 3.0 → `cud::dv` = None).
+//! Typed CUDA dispatch — same contract as `clops`/`gpu.rs`:
+//! `None` → CPU takes over; self-validation on 1st call (the
+//! real result is checked, failure → backend marked dead).
+//! Inactive on GeForce 210 (CC 1.2 < 3.0 → `cud::dv` = None).
 
 use super::cud::{self, CuDev};
 use std::ffi::c_void;
@@ -30,7 +30,7 @@ fn unbytes<T: Copy>(v: &[u8]) -> Vec<T> {
     }
 }
 
-/// `a[i] OP b[i]` — `n` éléments, sortie même taille que `a`.
+/// `a[i] OP b[i]` — `n` elements, output same size as `a`.
 fn ew(dv: &CuDev, name: &str, a: &[u8], b: &[u8], n: usize) -> Option<Vec<u8>> {
     if a.len() != b.len() || a.is_empty() {
         return None;
@@ -107,7 +107,7 @@ pub(super) fn t64_ok() -> bool {
     T64.load(Ordering::Relaxed) == 1
 }
 
-/// `Σ a[i]` — partiels ≤256 sommés par l'hôte (déterministe).
+/// `Σ a[i]` — partials ≤256 summed by the host (deterministic).
 fn red<T: Copy>(dv: &CuDev, name: &str, a: &[u8], n: usize, es: usize) -> Option<Vec<T>> {
     let np = n.min(256);
     let chunk = ((n + np - 1) / np) as u64;

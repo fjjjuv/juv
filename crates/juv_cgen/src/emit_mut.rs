@@ -1,16 +1,16 @@
-//! Mutation de listes en code natif — buffer `[err|len|cap|data]` :
-//!   `xs[i] = v`  → écriture bornée (index négatif = depuis la fin)
-//!   `xs.push(v)` → écrit si `len < cap`, sinon `err=2`
-//! Hors-limites → `err=1` ; cap dépassée → `err=2` (retry côté Juv
-//! avec buffer agrandi, ou erreur FR). Write-back après l'appel.
+//! List mutation in native code — `[err|len|cap|data]` buffer:
+//!   `xs[i] = v`  → bounded write (negative index = from the end)
+//!   `xs.push(v)` → writes if `len < cap`, else `err=2`
+//! Out-of-bounds → `err=1`; cap exceeded → `err=2` (retry on the Juv
+//! side with an enlarged buffer, or a Juv error). Write-back after the call.
 
 use crate::emit_expr::expr;
 use crate::emit_stmt::Ctx;
 use crate::ty::Ty;
 use juv_gsp::{NodeId, NodeKind::*};
 
-/// `(data_slot, valeur_C)` pour une écriture dans `n` — convertit
-/// `int`→`double` pour `list<float>` ; `None` = types incompatibles.
+/// `(data_slot, C_value)` for a write into `n` — converts
+/// `int`→`double` for `list<float>`; `None` = incompatible types.
 fn dst(n: &str, ix: &str, lt: Ty, vt: Ty, v: &str) -> Option<(String, String)> {
     match (lt, vt) {
         (Ty::ListI, Ty::Int) | (Ty::ListI, Ty::Bool) => Some((
@@ -37,9 +37,9 @@ fn dst(n: &str, ix: &str, lt: Ty, vt: Ty, v: &str) -> Option<(String, String)> {
     }
 }
 
-/// `xs[i] = v` — `target` doit être une liste connue de `ctx.vars`
-/// (les listes locales ne sont pas encore compilées) ; `d[k] = v`
-/// sur dict connu délègue à `emit_dict::dict_assign`.
+/// `xs[i] = v` — `target` must be a list known to `ctx.vars`
+/// (local lists aren't compiled yet); `d[k] = v`
+/// on a known dict delegates to `emit_dict::dict_assign`.
 pub(crate) fn index_assign(
     ctx: &mut Ctx,
     target: NodeId,
@@ -50,7 +50,7 @@ pub(crate) fn index_assign(
 ) -> Option<()> {
     let Ident(n) = ctx.g.kind(target) else { return None };
     let lt = *ctx.vars.get(n)?;
-    // `p["champ"] = v` sur struct foreign → slot du layout (str :
+    // `p["field"] = v` on a foreign struct → layout slot (str:
     // refus v0 ; float → bit-pattern via `juv_d2i`).
     if let Ty::Struct(sn) = lt {
         let Str(f) = ctx.g.kind(index) else { return None };
@@ -65,8 +65,8 @@ pub(crate) fn index_assign(
             }
             (Ty::Int, Ty::Int) | (Ty::Int, Ty::Bool) => v,
             (Ty::Bool, Ty::Bool) => format!("({v})!=0"),
-            // `char*` — pointeur vers littéral/param CStr (vivant
-            // jusqu'au write-back, avant drop des `cstrs`).
+            // `char*` — pointer to literal/CStr param (alive
+            // until write-back, before the `cstrs` drop).
             (Ty::CStr, Ty::CStr) => format!("(int64_t)({v})"),
             _ => return None,
         };
@@ -94,7 +94,7 @@ pub(crate) fn index_assign(
     Some(())
 }
 
-/// `xs.push(v)` — incrémente `len` en place ; cap dépassée → err=2.
+/// `xs.push(v)` — increments `len` in place; cap exceeded → err=2.
 pub(crate) fn push_stmt(
     ctx: &mut Ctx,
     xs: NodeId,
@@ -105,7 +105,7 @@ pub(crate) fn push_stmt(
     let Ident(n) = ctx.g.kind(xs) else { return None };
     let lt = *ctx.vars.get(n)?;
     let (v, vt) = expr(ctx, value)?;
-    // `data[len++]` — len incrémenté dans la position d'index.
+    // `data[len++]` — len incremented in the index position.
     let (d, v) = dst(n, &format!("((int64_t*)({n}))[1]++"), lt, vt, &v)?;
     let pad = "  ".repeat(ind);
     *w += &format!(

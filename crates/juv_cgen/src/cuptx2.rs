@@ -1,6 +1,6 @@
-//! PTX — kernel matmul : 1 thread / élément `o[r,c]`, boucle `k`
-//! série + `fma.rn`. Naïf mais correct sur tout CC ≥ 3.0 ; le
-//! tiling est une optimisation ultérieure possible.
+//! PTX — matmul kernel: 1 thread / `o[r,c]` element, serial `k`
+//! loop + `fma.rn`. Naive but correct on any CC ≥ 3.0; tiling
+//! is a possible later optimization.
 
 /// `dot(ty, name)` — `o[r,c] = Σ_j a[r,j]·b[j,c]` en `ty` (f32/f64).
 pub fn dot(ty: &str, name: &str) -> String {

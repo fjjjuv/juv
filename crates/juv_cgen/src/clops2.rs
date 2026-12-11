@@ -1,13 +1,13 @@
-//! OpenCL — réduction `jv_sum` (partiels ≤256 sommés par l'hôte,
-//! ordre fixe → déterministe) et matmul `jv_dot` (1 thread /
-//! élément de sortie). Auto-validés via les gardes de `clops`.
+//! OpenCL — `jv_sum` reduction (partials ≤256 summed by the host,
+//! fixed order → deterministic) and `jv_dot` matmul (1 thread /
+//! output element). Self-validated via the `clops` guards.
 
 use super::cld::ClDev;
 use super::clh;
 use super::clops;
 use std::ffi::c_void;
 
-/// Partiels GPU pour `n` éléments — `esize` = 4 (f32) ou 8 (f64).
+/// GPU partials for `n` elements — `esize` = 4 (f32) or 8 (f64).
 fn red_raw(
     dv: &ClDev,
     prog: usize,
@@ -43,7 +43,7 @@ pub fn red32(a: &[f32]) -> Option<f32> {
     Some(clh::unbytes::<f32>(&v)[..np].iter().sum())
 }
 
-/// `Σ a[i]` f64 — exige `cl_khr_fp64` (pas sur GeForce 210).
+/// `Σ a[i]` f64 — requires `cl_khr_fp64` (not on GeForce 210).
 pub fn red64(a: &[f64]) -> Option<f64> {
     let dv = clops::dv()?;
     if dv.prog64 == 0 || a.is_empty() || !clops::t64_ok() {
@@ -54,7 +54,7 @@ pub fn red64(a: &[f64]) -> Option<f64> {
     Some(clh::unbytes::<f64>(&v)[..np].iter().sum())
 }
 
-/// Matmul `a`(m·k) × `b`(k·n) → `m·n` — `jv_dot` 1 thread/élément.
+/// Matmul `a`(m·k) × `b`(k·n) → `m·n` — `jv_dot` 1 thread/element.
 fn dot_raw(
     dv: &ClDev,
     prog: usize,
@@ -81,7 +81,7 @@ fn dot_raw(
     )
 }
 
-/// `a[i]+/×b[i]` f64 — seulement si `cl_khr_fp64` (pas sur 210).
+/// `a[i]+/×b[i]` f64 — only if `cl_khr_fp64` (not on 210).
 pub fn ew64(a: &[f64], b: &[f64], mul: bool) -> Option<Vec<f64>> {
     let dv = clops::dv()?;
     if dv.prog64 == 0 {
@@ -90,7 +90,7 @@ pub fn ew64(a: &[f64], b: &[f64], mul: bool) -> Option<Vec<f64>> {
     super::clops::ew64_t(dv, a, b, mul)
 }
 
-/// `a`(m·k) × `b`(k·n) f64 — exige `cl_khr_fp64`.
+/// `a`(m·k) × `b`(k·n) f64 — requires `cl_khr_fp64`.
 pub fn dot64(
     a: &[f64],
     m: usize,

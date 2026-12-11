@@ -1,13 +1,13 @@
-//! Metal — réduction `jv_sum` (partiels ≤256 sommés par l'hôte,
-//! ordre fixe → déterministe) et matmul `jv_dot` (1 thread /
-//! élément de sortie). Auto-validés via les gardes de `mtlops`.
+//! Metal — `jv_sum` reduction (partials ≤256 summed by the host,
+//! fixed order → deterministic) and `jv_dot` matmul (1 thread /
+//! output element). Self-validated via the `mtlops` guards.
 
 use super::clh::{bytes, unbytes};
 use super::mtlops;
 use super::mtld::MtlDev;
 use std::ffi::c_void;
 
-/// Partiels GPU pour `n` éléments — `esize` = 4 (f32) ou 8 (f64).
+/// GPU partials for `n` elements — `esize` = 4 (f32) or 8 (f64).
 fn red_raw(
     dv: &MtlDev,
     lib: usize,
@@ -43,8 +43,8 @@ pub fn red32(a: &[f32]) -> Option<f32> {
     Some(unbytes::<f32>(&v)[..np].iter().sum())
 }
 
-/// `Σ a[i]` f64 — seulement si `lib64` (fp64 souvent absent des
-/// GPU Apple : le build MSL `double` échoue alors → abstention).
+/// `Σ a[i]` f64 — only if `lib64` (fp64 often absent from
+/// Apple GPUs: the `double` MSL build then fails → abstention).
 pub fn red64(a: &[f64]) -> Option<f64> {
     let dv = mtlops::dv()?;
     if dv.lib64 == 0 || a.is_empty() || !mtlops::t64_ok() {
@@ -55,7 +55,7 @@ pub fn red64(a: &[f64]) -> Option<f64> {
     Some(unbytes::<f64>(&v)[..np].iter().sum())
 }
 
-/// `a[i]+/×b[i]` f64 — seulement si `lib64`.
+/// `a[i]+/×b[i]` f64 — only if `lib64`.
 pub fn ew64(a: &[f64], b: &[f64], mul: bool) -> Option<Vec<f64>> {
     let dv = mtlops::dv()?;
     if dv.lib64 == 0 {
@@ -64,7 +64,7 @@ pub fn ew64(a: &[f64], b: &[f64], mul: bool) -> Option<Vec<f64>> {
     mtlops::ew64_t(dv, a, b, mul)
 }
 
-/// Matmul `a`(m·k) × `b`(k·n) → `m·n` — `jv_dot` 1 thread/élément.
+/// Matmul `a`(m·k) × `b`(k·n) → `m·n` — `jv_dot` 1 thread/element.
 fn dot_raw(
     dv: &MtlDev,
     lib: usize,
@@ -91,7 +91,7 @@ fn dot_raw(
     )
 }
 
-/// `a`(m·k) × `b`(k·n) f64 — exige `lib64`.
+/// `a`(m·k) × `b`(k·n) f64 — requires `lib64`.
 pub fn dot64(
     a: &[f64],
     m: usize,

@@ -2,9 +2,9 @@
 
 use crate::ty::Ty;
 
-/// Split d'une signature au niveau top — les virgules INTERNES à
-/// `dict<k,v>` ne séparent pas les params (le format joint les
-/// types par `,` : `"dict<int,int>,int"` = 2 params).
+/// Top-level signature split — commas INSIDE
+/// `dict<k,v>` don't separate params (the format joins
+/// types with `,`: `"dict<int,int>,int"` = 2 params).
 fn split_top(sig: &str) -> Vec<&str> {
     let (mut out, mut st, mut d) = (Vec::new(), 0usize, 0i32);
     for (i, c) in sig.char_indices() {
@@ -22,8 +22,8 @@ fn split_top(sig: &str) -> Vec<&str> {
     out
 }
 
-/// Parse une signature de trace (`"int,list<int>"`…) → `Some(tys)` ;
-/// type non numérique (`str` seul compilable, `list` nu…) → `None`.
+/// Parses a trace signature (`"int,list<int>"`…) → `Some(tys)`;
+/// non-numeric type (`str` alone compilable, bare `list`…) → `None`.
 pub fn parse_sig(sig: &str) -> Option<Vec<Ty>> {
     if sig.is_empty() {
         return Some(Vec::new());
@@ -31,9 +31,9 @@ pub fn parse_sig(sig: &str) -> Option<Vec<Ty>> {
     split_top(sig)
         .into_iter()
         .map(|t| match t {
-            // `struct:Nom` — layout déclaré par `foreign` (le
-            // registre est peuplé à l'exécution du stmt, avant
-            // tout appel → connu au moment du cristal).
+            // `struct:Name` — layout declared by `foreign` (the
+            // registry is populated when the stmt executes, before
+            // any call → known at crystal time).
             s if s.starts_with("struct:") => {
                 let n = &s[7..];
                 crate::structs::struct_fields(n)?;

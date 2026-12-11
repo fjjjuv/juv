@@ -1,9 +1,9 @@
-//! SPIR-V minimal émis à la main (zéro glslang) : compute shader
-//! `out[i] = a[i] OP b[i]` sur `double`, 3 storage buffers
+//! Hand-emitted minimal SPIR-V (zero glslang): compute shader
+//! `out[i] = a[i] OP b[i]` on `double`, 3 storage buffers
 //! (binding 0/1/2), `local_size_x = 64`. `mul` choisit FAdd/FMul.
 
 pub(super) fn sw(s: &str) -> Vec<u32> {
-    // Chaîne SPIR-V : mots u32 LE terminés par un mot à NUL (pad).
+    // SPIR-V string: LE u32 words terminated by a NUL word (pad).
     let b = s.as_bytes();
     let n = (b.len() + 4) / 4;
     let mut v = vec![0u32; n];
@@ -72,9 +72,9 @@ pub fn shader(mul: bool) -> Vec<u32> {
     v
 }
 
-/// Variante **i32** : `out[i] = a[i] OP b[i]` sur des entiers 32
-/// bits signés — pas de `Float64` (cap gratuit), `IAdd`/`IMul`,
-/// `ArrayStride 4`. Même topologie que `shader`.
+/// **i32** variant: `out[i] = a[i] OP b[i]` on signed 32-bit
+/// ints — no `Float64` (free cap), `IAdd`/`IMul`,
+/// `ArrayStride 4`. Same topology as `shader`.
 pub fn shader_i(mul: bool) -> Vec<u32> {
     let mut v = vec![0x0723_0203, 0x0001_0000, 0, 64, 0];
     ins(&mut v, 17, &[1]); // OpCapability Shader
@@ -100,7 +100,7 @@ pub fn shader_i(mul: bool) -> Vec<u32> {
     ins(&mut v, 23, &[6, 5, 3]); // %6 vec3u
     ins(&mut v, 32, &[7, 1, 6]); // %7 *in vec3u
     ins(&mut v, 59, &[7, 3, 1]); // %3 gid
-    ins(&mut v, 21, &[8, 32, 1]); // %8 i32 (signé)
+    ins(&mut v, 21, &[8, 32, 1]); // %8 i32 (signed)
     ins(&mut v, 29, &[10, 8]); // %10 rtarr i32
     ins(&mut v, 30, &[11, 10]); // %11 struct{rtarr}
     ins(&mut v, 32, &[12, 2, 11]); // %12 *st Uniform

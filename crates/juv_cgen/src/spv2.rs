@@ -1,9 +1,9 @@
-//! SPIR-V matmul `o[i*N+j] = Σ_k a[i*K+k]·b[k*N+j]` — une invocation
-//! par case de sortie, `local_size_x = 64`, dims `N,K,MN=M*N`
-//! **cuites en OpConstant** (module régénéré par appel — pas de
-//! push-constants). Boucle structurée : header phi(k,acc) →
+//! SPIR-V matmul `o[i*N+j] = Σ_k a[i*K+k]·b[k*N+j]` — one invocation
+//! per output cell, `local_size_x = 64`, dims `N,K,MN=M*N`
+//! **baked into OpConstant** (module regenerated per call — no
+//! push-constants). Structured loop: header phi(k,acc) →
 //! LoopMerge, corps (2 loads + FMul/FAdd), continue k+1. `gx ≥ MN`
-//! sort sans toucher au buffer.
+//! exits without touching the buffer.
 
 use super::spv::{ins, sw};
 
@@ -86,7 +86,7 @@ pub fn matmul(n: u32, k: u32, mn: u32) -> Vec<u32> {
     ins(&mut v, 65, &[13, 69, 22, 15, 32]); // %69 = &o[gx]
     ins(&mut v, 62, &[69, 52]); // store o[gx] = acc
     ins(&mut v, 249, &[70]); // → fin
-    ins(&mut v, 248, &[70]); // %70 merge sélection
+    ins(&mut v, 248, &[70]); // %70 merge selection
     ins(&mut v, 253, &[]); // OpReturn
     ins(&mut v, 56, &[]); // OpFunctionEnd
     v
@@ -96,10 +96,10 @@ pub fn matmul(n: u32, k: u32, mn: u32) -> Vec<u32> {
 mod tests {
     use super::matmul;
 
-    /// Intégrité du module sans device : magic, bound > max id,
-    /// chaque mot d'instruction a un word-count cohérent avec la
-    /// fin exacte du flux, 2 labels de merge attendus, phi/retour
-    /// présents.
+    /// Module integrity without device: magic, bound > max id,
+    /// each instruction word has a word-count consistent with
+    /// the exact end of the stream, 2 expected merge labels,
+    /// phi/return present.
     #[test]
     fn module_well_formed() {
         let w = matmul(3, 4, 6);

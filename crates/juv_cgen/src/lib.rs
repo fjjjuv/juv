@@ -1,15 +1,15 @@
-//! `juv_cgen` — sortie de l'interpréteur, palier E2/H4.
+//! `juv_cgen` — interpreter output stage E2/H4.
 //!
-//! Les traces M4 marquent les fns **monomorphes** à signature
-//! numérique (`int`/`float`/`bool`) ; celles dont le corps tient dans
-//! le sous-ensemble supporté (`emit::emit_fn` rend `None` sinon →
-//! l'appel reste interprété = déopt C9) sont générées en C, compilées
-//! en bibliothèque partagée par le compilateur C du système
-//! (`cc`/`gcc`/`clang`) et chargées via FFI (`native::call`).
-//! Zéro dépendance externe.
+//! M4 traces mark **monomorphic** fns with numeric signatures
+//! (`int`/`float`/`bool`); those whose body fits the supported
+//! subset (`emit::emit_fn` returns `None` otherwise →
+//! the call stays interpreted = C9 deopt) are generated as C,
+//! compiled into a shared library by the system C compiler
+//! (`cc`/`gcc`/`clang`) and loaded via FFI (`native::call`).
+//! Zero external dependencies.
 //!
-//! ABI universelle : tout est `int64_t` — Int/Bool directement,
-//! Float en bit-pattern (`juv_i2d`/`juv_d2i`), pointeurs à venir.
+//! Universal ABI: everything is `int64_t` — Int/Bool directly,
+//! Float as bit-pattern (`juv_i2d`/`juv_d2i`), pointers to come.
 
 mod build;
 mod cl;
@@ -98,7 +98,7 @@ pub use native_call::{call as native_call, last_err};
 pub use sig::parse_sig;
 pub use ty::{dkv, parse_foreign_ret, Ty};
 
-/// Nom C sûr pour une fn Juv : `juv_` + alnum/underscore préservés.
+/// Safe C name for a Juv fn: `juv_` + alnum/underscore preserved.
 pub fn c_name(juv_name: &str) -> String {
     let mut s = String::from("juv_");
     for c in juv_name.chars() {

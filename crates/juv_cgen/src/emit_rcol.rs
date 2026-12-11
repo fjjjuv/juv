@@ -1,5 +1,5 @@
-//! `return` de littéraux dict/set → `juv_rb` (paires entrelacées
-//! pour dict : `[err|len|cap | k0,v0,…]`, cap en paires).
+//! `return` of dict/set literals → `juv_rb` (pairs interleaved
+//! for dicts: `[err|len|cap | k0,v0,…]`, cap in pairs).
 
 use crate::emit_expr::expr;
 use crate::emit_ret::pad2;
@@ -7,9 +7,9 @@ use crate::emit_stmt::Ctx;
 use crate::ty::Ty;
 use juv_gsp::NodeId;
 
-/// `return {k: v, …}` — dict littéral homogène : clés int/`char*`,
-/// valeurs int/float → buffer paires `[err|len|cap | k0,v0,…]`
-/// (cap en paires) ; ≤2048 paires.
+/// `return {k: v, …}` — homogeneous dict literal: int/`char*` keys,
+/// int/float values → pairs buffer `[err|len|cap | k0,v0,…]`
+/// (cap in pairs); ≤2048 pairs.
 pub(crate) fn ret_dict(
     ctx: &mut Ctx,
     items: &[(NodeId, NodeId)],
@@ -26,7 +26,7 @@ pub(crate) fn ret_dict(
         let (kc, kt) = expr(ctx, *kn)?;
         let (vc, vt) = expr(ctx, *vn)?;
         if kt != Ty::Int && kt != Ty::CStr {
-            return None; // float/bool interdits en clé (RtKey)
+            return None; // float/bool forbidden as key (RtKey)
         }
         if !matches!(vt, Ty::Int | Ty::Float | Ty::CStr | Ty::Bool) {
             return None;
@@ -38,8 +38,8 @@ pub(crate) fn ret_dict(
         });
         vs = Some(match vs {
             None => vt,
-            // `join` seulement pour les valeurs numériques —
-            // str/bool exigent l'homogénéité stricte.
+            // `join` only for numeric values —
+            // str/bool require strict homogeneity.
             Some(a) if matches!(a, Ty::Int | Ty::Float | Ty::Bool)
                 && matches!(vt, Ty::Int | Ty::Float | Ty::Bool) =>
             {
@@ -102,7 +102,7 @@ pub(crate) fn ret_dict(
     Some(())
 }
 
-/// `return {e, …}` — set littéral homogène int/`char*` → buffer
+/// `return {e, …}` — homogeneous set literal int/`char*` → buffer
 /// `[err|len|cap|data]` (≤4096).
 pub(crate) fn ret_set(
     ctx: &mut Ctx,

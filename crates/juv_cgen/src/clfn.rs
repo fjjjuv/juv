@@ -1,6 +1,6 @@
-//! Table des PFNs OpenCL 1.1 + constantes — résolus via `sysdl`
-//! depuis le handle de lib. Un symbole manquant → `None` (le
-//! stub ICD `nvopencl.dll` est ainsi rejeté avant usage).
+//! OpenCL 1.1 PFN table + constants — resolved via `sysdl`
+//! from the lib handle. A missing symbol → `None` (the
+//! `nvopencl.dll` ICD stub is thus rejected before use).
 
 use std::ffi::c_void;
 
@@ -41,7 +41,7 @@ pub struct Cl {
     pub rprog: unsafe extern "C" fn(usize) -> i32,
 }
 
-/// Résout les PFNs ; `None` = un symbole `cl*` manque (stub ICD).
+/// Resolves the PFNs; `None` = a `cl*` symbol missing (ICD stub).
 pub fn load_pfns(h: *mut c_void) -> Option<Cl> {
     Some(Cl {
         plats: p!(h, "clGetPlatformIDs"),

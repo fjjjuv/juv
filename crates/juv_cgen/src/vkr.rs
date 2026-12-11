@@ -1,15 +1,15 @@
-//! Runners de dispatch — `record` (cmdbuf : copies+barrières+
+//! Dispatch runners — `record` (cmdbuf: copies+barriers+
 //! dispatch), `submit` (fence optionnelle), `drop_pipe`,
-//! `pipe_run2`/`pipe_run` (bloquant). L'async `Job` vit dans
-//! `vka.rs` ; `Pipe`/`setup` dans `vkj.rs`.
+//! `pipe_run2`/`pipe_run` (blocking). The async `Job` lives in
+//! `vka.rs`; `Pipe`/`setup` in `vkj.rs`.
 
 use super::vk::*;
 use super::vki::Gpu;
 use super::vkj::*;
 use super::vkt::*;
 
-/// Enregistre le cmdbuf : copies `pre` (staging→device), barrière
-/// transfert→shader, dispatch, barrière shader→transfert, `post`.
+/// Records the cmdbuf: `pre` copies (staging→device),
+/// transfer→shader barrier, dispatch, shader→transfer barrier, `post`.
 pub fn record(g: &Gpu, p: &Pipe, cap: usize, pre: &[(u64, u64, u64)],
     post: &[(u64, u64, u64)])
 {
@@ -49,8 +49,8 @@ pub fn record(g: &Gpu, p: &Pipe, cap: usize, pre: &[(u64, u64, u64)],
     }
 }
 
-/// Soumet le cmdbuf enregistré ; `fence` = 0 → `qwait` bloquant
-/// (chemin sync), sinon le fence est armé (chemin async `vkj`).
+/// Submits the recorded cmdbuf; `fence` = 0 → blocking `qwait`
+/// (sync path), else the fence is armed (async path `vkj`).
 pub fn submit(g: &Gpu, p: &Pipe, fence: u64) -> bool {
     unsafe {
         let sub = Submit {
@@ -62,7 +62,7 @@ pub fn submit(g: &Gpu, p: &Pipe, fence: u64) -> bool {
     }
 }
 
-/// Détruit tous les objets du pipeline (idempotent sur handles 0).
+/// Destroys all pipeline objects (idempotent on 0 handles).
 pub fn drop_pipe(g: &Gpu, p: Pipe) {
     unsafe {
         (g.vk.dpipe)(g.dev, p.pipe, std::ptr::null());
@@ -75,7 +75,7 @@ pub fn drop_pipe(g: &Gpu, p: Pipe) {
 
 
 /// Chemin bloquant complet — copies `pre`/`post` optionnelles
-/// (staging). `Some(())` si tout s'est enchaîné sans erreur.
+/// (staging). `Some(())` if everything chained without error.
 pub fn pipe_run2(
     g: &Gpu,
     sm: u64,
@@ -99,7 +99,7 @@ pub fn pipe_run2(
     if ok { Some(()) } else { None }
 }
 
-/// Version sans copies (appel historique).
+/// Version without copies (historical call).
 pub fn pipe_run(
     g: &Gpu,
     sm: u64,

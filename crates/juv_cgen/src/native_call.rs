@@ -1,11 +1,11 @@
-//! Dispatch FFI — appelle le pointeur de fonction sur des args i64
-//! (ABI universelle : floats = bit-patterns, listes = pointeurs sur
-//! buffers `[err|len|cap|data]`). Arité 0..=8 par transmutation.
+//! FFI dispatch — calls the function pointer on i64 args
+//! (universal ABI: floats = bit-patterns, lists = pointers to
+//! `[err|len|cap|data]` buffers). Arity 0..=8 by transmutation.
 
 use crate::native::NATIVES;
 
-// Dernier `juv_err` relevé dans le code natif (contrats M6 :
-// 3 = `requires`, 4 = `ensures`). Lu puis remis à 0 par `last_err`.
+// Last `juv_err` raised in native code (M6 contracts:
+// 3 = `requires`, 4 = `ensures`). Read then reset to 0 by `last_err`.
 thread_local! {
     static LAST_ERR: std::cell::Cell<i64> = const { std::cell::Cell::new(0) };
 }
@@ -14,7 +14,7 @@ pub fn last_err() -> i64 {
     LAST_ERR.with(|c| c.replace(0))
 }
 
-/// Post-appel : relève `juv_err` si la lib exporte `juv_get_err`.
+/// Post-call: reads `juv_err` if the lib exports `juv_get_err`.
 fn post(err: usize, r: i64) -> i64 {
     if err != 0 {
         let e = unsafe {
@@ -25,23 +25,23 @@ fn post(err: usize, r: i64) -> i64 {
     r
 }
 
-/// Appel natif sur args déjà convertis en i64 (bits/pointeurs) :
-/// `Some(i64)` = résultat brut (à réinterpréter selon `native_sig().1`).
-/// `None` si arité hors 0..=8 → l'interpréteur reprend la main.
-/// Le verrou du registre est RELÂCHÉ avant l'appel : une lib
-/// étrangère peut rappeler Juv (callbacks `cb.rs`) → réentrer
-/// `native_sig` pendant l'appel — garder le verrou = deadlock.
+/// Native call on args already converted to i64 (bits/pointers):
+/// `Some(i64)` = raw result (reinterpret per `native_sig().1`).
+/// `None` if arity outside 0..=8 → the interpreter takes over.
+/// The registry lock is RELEASED before the call: a foreign
+/// lib may call Juv back (`cb.rs` callbacks) → re-enter
+/// `native_sig` during the call — holding the lock = deadlock.
 pub fn call(name: &str, args: &[i64]) -> Option<i64> {
     let (ptr, arr, arity, err) = {
         let g = NATIVES.lock().unwrap();
         let (map, _) = g.as_ref()?;
         let n = map.get(name)?;
         (n.ptr, n.arr, n.arity, n.err)
-    }; // verrou libéré — callback réentrant sûr
+    }; // lock released — safe reentrant callback
     if arity != args.len() || (!arr && args.len() > 8) {
         return None;
     }
-    // Arité >8 (codegen) : `f(int64_t* a)` — pointeur tableau.
+    // Arity >8 (codegen): `f(int64_t* a)` — array pointer.
     if arr {
         return unsafe {
             Some(post(err, std::mem::transmute::<
@@ -57,7 +57,7 @@ fn dispatch(p: usize, a: &[i64]) -> i64 {
     type F = extern "C" fn(i64, i64, i64, i64, i64, i64, i64, i64) -> i64;
     unsafe {
         let f: F = std::mem::transmute(p);
-        // ABI C : les params au-delà de l'arité réelle sont ignorés.
+        // C ABI: params beyond the real arity are ignored.
         let pad = |i: usize| a.get(i).copied().unwrap_or(0);
         match a.len() {
             0 => std::mem::transmute::<_, extern "C" fn() -> i64>(p)(),

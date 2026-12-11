@@ -1,5 +1,5 @@
-//! Statements → C (sous-ensemble numérique v1). `None` = refus.
-//! (Pré-passe de typage : `emit_vars::collect_vars`.)
+//! Statements → C (numeric subset v1). `None` = refusal.
+//! (Typing pre-pass: `emit_vars::collect_vars`.)
 
 use crate::emit::Sigs;
 use crate::emit_expr::expr;
@@ -12,11 +12,11 @@ pub(crate) struct Ctx<'a> {
     pub vars: BTreeMap<String, Ty>,
     pub sigs: &'a Sigs,
     pub ret: Option<Ty>,
-    /// `ensures:` accumulés — émis au point de retour (`result` lié).
+    /// Accumulated `ensures:` — emitted at the return point (`result` bound).
     pub ens: Vec<NodeId>,
-    /// Variables lues pendant `collect_vars` (promotion Int→Float :
-    /// refusée si la var a été lue en phase Int — parité affichage).
-    /// `RefCell` : `expr` ne prend que `&Ctx`.
+    /// Variables read during `collect_vars` (Int→Float promotion:
+    /// refused if the var was read in Int phase — display parity).
+    /// `RefCell`: `expr` only takes `&Ctx`.
     pub reads: std::cell::RefCell<std::collections::BTreeSet<String>>,
 }
 
@@ -24,7 +24,7 @@ fn pad(w: &mut String, n: usize) {
     w.push_str(&"  ".repeat(n));
 }
 
-/// Corps de `requires:`/`ensures:` = statements — déroule `ExprStmt`.
+/// `requires:`/`ensures:` body = statements — unwraps `ExprStmt`.
 fn unexpr(g: &Graph, id: NodeId) -> NodeId {
     match g.kind(id) {
         NodeKind::ExprStmt(e) => *e,
@@ -40,8 +40,8 @@ pub(crate) fn stmts(
 ) -> Option<()> {
     use NodeKind::*;
     match ctx.g.kind(id) {
-        // M6 — contrats en natif : `requires` = garde en tête
-        // (`juv_err=3`), `ensures` accumulé → émis aux `return`
+        // M6 — contracts in native: `requires` = head guard
+        // (`juv_err=3`), accumulated `ensures` → emitted at `return`s
         // (`juv_err=4`). `state` = env persistant → non compilable.
         Requires(b) => {
             for e in b {
@@ -67,13 +67,13 @@ pub(crate) fn stmts(
             }
         }
         ExprStmt(e) => {
-            // `xs.push(v)` — écriture dans le buffer (MethodCall).
+            // `xs.push(v)` — write into the buffer (MethodCall).
             if let MethodCall { obj, name, args } = ctx.g.kind(*e) {
                 if name == "push" && args.len() == 1 {
                     return crate::emit_mut::push_stmt(ctx, *obj, args[0], w, ind);
                 }
             }
-            // `push(xs, v)` — forme desucrée (Call).
+            // `push(xs, v)` — desugared form (Call).
             if let Call { func, args } = ctx.g.kind(*e) {
                 if let Ident(n) = ctx.g.kind(*func) {
                     if n == "push" && args.len() == 2 {

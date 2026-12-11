@@ -1,4 +1,4 @@
-//! Liaison dynamique OS (zéro crate) : `LoadLibraryA`/`GetProcAddress`
+//! OS dynamic linking (zero crates): `LoadLibraryA`/`GetProcAddress`
 //! (Windows) ou `dlopen`/`dlsym` (Unix, `#[link(dl)]`).
 
 use std::ffi::{c_void, CString};
@@ -25,10 +25,10 @@ mod sys {
     pub const RTLD_NOW: i32 = 2;
 }
 
-/// Ouvre la bibliothèque (`path` en lossy UTF-8 sous Windows).
+/// Opens the library (`path` as lossy UTF-8 on Windows).
 pub fn open(path: &Path) -> *mut c_void {
-    // dlopen exige un '/' dans le nom — "f.cg.so" nu ne cherche pas
-    // dans le cwd (ld.so.conf seulement). LoadLibrary, lui, y cherche.
+    // dlopen requires a '/' in the name — bare "f.cg.so" doesn't
+    // search the cwd (ld.so.conf only). LoadLibrary does search it.
     #[cfg(unix)]
     let path = &path.canonicalize().unwrap_or_else(|_| path.to_path_buf());
     let s = CString::new(path.to_string_lossy().as_bytes()).unwrap();
@@ -42,7 +42,7 @@ pub fn open(path: &Path) -> *mut c_void {
     }
 }
 
-/// Résout un symbole (`""`/inconnu → null).
+/// Resolves a symbol (`""`/unknown → null).
 pub fn sym(lib: *mut c_void, name: &str) -> *mut c_void {
     let s = CString::new(name).unwrap();
     #[cfg(windows)]

@@ -1,15 +1,15 @@
-//! SPIR-V réduction `o[gx] = a[gx] + a[gx+HALF]` pour `gx < HALF`
-//! (une passe d'un arbre de somme — le host enchaîne les passes en
-//! ping-pong jusqu'à `n == 1`). `HALF` et `N` sont **cuits en
-//! OpConstant** par passe (module régénéré — même patron que
+//! SPIR-V reduction `o[gx] = a[gx] + a[gx+HALF]` for `gx < HALF`
+//! (one pass of a sum tree — the host chains passes in
+//! ping-pong until `n == 1`). `HALF` and `N` are **baked into
+//! OpConstant** per pass (module regenerated — same pattern as
 //! `spv2::matmul`). `gx+HALF ≥ N` → `OpSelect` index 0 + neutre 0.0
-//! (aucune lecture hors bornes). Binding 1 déclaré mais inutilisé
-//! (`vkr::pipe_run` lie 3 descripteurs — `b` = dummy).
+//! (no out-of-bounds reads). Binding 1 declared but unused
+//! (`vkr::pipe_run` binds 3 descriptors — `b` = dummy).
 //! `local_size_x = 64`, garde `gx < HALF`.
 
 use super::spv::{ins, sw};
 
-/// Module complet (mots u32) pour une passe `n → half`.
+/// Complete module (u32 words) for an `n → half` pass.
 pub fn reduce(half: u32, n: u32) -> Vec<u32> {
     let mut v = vec![0x0723_0203, 0x0001_0000, 0, 90, 0];
     ins(&mut v, 17, &[1]); // OpCapability Shader
@@ -79,8 +79,8 @@ pub fn reduce(half: u32, n: u32) -> Vec<u32> {
 mod tests {
     use super::reduce;
 
-    /// Magic, fin exacte du flux, bound > max id, 1 SelectionMerge,
-    /// labels [30, 45, 70], 2 OpSelect (index + neutre).
+    /// Magic, exact end of stream, bound > max id, 1 SelectionMerge,
+    /// labels [30, 45, 70], 2 OpSelect (index + neutral).
     #[test]
     fn module_well_formed() {
         let w = reduce(3, 5);
@@ -104,8 +104,8 @@ mod tests {
         }
         assert_eq!(i, w.len(), "fin exacte du flux");
         assert_eq!(labels, [30, 45, 70]);
-        assert_eq!(merges, 1); // SelectionMerge seul (pas de boucle)
-        assert_eq!(sels, 2); // index sûr + neutre
+        assert_eq!(merges, 1); // SelectionMerge alone (no loop)
+        assert_eq!(sels, 2); // safe index + neutral
         assert!(bound > 70, "bound {bound} > max id");
     }
 }

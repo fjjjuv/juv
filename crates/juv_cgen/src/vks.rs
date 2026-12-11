@@ -1,9 +1,9 @@
 //! Chemin **staging** (T4) : buffers DEVICE_LOCAL non mappables +
-//! staging HOST_VISIBLE — le host écrit en staging, `vkCmdCopyBuffer`
-//! monte sur le device, le compute tourne en device-local, la sortie
-//! redescend en staging pour le readback. `pipe_run2` enregistre les
-//! copies + barrières dans le même cmdbuf que le dispatch.
-//! `None` partout en cas d'échec — `run` (direct) garde la main.
+//! HOST_VISIBLE staging — the host writes to staging, `vkCmdCopyBuffer`
+//! uploads to the device, compute runs device-local, output
+//! comes back to staging for readback. `pipe_run2` records the
+//! copies + barriers in the same cmdbuf as the dispatch.
+//! `None` everywhere on failure — `run` (direct) keeps the hand.
 
 use super::vk::*;
 use super::vkc::{free, write_in, Buf};
@@ -11,9 +11,9 @@ use super::vki::{mtype, mtype_dl, Gpu};
 use super::vkt::*;
 use std::ffi::c_void;
 
-/// `true` = le device expose une mémoire device-local distincte
-/// (staging rentable ; sinon le chemin direct est déjà optimal).
-/// Sonde via les `bits` d'un buffer témoin (usage STORAGE+transfers).
+/// `true` = the device exposes a distinct device-local memory
+/// (staging worth it; otherwise the direct path is already optimal).
+/// Probed via the `bits` of a witness buffer (STORAGE+transfers usage).
 pub fn has_dl(g: &Gpu) -> bool {
     let mut req = MemReq { size: 0, align: 0, bits: 0 };
     unsafe {
@@ -32,8 +32,8 @@ pub fn has_dl(g: &Gpu) -> bool {
     mtype_dl(&g.mp, req.bits).is_some()
 }
 
-/// Buffer `usage` avec type mémoire `dl` (DEVICE_LOCAL) ou
-/// HOST_VISIBLE — `None` si le device n'offre pas le type requis.
+/// `usage` buffer with `dl` (DEVICE_LOCAL) or
+/// HOST_VISIBLE memory type — `None` if the device lacks the required type.
 fn mkbuf_t(g: &Gpu, size: u64, usage: u32, dl: bool) -> Option<Buf> {
     unsafe {
         let bi = BufInfo {
@@ -69,7 +69,7 @@ fn mkbuf_t(g: &Gpu, size: u64, usage: u32, dl: bool) -> Option<Buf> {
 }
 
 /// `o[i] = a[i] OP b[i]` via staging→device-local→staging.
-/// `Some(o)` ; `None` = le chemin direct `vkc::run` garde la main.
+/// `Some(o)`; `None` = the direct path `vkc::run` keeps the hand.
 pub fn run_st(g: &Gpu, mul: bool, a: &[f64], b: &[f64]) -> Option<Vec<f64>> {
     let n = a.len();
     if n == 0 || n != b.len() {

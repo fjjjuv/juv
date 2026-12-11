@@ -1,8 +1,8 @@
-//! Expressions → C (sous-ensemble numérique v1). Chaque nœud rend
-//! `(code, Ty)` ; `None` = hors périmètre → la fn reste interprétée.
+//! Expressions → C (numeric subset v1). Each node yields
+//! `(code, Ty)`; `None` = out of scope → the fn stays interpreted.
 //!
-//! `/` produit toujours Float (sémantique Juv int/int → float) ;
-//! `**` exige un opérande float (`pow`, précision) ; `%`/`//`
+//! `/` always produces Float (Juv int/int → float semantics);
+//! `**` requires a float operand (`pow`, precision); `%`/`//`
 //! flottants via `fmod`/`floor`. Comparaisons → Bool (0/1).
 
 use crate::emit_idx::c_escape;
@@ -18,7 +18,7 @@ pub(crate) fn expr(
     let g = ctx.g;
     match g.kind(id) {
         Int(v) => Some((format!("{v}LL"), Ty::Int)),
-        // `v` = bits u64 du f64 (Eq+Hash du graphe) → littéral C.
+        // `v` = u64 bits of the f64 (graph Eq+Hash) → C literal.
         Float(v) => {
             Some((format!("{:?}", f64::from_bits(*v)), Ty::Float))
         }
@@ -27,8 +27,8 @@ pub(crate) fn expr(
             ctx.reads.borrow_mut().insert(n.clone());
             (n.clone(), *t)
         }),
-        // Littéral str → `const char*` C (UTF-8, octal pour les
-        // contrôles) ; NUL interne refusé (marshal l'exige aussi).
+        // Str literal → C `const char*` (UTF-8, octal for
+        // controls); internal NUL refused (marshal requires it too).
         Str(s) if !s.contains('\0') => {
             Some((format!("\"{}\"", c_escape(s)), Ty::CStr))
         }
@@ -38,8 +38,8 @@ pub(crate) fn expr(
                 return None;
             }
             match op {
-                // -x : Int → `j_neg` (débordement i64::MIN, pas de
-                // wrap) ; Float → `(-f)` ; Bool REFUSÉ (parité interp).
+                // -x : Int → `j_neg` (i64::MIN overflow, no
+                // wrap); Float → `(-f)`; Bool REFUSED (interp parity).
                 0 if t == Ty::Int => {
                     Some((format!("j_neg({s})"), Ty::Int))
                 }
@@ -55,13 +55,13 @@ pub(crate) fn expr(
         Binary { op, lhs, rhs } => {
             let (l, lt) = expr(ctx, *lhs)?;
             let (r, rt) = expr(ctx, *rhs)?;
-            // `x in s` / `x not in s` sur set/dict (avant le garde
-            // numérique — le conteneur n'est pas numérique).
+            // `x in s` / `x not in s` on set/dict (before the numeric
+            // guard — the container is not numeric).
             if *op == 15 || *op == 18 {
                 return crate::emit_dict::bin_in(&l, lt, &r, rt, *op == 18);
             }
-            // `s == t` / `s != t` sur `char*` : strcmp (comparaison
-            // de contenu, pas de pointeurs).
+            // `s == t` / `s != t` on `char*`: strcmp (content
+            // comparison, not pointers).
             if lt == Ty::CStr || rt == Ty::CStr {
                 if lt != Ty::CStr || rt != Ty::CStr {
                     return None;
@@ -84,7 +84,7 @@ pub(crate) fn expr(
                 };
             }
             if !is_num(lt) || !is_num(rt) {
-                return None; // listes/autres : pas d'ops en C
+                return None; // lists/others: no ops in C
             }
             let f = lt == Ty::Float || rt == Ty::Float;
             let b = |s, t| Some((s, t));
@@ -142,8 +142,8 @@ pub(crate) fn expr(
             }
             Some((format!("({c} ? {t} : {e})"), join(tt, et)))
         }
-        // `xs[i]`/`d[k]` — buffer `[err|len|cap|data]` (borné) ou
-        // paires dict ; hors-limites/clé absente → `err=1`.
+        // `xs[i]`/`d[k]` — `[err|len|cap|data]` buffer (bounded) or
+        // dict pairs; out-of-bounds/missing key → `err=1`.
         Index { obj, index } => {
             crate::emit_idx::index(ctx, *obj, *index)
         }

@@ -1,16 +1,16 @@
-//! Helpers Metal — `lib` (newLibraryWithSource:) et `pso`
-//! (newComputePipelineStateWithFunction: caché). Séparés de
-//! `mtld` pour la règle ≤150 lignes.
+//! Metal helpers — `lib` (newLibraryWithSource:) and `pso`
+//! (newComputePipelineStateWithFunction: cached). Split from
+//! `mtld` for the ≤150-line rule.
 
 use super::mtl::Mt;
 use std::sync::Mutex;
 
-/// Cache pipelines (lib, nom) → pso — le coût de création d'un
-/// pipeline est non négligeable ; processus-scopé volontairement.
+/// Pipeline cache (lib, name) → pso — pipeline creation cost
+/// is non-trivial; process-scoped on purpose.
 static PSOS: Mutex<Vec<(usize, String, usize)>> = Mutex::new(Vec::new());
 
-/// `newLibraryWithSource:options:error:` ; `None` si le pilote
-/// refuse la source (ex. fp64 non supporté par le device).
+/// `newLibraryWithSource:options:error:`; `None` if the driver
+/// rejects the source (e.g. fp64 unsupported by the device).
 pub fn lib(d: &Mt, src: &str) -> Option<usize> {
     let o = &d.o;
     unsafe {
@@ -31,8 +31,8 @@ pub fn lib(d: &Mt, src: &str) -> Option<usize> {
     }
 }
 
-/// Pipeline caché : `newFunctionWithName:` +
-/// `newComputePipelineStateWithFunction:error:` au premier usage.
+/// Cached pipeline: `newFunctionWithName:` +
+/// `newComputePipelineStateWithFunction:error:` on first use.
 pub fn pso(d: &Mt, lib: usize, name: &str) -> Option<usize> {
     {
         let g = PSOS.lock().ok()?;

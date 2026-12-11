@@ -1,14 +1,14 @@
-//! Garde anti-débordement des fns auto-récursives : le corps émis
-//! est renommé `juvimpl_<n>` et `juv_<n>` devient un wrapper qui
-//! compte la profondeur (`juv_d`, thread-local — pmap sûr) ;
-//! dépassement → `juv_err=9` (plafond interpréteur : 5000).
+//! Anti-overflow guard for self-recursive fns: the emitted body
+//! is renamed `juvimpl_<n>` and `juv_<n>` becomes a wrapper that
+//! counts depth (`juv_d`, thread-local — pmap-safe);
+//! overflow → `juv_err=9` (interpreter ceiling: 5000).
 
 use crate::c_name;
 use crate::ty::Ty;
 use juv_gsp::{Graph, NodeId};
 use juv_gsp::NodeKind::*;
 
-/// `id` contient-il un `Call` à `name` (scan récursif du sous-graphe).
+/// Does `id` contain a `Call` to `name` (recursive sub-graph scan).
 fn hits_call(g: &Graph, id: NodeId, name: &str) -> bool {
     if let Call { func, .. } = g.kind(id) {
         if let Ident(n) = g.kind(*func) {
@@ -27,12 +27,12 @@ fn hits_call(g: &Graph, id: NodeId, name: &str) -> bool {
     hit
 }
 
-/// Si `body` appelle `name` (récursion directe), renvoie `w`
-/// transformé : la fn renommée `juvimpl_<n>` porte la garde de
-/// profondeur À SON ENTRÉE (inc+test, dec via `cleanup` — couvre
-/// tous les `return`), et ses auto-appels appellent `juvimpl_<n>`
-/// DIRECTEMENT (1 couche d'appel par récursion au lieu de 2).
-/// `juv_<n>` reste comme simple relais pour les appelants externes.
+/// If `body` calls `name` (direct recursion), returns `w`
+/// transformed: the fn renamed `juvimpl_<n>` carries the depth
+/// guard AT ITS ENTRY (inc+test, dec via `cleanup` — covers
+/// every `return`), and its self-calls call `juvimpl_<n>`
+/// DIRECTLY (1 call layer per recursion instead of 2).
+/// `juv_<n>` remains as a simple relay for external callers.
 pub(crate) fn wrap_if_rec(
     g: &Graph,
     name: &str,
@@ -51,8 +51,8 @@ pub(crate) fn wrap_if_rec(
         &format!("static int64_t {imp}"),
         1,
     );
-    // Garde en tête du corps : compteur + var cleanup qui
-    // décrémente à tout `return` du corps émis.
+    // Guard at the body head: counter + cleanup var that
+    // decrements on every `return` of the emitted body.
     if let Some(open) = w.find('{') {
         w.insert_str(
             open + 1,
@@ -63,7 +63,7 @@ pub(crate) fn wrap_if_rec(
             ),
         );
     }
-    // Auto-appels internes → `juvimpl_<n>` direct (zéro wrapper).
+    // Internal self-calls → `juvimpl_<n>` direct (zero wrapper).
     w = w.replace(
         &format!("{}(", c_name(name)),
         &format!("{imp}("),

@@ -1,22 +1,22 @@
-//! Moteur OpenCL — init (probe + build des 2 sources), buffers
-//! par appel, `clEnqueueNDRangeKernel`, lecture. La correction
-//! est garantie par l'auto-validation CPU dans `clops` ; ici on
-//! ne fait que la plomberie (échec → `None`, jamais de panique).
+//! OpenCL engine — init (probe + build of the 2 sources), per-call
+//! buffers, `clEnqueueNDRangeKernel`, readback. Correctness is
+//! guaranteed by the CPU self-validation in `clops`; this is only
+//! plumbing (failure → `None`, never panic).
 
 use super::cl::*;
 use super::clfn::*;
 use super::clsrc;
 use std::ffi::c_void;
 
-/// Device prêt + programmes compilés (prog64 seulement si
-/// `cl_khr_fp64` est annoncé — le build échouerait sinon).
+/// Device ready + compiled programs (prog64 only if
+/// `cl_khr_fp64` is advertised — the build would fail otherwise).
 pub struct ClDev {
     pub d: Cld,
     pub prog32: usize,
-    pub prog64: usize, // 0 = f64 non supporté
+    pub prog64: usize, // 0 = f64 unsupported
 }
 
-/// Probe + build. `None` = pas d'OpenCL exploitable.
+/// Probe + build. `None` = no usable OpenCL.
 pub fn init() -> Option<ClDev> {
     let d = probe()?;
     let prog32 = build_prog(&d, clsrc::SRC32)?;
@@ -28,7 +28,7 @@ pub fn init() -> Option<ClDev> {
     Some(ClDev { d, prog32, prog64 })
 }
 
-/// Compile une source ; 0 si le build échoue (f64 sans ext).
+/// Compiles a source; 0 if the build fails (f64 without ext).
 fn build_prog(d: &Cld, src: &str) -> Option<usize> {
     unsafe {
         let mut e = 0;
@@ -46,10 +46,10 @@ fn build_prog(d: &Cld, src: &str) -> Option<usize> {
     }
 }
 
-/// Lance un kernel `prog/name` : `ins` = buffers à copier H→D,
+/// Launches a `prog/name` kernel: `ins` = buffers copied H→D,
 /// `osize` = taille de sortie en octets, `extra` = args scalaires
-/// `(ptr, size)` déjà empilés. Retour = octets lus D→H.
-/// `None` = échec → le caller retombe sur CPU.
+/// `(ptr, size)` already pushed. Return = bytes read D→H.
+/// `None` = failure → the caller falls back to CPU.
 pub fn run1(
     dv: &ClDev,
     prog: usize,

@@ -1,7 +1,7 @@
 //! Dispatch compute **i32** : `o[i] = a[i] OP b[i]` — miroir de
-//! `vkc::run` mais éléments 4 octets (`spv::shader_i`). Fil entier
-//! natif (zéro `Float64`) pour les tenseurs d'`Int` qui tiennent
-//! en i32. Échec → `None` ; tout objet créé est détruit en sortie.
+//! `vkc::run` but 4-byte elements (`spv::shader_i`). Native int
+//! thread (zero `Float64`) for `Int` tensors that fit
+//! in i32. Failure → `None`; every created object is destroyed on exit.
 
 use super::vk::*;
 use super::vkc::{free, mkbuf, Buf};
@@ -24,7 +24,7 @@ fn write_in_i(g: &Gpu, b: &Buf, data: &[i32], cap: usize) -> Option<()> {
     }
 }
 
-/// `a[i] OP b[i]` i32 → `Some(o)` ; `None` = CPU garde la main.
+/// `a[i] OP b[i]` i32 → `Some(o)`; `None` = CPU keeps the hand.
 pub fn run_i(g: &Gpu, mul: bool, a: &[i32], b: &[i32]) -> Option<Vec<i32>> {
     let n = a.len();
     if n == 0 || n != b.len() {

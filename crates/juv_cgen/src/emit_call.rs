@@ -1,6 +1,6 @@
-//! Appels `f(args)` dans le sous-ensemble compilé : `len(xs)` sur
-//! buffer liste, sinon fn croisée du set `ctx.sigs` (même passe de
-//! cristallisation) avec conversion d'args vers les kinds cibles.
+//! `f(args)` calls in the compiled subset: `len(xs)` on
+//! a list buffer, else a cross fn of the `ctx.sigs` set (same
+//! crystallization pass) with arg conversion to target kinds.
 
 use crate::emit_expr::expr;
 use crate::emit_stmt::Ctx;
@@ -16,12 +16,12 @@ pub(crate) fn call(
     let Ident(n) = ctx.g.kind(func) else {
         return None;
     };
-    // `print(x)` unaire sur type connu → helper C ; retourne 0
-    // (comma-expr — assignable sans casser la compilation).
+    // `print(x)` unary on a known type → C helper; returns 0
+    // (comma-expr — assignable without breaking compilation).
     if n == "print" && args.len() == 1 {
         let (s, t) = expr(ctx, args[0])?;
-        // arg lié UNE fois puis `juv_err` testé : un appel en
-        // erreur n'imprime pas de valeur corrompue (parité interp).
+        // arg bound ONCE then `juv_err` tested: a failed call
+        // doesn't print a corrupted value (interp parity).
         let (v, f) = match t {
             Ty::Int => ("int64_t", "juv_pint"),
             Ty::Bool => ("int64_t", "juv_pbool"),
@@ -35,18 +35,18 @@ pub(crate) fn call(
             Ty::Int,
         ));
     }
-    // `n_tensor([d], v)` — dims littéral 1-D + fill Float → buffer
-    // f64 alloué. Fill Int produit des Ints en Juv → refus (le
-    // programme reste interprété, comportement strictement égal).
+    // `n_tensor([d], v)` — literal 1-D dims + Float fill → allocated
+    // f64 buffer. Int fill produces Ints in Juv → refused (the
+    // program stays interpreted, strictly identical behavior).
     if n == "n_tensor" && args.len() == 2 {
         let NodeKind::List(dims) = ctx.g.kind(args[0]) else {
             return None;
         };
         if dims.len() != 1 {
-            return None; // 1-D seulement en natif
+            return None; // 1-D only in native
         }
         let NodeKind::Int(d) = ctx.g.kind(dims[0]) else {
-            return None; // dims non constantes → interprété
+            return None; // non-constant dims → interpreted
         };
         let (fs, ft) = expr(ctx, args[1])?;
         if ft != Ty::Float {
@@ -54,8 +54,8 @@ pub(crate) fn call(
         }
         return Some((format!("juv_nt1({d}, {fs})"), Ty::ListF));
     }
-    // `n_mul`/`n_add` : list<float>×list<float> ou broadcast
-    // scalaire — `n_sum` : réduction f64.
+    // `n_mul`/`n_add`: list<float>×list<float> or scalar
+    // broadcast — `n_sum`: f64 reduction.
     if (n == "n_mul" || n == "n_add") && args.len() == 2 {
         let (as_, at) = expr(ctx, args[0])?;
         let (bs, bt) = expr(ctx, args[1])?;
@@ -81,8 +81,8 @@ pub(crate) fn call(
         }
         return Some((format!("juv_nsum({as_})"), Ty::Float));
     }
-    // `len(xs)` → en-tête `[err|len|cap|data]` (len = slot 1) ;
-    // `len(s)` sur `char*` → strlen.
+    // `len(xs)` → `[err|len|cap|data]` header (len = slot 1);
+    // `len(s)` on `char*` → strlen.
     if n == "len" {
         if let [a] = args {
             let (o, ot) = expr(ctx, *a)?;
@@ -114,7 +114,7 @@ pub(crate) fn call(
     if ptys.len() != args.len() {
         return None;
     }
-    // Chaque arg converti au kind du paramètre cible (bits i64).
+    // Each arg converted to the target param kind (i64 bits).
     let mut as_ = Vec::with_capacity(args.len());
     for (a, pt) in args.iter().zip(ptys) {
         let (s, t) = expr(ctx, *a)?;
@@ -137,7 +137,7 @@ pub(crate) fn call(
             _ => return None,
         });
     }
-    // Arité >8 : `f(int64_t* a)` — compound literal C99.
+    // Arity >8: `f(int64_t* a)` — C99 compound literal.
     let c = if ptys.len() > 8 {
         format!("{}((int64_t[]){{{}}})", crate::c_name(n), as_.join(", "))
     } else {

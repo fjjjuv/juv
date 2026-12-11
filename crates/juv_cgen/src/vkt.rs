@@ -1,4 +1,4 @@
-//! Suite des structs Vulkan (scindé de `vk.rs`, règle 150).
+//! Rest of the Vulkan structs (split from `vk.rs`, 150 rule).
 
 use super::vk::U64;
 use std::ffi::{c_char, c_void};
@@ -96,9 +96,9 @@ pub struct Submit {
     pub sigs: *const U64,
 }
 
-/// `VkPhysicalDeviceProperties` — décodée par offset plutôt que
-/// struct (le champ `limits` varie selon les versions) : tampon
-/// fixe rempli par le driver, `deviceName` à l'offset 20 (5 u32 :
+/// `VkPhysicalDeviceProperties` — decoded by offset rather than
+/// struct (the `limits` field varies across versions): fixed
+/// buffer filled by the driver, `deviceName` at offset 20 (5 u32:
 /// api, driver, vendor, device, type).
 pub const PDEV_BUF: usize = 1024;
 pub const PDEV_NAME_OFF: usize = 20;

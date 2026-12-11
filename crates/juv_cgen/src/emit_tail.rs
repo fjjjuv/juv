@@ -1,8 +1,8 @@
-//! Statements en POSITION DE RETOUR (retour implicite Juv : la
-//! valeur du dernier stmt = la valeur de la fn — `ExprStmt(e)`
-//! ≡ `return e` ; `If`/`Seq` propagent la queue à leur dernier).
-//! Tout autre nœud délègue à `stmts` (le `ends_return` d'amont
-//! garantit qu'on n'arrive ici qu'avec un queue valorisée).
+//! Statements in RETURN POSITION (implicit Juv return: the
+//! last stmt's value = the fn's value — `ExprStmt(e)`
+//! ≡ `return e`; `If`/`Seq` propagate the tail to their last).
+//! Any other node delegates to `stmts` (the upstream `ends_return`
+//! guarantees we only get here with a valued tail).
 
 use crate::emit_expr::expr;
 use crate::emit_stmt::{stmts, Ctx};
@@ -38,12 +38,12 @@ pub(crate) fn stmts_tail(
             Some(())
         }
         NodeKind::Seq { body } => stmts_last(ctx, body, w, ind),
-        _ => stmts(ctx, id, w, ind), // Return & autres — inchangé
+        _ => stmts(ctx, id, w, ind), // Return & others — unchanged
     }
 }
 
-/// Séquence en queue : le dernier stmt porte la valeur de retour,
-/// les autres s'émettent normalement.
+/// Sequence in tail: the last stmt carries the return value,
+/// the others emit normally.
 fn stmts_last(
     ctx: &mut Ctx,
     body: &[NodeId],
@@ -57,8 +57,8 @@ fn stmts_last(
     stmts_tail(ctx, *last, w, ind)
 }
 
-/// `return <e>` (ou `ExprStmt` en queue = retour implicite) :
-/// littéraux → buffer statique, sinon vérifs de type + `ensures`.
+/// `return <e>` (or `ExprStmt` in tail = implicit return):
+/// literals → static buffer, else type checks + `ensures`.
 pub(crate) fn ret_val(
     ctx: &mut Ctx,
     e: NodeId,
@@ -94,11 +94,11 @@ pub(crate) fn ret_val(
     match ctx.ret {
         None => ctx.ret = Some(t),
         Some(r) if r == t => {}
-        _ => return None, // types de retour mixtes → refus
+_ => return None, // mixed return types → refusal
     }
     w.push_str(&"  ".repeat(ind));
-    // `ensures:` : `result` lié (type du retour), `juv_err=4`
-    // si un contrat échoue — vérifié côté Juv post-appel.
+    // `ensures:`: `result` bound (return type), `juv_err=4`
+    // if a contract fails — checked on the Juv side post-call.
     if !ctx.ens.is_empty() {
         let (ct, vs) = if t == Ty::Float {
             ("double", s.clone())

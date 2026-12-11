@@ -1,10 +1,10 @@
-//! Émission C d'une fn Juv — sous-ensemble numérique (v1) :
-//! params int/float/bool, vars locales typées, retour Int/Float/Bool
+//! C emission of a Juv fn — numeric subset (v1):
+//! int/float/bool params, typed local vars, Int/Float/Bool return
 //! (Float en bit-patterns — ABI int64_t universelle).
 //!
-//! stmts : return, assign locale, expr-stmt, if/elif/else, while (sans
-//! else), for `x in range(..)` (sans else), break/continue/pass, seq.
-//! Tout le reste → `None` : la fn reste interprétée (déopt C9).
+//! stmts: return, local assign, expr-stmt, if/elif/else, while (no
+//! else), for `x in range(..)` (no else), break/continue/pass, seq.
+//! Everything else → `None`: the fn stays interpreted (C9 deopt).
 
 use crate::c_name;
 use crate::emit_stmt::{stmts, Ctx};
@@ -12,13 +12,13 @@ use crate::ty::Ty;
 use juv_gsp::{Graph, NodeId, NodeKind};
 use std::collections::BTreeMap;
 
-/// Tous les chemins de `body` finissent-ils par `return` ?
-/// (`if` sans `else` → non : la branche vide tombe sur `none`.)
+/// Do all `body` paths end with `return`?
+/// (`if` without `else` → no: the empty branch falls to `none`.)
 fn ends_return(g: &Graph, body: &[NodeId]) -> bool {
     use NodeKind::*;
     match body.last() {
         Some(&s) => match g.kind(s) {
-            Return(_) | ExprStmt(_) => true, // ExprStmt = retour implicite
+Return(_) | ExprStmt(_) => true, // ExprStmt = implicit return
             If { arms, else_ } => {
                 !else_.is_empty()
                     && ends_return(g, else_)
@@ -34,13 +34,13 @@ fn ends_return(g: &Graph, body: &[NodeId]) -> bool {
     }
 }
 
-/// Signature des fns compilables du module : nom → (params, retour).
-/// Le retour est une estimation de point fixe (recalcule à chaque
-/// passe — les appels croisés la consomment).
+/// Signature of the module's compilable fns: name → (params, ret).
+/// The return is a fixpoint estimate (recomputed each
+/// pass — cross calls consume it).
 pub type Sigs = BTreeMap<String, (Vec<Ty>, Ty)>;
 
-/// Émet `int64_t juv_<name>(args…)` → `Some((src, ret))` ; `None` =
-/// hors périmètre. `ptys` = types des params (signature cristal).
+/// Emits `int64_t juv_<name>(args…)` → `Some((src, ret))`; `None` =
+/// out of scope. `ptys` = param types (crystal signature).
 pub fn emit_fn(
     g: &Graph,
     name: &str,
@@ -52,9 +52,9 @@ pub fn emit_fn(
     if params.len() != ptys.len() {
         return None;
     }
-    // Tous les chemins doivent finir par `return` : un fallthrough
+    // All paths must end with `return`: a fallthrough
     // rendrait `none` en Juv mais 0 en C → refus (bug historique).
-    // Accepté aussi : `if…elif…else` dont CHAQUE branche retourne
+    // Also accepted: `if…elif…else` where EVERY branch returns
     // (`def f: if c: return 1 else: return 2` — couverture ++).
     if !ends_return(g, body) {
         return None;
@@ -71,13 +71,13 @@ pub fn emit_fn(
         ens: Vec::new(),
         reads: std::cell::RefCell::new(std::collections::BTreeSet::new()),
     };
-    // Pré-passe : type de chaque variable (ordre d'apparition ;
-    // réassignation d'un autre type → refus).
+    // Pre-pass: each variable's type (order of appearance;
+    // reassignment of another type → refusal).
     for s in body {
         crate::emit_vars::collect_vars(&mut ctx, *s)?;
     }
-    // Signature C : tout paramètre = slot int64_t ; float → `_p`
-    // puis `double p` en prologue. Arité >8 → `f(int64_t* a)`.
+    // C signature: every parameter = int64_t slot; float → `_p`
+    // then `double p` in the prologue. Arity >8 → `f(int64_t* a)`.
     let arr = params.len() > 8;
     let mut w = if arr {
         format!("int64_t {}(int64_t* a) {{\n", c_name(name))
@@ -104,7 +104,7 @@ pub fn emit_fn(
             _ => {}
         }
     }
-    // Locaux hissés (typés) — portée Juv = fn entière.
+    // Hoisted (typed) locals — Juv scope = whole fn.
     let locals: Vec<(&String, Ty)> = ctx
         .vars
         .iter()
@@ -123,7 +123,7 @@ pub fn emit_fn(
     }
     crate::emit_tail::stmts_tail(&mut ctx, *last, &mut w, 1)?;
     w += "}\n";
-    // Auto-récursion → wrapper compteur de profondeur (emit_rec).
+    // Self-recursion → depth-counter wrapper (emit_rec).
     w = crate::emit_rec::wrap_if_rec(g, name, params, ptys, body, arr, w);
     Some((w, ctx.ret?))
 }

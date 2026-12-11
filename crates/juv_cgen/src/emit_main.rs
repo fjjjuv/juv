@@ -1,8 +1,8 @@
-//! `juv_main` — le module ENTIER compilé : si chaque statement
-//! exécutable du top-level entre dans le périmètre cristal,
-//! `juv run` délègue tout le programme au code natif (zéro
-//! dispatch, zéro marshalling par appel — les appels internes
-//! sont des appels C directs).
+//! `juv_main` — the WHOLE module compiled: if every top-level
+//! executable statement fits the crystal scope,
+//! `juv run` delegates the entire program to native code (zero
+//! dispatch, zero per-call marshalling — internal calls
+//! are direct C calls).
 
 use crate::emit::Sigs;
 use crate::emit_stmt::{stmts, Ctx};
@@ -10,23 +10,23 @@ use crate::ty::Ty;
 use juv_gsp::{Graph, NodeId, NodeKind};
 use std::collections::BTreeMap;
 
-/// Déclaration pure (pas d'effet observable au chargement) → skip ;
-/// déclaration à effet de bord → refus : `juv_main` ne la joue pas.
+/// Pure declaration (no observable effect at load) → skip;
+/// side-effecting declaration → refusal: `juv_main` won't run it.
 fn decl(g: &Graph, id: NodeId) -> Option<bool> {
     use NodeKind::*;
     Some(match g.kind(id) {
         FnDef { decorators, .. } => decorators.is_empty(),
         Foreign { .. } | ForeignStruct { .. } => true,
-        // Class exécute son corps au chargement, un décorateur est
-        // du code, un import évalue le module importé → refus.
+        // Class executes its body at load, a decorator is
+        // code, an import evaluates the imported module → refusal.
         Class { .. } | Import { .. } | FromImport { .. } => false,
         _ => return None,
     })
 }
 
-/// Émet `int64_t juv_main()` — `None` si un statement exécutable
-/// sort du périmètre (le module reste interprété, les fns gardent
-/// leur cristal individuel).
+/// Emits `int64_t juv_main()` — `None` if an executable statement
+/// leaves the scope (the module stays interpreted, fns keep
+/// their individual crystal).
 pub fn emit_main(g: &Graph, root: NodeId, sigs: &Sigs) -> Option<String> {
     let dbg = std::env::var_os("JUV_DEBUG_MAIN").is_some();
     let NodeKind::Module(top) = g.kind(root) else {

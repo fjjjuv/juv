@@ -1,21 +1,21 @@
 //! Layouts `foreign "lib": struct Name(f: ty, …)` (B8 suite).
 //!
-//! Un dict Juv dont le jeu de clés str égale un layout déclaré est
-//! marshalé en buffer `i64*` des champs **dans l'ordre déclaré**
-//! (passage par pointeur — la fn C prend `T*`/`void*`) ; float =
+//! A Juv dict whose str key set equals a declared layout is
+//! marshalled into an `i64*` buffer of fields **in declared order**
+//! (passed by pointer — the C fn takes `T*`/`void*`); float =
 //! bit-pattern, bool = 0/1, str = `char*`. `-> NomDeStruct` =
-//! pointeur `i64*` décodé en Dict.
+//! `i64*` pointer decoded as Dict.
 
 use crate::ty::Ty;
 use std::collections::BTreeSet;
 use std::sync::Mutex;
 
-/// Layouts déclarés — ordre d'insertion (le premier dont le jeu de
-/// champs égale les clés du dict gagne au marshalling — déterministe).
+/// Declared layouts — insertion order (the first whose field
+/// set equals the dict's keys wins at marshalling — deterministic).
 static STRUCTS: Mutex<Vec<(String, Vec<(String, Ty)>)>> =
     Mutex::new(Vec::new());
 
-/// Déclare un layout de struct (redéclaration = remplacement).
+/// Declares a struct layout (redeclaration = replacement).
 pub fn register_struct(name: &str, fields: Vec<(String, Ty)>) {
     let mut g = STRUCTS.lock().unwrap();
     if let Some(e) = g.iter_mut().find(|(n, _)| n == name) {
@@ -25,7 +25,7 @@ pub fn register_struct(name: &str, fields: Vec<(String, Ty)>) {
     }
 }
 
-/// Champs d'un struct déclaré ; `None` = inconnu.
+/// Fields of a declared struct; `None` = unknown.
 pub fn struct_fields(name: &str) -> Option<Vec<(String, Ty)>> {
     STRUCTS
         .lock()
@@ -35,8 +35,8 @@ pub fn struct_fields(name: &str) -> Option<Vec<(String, Ty)>> {
         .map(|(_, f)| f.clone())
 }
 
-/// Premier layout dont le jeu de champs = `keys` (exact).
-/// `Some((nom, champs_ordonnés))` ; `None` = aucun.
+/// First layout whose field set = `keys` (exact).
+/// `Some((name, ordered_fields))`; `None` = none.
 pub fn struct_for_keys(
     keys: &BTreeSet<&str>,
 ) -> Option<(String, Vec<(String, Ty)>)> {

@@ -1,7 +1,7 @@
-//! Pilier CUDA — API pilote NVIDIA (`nvcuda.dll` / `libcuda.so`)
-//! résolue via `sysdl`, zéro crate. Le device retenu expose sa
+//! CUDA pillar — NVIDIA driver API (`nvcuda.dll` / `libcuda.so`)
+//! resolved via `sysdl`, zero crates. The selected device exposes its
 //! compute-capability : `f64` exige CC ≥ 1.3 (GeForce 210 = 1.2
-//! → f32 seulement, fil f64 reste sur CPU).
+//! → f32 only, the f64 thread stays on CPU).
 
 use super::sysdl;
 use std::ffi::c_void;
@@ -16,7 +16,7 @@ macro_rules! p {
     };
 }
 
-/// PFNs CUDA Driver API — ABI `extern "C"` stable depuis CUDA 4.
+/// CUDA Driver API PFNs — `extern "C"` ABI stable since CUDA 4.
 pub struct Cu {
     pub init: unsafe extern "C" fn(u32) -> i32,
     pub ndev: unsafe extern "C" fn(*mut i32) -> i32,
@@ -38,8 +38,8 @@ pub struct Cu {
     pub err_str: unsafe extern "C" fn(i32, *mut *const u8) -> i32,
 }
 
-/// Device retenu : PFNs + nom + CC (contexte lié au thread,
-/// durée de vie = processus — jamais détruit explicitement).
+/// Selected device: PFNs + name + CC (context bound to the thread,
+/// lifetime = process — never explicitly destroyed).
 pub struct Cuda {
     pub cu: Cu,
     pub name: String,
@@ -47,8 +47,8 @@ pub struct Cuda {
     pub cc_minor: i32,
 }
 
-/// Charge `nvcuda` + `cuInit` + premier device + contexte.
-/// `None` = pas de CUDA (palier CPU, ou Vulkan tentera).
+/// Loads `nvcuda` + `cuInit` + first device + context.
+/// `None` = no CUDA (CPU stage, or Vulkan will try).
 pub fn probe() -> Option<Cuda> {
     let h = ["nvcuda", "nvcuda.dll", "libcuda.so", "libcuda.so.1"]
         .iter()
@@ -104,7 +104,7 @@ pub fn probe() -> Option<Cuda> {
     }
 }
 
-/// Message d'erreur pilote (debug ; `None` si non résoluble).
+/// Driver error message (debug; `None` if not resolvable).
 pub fn err_str(cu: &Cu, code: i32) -> String {
     unsafe {
         let mut p = std::ptr::null();

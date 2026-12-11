@@ -1,10 +1,10 @@
-//! Sources OpenCL C — compilées par le pilote à l'exécution
-//! (`clCreateProgramWithSource`+`clBuildProgram`), donc aucun
-//! JIT PTX requis : la GeForce 210 (CC 1.2) les accepte.
-//! Deux variantes : `f32`/`i32` toujours, `f64` derrière
-//! `cl_khr_fp64` (absent sur 210 → jamais compilée là).
+//! OpenCL C sources — compiled by the driver at runtime
+//! (`clCreateProgramWithSource`+`clBuildProgram`), so no
+//! PTX JIT required: the GeForce 210 (CC 1.2) accepts them.
+//! Two variants: `f32`/`i32` always, `f64` behind
+//! `cl_khr_fp64` (absent on 210 → never compiled there).
 
-/// Element-wise + matmul + réduction — f32 et i32 (noyau v0).
+/// Element-wise + matmul + reduction — f32 and i32 (v0 core).
 pub const SRC32: &str = r#"
 __kernel void jv_add(__global const float *a, __global const float *b,
                      __global float *o, uint n) {
@@ -46,8 +46,8 @@ __kernel void jv_sum(__global const float *a, __global float *p,
 }
 "#;
 
-/// Mêmes kernels en `double` — compilé uniquement si le device
-/// annonce `cl_khr_fp64` (sinon le build échouerait).
+/// Same kernels in `double` — compiled only if the device
+/// advertises `cl_khr_fp64` (the build would fail otherwise).
 pub const SRC64: &str = r#"
 #pragma OPENCL EXTENSION cl_khr_fp64 : enable
 __kernel void jv_add(__global const double *a, __global const double *b,

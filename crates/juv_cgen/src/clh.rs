@@ -1,12 +1,12 @@
-//! Helpers OpenCL bas niveau — conversions octets↔typés, launch
-//! ew générique (`cld::run1`), garde d'auto-validation `gate`.
-//! Partagé entre `clops` (ew) et `clops2` (red/dot/f64).
+//! Low-level OpenCL helpers — bytes↔typed conversions, generic
+//! ew launch (`cld::run1`), `gate` self-validation guard.
+//! Shared between `clops` (ew) and `clops2` (red/dot/f64).
 
 use super::cld::{self, ClDev};
 use std::ffi::c_void;
 use std::sync::atomic::{AtomicU8, Ordering};
 
-/// Slice typée → octets (les kernels voient des tableaux bruts).
+/// Typed slice → bytes (kernels see raw arrays).
 pub fn bytes<T>(v: &[T]) -> &[u8] {
     unsafe {
         std::slice::from_raw_parts(
@@ -26,7 +26,7 @@ pub fn unbytes<T: Copy>(v: &[u8]) -> Vec<T> {
     }
 }
 
-/// `a[i] OP b[i]` — `name`/`sz` choisis par le caller typé.
+/// `a[i] OP b[i]` — `name`/`sz` chosen by the typed caller.
 pub fn ew(
     dv: &ClDev,
     prog: usize,
@@ -50,8 +50,8 @@ pub fn ew(
     )
 }
 
-/// Garde d'auto-validation : premier appel → vérifs réelles ;
-/// `false` = backend mort pour ce dtype (le caller retombe CPU).
+/// Self-validation guard: first call → real checks;
+/// `false` = backend dead for this dtype (caller falls back to CPU).
 pub fn gate(t: &AtomicU8, checks: impl FnOnce() -> [bool; 2]) -> bool {
     if t.load(Ordering::Relaxed) == 0 {
         let [a, b] = checks();
@@ -60,7 +60,7 @@ pub fn gate(t: &AtomicU8, checks: impl FnOnce() -> [bool; 2]) -> bool {
     t.load(Ordering::Relaxed) == 1
 }
 
-/// Vérif unitaire pour `gate` : `ew(a,b)` sur `prog32`.
+/// Unit check for `gate`: `ew(a,b)` on `prog32`.
 pub fn ew_chk<T: Copy + PartialEq>(
     dv: &ClDev,
     a: &[T],
@@ -73,7 +73,7 @@ pub fn ew_chk<T: Copy + PartialEq>(
         .unwrap_or(false)
 }
 
-/// Relais `cld::run1` pour `clops2`.
+/// `cld::run1` relay for `clops2`.
 pub fn raw_run(
     dv: &ClDev,
     prog: usize,

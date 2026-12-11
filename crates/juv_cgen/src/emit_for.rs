@@ -1,13 +1,13 @@
 //! `for v in it` → boucle for C : `range(..)` (bornes int) ou
-//! `for x in xs` sur `list<int>`/`list<float>` (lecture seule v0).
+//! `for x in xs` on `list<int>`/`list<float>` (read-only v0).
 
 use crate::emit_expr::expr;
 use crate::emit_stmt::{stmts, Ctx};
 use crate::ty::{elem, Ty};
 use juv_gsp::{NodeId, NodeKind};
 
-/// Dispatch selon la forme de l'itérable. `vars` = cibles du `for`
-/// (1 = élément/clé ; 2 = paire `k,v` — dicts seulement).
+/// Dispatch on the iterable's shape. `vars` = `for` targets
+/// (1 = element/key; 2 = `k,v` pair — dicts only).
 pub(crate) fn for_loop(
     ctx: &mut Ctx,
     vars: &[String],
@@ -34,7 +34,7 @@ pub(crate) fn for_loop(
     }
 }
 
-/// `for x in xs` — `x` reçoit l'élément (ty connu du buffer).
+/// `for x in xs` — `x` receives the element (known buffer ty).
 fn for_list(
     ctx: &mut Ctx,
     v: &str,
@@ -58,7 +58,7 @@ fn for_list(
             format!("((int64_t*)({xs}))[1]"),
             format!("((int64_t*)({xs}))[3+__i_{v}]"),
         ),
-        // `list<str>` : slots i64 portant des `char*`.
+        // `list<str>`: i64 slots carrying `char*`.
         Ty::CStr => (
             format!("((int64_t*)({xs}))[1]"),
             format!(
@@ -77,7 +77,7 @@ fn for_list(
     Some(())
 }
 
-/// `for v in range(lo, hi, step)` — pas négatif géré à l'exécution.
+/// `for v in range(lo, hi, step)` — negative step handled at runtime.
 fn for_range(
     ctx: &mut Ctx,
     v: &str,
@@ -113,7 +113,7 @@ fn for_range(
     w.push_str(&"  ".repeat(ind));
     *w += &format!("{v} = {lo};\n");
     w.push_str(&"  ".repeat(ind));
-    // `__p` positif → `v < hi`, négatif → `v > hi` (sémantique range).
+    // positive `__p` → `v < hi`, negative → `v > hi` (range semantics).
     *w += &format!(
         "for (int64_t __p_{v} = {step}; __p_{v} != 0 && \
          (__p_{v} > 0 ? {v} < {hi} : {v} > {hi}); {v} += __p_{v}) {{\n"

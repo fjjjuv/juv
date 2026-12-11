@@ -1,6 +1,6 @@
 //! Dispatch compute **f32** (T4c) : `o[i] = a[i] OP b[i]` —
-//! miroir de `vki32`, éléments 4 octets (`spv4::shader_f32`).
-//! Échec → `None` ; tout objet créé est détruit en sortie.
+//! mirror of `vki32`, 4-byte elements (`spv4::shader_f32`).
+//! Failure → `None`; every created object is destroyed on exit.
 
 use super::vk::*;
 use super::vkc::{free, mkbuf, Buf};
@@ -23,7 +23,7 @@ fn write_in_f(g: &Gpu, b: &Buf, data: &[f32], cap: usize) -> Option<()> {
     }
 }
 
-/// `a[i] OP b[i]` f32 → `Some(o)` ; `None` = CPU garde la main.
+/// `a[i] OP b[i]` f32 → `Some(o)`; `None` = CPU keeps the hand.
 pub fn run_f(g: &Gpu, mul: bool, a: &[f32], b: &[f32]) -> Option<Vec<f32>> {
     let n = a.len();
     if n == 0 || n != b.len() {

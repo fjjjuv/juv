@@ -1,6 +1,6 @@
-//! Pré-passe de typage : `collect_vars` enregistre le type de chaque
-//! variable assignée (portée Juv = fn entière → déclarations hissées).
-//! Réassignation d'un autre type → `None` (fn refusée).
+//! Typing pre-pass: `collect_vars` records the type of each
+//! assigned variable (Juv scope = whole fn → hoisted declarations).
+//! Reassignment of another type → `None` (fn refused).
 
 use crate::emit_expr::expr;
 use crate::emit_stmt::Ctx;
@@ -11,10 +11,10 @@ use juv_gsp::NodeKind::*;
 pub(crate) fn collect_vars(ctx: &mut Ctx, id: NodeId) -> Option<()> {
     match ctx.g.kind(id) {
         Assign { name, value, .. } => {
-            // Promotion Int→Float : la var n'a été lue dans AUCUN
-            // statement précédent (capture avant `expr` — une lecture
-            // dans sa propre RHS lit l'ancienne valeur, numériquement
-            // identique en double) → la phase Int était invisible,
+            // Int→Float promotion: the var was read in NO
+            // previous statement (capture before `expr` — a read
+            // in its own RHS reads the old value, numerically
+            // identical in double) → the Int phase was invisible,
             // promouvoir ne change rien d'observable.
             let read_int = ctx.reads.borrow().contains(name);
             let (_, t) = expr(ctx, *value)?;
@@ -57,7 +57,7 @@ pub(crate) fn collect_vars(ctx: &mut Ctx, id: NodeId) -> Option<()> {
                 {
                     for a in args {
                         if expr(ctx, *a)?.1 != Ty::Int {
-                            return None; // range exige des int
+return None; // range requires ints
                         }
                     }
                     &[Ty::Int][..]
@@ -81,9 +81,9 @@ pub(crate) fn collect_vars(ctx: &mut Ctx, id: NodeId) -> Option<()> {
             }
         }
         SComp { expr: e, vars, iter, cond } => {
-            // `{x for x in it}` — la var de compréhension reçoit le
-            // type de l'élément itéré (range→Int, collection→elem,
-            // dict→clé) ; corps visité pour les assigns imbriqués.
+            // `{x for x in it}` — the comprehension var receives the
+            // iterated element's type (range→Int, collection→elem,
+            // dict→key); body visited for nested assigns.
             if vars.len() != 1 {
                 return None;
             }
@@ -115,8 +115,8 @@ pub(crate) fn collect_vars(ctx: &mut Ctx, id: NodeId) -> Option<()> {
                 collect_vars(ctx, *c)?;
             }
         }
-        // `Ident` hors `expr()` (ExprStmt/cond…) : lecture réelle
-        // pendant la collecte → enregistrée pour la promotion.
+        // `Ident` outside `expr()` (ExprStmt/cond…): real read
+        // during collection → recorded for promotion.
         Ident(n) => {
             ctx.reads.borrow_mut().insert(n.clone());
         }

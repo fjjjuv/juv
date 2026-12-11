@@ -1,7 +1,7 @@
-//! Plomberie pipeline (scindée de `vkr`, règle 150) — `Pipe`
+//! Pipeline plumbing (split from `vkr`, 150 rule) — `Pipe`
 //! (ds/layout/pipe/cmdpool/cmdbuf) + `setup`/`record`/`submit`/
-//! `drop_pipe` partagés par le chemin bloquant (`pipe_run2`) et
-//! le chemin async fence (`Job` dans `vkr.rs`).
+//! `drop_pipe` shared by the blocking path (`pipe_run2`) and
+//! the async fence path (`Job` in `vkr.rs`).
 
 use super::vk::*;
 use super::vki::Gpu;
@@ -9,8 +9,8 @@ use super::vkr::drop_pipe;
 use super::vkt::*;
 use std::ffi::c_void;
 
-/// Pipeline compute assemblé : descripteurs, layout, pipeline,
-/// command pool + command buffer alloués (non encore enregistré).
+/// Assembled compute pipeline: descriptors, layout, pipeline,
+/// command pool + command buffer allocated (not yet recorded).
 pub struct Pipe {
     pub dsl: u64,
     pub pool: u64,
@@ -21,8 +21,8 @@ pub struct Pipe {
     pub cb: *mut c_void,
 }
 
-/// 3 storage buffers (a, b, o) → `Pipe` prêt à enregistrer ;
-/// `None` = un objet a échoué — tout ce qui réussit est détruit.
+/// 3 storage buffers (a, b, o) → `Pipe` ready to record;
+/// `None` = an object failed — everything that succeeded is destroyed.
 pub fn setup(g: &Gpu, sm: u64, a: u64, b: u64, o: u64, ranges: [u64; 3])
     -> Option<Pipe>
 {

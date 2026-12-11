@@ -1,12 +1,12 @@
-//! Sonde CUDA — rapport pas à pas (init, device, CC, JIT PTX,
-//! launch réel). Exposé au test `cuda_probe` ; le même chemin
-//! sert au backend (`cud`) ensuite.
+//! CUDA probe — step-by-step report (init, device, CC, PTX JIT,
+//! real launch). Exposed to the `cuda_probe` test; the same path
+//! then serves the backend (`cud`).
 
 use super::cu;
 use std::ffi::c_void;
 
 /// PTX minimal `sm_12` : `out[i] = a[i] + b[i]` en f32.
-/// `.version 3.2` = ISA acceptée par les pilotes CUDA 6/7/8.
+/// `.version 3.2` = ISA accepted by CUDA 6/7/8 drivers.
 pub const PTX_ADD32: &str = r#"
 .version 3.2
 .target sm_12
@@ -43,16 +43,16 @@ $L_done:
 }
 "#;
 
-/// Matrice `.version`×`.target` : le JIT du pilote a peut-être
-/// gardé un front-end sm_1x sur une vieille ISA (le toolkit l'a
-/// perdu, le pilote parfois non). `mod_load` balaie la matrice.
+/// `.version`×`.target` matrix: the driver's JIT may have
+/// kept an sm_1x front-end on an old ISA (the toolkit lost
+/// it, the driver sometimes not). `mod_load` sweeps the matrix.
 fn ptx_for(ver: &str, tgt: &str) -> String {
     PTX_ADD32
         .replace(".version 3.2", &format!(".version {ver}"))
         .replace(".target sm_12", &format!(".target {tgt}"))
 }
 
-/// Exécute la sonde complète ; chaîne de diagnostic par étape.
+/// Runs the full probe; per-step diagnostic chain.
 pub fn probe() -> String {
     let mut log = String::new();
     let Some(c) = cu::probe() else {
@@ -62,7 +62,7 @@ pub fn probe() -> String {
         "device={} cc={}.{}\n",
         c.name, c.cc_major, c.cc_minor
     ));
-    // Matrice : première combinaison acceptée par le JIT gagne.
+    // Matrix: first combination accepted by the JIT wins.
     let mut picked = None;
     for ver in ["1.4", "1.5", "2.0", "2.3", "3.0", "3.2", "4.0", "4.3"] {
         for tgt in ["sm_10", "sm_11", "sm_12", "sm_13"] {

@@ -1,6 +1,6 @@
-//! Init Vulkan : instance → physdev avec file compute +
-//! `shaderFloat64` → device logique → queue. Chaque échec →
-//! `None` (le palier CPU reprend la main — jamais de panique).
+//! Vulkan init: instance → physdev with compute queue +
+//! `shaderFloat64` → logical device → queue. Every failure →
+//! `None` (the CPU stage takes over — never panic).
 
 use super::vk::*;
 use super::vko::{MemProps, QFam, Vk};
@@ -25,7 +25,7 @@ impl Drop for Gpu {
     }
 }
 
-/// Cherche un type mémoire HOST_VISIBLE|HOST_COHERENT admis par
+/// Finds a HOST_VISIBLE|HOST_COHERENT memory type admitted by
 /// `bits` (masque de `VkMemoryRequirements`).
 pub fn mtype(mp: &MemProps, bits: u32) -> Option<u32> {
     for i in 0..mp.ntypes.min(32) {
@@ -37,8 +37,8 @@ pub fn mtype(mp: &MemProps, bits: u32) -> Option<u32> {
     None
 }
 
-/// Type mémoire **DEVICE_LOCAL** admis par `bits` (chemin staging
-/// T4 — `None` sur mémoire unifiée : le palier direct convient).
+/// **DEVICE_LOCAL** memory type admitted by `bits` (T4 staging
+/// path — `None` on unified memory: the direct stage fits).
 pub fn mtype_dl(mp: &MemProps, bits: u32) -> Option<u32> {
     for i in 0..mp.ntypes.min(32) {
         let flags = mp.types[i as usize] as u32;

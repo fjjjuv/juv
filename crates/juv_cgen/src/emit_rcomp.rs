@@ -1,6 +1,6 @@
-//! `return {e for x in it if c}` — compréhension set → `juv_rb`
-//! `[err|len|cap|data]` (cap 4096 ; dépassement → err=1, erreur
-//! FR côté décodage — jamais de résultat tronqué).
+//! `return {e for x in it if c}` — set comprehension → `juv_rb`
+//! `[err|len|cap|data]` (cap 4096; overflow → err=1, error
+//! on the decode side — never a truncated result).
 
 use crate::emit_expr::expr;
 use crate::emit_ret::pad2;
@@ -9,9 +9,9 @@ use crate::ty::Ty;
 use juv_gsp::NodeId;
 use juv_gsp::NodeKind::*;
 
-/// Emission `return` d'une compréhension set : itère `iter`
-/// (range ou collection déjà typée), filtre par `cond`, remplit
-/// `juv_rb`. `None` = forme non supportée → fn interprétée.
+/// Emission of `return` of a set comprehension: iterates `iter`
+/// (range or already-typed collection), filters by `cond`, fills
+/// `juv_rb`. `None` = unsupported shape → fn interpreted.
 pub(crate) fn ret_scomp(
     ctx: &mut Ctx,
     e: NodeId,
@@ -25,7 +25,7 @@ pub(crate) fn ret_scomp(
         return None;
     }
     let v = vars[0].as_str();
-    let et = *ctx.vars.get(v)?; // pré-passe `collect_vars` l'a posé
+    let et = *ctx.vars.get(v)?; // the `collect_vars` pre-pass set it
     let (it_s, it_t) = expr(ctx, e)?; // item — type → SetI ou SetS
     let rt = match it_t {
         Ty::Int => Ty::SetI,
@@ -39,7 +39,7 @@ pub(crate) fn ret_scomp(
     }
     pad2(w, ind);
     *w += "juv_rb[0]=0;juv_rb[1]=0;juv_rb[2]=4096;\n";
-    // Boucle d'itération — corps = garde + remplissage borné.
+    // Iteration loop — body = guard + bounded fill.
     let item = match it_t {
         Ty::CStr => format!("(int64_t)({it_s})"),
         _ => it_s,
@@ -63,7 +63,7 @@ pub(crate) fn ret_scomp(
 }
 
 /// La boucle de `ret_scomp` : `for v in iter` — range(i64),
-/// liste/set (slots i64) ou dict (clés — paires 2-à-2).
+/// list/set (i64 slots) or dict (keys — 2-by-2 pairs).
 fn iter_emit(
     ctx: &mut Ctx,
     v: &str,
