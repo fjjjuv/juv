@@ -44,7 +44,7 @@ pub fn sum32(a: &RtValue) -> Result<RtValue, String> {
                 *acc += *f as f32;
                 Ok(())
             }
-            _ => Err("n_sum32 : case non numérique".into()),
+            _ => Err(crate::terr!("n_sum32: non-numeric cell", "n_sum32 : case non numérique")),
         }
     }
     let mut acc = 0f32;

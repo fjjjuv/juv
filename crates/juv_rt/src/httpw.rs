@@ -34,7 +34,7 @@ static W: OnceLock<Result<W, &'static str>> = OnceLock::new();
 
 fn w() -> Result<&'static W, &'static str> {
     W.get_or_init(|| {
-        let h = rdl::open_first(&["wininet.dll"]).ok_or("wininet.dll absente")?;
+        let h = rdl::open_first(&["wininet.dll"]).ok_or(crate::lang::t("wininet.dll missing", "wininet.dll absente"))?;
         macro_rules! p {
             ($n:literal, $t:ty) => {
                 rdl::pfn(h, $n).map(|p| unsafe { std::mem::transmute::<*mut c_void, $t>(p) }).ok_or($n)?
@@ -74,7 +74,7 @@ pub fn req(method: &str, u: &Url, body: Option<&str>) -> Result<RtValue, String>
         let cn = (w.conn)(ses, cs(&u.host).as_ptr(), u.port, std::ptr::null(), std::ptr::null(), 3, 0, 0);
         if cn.is_null() {
             (w.close)(ses);
-            return Err(format!("http: connexion {}:{} impossible", u.host, u.port));
+            return Err(crate::terr!("http: cannot connect to {}:{}", "http: connexion {}:{} impossible", u.host, u.port));
         }
         let fl = FLAG_RELOAD | if u.tls { FLAG_SECURE } else { 0 };
         let rq = (w.req)(cn, cs(method).as_ptr(), cs(&u.path).as_ptr(), std::ptr::null(), std::ptr::null(), std::ptr::null(), fl, 0);
@@ -89,7 +89,7 @@ pub fn req(method: &str, u: &Url, body: Option<&str>) -> Result<RtValue, String>
             (w.close)(rq);
             (w.close)(cn);
             (w.close)(ses);
-            return Err("http: envoi de la requête refusé".into());
+            return Err(crate::terr!("http: request send refused", "http: envoi de la requête refusé"));
         }
         let mut code: u32 = 0;
         let (mut n, mut idx) = (4u32, 0u32);
@@ -102,7 +102,7 @@ pub fn req(method: &str, u: &Url, body: Option<&str>) -> Result<RtValue, String>
                 (w.close)(rq);
                 (w.close)(cn);
                 (w.close)(ses);
-                return Err("http: lecture de la réponse interrompue".into());
+                return Err(crate::terr!("http: response read interrupted", "http: lecture de la réponse interrompue"));
             }
             if got == 0 {
                 break;

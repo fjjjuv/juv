@@ -92,7 +92,7 @@ fn str_args(name: &str, args: &[RtValue]) -> Result<Vec<String>, String> {
                 other => Err(format!("{name} : arg {}", other.type_name())),
             })
             .collect(),
-        Some(v) => Err(format!("{name} attend list, pas {}", v.type_name())),
+        Some(v) => Err(crate::terr!("{name} expects list, not {}", "{name} attend list, pas {}", v.type_name())),
     }
 }
 
@@ -101,8 +101,8 @@ pub fn call_sys(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
         // `run_cmd("git", ["status"])` → {out,err,code}; no shell.
         "run_cmd" => match args.first() {
             Some(RtValue::Str(exe)) => spawn(exe, &str_args(name, args)?),
-            Some(v) => Err(format!("run_cmd attend str, pas {}", v.type_name())),
-            None => Err("run_cmd attend 1-2 args".into()),
+            Some(v) => Err(crate::terr!("run_cmd expects str, not {}", "run_cmd attend str, pas {}", v.type_name())),
+            None => Err(crate::terr!("run_cmd expects 1-2 args", "run_cmd attend 1-2 args")),
         },
         // `sh("git status")` — through the OS shell.
         "sh" => match args {
@@ -113,15 +113,15 @@ pub fn call_sys(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
                     spawn("sh", &["-c".into(), c.clone()])
                 }
             }
-            [v] => Err(format!("sh attend str, pas {}", v.type_name())),
-            _ => Err(format!("sh attend 1 arg, reçu {}", args.len())),
+            [v] => Err(crate::terr!("sh expects str, not {}", "sh attend str, pas {}", v.type_name())),
+            _ => Err(crate::terr!("sh expects 1 arg, got {}", "sh attend 1 arg, reçu {}", args.len())),
         },
         "date" => Ok(RtValue::Str(iso(crate::iofns::now_secs()))),
         "fmt_time" => match args {
             [RtValue::Float(t)] => Ok(RtValue::Str(iso(*t))),
             [RtValue::Int(t)] => Ok(RtValue::Str(iso(*t as f64))),
-            [v] => Err(format!("fmt_time attend num, pas {}", v.type_name())),
-            _ => Err(format!("fmt_time attend 1 arg, reçu {}", args.len())),
+            [v] => Err(crate::terr!("fmt_time expects num, not {}", "fmt_time attend num, pas {}", v.type_name())),
+            _ => Err(crate::terr!("fmt_time expects 1 arg, got {}", "fmt_time attend 1 arg, reçu {}", args.len())),
         },
         "read_stdin" => {
             let mut s = String::new();
@@ -130,6 +130,6 @@ pub fn call_sys(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
                 .map_err(|e| format!("read_stdin: {e}"))?;
             Ok(RtValue::Str(s))
         }
-        _ => Err(format!("sys inconnu: {name}")),
+        _ => Err(crate::terr!("unknown sys: {name}", "sys inconnu: {name}")),
     }
 }

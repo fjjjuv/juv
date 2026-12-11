@@ -13,16 +13,16 @@ pub const FS_FNS: &[&str] = &[
 fn p1(name: &str, args: &[RtValue]) -> Result<String, String> {
     match args {
         [RtValue::Str(p)] => Ok(p.clone()),
-        [v] => Err(format!("{name} attend str, pas {}", v.type_name())),
-        _ => Err(format!("{name} attend 1 arg, reçu {}", args.len())),
+        [v] => Err(crate::terr!("{name} expects str, not {}", "{name} attend str, pas {}", v.type_name())),
+        _ => Err(crate::terr!("{name} expects 1 arg, got {}", "{name} attend 1 arg, reçu {}", args.len())),
     }
 }
 
 fn p2(name: &str, args: &[RtValue]) -> Result<(String, String), String> {
     match args {
         [RtValue::Str(a), RtValue::Str(b)] => Ok((a.clone(), b.clone())),
-        [_, _] => Err(format!("{name} attend (str, str)")),
-        _ => Err(format!("{name} attend 2 args, reçu {}", args.len())),
+        [_, _] => Err(crate::terr!("{name} expects (str, str)", "{name} attend (str, str)")),
+        _ => Err(crate::terr!("{name} expects 2 args, got {}", "{name} attend 2 args, reçu {}", args.len())),
     }
 }
 
@@ -91,7 +91,7 @@ pub fn call_fs(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
             let mut pb = PathBuf::new();
             for a in args {
                 let RtValue::Str(s) = a else {
-                    return Err(format!("join_path attend str, pas {}", a.type_name()));
+                    return Err(crate::terr!("join_path expects str, not {}", "join_path attend str, pas {}", a.type_name()));
                 };
                 pb.push(s);
             }
@@ -122,6 +122,6 @@ pub fn call_fs(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
         }
         "ls" => Ok(RtValue::list(ls(&p1(name, args)?)?)),
         "is_dir" => Ok(RtValue::Bool(Path::new(&p1(name, args)?).is_dir())),
-        _ => Err(format!("fs inconnu: {name}")),
+        _ => Err(crate::terr!("unknown fs: {name}", "fs inconnu: {name}")),
     }
 }

@@ -35,7 +35,7 @@ fn mk(pairs: Vec<(&str, RtValue)>) -> RtValue {
 
 /// `jgen(v)` → itérateur `{_it, _i}` ; dict itérateur → passthrough.
 fn jgen(a: &[RtValue]) -> Result<RtValue, String> {
-    let Some(v) = a.first() else { return Err("jgen attend 1 arg".into()) };
+    let Some(v) = a.first() else { return Err(crate::terr!("jgen expects 1 arg", "jgen attend 1 arg")) };
     if dget(v, "_it").is_some() {
         return Ok(v.clone());
     }
@@ -55,10 +55,10 @@ fn jgen(a: &[RtValue]) -> Result<RtValue, String> {
 
 /// `jnext(it)` → `{value, done}` — avance `_i` (sticky `done`).
 fn jnext(a: &[RtValue]) -> Result<RtValue, String> {
-    let Some(v) = a.first() else { return Err("jnext attend 1 arg".into()) };
+    let Some(v) = a.first() else { return Err(crate::terr!("jnext expects 1 arg", "jnext attend 1 arg")) };
     let (l, i) = match (dget(v, "_it"), dget(v, "_i")) {
         (Some(RtValue::List(l)), Some(RtValue::Int(i))) => (l, i),
-        _ => return Err("jnext : itérateur {_it,_i} attendu".into()),
+        _ => return Err(crate::terr!("jnext: {{_it,_i}} iterator expected", "jnext : itérateur {{_it,_i}} attendu")),
     };
     let (l2, i2) = (l.lock().unwrap(), i as usize);
     let done = i2 >= l2.len();
@@ -74,7 +74,7 @@ fn jnext(a: &[RtValue]) -> Result<RtValue, String> {
 
 /// `jvalues(x)` → `_it` if dict-iterator, else `x` (for…of).
 fn jvalues(a: &[RtValue]) -> Result<RtValue, String> {
-    let Some(v) = a.first() else { return Err("jvalues attend 1 arg".into()) };
+    let Some(v) = a.first() else { return Err(crate::terr!("jvalues expects 1 arg", "jvalues attend 1 arg")) };
     match dget(v, "_it") {
         Some(l) => Ok(l),
         None => Ok(v.clone()),
@@ -97,7 +97,7 @@ fn jsym(a: &[RtValue]) -> Result<RtValue, String> {
 /// `jsym_for(k)` → registry: same symbol `_symf:k` for the same key.
 fn jsym_for(a: &[RtValue]) -> Result<RtValue, String> {
     let Some(RtValue::Str(k)) = a.first() else {
-        return Err("Symbol.for attend une clé".into());
+        return Err(crate::terr!("Symbol.for expects a key", "Symbol.for attend une clé"));
     };
     Ok(RtValue::Str(format!("_symf:{k}")))
 }

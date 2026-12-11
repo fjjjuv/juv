@@ -5,6 +5,8 @@
 //! know juv_eval's Value type: it uses its own `RtValue`
 //! convertible — clean boundary for the future TMAD (I-3).
 
+pub mod lang;
+
 mod bigns;
 mod bigfns;
 mod bigops;

@@ -18,7 +18,7 @@ const MAX_DIMS: usize = 8;
 fn as_list(name: &str, v: &RtValue) -> Result<Vec<RtValue>, String> {
     match v {
         RtValue::List(l) => Ok(l.lock().unwrap().clone()),
-        _ => Err(format!("{name} attend une list, pas {}", v.type_name())),
+        _ => Err(crate::terr!("{name} expects a list, not {}", "{name} attend une list, pas {}", v.type_name())),
     }
 }
 
@@ -29,8 +29,8 @@ fn encode(items: &[RtValue]) -> Result<Vec<u8>, String> {
         Some(RtValue::Int(_)) => DT_INT,
         Some(RtValue::Float(_)) => DT_FLOAT,
         Some(v) => {
-            return Err(format!(
-                "buf_write : élément {} non numérique",
+            return Err(crate::terr!(
+                "buf_write: non-numeric element {}", "buf_write : élément {} non numérique",
                 v.type_name()
             ))
         }
@@ -48,7 +48,7 @@ fn encode(items: &[RtValue]) -> Result<Vec<u8>, String> {
             }
             _ => {
                 return Err(
-                    "buf_write : list hétérogène (int et float mélangés)".into(),
+                    crate::terr!("buf_write: heterogeneous list (int and float mixed)", "buf_write : list hétérogène (int et float mélangés)"),
                 )
             }
         }
@@ -59,14 +59,14 @@ fn encode(items: &[RtValue]) -> Result<Vec<u8>, String> {
 /// Bytes → (dtype, dims). Tolerates truncation → clean Err.
 fn header(b: &[u8]) -> Result<(u8, Vec<u64>), String> {
     if b.len() < 8 || &b[..5] != MAGIC {
-        return Err("pas un buffer TMAD1".into());
+        return Err(crate::terr!("not a TMAD1 buffer", "pas un buffer TMAD1"));
     }
     let (dt, nd) = (b[5], b[6] as usize);
     if dt != DT_INT && dt != DT_FLOAT {
-        return Err(format!("dtype TMAD inconnu: {dt}"));
+        return Err(crate::terr!("unknown TMAD dtype: {dt}", "dtype TMAD inconnu: {dt}"));
     }
     if nd == 0 || nd > MAX_DIMS || b.len() < 8 + nd * 8 {
-        return Err(format!("ndims TMAD invalide: {nd}"));
+        return Err(crate::terr!("invalid TMAD ndims: {nd}", "ndims TMAD invalide: {nd}"));
     }
     let mut dims = Vec::with_capacity(nd);
     for i in 0..nd {
@@ -81,7 +81,7 @@ fn decode(b: &[u8]) -> Result<Vec<RtValue>, String> {
     let n: u64 = dims.iter().product();
     let data = 8 + dims.len() * 8;
     if n > (b.len() - data) as u64 / 8 {
-        return Err("buffer TMAD tronqué".into());
+        return Err(crate::terr!("truncated TMAD buffer", "buffer TMAD tronqué"));
     }
     let mut out = Vec::with_capacity(n as usize);
     for i in 0..n as usize {
@@ -99,7 +99,7 @@ fn decode(b: &[u8]) -> Result<Vec<RtValue>, String> {
 fn one_path(name: &str, args: &[RtValue]) -> Result<String, String> {
     match args {
         [RtValue::Str(p)] => Ok(p.clone()),
-        _ => Err(format!("{name} attend (str, ...)")),
+        _ => Err(crate::terr!("{name} expects (str, ...)", "{name} attend (str, ...)")),
     }
 }
 
@@ -112,7 +112,7 @@ pub fn call_buf(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
                     .map(|_| RtValue::None)
                     .map_err(|e| format!("buf_write({p}): {e}"))
             }
-            _ => Err("buf_write attend (str, list)".into()),
+            _ => Err(crate::terr!("buf_write expects (str, list)", "buf_write attend (str, list)")),
         },
         "buf_read" => {
             let p = one_path(name, args)?;
@@ -130,6 +130,6 @@ pub fn call_buf(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
                 dims.iter().map(|d| d.to_string()).collect();
             Ok(RtValue::Str(format!("TMAD1 {t}[{}]", ds.join("x"))))
         }
-        _ => Err(format!("buf inconnu: {name}")),
+        _ => Err(crate::terr!("unknown buf: {name}", "buf inconnu: {name}")),
     }
 }

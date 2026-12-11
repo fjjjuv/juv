@@ -20,7 +20,7 @@ pub fn call_mut(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
             // returns the raw type ("object"/"dict") for the
             // dict-vs-object test of `o.k = v` assignments.
             [v] => Ok(RtValue::Str(v.type_name().into())),
-            _ => Err("jtype attend 1 arg".into()),
+            _ => Err(crate::terr!("jtype expects 1 arg", "jtype attend 1 arg")),
         },
         _ => crate::jiter::call_it(name, args),
     }
@@ -29,8 +29,8 @@ pub fn call_mut(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
 fn list_of(args: &[RtValue]) -> Result<JuvList, String> {
     match args.first() {
         Some(RtValue::List(l)) => Ok(l.clone()),
-        Some(v) => Err(format!("attendu list, reçu {}", v.type_name())),
-        None => Err("list attendue".into()),
+        Some(v) => Err(crate::terr!("expected list, got {}", "attendu list, reçu {}", v.type_name())),
+        None => Err(crate::terr!("list expected", "list attendue")),
     }
 }
 
@@ -60,7 +60,7 @@ fn jidx(v: Option<&RtValue>, n: i64, def: i64) -> Result<usize, String> {
         } else {
             (*i).min(n) as usize
         }),
-        Some(v) => Err(format!("index int attendu, reçu {}", v.type_name())),
+        Some(v) => Err(crate::terr!("int index expected, got {}", "index int attendu, reçu {}", v.type_name())),
     }
 }
 
@@ -73,7 +73,7 @@ fn jsplice(args: &[RtValue]) -> Result<RtValue, String> {
     let st = jidx(args.get(1), n, n)?;
     let dc = match args.get(2) {
         Some(RtValue::Int(d)) => (*d).clamp(0, n - st as i64) as usize,
-        Some(v) => return Err(format!("splice : count int, reçu {}", v.type_name())),
+        Some(v) => return Err(crate::terr!("splice: int count, got {}", "splice : count int, reçu {}", v.type_name())),
         None => n as usize - st,
     };
     let mut tail = items.split_off(st);
@@ -102,7 +102,7 @@ fn jfill(args: &[RtValue]) -> Result<RtValue, String> {
 /// `jlindex(x, v)` — last index of `v` (list or str), -1 else.
 fn jlindex(args: &[RtValue]) -> Result<RtValue, String> {
     let [x, v, ..] = args else {
-        return Err("jlindex attend (x, v)".into());
+        return Err(crate::terr!("jlindex expects (x, v)", "jlindex attend (x, v)"));
     };
     let i = match x {
         RtValue::List(l) => {
@@ -115,8 +115,8 @@ fn jlindex(args: &[RtValue]) -> Result<RtValue, String> {
             _ => None,
         },
         _ => {
-            return Err(format!(
-                "jlindex : list/str attendu, reçu {}",
+            return Err(crate::terr!(
+                "jlindex: list/str expected, got {}", "jlindex : list/str attendu, reçu {}",
                 x.type_name()
             ))
         }
@@ -130,9 +130,9 @@ fn jrest(args: &[RtValue]) -> Result<RtValue, String> {
     let (d, ks) = match args {
         [RtValue::Dict(d), RtValue::List(ks)] => (d, ks),
         [a, ..] => {
-            return Err(format!("jrest : dict attendu, reçu {}", a.type_name()))
+            return Err(crate::terr!("jrest: dict expected, got {}", "jrest : dict attendu, reçu {}", a.type_name()))
         }
-        _ => return Err("jrest attend (dict, clés)".into()),
+        _ => return Err(crate::terr!("jrest expects (dict, keys)", "jrest attend (dict, clés)")),
     };
     let skip: Vec<crate::RtKey> =
         ks.lock().unwrap().iter().filter_map(|k| crate::RtKey::of(k).ok()).collect();

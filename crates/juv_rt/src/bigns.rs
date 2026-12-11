@@ -24,7 +24,7 @@ pub fn call_big(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
     match name {
         "big" => {
             let Some(d) = args.first().and_then(digits_of) else {
-                return Err("big(n|str) attendu".into());
+                return Err(crate::terr!("big(n|str) expected", "big(n|str) attendu"));
             };
             Ok(RtValue::Str(d))
         }
@@ -33,7 +33,7 @@ pub fn call_big(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
             let (Some(a), Some(b)) =
                 (args.first().and_then(digits_of), args.get(1).and_then(digits_of))
             else {
-                return Err(format!("{name}(n|str, n|str) attendu"));
+                return Err(crate::terr!("{name}(n|str, n|str) expected", "{name}(n|str, n|str) attendu"));
             };
             match name {
                 "big_add" => Ok(RtValue::Str(ops::add(&a, &b))),
@@ -42,7 +42,7 @@ pub fn call_big(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
                 "big_div" => Ok(RtValue::Str(crate::bigdiv::div(&a, &b)?)),
                 "big_rem" => Ok(RtValue::Str(crate::bigdiv::rem(&a, &b)?)),
                 "big_cmp" => Ok(RtValue::Int(ops::cmp(&a, &b))),
-                _ => Err(format!("builtin inconnu '{name}'")),
+                _ => Err(crate::terr!("unknown builtin '{name}'", "builtin inconnu '{name}'")),
             }
         }
     }
@@ -86,7 +86,7 @@ fn reshape(args: &[RtValue]) -> Result<RtValue, String> {
     let (Some(RtValue::List(l)), Some(RtValue::List(d))) =
         (args.first(), args.get(1))
     else {
-        return Err("reshape(list, dims) attendu".into());
+        return Err(crate::terr!("reshape(list, dims) expected", "reshape(list, dims) attendu"));
     };
     let flat = l.lock().unwrap().clone();
     let dims: Vec<usize> = d
@@ -99,8 +99,8 @@ fn reshape(args: &[RtValue]) -> Result<RtValue, String> {
         })
         .collect();
     if dims.is_empty() || dims.iter().product::<usize>() != flat.len() {
-        return Err(format!(
-            "reshape : produit(dims)={} ≠ len {}",
+        return Err(crate::terr!(
+            "reshape: product(dims)={} != len {}", "reshape : produit(dims)={} ≠ len {}",
             dims.iter().product::<usize>(),
             flat.len()
         ));

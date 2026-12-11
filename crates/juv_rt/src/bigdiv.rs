@@ -10,7 +10,7 @@ pub fn div(a: &str, b: &str) -> Result<String, String> {
     let (na, nb) = (a.starts_with('-'), b.starts_with('-'));
     let (da, db) = (digits(a), digits(b));
     if db == "0" {
-        return Err("big_div : division par zéro".into());
+        return Err(crate::terr!("big_div: division by zero", "big_div : division par zéro"));
     }
     let (q, _) = divmod_abs(da, db);
     Ok(apply_sign(na != nb, q))
@@ -20,7 +20,7 @@ pub fn div(a: &str, b: &str) -> Result<String, String> {
 pub fn rem(a: &str, b: &str) -> Result<String, String> {
     let (da, db) = (digits(a), digits(b));
     if db == "0" {
-        return Err("big_rem : division par zéro".into());
+        return Err(crate::terr!("big_rem: division by zero", "big_rem : division par zéro"));
     }
     let (_, r) = divmod_abs(da, db);
     Ok(apply_sign(a.starts_with('-'), r))

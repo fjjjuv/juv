@@ -30,29 +30,29 @@ pub fn call_core(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
             [RtValue::List(l)] => Ok(RtValue::Int(l.lock().unwrap().len() as i64)),
             [RtValue::Dict(d)] => Ok(RtValue::Int(d.lock().unwrap().len() as i64)),
             [RtValue::Set(s)] => Ok(RtValue::Int(s.lock().unwrap().len() as i64)),
-            [v] => Err(format!("len({}) invalide", v.type_name())),
-            _ => Err(format!("len attend 1 arg, reçu {}", args.len())),
+            [v] => Err(crate::terr!("len({}) invalid", "len({}) invalide", v.type_name())),
+            _ => Err(crate::terr!("len expects 1 arg, got {}", "len attend 1 arg, reçu {}", args.len())),
         },
         "range" => range(args),
-        "str" => match args { [v] => Ok(RtValue::Str(format!("{v}"))), _ => Err("str attend 1 arg".into()) },
+        "str" => match args { [v] => Ok(RtValue::Str(format!("{v}"))), _ => Err(crate::terr!("str expects 1 arg", "str attend 1 arg")) },
         "int" => match args {
             [RtValue::Int(v)] => Ok(RtValue::Int(*v)),
             [RtValue::Float(v)] => Ok(RtValue::Int(*v as i64)),
             [RtValue::Bool(b)] => Ok(RtValue::Int(*b as i64)),
             [RtValue::Str(s)] => s.trim().parse().map(RtValue::Int)
-                .map_err(|_| format!("int('{s}') invalide")),
-            [v] => Err(format!("int({}) invalide", v.type_name())),
-            _ => Err("int attend 1 arg".into()),
+                .map_err(|_| crate::terr!("int('{s}') invalid", "int('{s}') invalide")),
+            [v] => Err(crate::terr!("int({}) invalid", "int({}) invalide", v.type_name())),
+            _ => Err(crate::terr!("int expects 1 arg", "int attend 1 arg")),
         },
         "float" => match args {
             [RtValue::Float(v)] => Ok(RtValue::Float(*v)),
             [RtValue::Int(v)] => Ok(RtValue::Float(*v as f64)),
             [RtValue::Str(s)] => s.trim().parse().map(RtValue::Float)
-                .map_err(|_| format!("float('{s}') invalide")),
-            [v] => Err(format!("float({}) invalide", v.type_name())),
-            _ => Err("float attend 1 arg".into()),
+                .map_err(|_| crate::terr!("float('{s}') invalid", "float('{s}') invalide")),
+            [v] => Err(crate::terr!("float({}) invalid", "float({}) invalide", v.type_name())),
+            _ => Err(crate::terr!("float expects 1 arg", "float attend 1 arg")),
         },
-        "type" => match args { [v] => Ok(RtValue::Str(v.type_name().into())), _ => Err("type attend 1 arg".into()) },
+        "type" => match args { [v] => Ok(RtValue::Str(v.type_name().into())), _ => Err(crate::terr!("type expects 1 arg", "type attend 1 arg")) },
         "jparse" => crate::jsonfns::jparse(args), "jstr" => crate::jstrfns::jstr(args),
         n if n.starts_with('j') => crate::jsfns::call_js(n, args),
         n @ ("lget" | "lset") => crate::lfn::call(n, args),
@@ -66,19 +66,19 @@ pub fn call_core(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
                 l.lock().unwrap().push(v.clone());
                 Ok(RtValue::None)
             }
-            _ => Err("push attend (list, valeur)".into()),
+            _ => Err(crate::terr!("push expects (list, value)", "push attend (list, valeur)")),
         },
         "pop" => match args {
             [RtValue::List(l)] => {
                 Ok(l.lock().unwrap().pop().unwrap_or(RtValue::None))
             }
-            _ => Err("pop attend (list)".into()),
+            _ => Err(crate::terr!("pop expects (list)", "pop attend (list)")),
         },
         "abs" => match args {
             [RtValue::Int(v)] => Ok(RtValue::Int(v.abs())),
             [RtValue::Float(v)] => Ok(RtValue::Float(v.abs())),
-            [v] => Err(format!("abs({}) invalide", v.type_name())),
-            _ => Err("abs attend 1 arg".into()),
+            [v] => Err(crate::terr!("abs({}) invalid", "abs({}) invalide", v.type_name())),
+            _ => Err(crate::terr!("abs expects 1 arg", "abs attend 1 arg")),
         },
         // `at(c, i)` — safe indexing: `none` if out of bounds / absent.
         "at" => match args {
@@ -104,7 +104,7 @@ pub fn call_core(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
                 Ok(rk) => Ok(d.lock().unwrap().get(&rk).cloned().unwrap_or(RtValue::None)),
                 Err(_) => Ok(RtValue::None),
             },
-            _ => Err("at attend (conteneur, index)".into()),
+            _ => Err(crate::terr!("at expects (container, index)", "at attend (conteneur, index)")),
         },
         "input" => {
             if let [RtValue::Str(prompt)] = args {
@@ -112,7 +112,7 @@ pub fn call_core(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
                 use std::io::Write;
                 let _ = std::io::stdout().flush();
             } else if !args.is_empty() {
-                return Err("input attend 0-1 arg (prompt)".into());
+                return Err(crate::terr!("input expects 0-1 arg (prompt)", "input attend 0-1 arg (prompt)"));
             }
             let mut line = String::new();
             match std::io::stdin().read_line(&mut line) {
@@ -132,10 +132,10 @@ pub fn call_core(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
             [RtValue::Set(s)] => Ok(RtValue::list(
                 s.lock().unwrap().iter().map(|k| k.to_value()).collect(),
             )),
-            [v] => Err(format!("list({}) invalide", v.type_name())),
-            _ => Err("list attend 1 arg".into()),
+            [v] => Err(crate::terr!("list({}) invalid", "list({}) invalide", v.type_name())),
+            _ => Err(crate::terr!("list expects 1 arg", "list attend 1 arg")),
         },
-        _ => Err(format!("core inconnu '{name}'")),
+        _ => Err(crate::terr!("unknown core '{name}'", "core inconnu '{name}'")),
     }
 }
 
@@ -143,16 +143,16 @@ pub fn call_core(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
 fn range(args: &[RtValue]) -> Result<RtValue, String> {
     let to_i = |v: &RtValue| match v {
         RtValue::Int(i) => Ok(*i),
-        _ => Err("range attend des int".to_string()),
+        _ => Err(crate::terr!("range expects ints", "range attend des int")),
     };
     let (start, stop, step) = match args {
         [a] => (0, to_i(a)?, 1),
         [a, b] => (to_i(a)?, to_i(b)?, 1),
         [a, b, c] => (to_i(a)?, to_i(b)?, to_i(c)?),
-        _ => return Err(format!("range attend 1-3 args, reçu {}", args.len())),
+        _ => return Err(crate::terr!("range expects 1-3 args, got {}", "range attend 1-3 args, reçu {}", args.len())),
     };
     if step == 0 {
-        return Err("range: step nul".into());
+        return Err(crate::terr!("range: zero step", "range: step nul"));
     }
     let mut out = Vec::new();
     let mut i = start;

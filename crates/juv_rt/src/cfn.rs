@@ -10,14 +10,14 @@ pub fn call(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
         "cprintf" => {
             let (Some(RtValue::Str(f)), rest) = (args.first(), &args[1..])
             else {
-                return Err("cprintf attend (format, …)".into());
+                return Err(crate::terr!("cprintf expects (format, …)", "cprintf attend (format, …)"));
             };
             let out = format(f, rest)?;
             print!("{out}");
             let _ = std::io::stdout().flush();
             Ok(RtValue::None)
         }
-        _ => Err(format!("builtin c inconnu : {name}")),
+        _ => Err(crate::terr!("unknown c builtin: {name}", "builtin c inconnu : {name}")),
     }
 }
 

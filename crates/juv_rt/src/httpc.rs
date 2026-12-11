@@ -31,7 +31,7 @@ static C: OnceLock<Result<C, &'static str>> = OnceLock::new();
 fn c() -> Result<&'static C, &'static str> {
     C.get_or_init(|| {
         let h = rdl::open_first(&["libcurl.so", "libcurl.so.4", "libcurl.dylib"])
-            .ok_or("libcurl absente (installez libcurl ou utilisez wget)")?;
+            .ok_or(crate::terr!("libcurl missing (install libcurl or use wget)", "libcurl absente (installez libcurl ou utilisez wget)"))?;
         macro_rules! p {
             ($n:literal, $t:ty) => {
                 rdl::pfn(h, $n).map(|p| unsafe { std::mem::transmute::<*mut c_void, $t>(p) }).ok_or($n)?
@@ -93,7 +93,7 @@ pub fn req(method: &str, u: &Url, body: Option<&str>) -> Result<RtValue, String>
         (c.info)(h, CURLOPT_RESPONSE_CODE, &mut code as *mut i64 as *mut c_void);
         (c.clean)(h);
         if rc != 0 {
-            return Err(format!("http: requête refusée (curl err {rc})"));
+            return Err(crate::terr!("http: request refused (curl err {rc})", "http: requête refusée (curl err {rc})"));
         }
         Ok(resp(code, data))
     }

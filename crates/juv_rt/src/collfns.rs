@@ -20,13 +20,13 @@ pub fn call_coll(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
                 items.insert(j as usize, v.clone());
                 Ok(RtValue::None)
             }
-            [a, b, c] => Err(format!(
-                "insert(list, int, v) attendu, reçu ({}, {}, {})",
+            [a, b, c] => Err(crate::terr!(
+                "insert(list, int, v) expected, got ({}, {}, {})", "insert(list, int, v) attendu, reçu ({}, {}, {})",
                 a.type_name(),
                 b.type_name(),
                 c.type_name()
             )),
-            _ => Err(format!("insert attend 3 args, reçu {}", args.len())),
+            _ => Err(crate::terr!("insert expects 3 args, got {}", "insert attend 3 args, reçu {}", args.len())),
         },
         // `remove(l, v)` — 1re occurrence ; `remove(d, k)` — clé ;
         // `remove(s, v)` — error if absent (vs discard)
@@ -38,7 +38,7 @@ pub fn call_coll(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
                         items.remove(i);
                         Ok(RtValue::None)
                     }
-                    None => Err("remove: élément absent".into()),
+                    None => Err(crate::terr!("remove: element not found", "remove: élément absent")),
                 }
             }
             [RtValue::Dict(d), k] => {
@@ -49,14 +49,14 @@ pub fn call_coll(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
             [RtValue::Set(s), v] => {
                 let key = crate::RtKey::of(v)?;
                 if !s.lock().unwrap().remove(&key) {
-                    return Err("remove: élément absent".into());
+                    return Err(crate::terr!("remove: element not found", "remove: élément absent"));
                 }
                 Ok(RtValue::None)
             }
             [v, _] => {
-                Err(format!("remove sur {}, pas list/dict", v.type_name()))
+                Err(crate::terr!("remove on {}, not list/dict", "remove sur {}, pas list/dict", v.type_name()))
             }
-            _ => Err(format!("remove attend 2 args, reçu {}", args.len())),
+            _ => Err(crate::terr!("remove expects 2 args, got {}", "remove attend 2 args, reçu {}", args.len())),
         },
         // `extend(l, l2)` — in-place concatenation
         "extend" => match args {
@@ -65,12 +65,12 @@ pub fn call_coll(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
                 a.lock().unwrap().extend(src);
                 Ok(RtValue::None)
             }
-            [RtValue::List(_), other] => Err(format!(
-                "extend attend une liste, pas {}",
+            [RtValue::List(_), other] => Err(crate::terr!(
+                "extend expects a list, not {}", "extend attend une liste, pas {}",
                 other.type_name()
             )),
-            [v, _] => Err(format!("extend sur {}, pas list", v.type_name())),
-            _ => Err(format!("extend attend 2 args, reçu {}", args.len())),
+            [v, _] => Err(crate::terr!("extend on {}, not list", "extend sur {}, pas list", v.type_name())),
+            _ => Err(crate::terr!("extend expects 2 args, got {}", "extend attend 2 args, reçu {}", args.len())),
         },
         // `sort(l)` — in-place sort (returns none)
         "sort" => match args {
@@ -81,8 +81,8 @@ pub fn call_coll(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
                 });
                 Ok(RtValue::None)
             }
-            [v] => Err(format!("sort attend list, pas {}", v.type_name())),
-            _ => Err(format!("sort attend 1 arg, reçu {}", args.len())),
+            [v] => Err(crate::terr!("sort expects list, not {}", "sort attend list, pas {}", v.type_name())),
+            _ => Err(crate::terr!("sort expects 1 arg, got {}", "sort attend 1 arg, reçu {}", args.len())),
         },
         // `setdefault(d, k, v)` — reads k or inserts v and returns it
         "setdefault" => match args {
@@ -92,10 +92,10 @@ pub fn call_coll(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
                 Ok(m.entry(key).or_insert_with(|| v.clone()).clone())
             }
             [v, _, _] => {
-                Err(format!("setdefault sur {}, pas dict", v.type_name()))
+                Err(crate::terr!("setdefault on {}, not dict", "setdefault sur {}, pas dict", v.type_name()))
             }
             _ => {
-                Err(format!("setdefault attend 3 args, reçu {}", args.len()))
+                Err(crate::terr!("setdefault expects 3 args, got {}", "setdefault attend 3 args, reçu {}", args.len()))
             }
         },
         // `update(d, d2)` — merges d2 into d (in place)
@@ -105,8 +105,8 @@ pub fn call_coll(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
                 a.lock().unwrap().extend(src);
                 Ok(RtValue::None)
             }
-            [v, _] => Err(format!("update sur {}, pas dict", v.type_name())),
-            _ => Err(format!("update attend 2 args, reçu {}", args.len())),
+            [v, _] => Err(crate::terr!("update on {}, not dict", "update sur {}, pas dict", v.type_name())),
+            _ => Err(crate::terr!("update expects 2 args, got {}", "update attend 2 args, reçu {}", args.len())),
         },
         // `dmerge(d1, d2, …)` → **new** dict merged left→right
         // (spread `{...a, ...b}` — `update` mute, lui).
@@ -114,12 +114,12 @@ pub fn call_coll(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
             let mut out: BTreeMap<RtKey, RtValue> = BTreeMap::new();
             for d in args {
                 let RtValue::Dict(d) = d else {
-                    return Err(format!("dmerge sur {}, pas dict", d.type_name()))
+                    return Err(crate::terr!("dmerge on {}, not dict", "dmerge sur {}, pas dict", d.type_name()))
                 };
                 out.extend(d.lock().unwrap().clone());
             }
             Ok(RtValue::Dict(Arc::new(Mutex::new(out))))
         }
-        _ => Err(format!("coll inconnu: {name}")),
+        _ => Err(crate::terr!("unknown coll: {name}", "coll inconnu: {name}")),
     }
 }

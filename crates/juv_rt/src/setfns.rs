@@ -9,7 +9,7 @@ pub const SET_FNS: &[&str] =
 fn set_of(name: &str, v: &RtValue) -> Result<crate::JuvSet, String> {
     match v {
         RtValue::Set(s) => Ok(s.clone()),
-        other => Err(format!("{name} attend set, pas {}", other.type_name())),
+        other => Err(crate::terr!("{name} expects set, not {}", "{name} attend set, pas {}", other.type_name())),
     }
 }
 
@@ -29,7 +29,7 @@ fn keys_of(name: &str, v: &RtValue) -> Result<BTreeSet<RtKey>, String> {
             .map(|c| RtKey::Str(c.to_string()))
             .collect()),
         other => {
-            Err(format!("{name} non-itérable ({})", other.type_name()))
+            Err(crate::terr!("{name} not iterable ({})", "{name} non-itérable ({})", other.type_name()))
         }
     }
 }
@@ -40,7 +40,7 @@ pub fn call_set(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
         "set" => match args {
             [] => Ok(RtValue::set(BTreeSet::new())),
             [v] => keys_of(name, v).map(RtValue::set),
-            _ => Err(format!("set attend 0-1 arg, reçu {}", args.len())),
+            _ => Err(crate::terr!("set expects 0-1 arg, got {}", "set attend 0-1 arg, reçu {}", args.len())),
         },
         "add" => match args {
             [s, v] => {
@@ -49,7 +49,7 @@ pub fn call_set(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
                 g.lock().unwrap().insert(k);
                 Ok(RtValue::None)
             }
-            _ => Err(format!("add attend 2 args, reçu {}", args.len())),
+            _ => Err(crate::terr!("add expects 2 args, got {}", "add attend 2 args, reçu {}", args.len())),
         },
         "discard" => match args {
             [s, v] => {
@@ -58,7 +58,7 @@ pub fn call_set(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
                 g.lock().unwrap().remove(&k);
                 Ok(RtValue::None)
             }
-            _ => Err(format!("discard attend 2 args, reçu {}", args.len())),
+            _ => Err(crate::terr!("discard expects 2 args, got {}", "discard attend 2 args, reçu {}", args.len())),
         },
         "union" | "inter" | "diff" => match args {
             [a, b] => {
@@ -71,8 +71,8 @@ pub fn call_set(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
                 };
                 Ok(RtValue::set(out))
             }
-            _ => Err(format!("{name} attend 2 args, reçu {}", args.len())),
+            _ => Err(crate::terr!("{name} expects 2 args, got {}", "{name} attend 2 args, reçu {}", args.len())),
         },
-        _ => Err(format!("set inconnu: {name}")),
+        _ => Err(crate::terr!("unknown set: {name}", "set inconnu: {name}")),
     }
 }

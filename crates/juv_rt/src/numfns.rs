@@ -11,7 +11,7 @@ pub const NUM_FNS: &[&str] = &[
 fn one<'a>(name: &str, args: &'a [RtValue]) -> Result<&'a RtValue, String> {
     match args {
         [v] => Ok(v),
-        _ => Err(format!("{name} attend 1 arg, reçu {}", args.len())),
+        _ => Err(crate::terr!("{name} expects 1 arg, got {}", "{name} attend 1 arg, reçu {}", args.len())),
     }
 }
 
@@ -19,7 +19,7 @@ fn int_of(name: &str, v: &RtValue) -> Result<i64, String> {
     match v {
         RtValue::Int(i) => Ok(*i),
         RtValue::Bool(b) => Ok(*b as i64),
-        other => Err(format!("{name} attend int, pas {}", other.type_name())),
+        other => Err(crate::terr!("{name} expects int, not {}", "{name} attend int, pas {}", other.type_name())),
     }
 }
 
@@ -37,15 +37,15 @@ pub fn call_num(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
             [RtValue::Str(s)] if s.chars().count() == 1 => {
                 Ok(RtValue::Int(s.chars().next().unwrap() as i64))
             }
-            [RtValue::Str(_)] => Err("ord attend un caractère".into()),
-            [v] => Err(format!("ord attend str, pas {}", v.type_name())),
-            _ => Err(format!("ord attend 1 arg, reçu {}", args.len())),
+            [RtValue::Str(_)] => Err(crate::terr!("ord expects a character", "ord attend un caractère")),
+            [v] => Err(crate::terr!("ord expects str, not {}", "ord attend str, pas {}", v.type_name())),
+            _ => Err(crate::terr!("ord expects 1 arg, got {}", "ord attend 1 arg, reçu {}", args.len())),
         },
         "chr" => {
             let i = int_of(name, one(name, args)?)?;
             char::from_u32(i as u32)
                 .map(|c| RtValue::Str(c.to_string()))
-                .ok_or_else(|| format!("chr: code point {i} invalide"))
+                .ok_or_else(|| crate::terr!("chr: invalid code point {i}", "chr: code point {i} invalide"))
         }
         "hex" => Ok(RtValue::Str(format!(
             "{:x}",
@@ -83,8 +83,8 @@ pub fn call_num(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
                     if *x > 0.0 { 1 } else if *x < 0.0 { -1 } else { 0 }
                 }
                 other => {
-                    return Err(format!(
-                        "sign attend nombre, pas {}",
+                    return Err(crate::terr!(
+                        "sign expects number, not {}", "sign attend nombre, pas {}",
                         other.type_name()
                     ))
                 }
@@ -94,7 +94,7 @@ pub fn call_num(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
             [a, b] => {
                 let (x, y) = (int_of(name, a)?, int_of(name, b)?);
                 if y == 0 {
-                    Err("divmod par zéro".into())
+                    Err(crate::terr!("divmod by zero", "divmod par zéro"))
                 } else {
                     Ok(RtValue::list(vec![
                         RtValue::Int(x.div_euclid(y)),
@@ -102,7 +102,7 @@ pub fn call_num(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
                     ]))
                 }
             }
-            _ => Err(format!("divmod attend 2 args, reçu {}", args.len())),
+            _ => Err(crate::terr!("divmod expects 2 args, got {}", "divmod attend 2 args, reçu {}", args.len())),
         },
         // `band`/`bor`/`bxor` : ints → bitwise ; sets → inter/
         // union/différence symétrique (répare `&`/`|`/`^` ingestés).
@@ -119,9 +119,9 @@ pub fn call_num(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
                         _ => sa.symmetric_difference(&sb).cloned().collect(),
                     }))
                 }
-                _ => Err(format!("{name} attend 2 int ou 2 set")),
+                _ => Err(crate::terr!("{name} expects 2 int or 2 set", "{name} attend 2 int ou 2 set")),
             },
-            _ => Err(format!("{name} attend 2 args")),
+            _ => Err(crate::terr!("{name} expects 2 args", "{name} attend 2 args")),
         },
         "bnot" => Ok(RtValue::Int(!int_of(name, one(name, args)?)?)),
         // `shl`/`shr`: i64 shift mod 64 (like wasm i64.shl).
@@ -134,15 +134,15 @@ pub fn call_num(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
                     x.wrapping_shr(y as u32)
                 }))
             }
-            _ => Err(format!("{name} attend 2 args")),
+            _ => Err(crate::terr!("{name} expects 2 args", "{name} attend 2 args")),
         },
         // `ushr` = JS `>>>`: logical shift on u32 (≥ 0).
         "ushr" => match args {
             [a, b] => Ok(RtValue::Int(
                 ((int_of(name, a)? as u32) >> (int_of(name, b)? & 31)) as i64,
             )),
-            _ => Err("ushr attend 2 args".into()),
+            _ => Err(crate::terr!("ushr expects 2 args", "ushr attend 2 args")),
         },
-        _ => Err(format!("num inconnu: {name}")),
+        _ => Err(crate::terr!("unknown num: {name}", "num inconnu: {name}")),
     }
 }

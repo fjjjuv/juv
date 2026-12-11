@@ -13,7 +13,7 @@ pub fn call_listfn(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
         "enumerate" => enumerate(args),
         "zip" => zip(args),
         "any" | "all" => truthiness(name, args),
-        _ => Err(format!("listfn inconnu '{name}'")),
+        _ => Err(crate::terr!("unknown listfn '{name}'", "listfn inconnu '{name}'")),
     }
 }
 
@@ -29,8 +29,8 @@ fn truthiness(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
             };
             Ok(RtValue::Bool(b))
         }
-        [v] => Err(format!("{name} attend list, reçu {}", v.type_name())),
-        _ => Err(format!("{name} attend 1 arg")),
+        [v] => Err(crate::terr!("{name} expects list, got {}", "{name} attend list, reçu {}", v.type_name())),
+        _ => Err(crate::terr!("{name} expects 1 arg", "{name} attend 1 arg")),
     }
 }
 
@@ -42,12 +42,12 @@ fn sorted(args: &[RtValue]) -> Result<RtValue, String> {
             let mut v = l.lock().unwrap().clone();
             v.sort_by(|a, b| cmp_vals(a, b).unwrap_or(Ordering::Equal));
             if v.windows(2).any(|w| cmp_vals(&w[0], &w[1]).is_none()) {
-                return Err("sorted : éléments hétérogènes non triables".into());
+                return Err(crate::terr!("sorted: unsortable heterogeneous elements", "sorted : éléments hétérogènes non triables"));
             }
             Ok(RtValue::list(v))
         }
-        [v] => Err(format!("sorted attend list, reçu {}", v.type_name())),
-        _ => Err("sorted attend 1 arg".into()),
+        [v] => Err(crate::terr!("sorted expects list, got {}", "sorted attend list, reçu {}", v.type_name())),
+        _ => Err(crate::terr!("sorted expects 1 arg", "sorted attend 1 arg")),
     }
 }
 
@@ -69,8 +69,8 @@ fn enumerate(args: &[RtValue]) -> Result<RtValue, String> {
     let (l, start) = match args {
         [RtValue::List(l)] => (l.clone(), 0i64),
         [RtValue::List(l), RtValue::Int(s)] => (l.clone(), *s),
-        [v, ..] => return Err(format!("enumerate attend list, reçu {}", v.type_name())),
-        _ => return Err("enumerate attend (list, start?)".into()),
+        [v, ..] => return Err(crate::terr!("enumerate expects list, got {}", "enumerate attend list, reçu {}", v.type_name())),
+        _ => return Err(crate::terr!("enumerate expects (list, start?)", "enumerate attend (list, start?)")),
     };
     let items = l.lock().unwrap().clone();
     Ok(RtValue::list(
@@ -97,6 +97,6 @@ fn zip(args: &[RtValue]) -> Result<RtValue, String> {
                     .collect(),
             ))
         }
-        _ => Err("zip attend (list, list)".into()),
+        _ => Err(crate::terr!("zip expects (list, list)", "zip attend (list, list)")),
     }
 }

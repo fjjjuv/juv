@@ -21,7 +21,7 @@ pub fn parse_url(u: &str) -> Result<Url, String> {
     } else if let Some(r) = u.strip_prefix("http://") {
         (false, r)
     } else {
-        return Err(format!("url http(s) attendue : '{u}'"));
+        return Err(crate::terr!("http(s) url expected: '{u}'", "url http(s) attendue : '{u}'"));
     };
     let (hp, path) = match rest.find('/') {
         Some(i) => (&rest[..i], &rest[i..]),
@@ -29,12 +29,12 @@ pub fn parse_url(u: &str) -> Result<Url, String> {
     };
     let (host, port) = match hp.rsplit_once(':') {
         Some((h, p)) if !h.is_empty() => {
-            (h.to_string(), p.parse::<u16>().map_err(|_| format!("port invalide : '{hp}'"))?)
+            (h.to_string(), p.parse::<u16>().map_err(|_| crate::terr!("invalid port: '{hp}'", "port invalide : '{hp}'"))?)
         }
         _ => (hp.to_string(), if tls { 443 } else { 80 }),
     };
     if host.is_empty() {
-        return Err("url sans hôte".into());
+        return Err(crate::terr!("url without host", "url sans hôte"));
     }
     Ok(Url { tls, host, port, path: path.to_string() })
 }
@@ -66,7 +66,7 @@ pub fn call_http(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
     match (name, args) {
         ("http_get", [RtValue::Str(u)]) => go("GET", u, None),
         ("http_post", [RtValue::Str(u), RtValue::Str(b)]) => go("POST", u, Some(b)),
-        (_, [v, ..]) => Err(format!("{name} : mauvais type {}", v.type_name())),
-        _ => Err(format!("{name} attend url str")),
+        (_, [v, ..]) => Err(crate::terr!("{name}: bad type {}", "{name} : mauvais type {}", v.type_name())),
+        _ => Err(crate::terr!("{name} expects url str", "{name} attend url str")),
     }
 }

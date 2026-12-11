@@ -19,7 +19,7 @@ static JOBS: Mutex<Vec<Option<JobV>>> = Mutex::new(Vec::new());
 /// `o[i] = a[i] OP b[i]` async → `Int` token (for `n_await`).
 pub fn ew_async(a: &RtValue, b: &RtValue, mul: bool) -> Result<RtValue, String> {
     if !matches!((a, b), (RtValue::List(_), RtValue::List(_))) {
-        return Err("n_*_async(t, t) attendu".into());
+        return Err(crate::terr!("n_*_async(t, t) expected", "n_*_async(t, t) attendu"));
     }
     let (sa, sb) = (tx::shape(a), tx::shape(b));
     if sa != sb || sa.is_empty() {
@@ -50,7 +50,7 @@ pub fn await_j(h: i64) -> Result<RtValue, String> {
         let mut t = JOBS.lock().map_err(|_| "jobs verrouillés")?;
         t.get_mut(h as usize)
             .and_then(Option::take)
-            .ok_or_else(|| format!("jeton {h} inconnu"))?
+            .ok_or_else(|| crate::terr!("unknown token {h}", "jeton {h} inconnu"))?
     };
     match j {
         JobV::Ready(r) => r,

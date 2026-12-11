@@ -23,7 +23,7 @@ impl J<'_> {
             self.i += 1;
             Ok(())
         } else {
-            Err(format!("JSON.parse : `{}` attendu", c as char))
+            Err(crate::terr!("JSON.parse: `{}` expected", "JSON.parse : `{}` attendu", c as char))
         }
     }
 
@@ -33,7 +33,7 @@ impl J<'_> {
             self.i += w.len();
             Ok(v)
         } else {
-            Err(format!("JSON.parse : `{w}` attendu"))
+            Err(crate::terr!("JSON.parse: `{w}` expected", "JSON.parse : `{w}` attendu"))
         }
     }
 
@@ -43,25 +43,25 @@ impl J<'_> {
         self.at(b'"')?;
         let mut s = String::new();
         loop {
-            match *self.b.get(self.i).ok_or("JSON.parse : chaîne non fermée")? {
+            match *self.b.get(self.i).ok_or(crate::terr!("JSON.parse: unclosed string", "JSON.parse : chaîne non fermée"))? {
                 b'"' => {
                     self.i += 1;
                     return Ok(s);
                 }
                 b'\\' => {
                     self.i += 1;
-                    let e = *self.b.get(self.i).ok_or("JSON.parse : escape tronqué")?;
+                    let e = *self.b.get(self.i).ok_or(crate::terr!("JSON.parse: truncated escape", "JSON.parse : escape tronqué"))?;
                     self.i += 1;
                     s.push(match e {
                         b'n' => '\n', b't' => '\t', b'r' => '\r',
                         b'b' => '\u{8}', b'f' => '\u{c}',
                         b'u' => {
                             let h = self.b.get(self.i..self.i + 4)
-                                .ok_or("JSON.parse : \\u tronqué")?;
+                                .ok_or(crate::terr!("JSON.parse: truncated \\u", "JSON.parse : \\u tronqué"))?;
                             self.i += 4;
                             let c = u32::from_str_radix(
                                 std::str::from_utf8(h).unwrap_or("0"), 16)
-                                .map_err(|_| "JSON.parse : \\u invalide")?;
+                                .map_err(|_| crate::terr!("JSON.parse: invalid \\u", "JSON.parse : \\u invalide"))?;
                             char::from_u32(c).unwrap_or('?')
                         }
                         c => c as char,
@@ -86,11 +86,11 @@ impl J<'_> {
         }
         let t = std::str::from_utf8(&self.b[st..self.i]).map_err(|_| "JSON.parse")?;
         if t.is_empty() {
-            return Err("JSON.parse : valeur attendue".into());
+            return Err(crate::terr!("JSON.parse: expected value", "JSON.parse : valeur attendue"));
         }
         t.parse::<i64>()
             .map(RtValue::Int)
             .or_else(|_| t.parse::<f64>().map(RtValue::Float))
-            .map_err(|_| format!("JSON.parse : nombre `{t}` invalide"))
+            .map_err(|_| crate::terr!("JSON.parse: invalid number `{t}`", "JSON.parse : nombre `{t}` invalide"))
     }
 }

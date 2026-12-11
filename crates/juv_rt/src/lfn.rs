@@ -10,14 +10,14 @@ pub fn call(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
     match name {
         "lget" => lget(args),
         "lset" => lset(args),
-        _ => Err(format!("builtin lua inconnu : {name}")),
+        _ => Err(crate::terr!("unknown lua builtin: {name}", "builtin lua inconnu : {name}")),
     }
 }
 
 /// `lget(t, k)` → `t[k]`: list/str → index `k−1`; dict → `k`.
 fn lget(a: &[RtValue]) -> Result<RtValue, String> {
     let [t, k] = a else {
-        return Err("lget attend 2 args".into());
+        return Err(crate::terr!("lget expects 2 args", "lget attend 2 args"));
     };
     match t {
         RtValue::List(l) => {
@@ -41,7 +41,7 @@ fn lget(a: &[RtValue]) -> Result<RtValue, String> {
         }
         RtValue::Dict(d) => Ok(d.lock().unwrap()
             .get(&RtKey::of(k)?).cloned().unwrap_or(RtValue::None)),
-        _ => Err(format!("indexation impossible sur {t:?}")),
+        _ => Err(crate::terr!("cannot index {t:?}", "indexation impossible sur {t:?}")),
     }
 }
 
@@ -49,13 +49,13 @@ fn lget(a: &[RtValue]) -> Result<RtValue, String> {
 /// dict → key `k`. Returns `v` (unused).
 fn lset(a: &[RtValue]) -> Result<RtValue, String> {
     let [t, k, v] = a else {
-        return Err("lset attend 3 args".into());
+        return Err(crate::terr!("lset expects 3 args", "lset attend 3 args"));
     };
     match t {
         RtValue::List(l) => {
             let i = idx(k)? - 1;
             if i < 0 {
-                return Err("index de table négatif".into());
+                return Err(crate::terr!("negative table index", "index de table négatif"));
             }
             let mut l = l.lock().unwrap();
             while l.len() <= i as usize {
@@ -66,7 +66,7 @@ fn lset(a: &[RtValue]) -> Result<RtValue, String> {
         RtValue::Dict(d) => {
             d.lock().unwrap().insert(RtKey::of(k)?, v.clone());
         }
-        _ => return Err(format!("indexation impossible sur {t:?}")),
+        _ => return Err(crate::terr!("cannot index {t:?}", "indexation impossible sur {t:?}")),
     }
     Ok(v.clone())
 }
@@ -76,6 +76,6 @@ fn idx(k: &RtValue) -> Result<i64, String> {
     match k {
         RtValue::Int(i) => Ok(*i),
         RtValue::Float(f) => Ok(*f as i64),
-        _ => Err("index de table non numérique".into()),
+        _ => Err(crate::terr!("non-numeric table index", "index de table non numérique")),
     }
 }

@@ -11,13 +11,13 @@ use std::sync::{Arc, Mutex};
 /// num→int if integral else float, null→none).
 pub fn jparse(args: &[RtValue]) -> Result<RtValue, String> {
     let [RtValue::Str(s)] = args else {
-        return Err("jparse attend 1 str".into());
+        return Err(crate::terr!("jparse expects 1 str", "jparse attend 1 str"));
     };
     let mut p = J { b: s.as_bytes(), i: 0 };
     let v = val(&mut p)?;
     p.ws();
     if p.i != p.b.len() {
-        return Err("JSON.parse : caractères en trop".into());
+        return Err(crate::terr!("JSON.parse: trailing characters", "JSON.parse : caractères en trop"));
     }
     Ok(v)
 }
@@ -25,7 +25,7 @@ pub fn jparse(args: &[RtValue]) -> Result<RtValue, String> {
 /// JSON value: object, array, string, literal or number.
 fn val(p: &mut J) -> Result<RtValue, String> {
     p.ws();
-    match *p.b.get(p.i).ok_or("JSON.parse : fin prématurée")? {
+    match *p.b.get(p.i).ok_or(crate::terr!("JSON.parse: premature end", "JSON.parse : fin prématurée"))? {
         b'{' => {
             p.i += 1;
             let mut m = BTreeMap::new();

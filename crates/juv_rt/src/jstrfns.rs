@@ -7,7 +7,7 @@ use crate::RtValue;
 pub fn jstr(args: &[RtValue]) -> Result<RtValue, String> {
     match args {
         [v] => Ok(RtValue::Str(dump(v))),
-        _ => Err("jstr attend 1 arg".into()),
+        _ => Err(crate::terr!("jstr expects 1 arg", "jstr attend 1 arg")),
     }
 }
 

@@ -11,7 +11,7 @@ pub fn list_of(v: Vec<RtValue>) -> RtValue {
 /// `dims` = list of ints > 0 → Vec<usize>.
 pub fn dims_of(d: &RtValue) -> Result<Vec<usize>, String> {
     let RtValue::List(d) = d else {
-        return Err("dims = liste d'ints > 0".into());
+        return Err(crate::terr!("dims = list of ints > 0", "dims = liste d'ints > 0"));
     };
     let ds: Vec<usize> = d
         .lock()
@@ -23,7 +23,7 @@ pub fn dims_of(d: &RtValue) -> Result<Vec<usize>, String> {
         })
         .collect();
     if ds.is_empty() {
-        return Err("dims vide".into());
+        return Err(crate::terr!("empty dims", "dims vide"));
     }
     Ok(ds)
 }
@@ -60,9 +60,9 @@ pub fn get_in(t: &RtValue, ix: &Arc<Mutex<Vec<RtValue>>>) -> Result<RtValue, Str
                 let g = l.lock().unwrap();
                 let n = g.len() as i64;
                 let ii = if *i < 0 { i + n } else { *i };
-                g.get(ii as usize).cloned().ok_or("n_get : indice hors limites")?
+                g.get(ii as usize).cloned().ok_or(crate::terr!("n_get: index out of bounds", "n_get : indice hors limites"))?
             }
-            _ => return Err("n_get : index int sur liste attendu".into()),
+            _ => return Err(crate::terr!("n_get: int list index expected", "n_get : index int sur liste attendu")),
         };
         cur = next;
     }
@@ -77,17 +77,17 @@ pub fn set_in(t: &RtValue, ix: &Arc<Mutex<Vec<RtValue>>>, v: RtValue) -> Result<
         let one = Arc::new(Mutex::new(vec![i.clone()]));
         cur = match get_in(&cur, &one)? {
             l @ RtValue::List(_) => l,
-            _ => return Err("n_set : profondeur non liste".into()),
+            _ => return Err(crate::terr!("n_set: non-list depth", "n_set : profondeur non liste")),
         };
     }
     let (RtValue::List(l), Some(RtValue::Int(i))) = (&cur, idx.last()) else {
-        return Err("n_set : index final int attendu".into());
+        return Err(crate::terr!("n_set: final int index expected", "n_set : index final int attendu"));
     };
     let mut g = l.lock().unwrap();
     let n = g.len() as i64;
     let ii = if *i < 0 { i + n } else { *i };
     if ii < 0 || ii >= n {
-        return Err("n_set : indice hors limites".into());
+        return Err(crate::terr!("n_set: index out of bounds", "n_set : indice hors limites"));
     }
     g[ii as usize] = v;
     Ok(RtValue::None)

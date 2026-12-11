@@ -8,7 +8,7 @@ pub fn group(b: &[char], mut i: usize, ng: &mut usize)
     let mut alts = vec![];
     let mut cur = vec![];
     loop {
-        let Some(&c) = b.get(i) else { return Err("regex : '(' non fermée".into()) };
+        let Some(&c) = b.get(i) else { return Err(crate::terr!("regex: unclosed '('", "regex : '(' non fermée")) };
         match c {
             ')' => {
                 alts.push(cur);
@@ -90,6 +90,6 @@ pub(super) fn esc(b: &[char], i: usize) -> Result<(Atom, usize), String> {
 fn hex_at(b: &[char], i: usize, n: usize) -> Result<(char, usize), String> {
     let h: String = b.get(i + 2..i + 2 + n).unwrap_or(&[]).iter().collect();
     let v = u32::from_str_radix(&h, 16)
-        .map_err(|_| "regex : escape hexadécimal invalide".to_string())?;
+        .map_err(|_| crate::terr!("regex: invalid hex escape", "regex : escape hexadécimal invalide"))?;
     Ok((char::from_u32(v).unwrap_or('?'), i + 2 + n))
 }

@@ -69,7 +69,7 @@ fn float_empty_hetero_errors() {
         "buf_write",
         &[s(&f), RtValue::list(vec![RtValue::Int(1), RtValue::Float(2.0)])],
     );
-    assert!(e.unwrap_err().contains("hétérogène"));
+    assert!(e.unwrap_err().contains("heterogeneous"));
     let e = call_builtin("buf_write", &[s(&f), RtValue::Str("x".into())]);
     assert!(e.unwrap_err().contains("list"));
     std::fs::remove_dir_all(&d).ok();
@@ -90,7 +90,7 @@ fn corrupt_buffers_rejected() {
     let mut b = b"TMAD1\x01\x01\x00".to_vec(); // dit 1 élément, 0 donné
     b.extend_from_slice(&1u64.to_le_bytes());
     std::fs::write(&f, &b).unwrap();
-    assert!(call_builtin("buf_read", &[s(&f)]).unwrap_err().contains("tronqué"));
+    assert!(call_builtin("buf_read", &[s(&f)]).unwrap_err().contains("truncated"));
     std::fs::remove_dir_all(&d).ok();
 }
 

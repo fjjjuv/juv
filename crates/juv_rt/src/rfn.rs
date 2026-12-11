@@ -47,19 +47,19 @@ pub fn call(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
             Ok(args.first().cloned().unwrap_or(RtValue::None))
         }
         "runwrap" => match args {
-            [RtValue::None] => Err("unwrap sur `None`".into()),
+            [RtValue::None] => Err(crate::terr!("unwrap on `None`", "unwrap sur `None`")),
             [RtValue::Dict(d)] => {
                 let m = d.lock().unwrap();
                 if let Some(v) =
                     m.get(&crate::RtKey::of(&RtValue::Str("_rerr".into()))?)
                 {
-                    Err(format!("unwrap sur `Err` : {v}"))
+                    Err(crate::terr!("unwrap on `Err`: {v}", "unwrap sur `Err` : {v}"))
                 } else {
                     Ok(RtValue::Dict(d.clone()))
                 }
             }
             [v] => Ok(v.clone()),
-            _ => Err("runwrap attend 1 arg".into()),
+            _ => Err(crate::terr!("runwrap expects 1 arg", "runwrap attend 1 arg")),
         },
         "rerr" => match args {
             [e] => {
@@ -67,7 +67,7 @@ pub fn call(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
                 m.insert(crate::RtKey::of(&RtValue::Str("_rerr".into()))?, e.clone());
                 Ok(RtValue::dict(m))
             }
-            _ => Err("rerr attend 1 arg".into()),
+            _ => Err(crate::terr!("rerr expects 1 arg", "rerr attend 1 arg")),
         },
         "risok" => Ok(RtValue::Bool(!crate::rfn2::is_err(args.first()))),
         "riserr" => Ok(RtValue::Bool(crate::rfn2::is_err(args.first()))),
@@ -77,7 +77,7 @@ pub fn call(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
                 let n = items.len() as i64;
                 let j = if *i < 0 { i + n } else { *i };
                 if j < 0 || j >= n {
-                    Err("rremove : index hors bornes".into())
+                    Err(crate::terr!("rremove: index out of bounds", "rremove : index hors bornes"))
                 } else {
                     Ok(items.remove(j as usize))
                 }
@@ -86,7 +86,7 @@ pub fn call(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
                 let key = crate::RtKey::of(k)?;
                 Ok(d.lock().unwrap().remove(&key).unwrap_or(RtValue::None))
             }
-            _ => Err("rremove attend (list, index) ou (dict, clé)".into()),
+            _ => Err(crate::terr!("rremove expects (list, index) or (dict, key)", "rremove attend (list, index) ou (dict, clé)")),
         },
         "rinsert" => match args {
             [RtValue::List(l), RtValue::Int(i), v] => {
@@ -101,7 +101,7 @@ pub fn call(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
                 d.lock().unwrap().insert(key, v.clone());
                 Ok(RtValue::None)
             }
-            _ => Err("rinsert attend (list, index, v) ou (dict, k, v)".into()),
+            _ => Err(crate::terr!("rinsert expects (list, index, v) or (dict, k, v)", "rinsert attend (list, index, v) ou (dict, k, v)")),
         },
         "rclear" => match args {
             [RtValue::List(l)] => {
@@ -116,8 +116,8 @@ pub fn call(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
                 s.lock().unwrap().clear();
                 Ok(RtValue::None)
             }
-            [v] => Err(format!("clear sur {}", v.type_name())),
-            _ => Err("rclear attend 1 arg".into()),
+            [v] => Err(crate::terr!("clear on {}", "clear sur {}", v.type_name())),
+            _ => Err(crate::terr!("rclear expects 1 arg", "rclear attend 1 arg")),
         },
         "rparse" => match args {
             [RtValue::Str(s)] => {
@@ -127,12 +127,12 @@ pub fn call(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
                 } else if let Ok(f) = t.parse::<f64>() {
                     Ok(RtValue::Float(f))
                 } else {
-                    Err(format!("`{t}` non analysable"))
+                    Err(crate::terr!("`{t}` not parseable", "`{t}` non analysable"))
                 }
             }
             [v] => Ok(v.clone()), // already numeric
-            _ => Err("rparse attend 1 arg".into()),
+            _ => Err(crate::terr!("rparse expects 1 arg", "rparse attend 1 arg")),
         },
-        _ => Err(format!("builtin Rust inconnu : {name}")),
+        _ => Err(crate::terr!("unknown Rust builtin: {name}", "builtin Rust inconnu : {name}")),
     }
 }

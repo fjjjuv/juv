@@ -119,5 +119,5 @@ pub fn call_builtin(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
     if crate::corefns::CORE_FNS.contains(&name) {
         return crate::corefns::call_core(name, args);
     }
-    Err(format!("builtin inconnu '{name}'"))
+    Err(crate::terr!("unknown builtin '{name}'", "builtin inconnu '{name}'"))
 }

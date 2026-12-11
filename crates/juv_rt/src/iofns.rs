@@ -44,8 +44,8 @@ pub fn deadline_err() -> String {
 fn one_path(name: &str, args: &[RtValue]) -> Result<String, String> {
     match args {
         [RtValue::Str(p)] => Ok(p.clone()),
-        [v] => Err(format!("{name} attend str, pas {}", v.type_name())),
-        _ => Err(format!("{name} attend 1 arg, reçu {}", args.len())),
+        [v] => Err(crate::terr!("{name} expects str, not {}", "{name} attend str, pas {}", v.type_name())),
+        _ => Err(crate::terr!("{name} expects 1 arg, got {}", "{name} attend 1 arg, reçu {}", args.len())),
     }
 }
 
@@ -70,8 +70,8 @@ pub fn call_io(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
                 };
                 r.map(|_| RtValue::None).map_err(|e| format!("{name}({p}): {e}"))
             }
-            [_, v] => Err(format!("{name} attend (str, str), reçu {}", v.type_name())),
-            _ => Err(format!("{name} attend 2 args, reçu {}", args.len())),
+            [_, v] => Err(crate::terr!("{name} expects (str, str), got {}", "{name} attend (str, str), reçu {}", v.type_name())),
+            _ => Err(crate::terr!("{name} expects 2 args, got {}", "{name} attend 2 args, reçu {}", args.len())),
         },
         "read_lines" => {
             let p = one_path(name, args)?;
@@ -134,9 +134,9 @@ pub fn call_io(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
                 }
                 Ok(RtValue::None)
             }
-            [v] => Err(format!("sleep attend int, pas {}", v.type_name())),
-            _ => Err(format!("sleep attend 1 arg, reçu {}", args.len())),
+            [v] => Err(crate::terr!("sleep expects int, not {}", "sleep attend int, pas {}", v.type_name())),
+            _ => Err(crate::terr!("sleep expects 1 arg, got {}", "sleep attend 1 arg, reçu {}", args.len())),
         }
-        _ => Err(format!("io inconnu: {name}")),
+        _ => Err(crate::terr!("unknown io: {name}", "io inconnu: {name}")),
     }
 }

@@ -47,8 +47,8 @@ fn dev_path(p: &str) -> String {
 fn handle(args: &[RtValue], name: &str) -> Result<usize, String> {
     match args.first() {
         Some(RtValue::Int(h)) if *h >= 0 => Ok(*h as usize),
-        Some(v) => Err(format!("{name} attend int, pas {}", v.type_name())),
-        None => Err(format!("{name} attend un handle")),
+        Some(v) => Err(crate::terr!("{name} expects int, not {}", "{name} attend int, pas {}", v.type_name())),
+        None => Err(crate::terr!("{name} expects a handle", "{name} attend un handle")),
     }
 }
 
@@ -57,16 +57,16 @@ pub fn call_perm(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
         "has_permission" => match args {
             [RtValue::Str(n)] if known(n) => Ok(RtValue::Bool(grant(n))),
             [RtValue::Str(n)] => Err(format!("permission inconnue '{n}'")),
-            [v] => Err(format!("has_permission attend str, pas {}", v.type_name())),
-            _ => Err("has_permission attend 1 arg".into()),
+            [v] => Err(crate::terr!("has_permission expects str, not {}", "has_permission attend str, pas {}", v.type_name())),
+            _ => Err(crate::terr!("has_permission expects 1 arg", "has_permission attend 1 arg")),
         },
         "ask_permission" => match args {
             // On desktop nothing to ask: immediate and
             // honest answer (mobile: the generated launcher calls the OS API).
             [RtValue::Str(n)] if known(n) => Ok(RtValue::Bool(grant(n))),
             [RtValue::Str(n)] => Err(format!("permission inconnue '{n}'")),
-            [v] => Err(format!("ask_permission attend str, pas {}", v.type_name())),
-            _ => Err("ask_permission attend 1 arg".into()),
+            [v] => Err(crate::terr!("ask_permission expects str, not {}", "ask_permission attend str, pas {}", v.type_name())),
+            _ => Err(crate::terr!("ask_permission expects 1 arg", "ask_permission attend 1 arg")),
         },
         "wired_open" => match args {
             [RtValue::Str(p)] => {
@@ -80,8 +80,8 @@ pub fn call_perm(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
                 w.push(Some(f));
                 Ok(RtValue::Int((w.len() - 1) as i64))
             }
-            [v] => Err(format!("wired_open attend str, pas {}", v.type_name())),
-            _ => Err("wired_open attend 1 arg".into()),
+            [v] => Err(crate::terr!("wired_open expects str, not {}", "wired_open attend str, pas {}", v.type_name())),
+            _ => Err(crate::terr!("wired_open expects 1 arg", "wired_open attend 1 arg")),
         },
         "wired_write" => match args {
             [_, RtValue::Str(s)] => {
@@ -95,8 +95,8 @@ pub fn call_perm(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
                     .map(|_| RtValue::Int(s.len() as i64))
                     .map_err(|e| format!("wired_write: {e}"))
             }
-            [_, v] => Err(format!("wired_write attend str, pas {}", v.type_name())),
-            _ => Err("wired_write attend 2 args".into()),
+            [_, v] => Err(crate::terr!("wired_write expects str, not {}", "wired_write attend str, pas {}", v.type_name())),
+            _ => Err(crate::terr!("wired_write expects 2 args", "wired_write attend 2 args")),
         },
         "wired_read" => {
             let h = handle(args, name)?;
@@ -125,10 +125,10 @@ pub fn call_perm(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
                     *slot = None;
                     Ok(RtValue::None)
                 }
-                None => Err(format!("wired_close: handle {h} inconnu")),
+                None => Err(crate::terr!("wired_close: unknown handle {h}", "wired_close: handle {h} inconnu")),
             }
         }
-        _ => Err(format!("perm inconnu: {name}")),
+        _ => Err(crate::terr!("unknown perm: {name}", "perm inconnu: {name}")),
     }
 }
 

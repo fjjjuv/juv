@@ -42,7 +42,7 @@ pub(crate) fn fmt_args(args: &[RtValue]) -> Result<String, String> {
                     k += 1;
                 }
                 if k >= b.len() {
-                    return Err("format Rust `{` non fermé".into());
+                    return Err(crate::terr!("Rust format: unclosed `{{`", "format Rust `{{` non fermé"));
                 }
                 let spec = &f[j..k];
                 // `{N}` = explicit index; `{}`/`{:…}`/`{name}` = next.
@@ -54,7 +54,7 @@ pub(crate) fn fmt_args(args: &[RtValue]) -> Result<String, String> {
                     .unwrap_or(ai);
                 let a = args
                     .get(pos + 1)
-                    .ok_or("format Rust : argument manquant")?;
+                    .ok_or(crate::terr!("Rust format: missing argument", "format Rust : argument manquant"))?;
                 ai = pos + 1;
                 out.push_str(&a.to_string());
                 i = k + 1;

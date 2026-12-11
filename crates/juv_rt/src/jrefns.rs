@@ -27,7 +27,7 @@ pub fn call_re(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
         "jreplace" => crate::jrefns2::replace(args, false),
         "jreplaceall" => crate::jrefns2::replace(args, true),
         "jsplit" => crate::jrefns2::jsplit(args),
-        _ => Err(format!("builtin inconnu '{name}'")),
+        _ => Err(crate::terr!("unknown builtin '{name}'", "builtin inconnu '{name}'")),
     }
 }
 
@@ -48,7 +48,7 @@ fn re_val(pat: &str, fl: &str) -> Result<RtValue, String> {
 }
 
 fn jre_new(a: &[RtValue]) -> Result<RtValue, String> {
-    let pat = st_of(a.first().ok_or("RegExp attend (pat, flags?)")?);
+    let pat = st_of(a.first().ok_or(crate::terr!("RegExp expects (pat, flags?)", "RegExp attend (pat, flags?)"))?);
     re_val(&pat, &a.get(1).map(st_of).unwrap_or_default())
 }
 
@@ -64,10 +64,10 @@ pub(super) fn re_of(v: &RtValue) -> Result<(Re, bool), String> {
             };
             (g("re"), g("fl"))
         }
-        _ => return Err(format!("regex attendue, reçu {}", v.type_name())),
+        _ => return Err(crate::terr!("regex expected, got {}", "regex attendue, reçu {}", v.type_name())),
     };
     if pat.is_empty() && !matches!(v, RtValue::Str(_)) {
-        return Err("regex invalide (clé 're' manquante)".into());
+        return Err(crate::terr!("invalid regex (missing 're' key)", "regex invalide (clé 're' manquante)"));
     }
     Ok((super::jre::parse(&pat, &fl)?, fl.contains('g')))
 }
@@ -85,7 +85,7 @@ pub(super) fn st_of(v: &RtValue) -> String {
 
 pub(super) fn arg<'a>(args: &'a [RtValue], i: usize, sig: &str)
     -> Result<&'a RtValue, String> {
-    args.get(i).ok_or_else(|| format!("{sig} : arg {i} manquant"))
+    args.get(i).ok_or_else(|| crate::terr!("{sig}: missing arg {i}", "{sig} : arg {i} manquant"))
 }
 
 /// `[whole, g1, …, gn]` = forme `re.exec(s)` JS (None → `none`).

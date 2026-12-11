@@ -8,7 +8,7 @@ use crate::RtValue;
 /// `jmath` dispatch — the 1st arg is the operation name.
 pub fn jmath(args: &[RtValue]) -> Result<RtValue, String> {
     let [RtValue::Str(op), rest @ ..] = args else {
-        return Err("jmath attend (op, args…)".into());
+        return Err(crate::terr!("jmath expects (op, args…)", "jmath attend (op, args…)"));
     };
     if op == "random" {
         return Ok(RtValue::Float(jrand()));
@@ -18,9 +18,9 @@ pub fn jmath(args: &[RtValue]) -> Result<RtValue, String> {
             Some(RtValue::Int(n)) => Ok(*n as f64),
             Some(RtValue::Float(x)) => Ok(*x),
             Some(v) => {
-                Err(format!("jmath : nombre attendu, reçu {}", v.type_name()))
+                Err(crate::terr!("jmath: number expected, got {}", "jmath : nombre attendu, reçu {}", v.type_name()))
             }
-            None => Err("jmath : arg manquant".into()),
+            None => Err(crate::terr!("jmath: missing arg", "jmath : arg manquant")),
         }
     };
     let x = f(0)?;

@@ -9,7 +9,7 @@ fn delim(args: &[RtValue], i: usize) -> Result<u8, String> {
     match args.get(i) {
         None => Ok(b','),
         Some(RtValue::Str(s)) if s.len() == 1 => Ok(s.as_bytes()[0]),
-        Some(v) => Err(format!("délimiteur 1 caractère, pas {}", v.type_name())),
+        Some(v) => Err(crate::terr!("delimiter 1 character, not {}", "délimiteur 1 caractère, pas {}", v.type_name())),
     }
 }
 
@@ -63,8 +63,8 @@ pub fn call_csv(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
                     .collect();
                 Ok(RtValue::list(rows))
             }
-            [v] => Err(format!("csv_read attend str, pas {}", v.type_name())),
-            _ => Err(format!("csv_read attend 1-2 args, reçu {}", args.len())),
+            [v] => Err(crate::terr!("csv_read expects str, not {}", "csv_read attend str, pas {}", v.type_name())),
+            _ => Err(crate::terr!("csv_read expects 1-2 args, got {}", "csv_read attend 1-2 args, reçu {}", args.len())),
         },
         "csv_write" => match args {
             [RtValue::Str(p), RtValue::List(rows), ..] => {
@@ -72,7 +72,7 @@ pub fn call_csv(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
                 let mut out = String::new();
                 for r in rows.lock().unwrap().iter() {
                     let RtValue::List(cells) = r else {
-                        return Err("csv_write attend list<list>".into());
+                        return Err(crate::terr!("csv_write expects list<list>", "csv_write attend list<list>"));
                     };
                     let line: Vec<String> =
                         cells.lock().unwrap().iter().map(|c| esc(&cell(c), d)).collect();
@@ -81,9 +81,9 @@ pub fn call_csv(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
                 }
                 std::fs::write(p, out).map(|_| RtValue::None).map_err(|e| format!("csv_write({p}): {e}"))
             }
-            [_, v] => Err(format!("csv_write attend (str, list), reçu {}", v.type_name())),
-            _ => Err(format!("csv_write attend 2-3 args, reçu {}", args.len())),
+            [_, v] => Err(crate::terr!("csv_write expects (str, list), got {}", "csv_write attend (str, list), reçu {}", v.type_name())),
+            _ => Err(crate::terr!("csv_write expects 2-3 args, got {}", "csv_write attend 2-3 args, reçu {}", args.len())),
         },
-        _ => Err(format!("csv inconnu: {name}")),
+        _ => Err(crate::terr!("unknown csv: {name}", "csv inconnu: {name}")),
     }
 }

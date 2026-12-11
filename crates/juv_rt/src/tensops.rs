@@ -33,7 +33,7 @@ pub fn ew(a: &RtValue, b: &RtValue, mul: bool) -> Result<RtValue, String> {
         (_, RtValue::List(_)) => ew(b, a, mul),
         _ => match (tx::num(a), tx::num(b)) {
             (Some(x), Some(y)) => Ok(RtValue::Float(if mul { x * y } else { x + y })),
-            _ => Err("opérande non numérique".into()),
+            _ => Err(crate::terr!("non-numeric operand", "opérande non numérique")),
         },
     }
 }
@@ -58,7 +58,7 @@ pub fn sum_t(a: &RtValue) -> Result<RtValue, String> {
                 *acc += f;
                 Ok(())
             }
-            _ => Err("n_sum : case non numérique".into()),
+            _ => Err(crate::terr!("n_sum: non-numeric cell", "n_sum : case non numérique")),
         }
     }
     let (mut acc, mut ints) = (0.0, true);
@@ -104,7 +104,7 @@ pub fn dot(a: &RtValue, b: &RtValue) -> Result<RtValue, String> {
                 let RtValue::Float(s) =
                     dot(r, &tx::list_of(col.into_iter().map(RtValue::Float).collect()))?
                 else {
-                    return Err("n_dot : case non numérique".into());
+                    return Err(crate::terr!("n_dot: non-numeric cell", "n_dot : case non numérique"));
                 };
                 row.push(RtValue::Float(s));
             }
@@ -112,5 +112,5 @@ pub fn dot(a: &RtValue, b: &RtValue) -> Result<RtValue, String> {
         }
         return Ok(tx::list_of(out));
     }
-    Err("n_dot : 1-D ou 2-D attendu".into())
+    Err(crate::terr!("n_dot: 1-D or 2-D expected", "n_dot : 1-D ou 2-D attendu"))
 }

@@ -13,14 +13,14 @@ const MAXPREC: usize = 200;
 pub fn call_bigf(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
     if name == "bigf" {
         let Some(x) = args.first().and_then(str_of) else {
-            return Err("bigf(n|str) attendu".into());
+            return Err(crate::terr!("bigf(n|str) expected", "bigf(n|str) attendu"));
         };
         return Ok(RtValue::Str(canon(&x)?));
     }
     let (Some(a), Some(b)) =
         (args.first().and_then(str_of), args.get(1).and_then(str_of))
     else {
-        return Err(format!("{name}(n|str, n|str) attendu"));
+        return Err(crate::terr!("{name}(n|str, n|str) expected", "{name}(n|str, n|str) attendu"));
     };
     let (ma, sa) = parse(&canon(&a)?)?;
     let (mb, sb) = parse(&canon(&b)?)?;
@@ -44,10 +44,10 @@ pub fn call_bigf(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
             let p = match args.get(2) {
                 Some(RtValue::Int(i)) => (*i).clamp(1, MAXPREC as i64) as usize,
                 None => PREC,
-                _ => return Err("bigf_div(a, b, prec?) : prec entier attendu".into()),
+                _ => return Err(crate::terr!("bigf_div(a, b, prec?): int prec expected", "bigf_div(a, b, prec?) : prec entier attendu")),
             };
             if ops::cmp(&mb, "0") == 0 {
-                return Err("division par zéro (bigf)".into());
+                return Err(crate::terr!("division by zero (bigf)", "division par zéro (bigf)"));
             }
             let q = crate::bigdiv::div(&up(&ma, sb + p), &up(&mb, sa))?;
             Ok(RtValue::Str(fmt(&q, p)))
@@ -56,7 +56,7 @@ pub fn call_bigf(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
             let s = sa.max(sb);
             Ok(RtValue::Int(ops::cmp(&up(&ma, s - sa), &up(&mb, s - sb))))
         }
-        _ => Err(format!("builtin inconnu '{name}'")),
+        _ => Err(crate::terr!("unknown builtin '{name}'", "builtin inconnu '{name}'")),
     }
 }
 
@@ -84,7 +84,7 @@ fn canon(s: &str) -> Result<String, String> {
         || !ip.bytes().all(|b| b.is_ascii_digit())
         || !fp.bytes().all(|b| b.is_ascii_digit())
     {
-        return Err(format!("float big invalide '{s}'"));
+        return Err(crate::terr!("invalid big float '{s}'", "float big invalide '{s}'"));
     }
     let ip = ip.trim_start_matches('0');
     let ip = if ip.is_empty() { "0" } else { ip };

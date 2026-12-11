@@ -46,7 +46,7 @@ pub fn cls(b: &[char], mut i: usize) -> Result<(Atom, usize), String> {
             }
         }
     }
-    Err("regex : classe '[' non fermée".into())
+    Err(crate::terr!("regex: unclosed '[' class", "regex : classe '[' non fermée"))
 }
 
 /// `* + ? {n} {n,} {n,m}` + `?` paresseux.
@@ -59,15 +59,15 @@ pub fn quant(b: &[char], i: usize) -> Result<(usize, usize, bool, usize), String
         '?' => { lo = 0; hi = 1; i += 1; }
         '{' => {
             let j = b[i..].iter().position(|&c| c == '}')
-                .ok_or("regex : '{' non fermée")?;
+                .ok_or(crate::terr!("regex: unclosed '{{'", "regex : '{{' non fermée"))?;
             let inner: String = b[i + 1..i + j].iter().collect();
             let ps: Vec<&str> = inner.split(',').collect();
-            lo = ps[0].parse().map_err(|_| "regex : {n} invalide".to_string())?;
+            lo = ps[0].parse().map_err(|_| crate::terr!("regex: invalid {{n}}", "regex : {{n}} invalide"))?;
             hi = match ps.as_slice() {
                 [_] => lo,
                 [_, e] if e.is_empty() => usize::MAX,
-                [_, e] => e.parse().map_err(|_| "regex : {,m} invalide".to_string())?,
-                _ => return Err("regex : {…} invalide".into()),
+                [_, e] => e.parse().map_err(|_| crate::terr!("regex: invalid {{,m}}", "regex : {{,m}} invalide"))?,
+                _ => return Err(crate::terr!("regex: invalid {{…}}", "regex : {{…}} invalide")),
             };
             i += j + 1;
         }

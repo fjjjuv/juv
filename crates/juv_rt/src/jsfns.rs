@@ -31,7 +31,7 @@ fn jstype(args: &[RtValue]) -> Result<RtValue, String> {
             RtValue::None => "undefined",
             _ => "object",
         }.into())),
-        _ => Err("jstype attend 1 arg".into()),
+        _ => Err(crate::terr!("jstype expects 1 arg", "jstype attend 1 arg")),
     }
 }
 
@@ -49,7 +49,7 @@ fn jnum(args: &[RtValue]) -> Result<RtValue, String> {
             }
             _ => f64::NAN,
         })),
-        _ => Err("jnum attend 1 arg".into()),
+        _ => Err(crate::terr!("jnum expects 1 arg", "jnum attend 1 arg")),
     }
 }
 
@@ -64,7 +64,7 @@ fn jint(args: &[RtValue]) -> Result<RtValue, String> {
             RtValue::Float(*f)
         }),
         [v] => Ok(v.clone()),
-        _ => Err("jint attend 1 arg".into()),
+        _ => Err(crate::terr!("jint expects 1 arg", "jint attend 1 arg")),
     }
 }
 
@@ -72,7 +72,7 @@ fn jint(args: &[RtValue]) -> Result<RtValue, String> {
 /// the base (stops at 1st invalid, `±` sign), NaN if none.
 fn jpint(args: &[RtValue]) -> Result<RtValue, String> {
     let [RtValue::Str(s), ..] = args else {
-        return Err("jpint attend (str, base?)".into());
+        return Err(crate::terr!("jpint expects (str, base?)", "jpint attend (str, base?)"));
     };
     let base = match args {
         [_, RtValue::Int(b)] if (2..=36).contains(b) => *b as u32,
@@ -99,7 +99,7 @@ fn jpint(args: &[RtValue]) -> Result<RtValue, String> {
 /// `jradix(v, b)` — `(v).toString(base)` JS : chiffres 0-9a-z.
 fn jradix(args: &[RtValue]) -> Result<RtValue, String> {
     let [RtValue::Int(n), RtValue::Int(b)] = args else {
-        return Err("jradix attend (int, base 2..36)".into());
+        return Err(crate::terr!("jradix expects (int, base 2..36)", "jradix attend (int, base 2..36)"));
     };
     let (neg, mut u) = (*n < 0, n.unsigned_abs());
     let mut s = String::new();
@@ -121,12 +121,12 @@ fn jfixed(args: &[RtValue]) -> Result<RtValue, String> {
     let (n, f) = match args {
         [v, RtValue::Int(n)] => (*n as usize, v),
         [v] => (0, v),
-        _ => return Err("jfixed attend (valeur, n?)".into()),
+        _ => return Err(crate::terr!("jfixed expects (value, n?)", "jfixed attend (valeur, n?)")),
     };
     let x = match f {
         RtValue::Int(i) => *i as f64,
         RtValue::Float(x) => *x,
-        _ => return Err("toFixed attend un nombre".into()),
+        _ => return Err(crate::terr!("toFixed expects a number", "toFixed attend un nombre")),
     };
     Ok(RtValue::Str(format!("{x:.n$}")))
 }
@@ -138,6 +138,6 @@ fn jrep1(args: &[RtValue]) -> Result<RtValue, String> {
         [RtValue::Str(s), RtValue::Str(from), RtValue::Str(to)] => {
             Ok(RtValue::Str(s.replacen(from.as_str(), to, 1)))
         }
-        _ => Err("replace attend (str, de, vers)".into()),
+        _ => Err(crate::terr!("replace expects (str, from, to)", "replace attend (str, de, vers)")),
     }
 }

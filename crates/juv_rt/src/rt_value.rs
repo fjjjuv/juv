@@ -36,7 +36,7 @@ impl RtKey {
             RtValue::Int(i) => Ok(RtKey::Int(*i)),
             RtValue::Str(s) => Ok(RtKey::Str(s.clone())),
             RtValue::Bool(b) => Ok(RtKey::Bool(*b)),
-            other => Err(format!("clé non hachable ({})", other.type_name())),
+            other => Err(crate::terr!("unhashable key ({})", "clé non hachable ({})", other.type_name())),
         }
     }
 

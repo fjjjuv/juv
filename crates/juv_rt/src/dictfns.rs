@@ -14,15 +14,15 @@ pub fn call_dictfn(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
         "get" => get(args),
         "del" => del(args),
         "items" => items(args),
-        _ => Err(format!("dictfn inconnu '{name}'")),
+        _ => Err(crate::terr!("unknown dictfn '{name}'", "dictfn inconnu '{name}'")),
     }
 }
 
 fn dict_of(args: &[RtValue]) -> Result<crate::rt_value::JuvDict, String> {
     match args.first() {
         Some(RtValue::Dict(d)) => Ok(d.clone()),
-        Some(v) => Err(format!("attendu dict, reçu {}", v.type_name())),
-        None => Err("dict attendu".into()),
+        Some(v) => Err(crate::terr!("expected dict, got {}", "attendu dict, reçu {}", v.type_name())),
+        None => Err(crate::terr!("dict expected", "dict attendu")),
     }
 }
 
@@ -56,7 +56,7 @@ fn items(args: &[RtValue]) -> Result<RtValue, String> {
 /// `has(d, k)` → bool (équivalent de `k in d`).
 fn has(args: &[RtValue]) -> Result<RtValue, String> {
     let d = dict_of(args)?;
-    let k = RtKey::of(args.get(1).ok_or("has attend (dict, clé)")?)?;
+    let k = RtKey::of(args.get(1).ok_or(crate::terr!("has expects (dict, key)", "has attend (dict, clé)"))?)?;
     let found = d.lock().unwrap().contains_key(&k);
     Ok(RtValue::Bool(found))
 }
@@ -64,7 +64,7 @@ fn has(args: &[RtValue]) -> Result<RtValue, String> {
 /// `get(d, k)` → value or none; `get(d, k, default)` → or default.
 fn get(args: &[RtValue]) -> Result<RtValue, String> {
     let d = dict_of(args)?;
-    let k = RtKey::of(args.get(1).ok_or("get attend (dict, clé, défaut?)")?)?;
+    let k = RtKey::of(args.get(1).ok_or(crate::terr!("get expects (dict, key, default?)", "get attend (dict, clé, défaut?)"))?)?;
     let default = args.get(2).cloned().unwrap_or(RtValue::None);
     let got = d.lock().unwrap().get(&k).cloned();
     Ok(got.unwrap_or(default))
@@ -76,19 +76,19 @@ fn del(args: &[RtValue]) -> Result<RtValue, String> {
     if let Some(RtValue::List(l)) = args.first() {
         let i = match args.get(1) {
             Some(RtValue::Int(i)) => *i,
-            _ => return Err("del attend (list, index int)".into()),
+            _ => return Err(crate::terr!("del expects (list, int index)", "del attend (list, index int)")),
         };
         let mut v = l.lock().unwrap();
         let n = v.len() as i64;
         let j = if i < 0 { i + n } else { i };
         if j < 0 || j >= n {
-            return Err(format!("del: index {i} hors limites"));
+            return Err(crate::terr!("del: index {i} out of bounds", "del: index {i} hors limites"));
         }
         v.remove(j as usize);
         return Ok(RtValue::None);
     }
     let d = dict_of(args)?;
-    let k = RtKey::of(args.get(1).ok_or("del attend (dict, clé)")?)?;
+    let k = RtKey::of(args.get(1).ok_or(crate::terr!("del expects (dict, key)", "del attend (dict, clé)"))?)?;
     d.lock().unwrap().remove(&k);
     Ok(RtValue::None)
 }

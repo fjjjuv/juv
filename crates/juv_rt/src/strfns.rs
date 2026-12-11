@@ -25,7 +25,7 @@ pub fn call_strfn(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
                     .map(|b| s[..b].chars().count() as i64)
                     .unwrap_or(-1),
             )),
-            _ => Err("find attend (str, str)".into()),
+            _ => Err(crate::terr!("find expects (str, str)", "find attend (str, str)")),
         },
         "count" => match args {
             [RtValue::Str(s), RtValue::Str(sub)] => Ok(RtValue::Int(if sub.is_empty() {
@@ -33,9 +33,9 @@ pub fn call_strfn(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
             } else {
                 s.matches(sub.as_str()).count() as i64
             })),
-            _ => Err("count attend (str, str)".into()),
+            _ => Err(crate::terr!("count expects (str, str)", "count attend (str, str)")),
         },
-        _ => Err(format!("strfn inconnu '{name}'")),
+        _ => Err(crate::terr!("unknown strfn '{name}'", "strfn inconnu '{name}'")),
     }
 }
 
@@ -52,8 +52,8 @@ fn split(args: &[RtValue]) -> Result<RtValue, String> {
                 .map(|w| RtValue::Str(w.to_string()))
                 .collect(),
         )),
-        [v, ..] => Err(format!("split attend str, reçu {}", v.type_name())),
-        _ => Err("split attend (str, sep?)".into()),
+        [v, ..] => Err(crate::terr!("split expects str, got {}", "split attend str, reçu {}", v.type_name())),
+        _ => Err(crate::terr!("split expects (str, sep?)", "split attend (str, sep?)")),
     }
 }
 
@@ -63,7 +63,7 @@ fn replace(args: &[RtValue]) -> Result<RtValue, String> {
         [RtValue::Str(s), RtValue::Str(from), RtValue::Str(to)] => {
             Ok(RtValue::Str(s.replace(from.as_str(), to)))
         }
-        _ => Err("replace attend (str, de, vers)".into()),
+        _ => Err(crate::terr!("replace expects (str, from, to)", "replace attend (str, de, vers)")),
     }
 }
 
@@ -74,7 +74,7 @@ fn pred2(
 ) -> Result<RtValue, String> {
     match args {
         [RtValue::Str(a), RtValue::Str(b)] => Ok(RtValue::Bool(f(a, b))),
-        _ => Err("attendu (str, str)".into()),
+        _ => Err(crate::terr!("expected (str, str)", "attendu (str, str)")),
     }
 }
 
@@ -85,7 +85,7 @@ fn one_str(
 ) -> Result<RtValue, String> {
     match args {
         [RtValue::Str(s)] => Ok(RtValue::Str(f(s))),
-        [v] => Err(format!("attendu str, reçu {}", v.type_name())),
-        _ => Err("attendu 1 arg".into()),
+        [v] => Err(crate::terr!("expected str, got {}", "attendu str, reçu {}", v.type_name())),
+        _ => Err(crate::terr!("expected 1 arg", "attendu 1 arg")),
     }
 }

@@ -17,7 +17,7 @@ pub fn call_agg(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
         "join" => join(args),
         "upper" => map_str(args, |s| s.to_uppercase()),
         "lower" => map_str(args, |s| s.to_lowercase()),
-        _ => Err(format!("agg inconnu '{name}'")),
+        _ => Err(crate::terr!("unknown agg '{name}'", "agg inconnu '{name}'")),
     }
 }
 
@@ -33,7 +33,7 @@ fn fold(
     let items = extract(args)?;
     if items.is_empty() {
         if !allow_empty {
-            return Err("agrégat sur collection vide".into());
+            return Err(crate::terr!("aggregate on empty collection", "agrégat sur collection vide"));
         }
         return Ok(RtValue::Int(0));
     }
@@ -46,7 +46,7 @@ fn fold(
                 all_int = false;
                 acc = f(acc, *x);
             }
-            other => return Err(format!("{} non numérique", other.type_name())),
+            other => return Err(crate::terr!("{} not numeric", "{} non numérique", other.type_name())),
         }
     }
     let r = out(acc);
@@ -73,8 +73,8 @@ fn reverse(args: &[RtValue]) -> Result<RtValue, String> {
             Ok(RtValue::list(v))
         }
         [RtValue::Str(s)] => Ok(RtValue::Str(s.chars().rev().collect())),
-        [v] => Err(format!("reverse({}) invalide", v.type_name())),
-        _ => Err("reverse attend 1 arg".into()),
+        [v] => Err(crate::terr!("reverse({}) invalid", "reverse({}) invalide", v.type_name())),
+        _ => Err(crate::terr!("reverse expects 1 arg", "reverse attend 1 arg")),
     }
 }
 
@@ -90,14 +90,14 @@ fn join(args: &[RtValue]) -> Result<RtValue, String> {
                 l.lock().unwrap().iter().map(|v| format!("{v}")).collect();
             Ok(RtValue::Str(parts.join("")))
         }
-        _ => Err("join attend (list, sep?)".into()),
+        _ => Err(crate::terr!("join expects (list, sep?)", "join attend (list, sep?)")),
     }
 }
 
 fn map_str(args: &[RtValue], f: impl Fn(&str) -> String) -> Result<RtValue, String> {
     match args {
         [RtValue::Str(s)] => Ok(RtValue::Str(f(s))),
-        [v] => Err(format!("attendu str, reçu {}", v.type_name())),
-        _ => Err("attendu 1 arg".into()),
+        [v] => Err(crate::terr!("expected str, got {}", "attendu str, reçu {}", v.type_name())),
+        _ => Err(crate::terr!("expected 1 arg", "attendu 1 arg")),
     }
 }
