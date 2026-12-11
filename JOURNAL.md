@@ -9,10 +9,10 @@ propre + HEAD==origin/master) → builds win+musl×2 → Inno →
 tar.gz/run/deb → tag+push → release GitHub (créée ou réutilisée) →
 9 assets (remplacés si existants — idempotent) → **gist PATCH** →
 réinstall locale. Filet CI : job `gist` dans `juv-release.yml`
-patch le gist aussi — mais il faut un secret `GIST_TOKEN` (PAT
-scope gist ; `GITHUB_TOKEN` ne peut pas écrire les gists) — sans
-lui, étape sautée en silence. `python` requis sur la machine
-(parsing JSON API uniquement).
+patch le gist aussi — secret `GIST_TOKEN` créé via API
+(sealed box, clé publique du repo ; `GITHUB_TOKEN` ne peut pas
+écrire les gists) → même un `git push origin v*` seul couvre
+tout. `python` requis sur la machine (parsing JSON API).
 
 ## Release v0.1.4 (post-salves VM + examples)
 
