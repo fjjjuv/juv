@@ -12,19 +12,30 @@ pub fn build_lib(c_src: &str, lib_path: &Path) -> Result<(), String> {
         .ok_or_else(|| "aucun compilateur C (cc/gcc/clang) sur le PATH".to_string())?;
     let src_path = lib_path.with_extension("c");
     std::fs::write(&src_path, c_src).map_err(|e| e.to_string())?;
-    let mut cmd = Command::new(&cc);
-    cmd.arg("-O2").arg("-shared");
-    if cfg!(unix) {
-        cmd.arg("-fPIC");
-    }
-    cmd.arg("-o").arg(lib_path).arg(&src_path);
-    let out = cmd.output().map_err(|e| e.to_string())?;
-    if !out.status.success() {
-        return Err(format!(
-            "{}: {}",
-            cc,
-            String::from_utf8_lossy(&out.stderr)
-        ));
+    // -O3 -march=native : vectorise les boucles n_* sur la machine
+    // locale (la dll est un cache — jamais distribuée). Repli -O2
+    // si le compilateur ne connaît pas `-march=native`.
+    for flags in [["-O3", "-march=native"], ["-O2", ""]] {
+        let mut cmd = Command::new(&cc);
+        cmd.arg(flags[0]).arg("-shared");
+        if !flags[1].is_empty() {
+            cmd.arg(flags[1]);
+        }
+        if cfg!(unix) {
+            cmd.arg("-fPIC");
+        }
+        cmd.arg("-o").arg(lib_path).arg(&src_path);
+        let out = cmd.output().map_err(|e| e.to_string())?;
+        if out.status.success() {
+            return Ok(());
+        }
+        if flags[0] == "-O2" {
+            return Err(format!(
+                "{}: {}",
+                cc,
+                String::from_utf8_lossy(&out.stderr)
+            ));
+        }
     }
     Ok(())
 }

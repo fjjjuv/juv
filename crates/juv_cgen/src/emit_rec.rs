@@ -27,9 +27,12 @@ fn hits_call(g: &Graph, id: NodeId, name: &str) -> bool {
     hit
 }
 
-/// Si `body` appelle `name` (récursion directe — mutuelle entre fns
-/// cristallisées est couverte : chaque fn compte son propre cadre),
-/// renvoie `w` renommé `juvimpl_<n>` + le wrapper compteur.
+/// Si `body` appelle `name` (récursion directe), renvoie `w`
+/// transformé : la fn renommée `juvimpl_<n>` porte la garde de
+/// profondeur À SON ENTRÉE (inc+test, dec via `cleanup` — couvre
+/// tous les `return`), et ses auto-appels appellent `juvimpl_<n>`
+/// DIRECTEMENT (1 couche d'appel par récursion au lieu de 2).
+/// `juv_<n>` reste comme simple relais pour les appelants externes.
 pub(crate) fn wrap_if_rec(
     g: &Graph,
     name: &str,
@@ -47,6 +50,23 @@ pub(crate) fn wrap_if_rec(
         &format!("int64_t {}", c_name(name)),
         &format!("static int64_t {imp}"),
         1,
+    );
+    // Garde en tête du corps : compteur + var cleanup qui
+    // décrémente à tout `return` du corps émis.
+    if let Some(open) = w.find('{') {
+        w.insert_str(
+            open + 1,
+            concat!(
+                "if(++juv_d>5000){juv_err=9;--juv_d;return 0;}",
+                "int64_t __gd __attribute__((cleanup(juv_ddec)))=0;",
+                "(void)__gd;"
+            ),
+        );
+    }
+    // Auto-appels internes → `juvimpl_<n>` direct (zéro wrapper).
+    w = w.replace(
+        &format!("{}(", c_name(name)),
+        &format!("{imp}("),
     );
     let (wargs, cargs): (String, String) = if arr {
         ("int64_t* a".into(), "a".into())
@@ -73,7 +93,7 @@ pub(crate) fn wrap_if_rec(
         )
     };
     w += &format!(
-        "int64_t {}({wargs}){{if(++juv_d>5000){{juv_err=9;--juv_d;return 0;}}int64_t r={imp}({cargs});--juv_d;return r;}}\n",
+        "int64_t {}({wargs}){{return {imp}({cargs});}}\n",
         c_name(name)
     );
     w

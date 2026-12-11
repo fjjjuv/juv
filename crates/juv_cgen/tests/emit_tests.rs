@@ -32,9 +32,13 @@ fn emits_fib_recursion() {
     )
     .unwrap_or_else(|| panic!("fib devrait émettre"));
     assert_eq!(ret, Ty::Int);
-    assert!(c.contains("int64_t juv_fib(int64_t n)"));
+    // Fn auto-récursive : impl renommée + garde à l'entrée +
+    // auto-appels directs + wrapper relais externe.
+    assert!(c.contains("static int64_t juvimpl_fib(int64_t n)"));
     assert!(c.contains("if ((n < 2LL))"));
-    assert!(c.contains("juv_fib((n - 1LL)) + juv_fib((n - 2LL))"));
+    assert!(c.contains("juvimpl_fib((n - 1LL)) + juvimpl_fib((n - 2LL))"));
+    assert!(c.contains("++juv_d>5000"));
+    assert!(c.contains("int64_t juv_fib(int64_t n){return juvimpl_fib(n);}"));
 }
 
 #[test]

@@ -69,27 +69,35 @@ pub(crate) const PREAMBLE: &str = concat!(
     // auto-récursives passent par un wrapper compteur ; dépassement
     // → `juv_err=9`, même plafond que l'interpréteur (5000).
     "static _Thread_local int juv_d;\n",
+    // Décrément de juv_d via `cleanup` : exécuté à la sortie du
+    // scope de la var __gd sur TOUT `return` de `juvimpl_*`.
+    "static void juv_ddec(int64_t*p){(void)p;--juv_d;}\n",
     // n_* 1-D float : buffers `[err|len|cap|data…]` de doubles —
-    // alloués (le programme peut en garder plusieurs vivants).
+    // jamais libérés (référence possible partout) → arène statique
+    // bump 32Mio ; au-delà, repli malloc. Évite l'appel système.
+    "static char juv_arena[33554432];static size_t juv_arenap=0;\n",
+    "static void*juv_nalloc(int64_t n){size_t b=(size_t)(n+3)*8;",
+    "void*r=juv_arenap+b<=sizeof(juv_arena)?juv_arena+juv_arenap:0;",
+    "if(r)juv_arenap+=b;else r=malloc(b);return r;}\n",
     "static int64_t juv_nt1(int64_t n,double f){if(n<0)n=0;",
-    "int64_t*b=malloc((n+3)*8);b[0]=0;b[1]=n;b[2]=n;",
+    "int64_t*b=juv_nalloc(n);b[0]=0;b[1]=n;b[2]=n;",
     "double*d=(double*)(b+3);for(int64_t i=0;i<n;i++)d[i]=f;",
     "return(int64_t)b;}\n",
     "static int64_t juv_nmul(int64_t a,int64_t b){",
     "int64_t*A=(int64_t*)a,*B=(int64_t*)b;int64_t n=A[1];",
     "if(B[1]!=n){juv_err=6;return 0;}",
-    "int64_t*r=malloc((n+3)*8);r[0]=0;r[1]=n;r[2]=n;",
+    "int64_t*r=juv_nalloc(n);r[0]=0;r[1]=n;r[2]=n;",
     "double*x=(double*)(A+3),*y=(double*)(B+3),*z=(double*)(r+3);",
     "for(int64_t i=0;i<n;i++)z[i]=x[i]*y[i];return(int64_t)r;}\n",
     "static int64_t juv_nadd(int64_t a,int64_t b){",
     "int64_t*A=(int64_t*)a,*B=(int64_t*)b;int64_t n=A[1];",
     "if(B[1]!=n){juv_err=6;return 0;}",
-    "int64_t*r=malloc((n+3)*8);r[0]=0;r[1]=n;r[2]=n;",
+    "int64_t*r=juv_nalloc(n);r[0]=0;r[1]=n;r[2]=n;",
     "double*x=(double*)(A+3),*y=(double*)(B+3),*z=(double*)(r+3);",
     "for(int64_t i=0;i<n;i++)z[i]=x[i]+y[i];return(int64_t)r;}\n",
     "static int64_t juv_nmuls(int64_t a,double s,int64_t m){",
     "int64_t*A=(int64_t*)a;int64_t n=A[1];",
-    "int64_t*r=malloc((n+3)*8);r[0]=0;r[1]=n;r[2]=n;",
+    "int64_t*r=juv_nalloc(n);r[0]=0;r[1]=n;r[2]=n;",
     "double*x=(double*)(A+3),*z=(double*)(r+3);",
     "for(int64_t i=0;i<n;i++)z[i]=m?x[i]*s:x[i]+s;return(int64_t)r;}\n",
     "static double juv_nsum(int64_t a){int64_t*A=(int64_t*)a;",
