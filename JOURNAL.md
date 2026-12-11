@@ -1,5 +1,68 @@
 # JOURNAL — Juv : détail historique du développement
 
+## Salve « juvimpl directs + -O3 march=native + arène n_* » (post-0.1.3)
+
+Re-mesure de zéro (machine bruyante, écarts ±50% d'un run à l'autre —
+les ordres de grandeur restent stables) : baseline v0.1.3
+fib ~21–98ms, calls ~3–14ms, loop ~2–8ms, tens ~30–115ms,
+par ~25–75ms ; refs Rust -O fib ~8–11ms, calls ~2–7ms, tens ~9–22ms ;
+Node ~34–104ms ; Python ~350–516ms (benchs commités `tmp_*`).
+
+**Trois optimisations livrées** (commit `cc1727b`) :
+
+1. **Garde récursion dans `juvimpl`** (`emit_rec.rs`, 100 ln) :
+   le compteur `juv_d` + le check `>5000` migrent du wrapper
+   `juv_<n>` vers le corps `juvimpl_<n>` ; les self-calls internes
+   sont réécrits en `juvimpl_<n>(` direct (plus de double passe
+   wrapper) ; décrément garanti sur TOUT chemin de retour par
+   `int64_t __gd __attribute__((cleanup(juv_ddec)))=0;`
+   (attribut GNU cleanup — fonctionne aussi via `juvimpl` direct).
+   Le wrapper devient `return juvimpl_<n>(cargs);` — une seule
+   couche d'appel par récursion.
+2. **`-O3 -march=native`** (`build.rs`) : tenté en premier, repli
+   `-O2` si le compilateur refuse — la dll est un cache local
+   jamais distribué → vectorisation AVX des boucles `n_*` safe.
+3. **Arène bump `juv_nalloc`** (`cgen_preamble.rs`) : tampon
+   statique 32 Mo + pointeur bump ; `n_tensor/n_mul/n_add/n_scale`
+   allouent en ~5ns au lieu d'un `malloc` (repli `malloc` au-delà
+   de 32 Mo). `tmp_tens` fait 40 allocations de 800 Ko → arène.
+
+**Gains mesurés (chaud, --time)** : fib eval ~21ms → **13.8ms**
+après -O3 (sous Node ~34-43ms, sous Rust -O ~8-11ms — même
+magnitude) ; tens 44ms → **30-39ms** (arène). calls ~4.3ms,
+loop ~3.4ms inchangés.
+
+**Cold start (premier run = gcc one-shot, cache miss)** mesuré :
+fib 1199ms, calls 648ms, loop 683ms, tens 1515ms → tout sous 2s,
+absorbé une fois par version de programme (`.cg.sha`).
+
+**Éliminé** (commit `3dcc862`) : `juv trace` pré-chauffe désormais
+le cristal — après sauvegarde `.gspdb`/`.juvtraces` il recharge la
+carte (`load_crystal`) + les preuves (`set_cs_proofs`) et appelle
+`crystal_codegen` → la dll est compilée DANS le trace (message
+`[cristal → N fn pré-compilées]`), le `juv run` suivant est chaud
+directement (warm.juv : trace → run = **4.7ms**, zéro attente gcc).
+Piège corrigé à mi-parcours : `CRYSTAL`/`CSPROOFS` ne sont peuplés
+qu'au `load()` du run — pendant `trace` la carte est vide → premier
+essai ne compilait rien (silencieux). Recharger les artefacts
+fraîchement écrits résout le premier trace autant que les suivants.
+Module refusé par le périmètre : pas de gcc payé, pas de message —
+propre.
+
+**Batterie QA supplémentaire** : parité interprété/natif OK sur
+retours anticipés + mutation (e5), boucle+mod+mutation (e6),
+shadowing global/local (e7), division par zéro (e8, rc=1 des deux
+côtés), unicode + int64 overflow wrap (`9223372036854775800+7`
+→ `...807` identique) ; dll corrompue → erreur FR + repair
+(rebuild 41707→42268 octets) ; garde `sumd(6000)` →
+`récursion trop profonde (max 5000)` rc=1, stderr propre.
+
+Tests : emit_tests **19/19** (`emits_fib_recursion` mis à jour
+sur la nouvelle structure), golden **17/17**, workspace vert.
+Note transparence : `emit_tests.rs` fait 298 lignes (déjà 294
+avant — violation pré-existante de la règle 150, à scinder plus
+tard ; fichiers src/ touchés : 100/109/61 lignes, conformes).
+
 ## Salve « promotion Int→Float + Ident-reads » → v0.1.3
 
 Re-mesure honnête du plateau précédent (3 runs à chaud, wall-clock

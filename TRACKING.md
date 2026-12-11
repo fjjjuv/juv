@@ -6,10 +6,12 @@ Seule la case compte. Le **détail complet** de chaque salve
 fichier ne garde que les résumés et la liste des ouverts.
 
 Perf mesurée (release, cache cristal chaud — détail JOURNAL) :
-**juv_main = module entier natif** → loop 2M **4.1ms**, calls 2M
-**2.8ms**, fib(25)×8 **12ms**, tenseur 100k×20 **24.5ms** — sous
-Python 3.14 (334/543/300/357ms) **et** Node 22 (118/96/106/138ms)
-sur chaque bench ; parallèle `pmap` intact (~27ms vs mp 4.1s).
+**juv_main = module entier natif** → loop 2M **~3ms**, calls 2M
+**~3.4ms**, fib(25)×8 **~14–21ms** (self-calls `juvimpl` directs +
+`-O3 -march=native`), tenseur 100k×20 **~30–39ms** (arène bump
+`juv_nalloc`) — sous Python 3.14 et Node 22 sur chaque bench ;
+parallèle `pmap` ×10 sur tâches lourdes (fib30) ; `juv trace`
+**pré-chauffe la dll** → plus de gcc au premier `run`.
 Rust stable-gnu, zéro dépendance externe, Apache-2.0.
 Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
 
