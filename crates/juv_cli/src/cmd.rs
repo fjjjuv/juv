@@ -423,6 +423,19 @@ pub fn trace(path: Option<&String>, text: bool, vm: bool) -> i32 {
             if let Err(e) = juv_eval::save_traces(&tp) {
                 eprintln!("traces non sauvées: {e}");
             }
+            // Pré-chauffe : `.juvtraces`/`.gspdb` viennent d'être
+            // sauvés — recharger la carte cristal + les preuves et
+            // compiler maintenant (une fois) rend le prochain
+            // `juv run` chaud : plus de gcc au premier run.
+            if let Err(e) = juv_eval::load_crystal(&tp) {
+                eprintln!("cristal: {e}");
+            }
+            juv_eval::set_cs_proofs(g.proofs.clone());
+            let libp = juv_cgen::lib_path_for(Path::new(path.as_str()));
+            let n = juv_eval::crystal_codegen(&g, root, &libp);
+            if n > 0 {
+                eprintln!("[cristal → {n} fn pré-compilées]");
+            }
             0
         }
         Err(code) => code,
