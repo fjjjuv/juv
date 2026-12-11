@@ -1,14 +1,14 @@
-//! Corps du lexer : lignes logiques puis tokenisation.
+//! Lexer core: logical lines then tokenization.
 //!
-//! Deux passes : `logical_lines` joint les lignes coupées à
-//! l'intérieur de `()[]{}` et enlève les commentaires (quote-aware) ;
-//! puis chaque ligne logique donne Indent/Dedent + tokens + Newline.
+//! Two passes: `logical_lines` joins lines split inside `()[]{}`
+//! and strips comments (quote-aware); then each logical line yields
+//! Indent/Dedent + tokens + Newline.
 
 use super::line::lex_line;
 use crate::token::{Token, TokenKind};
 use crate::{Span, SyntaxError};
 
-/// Lexe un fichier source complet en tokens.
+/// Lexes a whole source file into tokens.
 pub fn lex(src: &str) -> Result<Vec<Token>, SyntaxError> {
     let mut tokens = Vec::new();
     let mut indents: Vec<u32> = vec![0];
@@ -31,11 +31,11 @@ pub fn lex(src: &str) -> Result<Vec<Token>, SyntaxError> {
     Ok(tokens)
 }
 
-/// Joint les lignes physiques en lignes logiques :
-/// - `#` coupe le commentaire, sauf à l'intérieur d'une chaîne ;
-/// - si `()[]{}` reste ouvert en fin de ligne, la ligne suivante
-///   continue l'instruction (appels/listes multi-lignes) ;
-/// - lignes vides/commentaires ignorées.
+/// Joins physical lines into logical lines:
+/// - `#` cuts the comment, unless inside a string;
+/// - if `()[]{}` remains open at end of line, the next line
+///   continues the statement (multi-line calls/lists);
+/// - empty/comment-only lines are skipped.
 fn logical_lines(src: &str) -> Vec<(u32, String)> {
     let mut out = Vec::new();
     let mut buf = String::new();
@@ -68,7 +68,7 @@ fn logical_lines(src: &str) -> Vec<(u32, String)> {
     out
 }
 
-/// Enlève un commentaire `#...` en ignorant le contenu des chaînes.
+/// Strips a `#...` comment, ignoring string contents.
 fn strip_comment(line: &str) -> &str {
     let mut quote = None;
     let mut esc = false;
@@ -85,7 +85,7 @@ fn strip_comment(line: &str) -> &str {
     line
 }
 
-/// Solde `( [ {` − `) ] }` hors chaînes.
+/// Balance of `( [ {` − `) ] }` outside strings.
 fn bracket_delta(line: &str) -> i32 {
     let mut d = 0;
     let mut quote = None;
@@ -104,7 +104,8 @@ fn bracket_delta(line: &str) -> i32 {
     d
 }
 
-/// Compare l'indentation courante à la pile et émet Indent/Dedent.
+/// Compares the current indentation to the stack and emits
+/// Indent/Dedent.
 fn emit_indent(
     tokens: &mut Vec<Token>,
     indents: &mut Vec<u32>,
@@ -123,7 +124,7 @@ fn emit_indent(
         }
         if *indents.last().unwrap() != indent {
             return Err(SyntaxError {
-                msg: "indentation incohérente".into(),
+                msg: "inconsistent indentation".into(),
                 span: sp,
             });
         }

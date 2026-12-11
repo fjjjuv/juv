@@ -1,4 +1,4 @@
-//! Assignations : `x = v`, `mut x`, `x += v`, cibles index/attr.
+//! Assignments: `x = v`, `mut x`, `x += v`, index/attr targets.
 
 use super::expr::{parse_expr, parse_expr_or_tuple};
 use super::Parser;
@@ -6,20 +6,20 @@ use crate::ast::{Expr, ExprKind, StmtKind};
 use crate::token::TokenKind;
 use crate::SyntaxError;
 
-/// `[mut] x [: ty] = v` — inclut `a = b = v` (chaînage) et tuples.
+/// `[mut] x [: ty] = v` — includes `a = b = v` (chaining) and tuples.
 pub(crate) fn parse_assign(
     p: &mut Parser,
     mutable: bool,
 ) -> Result<StmtKind, SyntaxError> {
     let name = match p.bump() {
         TokenKind::Ident(n) => n,
-        _ => return Err(p.err("identifiant attendu")),
+        _ => return Err(p.err("expected identifier")),
     };
     if p.eat(&TokenKind::Colon) {
-        parse_expr(p)?; // annotation de type : lue, ignorée pour l'instant
+        parse_expr(p)?; // type annotation: read, ignored for now
     }
     p.expect(&TokenKind::Assign)?;
-    // `a = b = v` — cibles supplémentaires `Ident =` en chaîne
+    // `a = b = v` — extra `Ident =` targets in a chain
     let mut names = vec![name];
     while matches!(p.peek(), TokenKind::Ident(_))
         && matches!(p.peek_n(1), TokenKind::Assign)
@@ -30,7 +30,7 @@ pub(crate) fn parse_assign(
         }
         p.bump(); // '='
     }
-    let value = parse_expr_or_tuple(p)?; // `x = 1, 2` → tuple (liste)
+    let value = parse_expr_or_tuple(p)?; // `x = 1, 2` → tuple (list)
     if names.len() == 1 {
         Ok(StmtKind::Assign { name: names.pop().unwrap(), mutable, value })
     } else {
@@ -38,7 +38,7 @@ pub(crate) fn parse_assign(
     }
 }
 
-/// Statement-expression : `e`, `e += v`, `e.x = v`, `l[i] = v`.
+/// Expression statement: `e`, `e += v`, `e.x = v`, `l[i] = v`.
 pub(crate) fn parse_expr_stmt(
     p: &mut Parser,
     sp: crate::Span,
@@ -71,11 +71,11 @@ pub(crate) fn parse_expr_stmt(
                 name,
                 value: aug,
             },
-            _ => return Err(p.err("cible d'assignation composée invalide")),
+            _ => return Err(p.err("invalid compound assignment target")),
         });
     }
     if p.eat(&TokenKind::Assign) {
-        // Cible : index `l[i] = v` / attr `o.x = v` (Ident déjà traité)
+        // Target: index `l[i] = v` / attr `o.x = v` (Ident already handled)
         return match e.kind {
             ExprKind::Index { obj, index } => {
                 let value = parse_expr(p)?;
@@ -89,13 +89,13 @@ pub(crate) fn parse_expr_stmt(
                 let value = parse_expr(p)?;
                 Ok(StmtKind::AttrAssign { obj: *obj, name, value })
             }
-            _ => Err(p.err("cible d'assignation invalide")),
+            _ => Err(p.err("invalid assignment target")),
         };
     }
     Ok(StmtKind::Expr(e))
 }
 
-/// Consomme un token d'assignation composée et rend l'op de base.
+/// Consumes a compound-assignment token and returns the base op.
 fn eat_aug(p: &mut Parser) -> Option<crate::ast::BinOp> {
     let op = match p.peek() {
         TokenKind::AddEq => crate::ast::BinOp::Add,

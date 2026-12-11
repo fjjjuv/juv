@@ -1,20 +1,20 @@
-//! Définition des tokens Juv.
+//! Juv token definitions.
 
 use crate::Span;
 
-/// Type d'un token lexical.
+/// Kind of a lexical token.
 #[derive(Debug, Clone, PartialEq)]
 pub enum TokenKind {
-    // Littéraux
+    // Literals
     Int(i64),
     Float(f64),
     Str(String),
-    /// f"..." — le contenu brut, interpolation résolue au parse
+    /// f"..." — raw contents, interpolation resolved at parse
     FStr(String),
     Bool(bool),
     NoneLit,
 
-    // Identifiants et mots-clés
+    // Identifiers and keywords
     Ident(String),
     Def,
     If,
@@ -48,15 +48,15 @@ pub enum TokenKind {
     Global,
     With,
     Case,
-    /// `foreign "lib": f(a) -> ty` — déclaration FFI (B8)
+    /// `foreign "lib": f(a) -> ty` — FFI declaration (B8)
     Foreign,
 
-    // Structure de ligne / blocs
+    // Line/block structure
     Newline,
     Indent,
     Dedent,
 
-    // Ponctuation
+    // Punctuation
     Colon,     // :
     Comma,     // ,
     LParen,    // (
@@ -68,9 +68,9 @@ pub enum TokenKind {
     Arrow,     // ->
     Question,  // ?
     Dot,       // .
-    At,        // @ (décorateurs)
+    At,        // @ (decorators)
 
-    // Opérateurs
+    // Operators
     Assign,    // =
     Plus, Minus, Star, Slash, Percent,
     Pow,       // **
@@ -78,14 +78,14 @@ pub enum TokenKind {
     Eq,        // ==
     Ne,        // !=
     Lt, Gt, Le, Ge,
-    // Assignations composées
+    // Compound assignments
     AddEq, SubEq, MulEq, DivEq, ModEq,  // += -= *= /= %=
     PowEq, FloorDivEq,                  // **= //=
 
     Eof,
 }
 
-/// Un token avec sa position source.
+/// A token with its source position.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Token {
     pub kind: TokenKind,

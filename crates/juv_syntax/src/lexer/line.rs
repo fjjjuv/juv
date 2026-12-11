@@ -1,12 +1,12 @@
-//! Tokenisation d'une ligne logique : nombres, chaînes (dont f-strings),
-//! identifiants, opérateurs.
+//! Tokenization of one logical line: numbers, strings (incl.
+//! f-strings), identifiers, operators.
 
 use super::words::{operator, word};
 use super::Cursor;
 use crate::token::{Token, TokenKind};
 use crate::{Span, SyntaxError};
 
-/// Lexe le contenu d'une ligne (hors indentation).
+/// Lexes the contents of a line (excluding indentation).
 pub(crate) fn lex_line(
     line: &str,
     line_no: u32,
@@ -60,13 +60,13 @@ fn number(cur: &mut Cursor, line: u32, col0: u32) -> Result<TokenKind, SyntaxErr
         span: Span::new(line, col0 + cur.col),
     };
     if is_float {
-        s.parse().map(TokenKind::Float).map_err(|_| err("float invalide"))
+        s.parse().map(TokenKind::Float).map_err(|_| err("invalid float"))
     } else {
-        s.parse().map(TokenKind::Int).map_err(|_| err("entier invalide"))
+        s.parse().map(TokenKind::Int).map_err(|_| err("invalid integer"))
     }
 }
 
-/// Chaîne `'`/`"` ; si `fstring`, produit `TokenKind::FStr`.
+/// `'`/`"` string; if `fstring`, produces `TokenKind::FStr`.
 fn string(
     cur: &mut Cursor,
     q: char,
@@ -74,7 +74,7 @@ fn string(
     line: u32,
     col0: u32,
 ) -> Result<TokenKind, SyntaxError> {
-    cur.next(); // quote ouvrante
+    cur.next(); // opening quote
     let mut s = String::new();
     loop {
         match cur.next() {
@@ -92,7 +92,7 @@ fn string(
         }
     }
     Err(SyntaxError {
-        msg: "chaîne non terminée".into(),
+        msg: "unterminated string".into(),
         span: Span::new(line, col0 + cur.col),
     })
 }

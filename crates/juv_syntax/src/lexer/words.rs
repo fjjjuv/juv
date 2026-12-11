@@ -1,10 +1,10 @@
-//! Lexing des identifiants, mots-clés et opérateurs.
+//! Lexing of identifiers, keywords and operators.
 
 use super::Cursor;
 use crate::token::TokenKind;
 use crate::{Span, SyntaxError};
 
-/// Identifiant ou mot-clé.
+/// Identifier or keyword.
 pub fn word(cur: &mut Cursor) -> TokenKind {
     let mut s = String::new();
     while let Some(c) = cur.peek() {
@@ -56,10 +56,10 @@ pub fn word(cur: &mut Cursor) -> TokenKind {
     }
 }
 
-/// Opérateur ou ponctuation : consomme 1 ou 2 caractères.
+/// Operator or punctuation: consumes 1 or 2 characters.
 pub fn operator(cur: &mut Cursor, line: u32, col0: u32) -> Result<TokenKind, SyntaxError> {
     let c = cur.next().unwrap();
-    // Cas à 2 caractères : on regarde d'abord le suivant.
+    // Two-character cases: look at the next char first.
     let kind = match c {
         '=' => maybe_two(cur, '=', TokenKind::Eq, TokenKind::Assign),
         '!' => match cur.peek() {
@@ -67,7 +67,7 @@ pub fn operator(cur: &mut Cursor, line: u32, col0: u32) -> Result<TokenKind, Syn
                 cur.next();
                 TokenKind::Ne
             }
-            _ => return Err(err("'!' seul non supporté", line, col0 + cur.col)),
+            _ => return Err(err("lone '!' not supported", line, col0 + cur.col)),
         },
         '<' => maybe_two(cur, '=', TokenKind::Le, TokenKind::Lt),
         '>' => maybe_two(cur, '=', TokenKind::Ge, TokenKind::Gt),
@@ -118,13 +118,14 @@ pub fn operator(cur: &mut Cursor, line: u32, col0: u32) -> Result<TokenKind, Syn
         '.' => TokenKind::Dot,
         '@' => TokenKind::At,
         other => {
-            return Err(err(&format!("caractère inattendu '{other}'"), line, col0 + cur.col))
+            return Err(err(&format!("unexpected character '{other}'"), line, col0 + cur.col))
         }
     };
     Ok(kind)
 }
 
-/// Si le prochain char est `want`, consomme et retourne `two`, sinon `one`.
+/// If the next char is `want`, consumes it and returns `two`,
+/// else `one`.
 fn maybe_two(cur: &mut Cursor, want: char, two: TokenKind, one: TokenKind) -> TokenKind {
     if cur.eat(want) {
         two

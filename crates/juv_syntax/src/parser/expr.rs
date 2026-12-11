@@ -1,5 +1,5 @@
-//! Parsing des expressions : chaîne de priorité (or → and → cmp →
-//! add → mul → unary → postfix). Les atomes sont dans `atom.rs`.
+//! Expression parsing: precedence chain (or → and → cmp →
+//! add → mul → unary → postfix). Atoms live in `atom.rs`.
 
 use super::atom::parse_postfix;
 use super::Parser;
@@ -7,12 +7,12 @@ use crate::ast::{BinOp, Expr, ExprKind, UnOp};
 use crate::token::TokenKind;
 use crate::SyntaxError;
 
-/// Entrée : expression (priorité la plus basse).
+/// Entry: expression (lowest precedence).
 pub fn parse_expr(p: &mut Parser) -> Result<Expr, SyntaxError> {
     parse_ternary(p)
 }
 
-/// `a if c else b` — le plus lâche de tous, assoc droite.
+/// `a if c else b` — loosest of all, right-associative.
 fn parse_ternary(p: &mut Parser) -> Result<Expr, SyntaxError> {
     let lhs = parse_or(p)?;
     if matches!(p.peek(), TokenKind::If) {
@@ -33,9 +33,9 @@ fn parse_ternary(p: &mut Parser) -> Result<Expr, SyntaxError> {
     Ok(lhs)
 }
 
-/// Tuple sucre en position de valeur : `a, b` → liste `[a, b]`.
-/// Utilisé pour `x = 1, 2`, `a, b = b, a`, `return a, b`.
-/// Le tuple Juv = liste (mutabilité non distinguée en M1).
+/// Tuple sugar in value position: `a, b` → list `[a, b]`.
+/// Used for `x = 1, 2`, `a, b = b, a`, `return a, b`.
+/// The Juv tuple = list (mutability not distinguished in M1).
 pub fn parse_expr_or_tuple(p: &mut Parser) -> Result<Expr, SyntaxError> {
     let first = parse_expr(p)?;
     if !matches!(p.peek(), TokenKind::Comma) {
@@ -44,7 +44,7 @@ pub fn parse_expr_or_tuple(p: &mut Parser) -> Result<Expr, SyntaxError> {
     let sp = first.span;
     let mut items = vec![first];
     while p.eat(&TokenKind::Comma) {
-        // fin de ligne / fermante → virgule traînante (`x = a,`)
+        // end of line / closer → trailing comma (`x = a,`)
         if matches!(
             p.peek(),
             TokenKind::Newline
@@ -62,9 +62,9 @@ pub fn parse_expr_or_tuple(p: &mut Parser) -> Result<Expr, SyntaxError> {
     Ok(Expr::new(ExprKind::List(items), sp))
 }
 
-/// `or`-level — utilisé par les compréhensions : `for x in it if c`
-/// parse `it`/`c` sans ternaire (comme Python, sinon le `if` du
-/// filtre serait avalé par `a if c else b`).
+/// `or`-level — used by comprehensions: `for x in it if c`
+/// parses `it`/`c` without ternary (like Python — otherwise the
+/// filter's `if` would be swallowed by `a if c else b`).
 pub fn parse_or_expr(p: &mut Parser) -> Result<Expr, SyntaxError> {
     parse_or(p)
 }
@@ -92,8 +92,8 @@ fn parse_and(p: &mut Parser) -> Result<Expr, SyntaxError> {
 }
 
 fn parse_cmp(p: &mut Parser) -> Result<Expr, SyntaxError> {
-    // `not` préfixe : lie plus lâche que les comparaisons
-    // (`not x in l` = `not (x in l)`, sémantique Python).
+    // `not` prefix: binds looser than comparisons
+    // (`not x in l` = `not (x in l)`, Python semantics).
     if matches!(p.peek(), TokenKind::Not)
         && !matches!(p.peek_n(1), TokenKind::In)
     {
@@ -107,10 +107,10 @@ fn parse_cmp(p: &mut Parser) -> Result<Expr, SyntaxError> {
     }
     let lhs = parse_add(p)?;
     let sp = lhs.span;
-    // Boucle de comparaisons : `a < b < c` → chaîne (éval unique du milieu)
+    // Comparison loop: `a < b < c` → chain (single eval of middle)
     let mut ops: Vec<(BinOp, Expr)> = Vec::new();
     loop {
-        // Opérateurs à deux mots : `not in`, `is not`
+        // Two-word operators: `not in`, `is not`
         let op = match (p.peek(), p.peek_n(1)) {
             (TokenKind::Not, TokenKind::In) => {
                 p.bump();
@@ -195,8 +195,9 @@ fn parse_unary(p: &mut Parser) -> Result<Expr, SyntaxError> {
     }
 }
 
-/// `**` — au-dessus de l'unaire à gauche (`-2**2` = `-(2**2)`),
-/// associatif à droite et unaire accepté à droite (`2**-1`, `a**b**c`).
+/// `**` — above unary on the left (`-2**2` = `-(2**2)`),
+/// right-associative and unary accepted on the right (`2**-1`,
+/// `a**b**c`).
 fn parse_pow(p: &mut Parser) -> Result<Expr, SyntaxError> {
     let lhs = parse_postfix(p)?;
     if matches!(p.peek(), TokenKind::Pow) {

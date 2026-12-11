@@ -1,4 +1,5 @@
-//! Parser Juv : tokens → AST. Descente récursive, gère INDENT/DEDENT.
+//! Juv parser: tokens → AST. Recursive descent, handles
+//! INDENT/DEDENT.
 
 mod atom;
 mod expr;
@@ -13,7 +14,7 @@ mod stmt_kw3;
 use crate::token::{Token, TokenKind};
 use crate::{Module, Span, SyntaxError};
 
-/// Point d'entrée : parse tous les tokens en un Module.
+/// Entry point: parses all tokens into a Module.
 pub fn parse(tokens: &[Token]) -> Result<Module, SyntaxError> {
     let mut p = Parser { toks: tokens, pos: 0 };
     let stmts = stmt::parse_block(&mut p, 0)?;
@@ -21,7 +22,7 @@ pub fn parse(tokens: &[Token]) -> Result<Module, SyntaxError> {
     Ok(Module { stmts })
 }
 
-/// Parse une expression isolée (utilisé pour l'interpolation f-string).
+/// Parses a single expression (used for f-string interpolation).
 pub fn parse_inline_expr(src: &str) -> Result<crate::ast::Expr, SyntaxError> {
     let toks = crate::lex(&format!("{src}\n"))?;
     let mut p = Parser { toks: &toks, pos: 0 };
@@ -31,24 +32,24 @@ pub fn parse_inline_expr(src: &str) -> Result<crate::ast::Expr, SyntaxError> {
     Ok(e)
 }
 
-/// État du parseur : flux de tokens + position.
+/// Parser state: token stream + position.
 pub struct Parser<'a> {
     pub toks: &'a [Token],
     pub pos: usize,
 }
 
 impl<'a> Parser<'a> {
-    /// Token courant (Eof si fin).
+    /// Current token (Eof at end).
     pub fn peek(&self) -> &TokenKind {
         &self.toks.get(self.pos).map(|t| &t.kind).unwrap_or(&TokenKind::Eof)
     }
 
-    /// Token à +n positions.
+    /// Token at +n positions.
     pub fn peek_n(&self, n: usize) -> &TokenKind {
         &self.toks.get(self.pos + n).map(|t| &t.kind).unwrap_or(&TokenKind::Eof)
     }
 
-    /// Consomme le token courant (clone de son kind) et avance.
+    /// Consumes the current token (clone of its kind) and advances.
     pub fn bump(&mut self) -> TokenKind {
         let t = self.peek().clone();
         if self.pos < self.toks.len() {
@@ -57,22 +58,22 @@ impl<'a> Parser<'a> {
         t
     }
 
-    /// Span du token courant.
+    /// Span of the current token.
     pub fn span(&self) -> Span {
         self.toks.get(self.pos).map(|t| t.span).unwrap_or_default()
     }
 
-    /// Consomme un token précis, erreur sinon.
+    /// Consumes a specific token, error otherwise.
     pub fn expect(&mut self, kind: &TokenKind) -> Result<(), SyntaxError> {
         if std::mem::discriminant(self.peek()) == std::mem::discriminant(kind) {
             self.bump();
             Ok(())
         } else {
-            Err(self.err(&format!("attendu {kind:?}, trouvé {:?}", self.peek())))
+            Err(self.err(&format!("expected {kind:?}, got {:?}", self.peek())))
         }
     }
 
-    /// Consomme si présent, retourne bool.
+    /// Consumes if present, returns bool.
     pub fn eat(&mut self, kind: &TokenKind) -> bool {
         if std::mem::discriminant(self.peek()) == std::mem::discriminant(kind) {
             self.bump();
@@ -82,12 +83,12 @@ impl<'a> Parser<'a> {
         }
     }
 
-    /// Erreur à la position courante.
+    /// Error at the current position.
     pub fn err(&self, msg: &str) -> SyntaxError {
         SyntaxError { msg: msg.into(), span: self.span() }
     }
 
-    /// Saute les Newline (entre blocs, lignes vides logiques).
+    /// Skips Newlines (between blocks, empty logical lines).
     pub fn skip_newlines(&mut self) {
         while matches!(self.peek(), TokenKind::Newline) {
             self.pos += 1;

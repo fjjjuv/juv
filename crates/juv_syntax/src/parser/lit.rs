@@ -1,5 +1,5 @@
-//! Littéraux composites : listes `[...]`, dicts `{k: v}` et leurs
-//! compréhensions `[e for vars in it if c]` / `{k: v for vars in it}`.
+//! Composite literals: lists `[...]`, dicts `{k: v}` and their
+//! comprehensions `[e for vars in it if c]` / `{k: v for vars in it}`.
 
 use super::expr::{parse_expr, parse_or_expr};
 use super::Parser;
@@ -7,7 +7,7 @@ use crate::ast::{Expr, ExprKind};
 use crate::token::TokenKind;
 use crate::{Span, SyntaxError};
 
-/// `[e, ...]` ou `[e for vars in it if c]`.
+/// `[e, ...]` or `[e for vars in it if c]`.
 pub fn parse_list(p: &mut Parser, sp: Span) -> Result<Expr, SyntaxError> {
     if matches!(p.peek(), TokenKind::RBracket) {
         p.bump();
@@ -35,8 +35,8 @@ pub fn parse_list(p: &mut Parser, sp: Span) -> Result<Expr, SyntaxError> {
     Ok(Expr::new(ExprKind::List(items), sp))
 }
 
-/// Un élément de liste littérale : `*e` (éclaté — splice à l'éval,
-/// `*rest` en pattern de match) ou `e` positionnel.
+/// One element of a literal list: `*e` (spread — spliced at eval,
+/// `*rest` in match patterns) or positional `e`.
 fn lit_item(p: &mut Parser) -> Result<Expr, SyntaxError> {
     let sp = p.span();
     if matches!(p.peek(), TokenKind::Star) {
@@ -49,14 +49,14 @@ fn lit_item(p: &mut Parser) -> Result<Expr, SyntaxError> {
     parse_expr(p)
 }
 
-/// `{k: v, ...}` ou `{k: v for vars in it if c}` ; `{}` → dict vide.
+/// `{k: v, ...}` or `{k: v for vars in it if c}`; `{}` → empty dict.
 pub fn parse_dict(p: &mut Parser, sp: Span) -> Result<Expr, SyntaxError> {
     if matches!(p.peek(), TokenKind::RBrace) {
         p.bump();
         return Ok(Expr::new(ExprKind::DictLit(Vec::new()), sp));
     }
     let k = parse_expr(p)?;
-    // `{e}`/`{e, ...}`/`{e for ...}` — set (pas de `:` après le 1er)
+    // `{e}`/`{e, ...}`/`{e for ...}` — set (no `:` after the 1st item)
     if !matches!(p.peek(), TokenKind::Colon) {
         if matches!(p.peek(), TokenKind::For) {
             let (vars, iter, cond) = parse_comp_tail(p)?;
@@ -105,8 +105,8 @@ pub fn parse_dict(p: &mut Parser, sp: Span) -> Result<Expr, SyntaxError> {
     Ok(Expr::new(ExprKind::DictLit(pairs), sp))
 }
 
-/// `for vars in iter [if cond]` — queue commune aux compréhensions.
-/// Le `for` n'est pas encore consommé à l'entrée.
+/// `for vars in iter [if cond]` — tail shared by comprehensions.
+/// The `for` is not yet consumed on entry.
 fn parse_comp_tail(
     p: &mut Parser,
 ) -> Result<(Vec<String>, Expr, Option<Expr>), SyntaxError> {
@@ -116,7 +116,7 @@ fn parse_comp_tail(
         match p.bump() {
             TokenKind::Ident(n) => vars.push(n),
             other => {
-                return Err(p.err(&format!("variable attendue après 'for', trouvé {other:?}")))
+                return Err(p.err(&format!("expected variable after 'for', got {other:?}")))
             }
         }
         if !p.eat(&TokenKind::Comma) {
@@ -124,8 +124,8 @@ fn parse_comp_tail(
         }
     }
     p.expect(&TokenKind::In)?;
-    // or-level, pas parse_expr : sinon `for x in l if c` serait lu
-    // comme un début de ternaire (`l if c else ?`).
+    // or-level, not parse_expr: otherwise `for x in l if c` would be
+    // read as the start of a ternary (`l if c else ?`).
     let iter = parse_or_expr(p)?;
     let cond = if p.eat(&TokenKind::If) {
         Some(parse_or_expr(p)?)

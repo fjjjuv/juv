@@ -1,5 +1,5 @@
-//! Lexer Juv : texte → tokens, avec gestion de l'indentation
-//! significative (INDENT/DEDENT à la Python).
+//! Juv lexer: text → tokens, with significant indentation
+//! handling (INDENT/DEDENT, Python-style).
 
 mod cursor;
 mod line;

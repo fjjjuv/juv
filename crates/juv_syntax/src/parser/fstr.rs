@@ -1,10 +1,10 @@
-//! Parsing des f-strings : découpe `{expr}` / texte brut.
+//! f-string parsing: splits `{expr}` / raw text.
 
 use super::parse_inline_expr;
 use crate::ast::{Expr, ExprKind, FPart};
 use crate::{Span, SyntaxError};
 
-/// f"..." → découpe `{expr}` / texte ; chaque expr est re-parsée.
+/// f"..." → splits `{expr}` / text; each expr is re-parsed.
 pub(crate) fn parse_fstr(raw: &str, sp: Span) -> Result<Expr, SyntaxError> {
     let mut parts = Vec::new();
     let mut lit = String::new();
@@ -31,7 +31,7 @@ pub(crate) fn parse_fstr(raw: &str, sp: Span) -> Result<Expr, SyntaxError> {
                 }
                 if depth != 0 {
                     return Err(SyntaxError {
-                        msg: "accolade non fermée dans f-string".into(),
+                        msg: "unclosed brace in f-string".into(),
                         span: sp,
                     });
                 }

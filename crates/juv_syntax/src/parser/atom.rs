@@ -1,5 +1,5 @@
-//! Atomes et suffixes : littéraux, identifiants, parenthèses, listes,
-//! appels `f(...)`, suffixe `?`.
+//! Atoms and suffixes: literals, identifiers, parens, lists,
+//! calls `f(...)`, `?` suffix.
 
 use super::expr::parse_expr;
 use super::fstr::parse_fstr;
@@ -9,7 +9,7 @@ use crate::ast::{Expr, ExprKind};
 use crate::token::TokenKind;
 use crate::{Span, SyntaxError};
 
-/// Suffixes : appels `f(args)`, index `e[i]` et `expr?`, enchaînables.
+/// Suffixes: calls `f(args)`, index `e[i]` and `expr?`, chainable.
 pub fn parse_postfix(p: &mut Parser) -> Result<Expr, SyntaxError> {
     let mut e = parse_atom(p)?;
     loop {
@@ -20,14 +20,14 @@ pub fn parse_postfix(p: &mut Parser) -> Result<Expr, SyntaxError> {
                 p.bump();
                 e = parse_index_or_slice(p, e, sp)?;
             }
-            // `e.name` → Attr (membre de module) ;
-            // `e.name(args)` → MethodCall (dispatch à l'exécution :
-            // module → membre appelé ; sinon sucre `name(e, args)`)
+            // `e.name` → Attr (module member);
+            // `e.name(args)` → MethodCall (dispatch at runtime:
+            // module → member called; else sugar `name(e, args)`)
             TokenKind::Dot => {
                 p.bump();
                 let name = match p.bump() {
                     TokenKind::Ident(n) => n,
-                    other => return Err(p.err(&format!("membre attendu, trouvé {other:?}"))),
+                    other => return Err(p.err(&format!("expected member, got {other:?}"))),
                 };
                 if matches!(p.peek(), TokenKind::LParen) {
                     p.bump();
@@ -53,16 +53,16 @@ pub fn parse_postfix(p: &mut Parser) -> Result<Expr, SyntaxError> {
     Ok(e)
 }
 
-/// `e[i]` ou `e[a:b]` / `e[a:b:pas]` — bornes optionnelles.
+/// `e[i]` or `e[a:b]` / `e[a:b:step]` — optional bounds.
 fn parse_index_or_slice(p: &mut Parser, obj: Expr, sp: Span) -> Result<Expr, SyntaxError> {
-    // `:` tout de suite → slice sans borne basse (`e[:b]`)
+    // `:` right away → slice with no lower bound (`e[:b]`)
     let lo = if matches!(p.peek(), TokenKind::Colon) {
         None
     } else {
         Some(parse_expr(p)?)
     };
     if !p.eat(&TokenKind::Colon) {
-        let idx = lo.ok_or_else(|| p.err("index attendu"))?;
+        let idx = lo.ok_or_else(|| p.err("expected index"))?;
         p.expect(&TokenKind::RBracket)?;
         return Ok(Expr::new(
             ExprKind::Index { obj: Box::new(obj), index: Box::new(idx) },
@@ -106,7 +106,7 @@ fn parse_args(p: &mut Parser) -> Result<Vec<Expr>, SyntaxError> {
     if !matches!(p.peek(), TokenKind::RParen) {
         loop {
             args.push(parse_arg(p)?);
-            // virgule traînante autorisée : `f(a, b,)`
+            // trailing comma allowed: `f(a, b,)`
             if !p.eat(&TokenKind::Comma) || matches!(p.peek(), TokenKind::RParen) {
                 break;
             }
@@ -116,8 +116,8 @@ fn parse_args(p: &mut Parser) -> Result<Vec<Expr>, SyntaxError> {
     Ok(args)
 }
 
-/// Un argument : `*l` (éclaté), `**d` (dict→kwargs), `x = e` (nommé)
-/// ou positionnel.
+/// One argument: `*l` (spread), `**d` (dict→kwargs), `x = e` (named)
+/// or positional.
 fn parse_arg(p: &mut Parser) -> Result<Expr, SyntaxError> {
     let sp = p.span();
     if matches!(p.peek(), TokenKind::Star) {
@@ -158,7 +158,7 @@ fn parse_atom(p: &mut Parser) -> Result<Expr, SyntaxError> {
         TokenKind::Bool(b) => ExprKind::Bool(b),
         TokenKind::NoneLit => ExprKind::NoneLit,
         TokenKind::Ident(name) => ExprKind::Ident(name),
-        // `lambda p, q: expr` — params puis ':' puis corps
+        // `lambda p, q: expr` — params then ':' then body
         TokenKind::Lambda => {
             let mut params = Vec::new();
             while matches!(p.peek(), TokenKind::Ident(_)) {
@@ -179,7 +179,7 @@ fn parse_atom(p: &mut Parser) -> Result<Expr, SyntaxError> {
         }
         TokenKind::LParen => {
             let e = parse_expr(p)?;
-            // `(a, b)` / `(a,)` — tuple entre parenthèses → liste
+            // `(a, b)` / `(a,)` — tuple in parens → list
             if matches!(p.peek(), TokenKind::Comma) {
                 let mut items = vec![e];
                 while p.eat(&TokenKind::Comma)
@@ -195,10 +195,9 @@ fn parse_atom(p: &mut Parser) -> Result<Expr, SyntaxError> {
         }
         TokenKind::LBracket => return parse_list(p, sp),
         TokenKind::LBrace => return parse_dict(p, sp),
-        other => return Err(p.err(&format!("expression attendue, trouvé {other:?}"))),
+        other => return Err(p.err(&format!("expected expression, got {other:?}"))),
     };
     Ok(Expr::new(kind, sp))
 }
 
-// Listes/dicts littéraux et compréhensions → `lit.rs`.
-
+// Literal lists/dicts and comprehensions → `lit.rs`.

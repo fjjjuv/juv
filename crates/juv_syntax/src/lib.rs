@@ -1,7 +1,7 @@
-//! juv_syntax — front-end du langage Juv.
+//! juv_syntax — Juv language front-end.
 //!
-//! Pipeline : `source texte → tokens (avec INDENT/DEDENT) → AST`.
-//! L'indentation est significative (famille Python).
+//! Pipeline: `source text → tokens (with INDENT/DEDENT) → AST`.
+//! Indentation is significant (Python family).
 
 pub mod ast;
 pub mod lexer;
@@ -13,7 +13,7 @@ pub use lexer::lex;
 pub use parser::parse;
 pub use token::{Token, TokenKind};
 
-/// Position dans le fichier source (ligne/colonne, 1-based).
+/// Position in the source file (line/column, 1-based).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct Span {
     pub line: u32,
@@ -26,7 +26,7 @@ impl Span {
     }
 }
 
-/// Erreur de syntaxe avec position.
+/// Syntax error with position.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SyntaxError {
     pub msg: String,
@@ -41,7 +41,7 @@ impl std::fmt::Display for SyntaxError {
 
 impl std::error::Error for SyntaxError {}
 
-/// Parse un fichier complet, raccourci pratique.
+/// Parses a whole file, convenience shortcut.
 pub fn parse_source(src: &str) -> Result<Module, SyntaxError> {
     let tokens = lex(src)?;
     parse(&tokens)

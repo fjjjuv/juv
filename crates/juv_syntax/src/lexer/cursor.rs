@@ -1,6 +1,6 @@
-//! Curseur de lecture caractère par caractère sur le source.
+//! Character-by-character reading cursor over the source.
 
-/// Curseur UTF-8 simple : position en caractères + ligne/colonne.
+/// Simple UTF-8 cursor: position in characters + line/column.
 pub struct Cursor<'a> {
     chars: std::str::Chars<'a>,
     peeked: Option<Option<char>>,
@@ -13,7 +13,7 @@ impl<'a> Cursor<'a> {
         Self { chars: src.chars(), peeked: None, line: 1, col: 1 }
     }
 
-    /// Regarde le prochain caractère sans le consommer.
+    /// Looks at the next character without consuming it.
     pub fn peek(&mut self) -> Option<char> {
         if self.peeked.is_none() {
             self.peeked = Some(self.chars.next());
@@ -21,13 +21,14 @@ impl<'a> Cursor<'a> {
         self.peeked.unwrap()
     }
 
-    /// Regarde le 2ᵉ caractère sans consommer (via clone du chars restant).
+    /// Looks at the 2nd character without consuming (clone of the
+    /// remaining chars).
     pub fn peek_second(&mut self) -> Option<char> {
         self.peek();
         self.chars.clone().next()
     }
 
-    /// Consomme et retourne le prochain caractère.
+    /// Consumes and returns the next character.
     pub fn next(&mut self) -> Option<char> {
         let c = if let Some(p) = self.peeked.take() {
             p
@@ -45,7 +46,7 @@ impl<'a> Cursor<'a> {
         c
     }
 
-    /// Consomme le caractère attendu, sinon None.
+    /// Consumes the expected character, else None.
     pub fn eat(&mut self, expected: char) -> bool {
         if self.peek() == Some(expected) {
             self.next();

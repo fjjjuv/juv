@@ -1,5 +1,5 @@
-//! Parsing des statements : dispatch par mot-clé + expressions.
-//! Les blocs reposent sur INDENT/DEDENT.
+//! Statement parsing: keyword dispatch + expressions.
+//! Blocks rely on INDENT/DEDENT.
 
 use super::expr::{parse_expr, parse_expr_or_tuple};
 use super::stmt_assign::{parse_assign, parse_expr_stmt};
@@ -11,9 +11,9 @@ use crate::ast::{Stmt, StmtKind};
 use crate::token::TokenKind;
 use crate::SyntaxError;
 
-/// Parse un bloc : soit des statements jusqu'à `stop` (niveau module,
-/// stop = Eof), soit un bloc `:` + INDENT ... DEDENT.
-/// `depth == 0` → module ; `> 0` → attend un bloc indenté.
+/// Parses a block: either statements until `stop` (module level,
+/// stop = Eof), or a `:` + INDENT ... DEDENT block.
+/// `depth == 0` → module; `> 0` → expects an indented block.
 pub fn parse_block(p: &mut Parser, depth: u32) -> Result<Vec<Stmt>, SyntaxError> {
     let mut stmts = Vec::new();
     loop {
@@ -33,7 +33,7 @@ pub fn parse_block(p: &mut Parser, depth: u32) -> Result<Vec<Stmt>, SyntaxError>
     Ok(stmts)
 }
 
-/// Après `:` : statement inline OU bloc indenté.
+/// After `:`: inline statement OR indented block.
 pub(crate) fn parse_body(p: &mut Parser) -> Result<Vec<Stmt>, SyntaxError> {
     p.expect(&TokenKind::Colon)?;
     if p.eat(&TokenKind::Newline) {
@@ -71,7 +71,7 @@ fn parse_stmt(p: &mut Parser) -> Result<Stmt, SyntaxError> {
             loop {
                 match p.bump() {
                     TokenKind::Ident(n) => names.push(n),
-                    _ => return Err(p.err("identifiant attendu après global")),
+                    _ => return Err(p.err("expected identifier after global")),
                 }
                 if !p.eat(&TokenKind::Comma) {
                     break;
@@ -112,9 +112,9 @@ fn parse_stmt(p: &mut Parser) -> Result<Stmt, SyntaxError> {
             p.bump();
             parse_assign(p, true)?
         }
-        // M6 — blocs contextuels `requires:`/`ensures:`/`state:` :
-        // ident + ':' (prioritaire sur l'annotation `x: ty` — un
-        // paramètre/portée ne peut pas s'appeler ainsi annoté).
+        // M6 — contextual `requires:`/`ensures:`/`state:` blocks:
+        // ident + ':' (takes priority over the `x: ty` annotation —
+        // a parameter/scope cannot be named that way annotated).
         TokenKind::Ident(n)
             if matches!(n.as_str(), "requires" | "ensures" | "state")
                 && matches!(p.peek_n(1), TokenKind::Colon) =>
@@ -134,7 +134,7 @@ fn parse_stmt(p: &mut Parser) -> Result<Stmt, SyntaxError> {
             parse_assign(p, false)?
         }
         TokenKind::Ident(_) if matches!(p.peek_n(1), TokenKind::Comma) => {
-            // `a, b = v` — dépaquetage (swap : `a, b = b, a`)
+            // `a, b = v` — unpacking (swap: `a, b = b, a`)
             let name = match p.bump() {
                 TokenKind::Ident(n) => n,
                 _ => unreachable!(),
@@ -143,11 +143,11 @@ fn parse_stmt(p: &mut Parser) -> Result<Stmt, SyntaxError> {
             while p.eat(&TokenKind::Comma) {
                 match p.bump() {
                     TokenKind::Ident(n) => names.push(n),
-                    _ => return Err(p.err("identifiant attendu")),
+                    _ => return Err(p.err("expected identifier")),
                 }
             }
             p.expect(&TokenKind::Assign)?;
-            // `a, b = b, a` — le RHS est un tuple (sucre liste)
+            // `a, b = b, a` — the RHS is a tuple (list sugar)
             StmtKind::Unpack { names, value: parse_expr_or_tuple(p)? }
         }
         _ => parse_expr_stmt(p, sp)?,
