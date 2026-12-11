@@ -1,7 +1,7 @@
-//! Builtins front Lua : `lget(t, k)` / `lset(t, k, v)` — la
-//! table Lua indexe à partir de **1** ; `List`/`Str` → `k−1`,
-//! `Dict` → clé `k` directe. Lecture hors bornes → `none`
-//! (règle Lua `t[i]` absent → nil).
+//! Lua front builtins: `lget(t, k)` / `lset(t, k, v)` — the
+//! Lua table indexes from **1**; `List`/`Str` → `k−1`,
+//! `Dict` → direct key `k`. Out-of-bounds read → `none`
+//! (Lua rule `t[i]` absent → nil).
 
 use crate::rt_value::RtKey;
 use crate::RtValue;
@@ -14,7 +14,7 @@ pub fn call(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
     }
 }
 
-/// `lget(t, k)` → `t[k]` : liste/str → index `k−1` ; dict → `k`.
+/// `lget(t, k)` → `t[k]`: list/str → index `k−1`; dict → `k`.
 fn lget(a: &[RtValue]) -> Result<RtValue, String> {
     let [t, k] = a else {
         return Err("lget attend 2 args".into());
@@ -45,8 +45,8 @@ fn lget(a: &[RtValue]) -> Result<RtValue, String> {
     }
 }
 
-/// `lset(t, k, v)` → `t[k] = v` : liste → `k−1` (trous → `none`),
-/// dict → clé `k`. Rend `v` (pas utilisé).
+/// `lset(t, k, v)` → `t[k] = v`: list → `k−1` (holes → `none`),
+/// dict → key `k`. Returns `v` (unused).
 fn lset(a: &[RtValue]) -> Result<RtValue, String> {
     let [t, k, v] = a else {
         return Err("lset attend 3 args".into());
@@ -71,7 +71,7 @@ fn lset(a: &[RtValue]) -> Result<RtValue, String> {
     Ok(v.clone())
 }
 
-/// `k` → i64 (les tables Lua indexent des entiers).
+/// `k` → i64 (Lua tables index integers).
 fn idx(k: &RtValue) -> Result<i64, String> {
     match k {
         RtValue::Int(i) => Ok(*i),

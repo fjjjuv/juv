@@ -3,11 +3,11 @@
 
 use crate::RtValue;
 
-/// `agg` = noms gérés par ce module.
+/// `agg` = names handled by this module.
 pub const AGG_BUILTINS: &[&str] =
     &["sum", "min", "max", "reverse", "join", "upper", "lower"];
 
-/// Dispatch des builtins d'agrégation/texte.
+/// Aggregation/text builtin dispatch.
 pub fn call_agg(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
     match name {
         "sum" => fold(args, |acc, v| acc + v, 0.0, |f| f, true),
@@ -21,8 +21,8 @@ pub fn call_agg(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
     }
 }
 
-/// sum/min/max : liste ou varargs d'int/float → int si tout int.
-/// `allow_empty` : sum([]) = 0 (Python) ; min/max errent toujours.
+/// sum/min/max: list or int/float varargs → int if all int.
+/// `allow_empty`: sum([]) = 0 (Python); min/max always error.
 fn fold(
     args: &[RtValue],
     f: impl Fn(f64, f64) -> f64,

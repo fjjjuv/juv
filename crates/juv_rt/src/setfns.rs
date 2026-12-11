@@ -1,4 +1,4 @@
-//! Builtins sets : constructeur `set`, mutations et algèbre.
+//! Set builtins: `set` constructor, mutations and algebra.
 
 use crate::{RtKey, RtValue};
 use std::collections::BTreeSet;
@@ -13,7 +13,7 @@ fn set_of(name: &str, v: &RtValue) -> Result<crate::JuvSet, String> {
     }
 }
 
-/// Éléments itérables → clés (list, dict→clés, set, str→caractères).
+/// Iterable elements → keys (list, dict→keys, set, str→chars).
 fn keys_of(name: &str, v: &RtValue) -> Result<BTreeSet<RtKey>, String> {
     match v {
         RtValue::Set(s) => Ok(s.lock().unwrap().clone()),
@@ -36,7 +36,7 @@ fn keys_of(name: &str, v: &RtValue) -> Result<BTreeSet<RtKey>, String> {
 
 pub fn call_set(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
     match name {
-        // `set()` → vide ; `set(l|d|s)` → conversion
+        // `set()` → empty; `set(l|d|s)` → conversion
         "set" => match args {
             [] => Ok(RtValue::set(BTreeSet::new())),
             [v] => keys_of(name, v).map(RtValue::set),

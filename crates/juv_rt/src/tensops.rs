@@ -1,17 +1,17 @@
-//! `ew`/`dot` — opérations CPU des tenseurs (scindé de `tensns.rs`
-//! règle 150) : élément par élément (+ broadcast scalaire) et
+//! `ew`/`dot` — CPU tensor operations (split from `tensns.rs`
+//! rule 150): element-wise (+ scalar broadcast) and
 //! produit scalaire / matmul 2-D.
 
 use crate::rt_value::RtValue;
 use crate::tensaux as tx;
 
-/// Élément par élément ; l'un des côtés peut être un scalaire.
+/// Element-wise; either side may be a scalar.
 pub fn ew(a: &RtValue, b: &RtValue, mul: bool) -> Result<RtValue, String> {
     match (a, b) {
         (RtValue::List(la), RtValue::List(lb)) => {
             if std::sync::Arc::ptr_eq(la, lb) {
-                // Même liste des deux côtés : un seul verrou (le
-                // Mutex n'est pas réentrant — double lock = deadlock).
+                // Same list on both sides: a single lock (the
+                // Mutex isn't reentrant — double lock = deadlock).
                 let g = la.lock().unwrap();
                 let v: Result<Vec<_>, _> =
                     g.iter().map(|x| ew(x, x, mul)).collect();
@@ -38,8 +38,8 @@ pub fn ew(a: &RtValue, b: &RtValue, mul: bool) -> Result<RtValue, String> {
     }
 }
 
-/// `Σ t` — somme de toutes les cases (palier CPU de `n_sum` ;
-/// Int renvoyé quand toutes les cases sont entières).
+/// `Σ t` — sum of all cells (CPU stage of `n_sum`;
+/// Int returned when all cells are integers).
 pub fn sum_t(a: &RtValue) -> Result<RtValue, String> {
     fn go(v: &RtValue, acc: &mut f64, ints: &mut bool) -> Result<(), String> {
         match v {
@@ -70,7 +70,7 @@ pub fn sum_t(a: &RtValue) -> Result<RtValue, String> {
     })
 }
 
-/// flat·flat → somme des produits ; 2-D×2-D → matmul (colonnes de b).
+/// flat·flat → sum of products; 2-D×2-D → matmul (columns of b).
 pub fn dot(a: &RtValue, b: &RtValue) -> Result<RtValue, String> {
     let (sa, sb) = (tx::shape(a), tx::shape(b));
     if sa.len() == 1 && sb.len() == 1 {

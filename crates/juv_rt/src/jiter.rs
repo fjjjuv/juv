@@ -1,7 +1,7 @@
 //! Itérateurs JS (`function*` → `jgen(g())`, `it.next()` →
 //! `jnext`, `for…of` → `jvalues`) : un itérateur = dict
-//! `{_it: […], _i: 0}` — `_i` muté à chaque `next` (sémantique
-//! `{value, done}` JS ; `done` reste `true` ensuite).
+//! `{_it: […], _i: 0}` — `_i` mutated each `next` (`{value, done}`
+//! JS semantics; `done` stays `true` afterwards).
 
 use crate::rt_value::RtKey;
 use crate::RtValue;
@@ -72,7 +72,7 @@ fn jnext(a: &[RtValue]) -> Result<RtValue, String> {
     Ok(mk(vec![("value", val), ("done", RtValue::Bool(done))]))
 }
 
-/// `jvalues(x)` → `_it` si itérateur-dict, `x` sinon (for…of).
+/// `jvalues(x)` → `_it` if dict-iterator, else `x` (for…of).
 fn jvalues(a: &[RtValue]) -> Result<RtValue, String> {
     let Some(v) = a.first() else { return Err("jvalues attend 1 arg".into()) };
     match dget(v, "_it") {
@@ -84,7 +84,7 @@ fn jvalues(a: &[RtValue]) -> Result<RtValue, String> {
 use std::sync::atomic::{AtomicUsize, Ordering};
 static NSYM: AtomicUsize = AtomicUsize::new(0);
 
-/// `jsym(desc)` → symbole unique `_symN:desc` (jamais égal à un autre).
+/// `jsym(desc)` → unique symbol `_symN:desc` (never equal to another).
 fn jsym(a: &[RtValue]) -> Result<RtValue, String> {
     let d = match a.first() {
         Some(RtValue::Str(s)) => s.as_str(),
@@ -94,7 +94,7 @@ fn jsym(a: &[RtValue]) -> Result<RtValue, String> {
     Ok(RtValue::Str(format!("_sym{n}:{d}")))
 }
 
-/// `jsym_for(k)` → registre : même symbole `_symf:k` pour la même clé.
+/// `jsym_for(k)` → registry: same symbol `_symf:k` for the same key.
 fn jsym_for(a: &[RtValue]) -> Result<RtValue, String> {
     let Some(RtValue::Str(k)) = a.first() else {
         return Err("Symbol.for attend une clé".into());

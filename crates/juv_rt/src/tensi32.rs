@@ -1,11 +1,11 @@
 //! Helpers tenseur **i32** (T4 dtype int) : aplatir un tenseur
-//! entièrement `Int` tenant en i32, et reconstruire le tenseur
+//! fully `Int` fitting i32, and rebuild the tensor
 //! de sortie. Palier du shader `spv::shader_i`.
 
 use crate::rt_value::RtValue;
 
-/// Aplatit un tenseur **entièrement `Int`** et tenant en i32 →
-/// `Some(Vec<i32>)` ; sinon `None` (le chemin f64/CPU décide).
+/// Flattens a **fully `Int`** tensor fitting i32 →
+/// `Some(Vec<i32>)`; else `None` (the f64/CPU path decides).
 pub fn flat_i32(t: &RtValue) -> Option<Vec<i32>> {
     fn go(v: &RtValue, out: &mut Vec<i32>) -> Option<()> {
         match v {
@@ -27,5 +27,5 @@ pub fn flat_i32(t: &RtValue) -> Option<Vec<i32>> {
     Some(out)
 }
 
-// (La sortie i32 est reconvertie en `f64`+`build_v` côté `tensg`
-// — parité `type()` avec le palier CPU `ew` qui rend des Floats.)
+// (The i32 output is reconverted to `f64`+`build_v` on the `tensg` side
+// — `type()` parity with the `ew` CPU stage which returns Floats.)

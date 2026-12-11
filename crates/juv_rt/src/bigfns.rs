@@ -1,8 +1,8 @@
 //! Floats décimaux arbitraires (M8 suite) — `bigf` canonise,
-//! `bigf_add`/`bigf_sub`/`bigf_mul`/`bigf_div`/`bigf_cmp` sur
-//! strings `-?d+(.d+)?`. Mantisses entières via `bigops` —
+//! `bigf_add`/`bigf_sub`/`bigf_mul`/`bigf_div`/`bigf_cmp` on
+//! `-?d+(.d+)?` strings. Integer mantissas via `bigops` —
 //! arithmétique exacte, aucune perte binaire. `bigf_div` :
-//! précision par défaut 20 décimales (3e arg optionnel, ≤200).
+//! default precision 20 decimals (optional 3rd arg, ≤200).
 
 use crate::bigops as ops;
 use crate::rt_value::RtValue;
@@ -69,7 +69,7 @@ fn str_of(v: &RtValue) -> Option<String> {
     }
 }
 
-/// Canonise `-?d+(.d+)?` : zeros de tête/queue, `-0` → `0`.
+/// Canonicalizes `-?d+(.d+)?`: leading/trailing zeros, `-0` → `0`.
 fn canon(s: &str) -> Result<String, String> {
     let s = s.trim();
     let (neg, t) = match s.strip_prefix('-') {
@@ -105,7 +105,7 @@ fn parse(s: &str) -> Result<(String, usize), String> {
     Ok((format!("{}{}", &s[..d], &s[d + 1..]), s.len() - d - 1))
 }
 
-/// Mantisse × 10^k (décale à droite, signe préservé).
+/// Mantissa × 10^k (shifts right, sign preserved).
 fn up(m: &str, k: usize) -> String {
     if k == 0 {
         return m.to_string();

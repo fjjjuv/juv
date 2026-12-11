@@ -1,14 +1,14 @@
-//! Builtins chaînes : split, strip, replace, startswith, endswith.
+//! String builtins: split, strip, replace, startswith, endswith.
 
 use crate::RtValue;
 
-/// Noms gérés par ce module (dispatch dans `call_builtin`).
+/// Names handled by this module (dispatch in `call_builtin`).
 pub const STR_FNS: &[&str] = &[
     "split", "strip", "replace", "startswith", "endswith",
     "find", "count", "lstrip", "rstrip",
 ];
 
-/// Dispatch des builtins chaînes.
+/// String builtin dispatch.
 pub fn call_strfn(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
     match name {
         "split" => split(args),
@@ -39,7 +39,7 @@ pub fn call_strfn(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
     }
 }
 
-/// `split(s)` → mots (espaces) ; `split(s, sep)` → séparateur exact.
+/// `split(s)` → words (spaces); `split(s, sep)` → exact separator.
 fn split(args: &[RtValue]) -> Result<RtValue, String> {
     match args {
         [RtValue::Str(s)] => Ok(RtValue::list(
@@ -57,7 +57,7 @@ fn split(args: &[RtValue]) -> Result<RtValue, String> {
     }
 }
 
-/// `replace(s, de, vers)` — remplacement global.
+/// `replace(s, from, to)` — global replacement.
 fn replace(args: &[RtValue]) -> Result<RtValue, String> {
     match args {
         [RtValue::Str(s), RtValue::Str(from), RtValue::Str(to)] => {
@@ -67,7 +67,7 @@ fn replace(args: &[RtValue]) -> Result<RtValue, String> {
     }
 }
 
-/// Prédicat à deux chaînes : `startswith(s, préfixe)` etc.
+/// Two-string predicate: `startswith(s, prefix)` etc.
 fn pred2(
     args: &[RtValue],
     f: impl Fn(&str, &str) -> bool,
@@ -78,7 +78,7 @@ fn pred2(
     }
 }
 
-/// Une chaîne → une chaîne.
+/// One string → one string.
 fn one_str(
     args: &[RtValue],
     f: impl Fn(&str) -> String,

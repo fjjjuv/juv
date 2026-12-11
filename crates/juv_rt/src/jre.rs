@@ -1,6 +1,6 @@
 //! Moteur regex JS maison (zéro-dep) — parse `pat` + flags, match
-//! par backtracking. `parse(pat, flags)` → `Re` ; `exec`/`test`/`all`
-//!/`replace`/`split` dans `jrem.rs`. Supporté : littéraux, `.`,
+//! by backtracking. `parse(pat, flags)` → `Re`; `exec`/`test`/`all`
+//!/`replace`/`split` in `jrem.rs`. Supported: literals, `.`,
 //! `\d\w\s` (+ maj), `\b`, classes `[a-z]`/`[^..]`, `* + ? {n,m}`
 //! + paresseux, groupes capturants `(…)`/`(?:…)`, `|`, `^` `$`,
 //! flags `g i m s`.

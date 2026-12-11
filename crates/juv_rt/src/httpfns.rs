@@ -1,13 +1,13 @@
-//! HTTP sans crate (DX.4) — `http_get`/`http_post` → dict
-//! {code, body}. Backend par OS : WinINet (wininet.dll) sous
-//! Windows, libcurl dlopen ailleurs ; absent → erreur nommée.
+//! Crate-free HTTP (DX.4) — `http_get`/`http_post` → dict
+//! {code, body}. Per-OS backend: WinINet (wininet.dll) on
+//! Windows, dlopen libcurl elsewhere; absent → named error.
 
 use crate::RtValue;
 use std::collections::BTreeMap;
 
 pub const HTTP_FNS: &[&str] = &["http_get", "http_post"];
 
-/// URL → (https?, hôte, port, chemin).
+/// URL → (https?, host, port, path).
 pub struct Url {
     pub tls: bool,
     pub host: String,

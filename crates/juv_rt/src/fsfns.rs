@@ -1,6 +1,6 @@
-//! Builtins fs/path (DX.1) — les tâches de fichiers quotidiennes
-//! en un appel : `basename`, `dirname`, `extname`, `join_path`,
-//! `mkdir`, `rm`, `cp`, `mv`, `ls` (glob simple `*`).
+//! fs/path builtins (DX.1) — everyday file tasks
+//! in one call: `basename`, `dirname`, `extname`, `join_path`,
+//! `mkdir`, `rm`, `cp`, `mv`, `ls` (simple `*` glob).
 
 use crate::RtValue;
 use std::path::{Path, PathBuf};
@@ -26,12 +26,12 @@ fn p2(name: &str, args: &[RtValue]) -> Result<(String, String), String> {
     }
 }
 
-/// Composant de chemin, "" si absent.
+/// Path component, "" if absent.
 fn comp(p: &str, f: impl Fn(&Path) -> Option<&std::ffi::OsStr>) -> String {
     f(Path::new(p)).map(|s| s.to_string_lossy().into_owned()).unwrap_or_default()
 }
 
-/// `*` = n'importe quelle suite (glob maison, pas de dépendance).
+/// `*` = any sequence (home-grown glob, no dependency).
 fn star(pat: &str, s: &str) -> bool {
     let (p, b) = (pat.as_bytes(), s.as_bytes());
     let (mut i, mut j, mut m, mut st) = (0usize, 0usize, 0usize, usize::MAX);
@@ -57,7 +57,7 @@ fn star(pat: &str, s: &str) -> bool {
     i == p.len()
 }
 
-/// `ls("dir")` → entrées ; `ls("dir/*.juv")` → filtrées par motif.
+/// `ls("dir")` → entries; `ls("dir/*.juv")` → filtered by pattern.
 fn ls(pat: &str) -> Result<Vec<RtValue>, String> {
     let (dir, filt) = match pat.rsplit_once(['/', '\\']) {
         Some((d, f)) => (if d.is_empty() { "." } else { d }, f),

@@ -1,10 +1,10 @@
-//! RtValue — la valeur runtime Juv, propriété du runtime.
+//! RtValue — the Juv runtime value, owned by the runtime.
 //!
-//! Types Send+Sync : prêts pour l'évaluation parallèle et le futur
+//! Send+Sync types: ready for parallel evaluation and the future
 //! tissu mémoire auto-descriptif (TMAD).
 //!
-//! `List` est un `Arc<Mutex<Vec>>` : mutation in-place sûre
-//! (`xs.push(4)`, `xs[i] = v`) ET partage entre threads verrouillé.
+//! `List` is an `Arc<Mutex<Vec>>`: safe in-place mutation
+//! (`xs.push(4)`, `xs[i] = v`) AND locked sharing between threads.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
@@ -14,14 +14,14 @@ use std::sync::{Arc, Mutex};
 pub type JuvList = Arc<Mutex<Vec<RtValue>>>;
 
 /// Dict partageable mutable — BTreeMap → **itération triée et
-/// déterministe** (crucial pour la causalité I-5 : l'ordre ne dépend
-/// pas du hasard d'une table de hachage).
+/// **deterministic** (crucial for I-5 causality: order doesn't
+/// depend on a hash table's chance).
 pub type JuvDict = Arc<Mutex<BTreeMap<RtKey, RtValue>>>;
 
 /// Set partageable mutable — BTreeSet → itération triée déterministe.
 pub type JuvSet = Arc<Mutex<BTreeSet<RtKey>>>;
 
-/// Clé de dict : seuls les types hachables simples sont admis.
+/// Dict key: only simple hashable types are admitted.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub enum RtKey {
     Int(i64),
@@ -30,7 +30,7 @@ pub enum RtKey {
 }
 
 impl RtKey {
-    /// Convertit une valeur en clé ; erreur si non hachable.
+    /// Converts a value to a key; error if unhashable.
     pub fn of(v: &RtValue) -> Result<Self, String> {
         match v {
             RtValue::Int(i) => Ok(RtKey::Int(*i)),
@@ -40,7 +40,7 @@ impl RtKey {
         }
     }
 
-    /// Reconvertit la clé en valeur (itération `for k in d`).
+    /// Converts the key back to a value (`for k in d` iteration).
     pub fn to_value(&self) -> RtValue {
         match self {
             RtKey::Int(i) => RtValue::Int(*i),
@@ -60,8 +60,8 @@ impl fmt::Display for RtKey {
     }
 }
 
-/// Valeur Juv à l'exécution. `Func` indexe la table des fonctions
-/// utilisateur ; `Builtin` nomme une fonction native.
+/// Juv value at runtime. `Func` indexes the user-function
+/// table; `Builtin` names a native function.
 #[derive(Debug, Clone)]
 pub enum RtValue {
     Int(i64),
@@ -74,21 +74,21 @@ pub enum RtValue {
     Set(JuvSet),
     Func(u32),
     Builtin(&'static str),
-    /// Lambda (closure) : index dans le registre de juv_eval — le
-    /// runtime ne voit que l'identifiant (params, corps et captures
-    /// vivent côté évaluateur).
+    /// Lambda (closure): index into juv_eval's registry — the
+    /// runtime only sees the identifier (params, body and captures
+    /// live on the evaluator side).
     Closure(u32),
-    /// Module importé : index dans le registre de juv_eval (env du
-    /// module : defs top-level + top-level exécuté une fois).
+    /// Imported module: index into juv_eval's registry (module env:
+    /// top-level defs + top-level executed once).
     Module(u32),
-    /// Classe : index dans l'état runtime (nom + env de méthodes).
+    /// Class: index into runtime state (name + method env).
     Class(u32),
-    /// Instance : index dans l'état runtime (classe + champs).
+    /// Instance: index into runtime state (class + fields).
     Object(u32),
 }
 
 impl RtValue {
-    /// Construit une liste fraîche.
+    /// Builds a fresh list.
     pub fn list(items: Vec<RtValue>) -> Self {
         RtValue::List(Arc::new(Mutex::new(items)))
     }
@@ -103,7 +103,7 @@ impl RtValue {
         RtValue::Set(Arc::new(Mutex::new(items)))
     }
 
-    /// Vérité façon Python : 0, "", none, [] sont faux.
+    /// Python-style truthiness: 0, "", none, [] are false.
     pub fn truthy(&self) -> bool {
         match self {
             RtValue::Bool(b) => *b,
@@ -119,7 +119,7 @@ impl RtValue {
         }
     }
 
-    /// Nom de type pour les messages d'erreur.
+    /// Type name for error messages.
     pub fn type_name(&self) -> &'static str {
         match self {
             RtValue::Int(_) => "int",
@@ -138,4 +138,4 @@ impl RtValue {
     }
 }
 
-// Les impls PartialEq / Display vivent dans rt_fmt.rs (fichiers ≤150 lignes).
+// The PartialEq / Display impls live in rt_fmt.rs (≤150-line files).

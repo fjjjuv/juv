@@ -8,7 +8,7 @@ pub fn list_of(v: Vec<RtValue>) -> RtValue {
     RtValue::List(Arc::new(Mutex::new(v)))
 }
 
-/// `dims` = liste d'ints > 0 → Vec<usize>.
+/// `dims` = list of ints > 0 → Vec<usize>.
 pub fn dims_of(d: &RtValue) -> Result<Vec<usize>, String> {
     let RtValue::List(d) = d else {
         return Err("dims = liste d'ints > 0".into());
@@ -36,7 +36,7 @@ pub fn build(dims: &[usize], fill: RtValue) -> RtValue {
     list_of((0..dims[0]).map(|_| build(&dims[1..], fill.clone())).collect())
 }
 
-/// Forme d'une liste imbriquée : `[len, len0, len00…]`.
+/// Shape of a nested list: `[len, len0, len00…]`.
 pub fn shape(t: &RtValue) -> Vec<usize> {
     let mut out = Vec::new();
     let mut cur = t.clone();
@@ -51,7 +51,7 @@ pub fn shape(t: &RtValue) -> Vec<usize> {
     out
 }
 
-/// `t[i][j]…` — indices négatifs ajustés comme Juv.
+/// `t[i][j]…` — negative indices adjusted like Juv.
 pub fn get_in(t: &RtValue, ix: &Arc<Mutex<Vec<RtValue>>>) -> Result<RtValue, String> {
     let mut cur = t.clone();
     for i in ix.lock().unwrap().iter() {
@@ -69,7 +69,7 @@ pub fn get_in(t: &RtValue, ix: &Arc<Mutex<Vec<RtValue>>>) -> Result<RtValue, Str
     Ok(cur)
 }
 
-/// `t[i][j]… = v` — mutation en place (la vue reste partagée).
+/// `t[i][j]… = v` — in-place mutation (the view stays shared).
 pub fn set_in(t: &RtValue, ix: &Arc<Mutex<Vec<RtValue>>>, v: RtValue) -> Result<RtValue, String> {
     let idx = ix.lock().unwrap();
     let mut cur = t.clone();
@@ -106,8 +106,8 @@ pub fn num_vec(t: &RtValue) -> Option<Vec<f64>> {
     l.lock().unwrap().iter().map(num).collect()
 }
 
-/// Aplatissement récursif complet ; `None` si une feuille n'est
-/// pas numérique (le palier CPU garde alors les erreurs exactes).
+/// Full recursive flatten; `None` if a leaf is
+/// non-numeric (the CPU stage then keeps exact errors).
 pub fn flat(t: &RtValue) -> Option<Vec<f64>> {
     match t {
         RtValue::List(l) => {
@@ -121,8 +121,8 @@ pub fn flat(t: &RtValue) -> Option<Vec<f64>> {
     }
 }
 
-/// Reconstruit la liste imbriquée de forme `dims` depuis des
-/// feuilles `Float` (parité `ew` : feuilles toujours Float).
+/// Rebuilds the `dims`-shaped nested list from
+/// `Float` leaves (`ew` parity: leaves always Float).
 pub fn build_v(dims: &[usize], v: Vec<f64>) -> RtValue {
     fn mk(dims: &[usize], it: &mut std::vec::IntoIter<f64>) -> RtValue {
         if dims.len() == 1 {

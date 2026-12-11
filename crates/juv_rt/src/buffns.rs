@@ -1,6 +1,6 @@
-//! Buffers TMAD v0 (M5) — format binaire auto-descriptif pour
-//! l'échange de données numériques avec C/Python sans sérialisation
-//! coûteuse : un en-tête fixe + dims + données contiguës.
+//! TMAD buffers v0 (M5) — self-describing binary format for
+//! exchanging numeric data with C/Python without costly
+//! serialization: fixed header + dims + contiguous data.
 //!
 //! Layout (voir docs/tmad/SPEC.md) :
 //!   "TMAD1" | dtype u8 (1=i64, 2=f64) | ndims u8 | rsvd u8 |
@@ -22,7 +22,7 @@ fn as_list(name: &str, v: &RtValue) -> Result<Vec<RtValue>, String> {
     }
 }
 
-/// list[int] | list[float] → octets TMAD1 (1 dim). Homogène requis.
+/// list[int] | list[float] → TMAD1 bytes (1 dim). Homogeneous required.
 fn encode(items: &[RtValue]) -> Result<Vec<u8>, String> {
     let dt = match items.first() {
         None => DT_INT,
@@ -56,7 +56,7 @@ fn encode(items: &[RtValue]) -> Result<Vec<u8>, String> {
     Ok(b)
 }
 
-/// Octets → (dtype, dims). Tolère la troncation → Err propre.
+/// Bytes → (dtype, dims). Tolerates truncation → clean Err.
 fn header(b: &[u8]) -> Result<(u8, Vec<u64>), String> {
     if b.len() < 8 || &b[..5] != MAGIC {
         return Err("pas un buffer TMAD1".into());

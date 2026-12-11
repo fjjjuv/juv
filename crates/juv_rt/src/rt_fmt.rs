@@ -1,11 +1,11 @@
 //! Impls `PartialEq` et `Display` de `RtValue` (séparées : fichiers
-//! ≤150 lignes — règle d'architecture Juv).
+//! ≤150 lines — Juv architecture rule).
 
 use crate::RtValue;
 use std::fmt;
 
-/// Égalité structurelle (listes et dicts comparés par contenu,
-/// avec raccourci d'identité par pointeur).
+/// Structural equality (lists and dicts compared by content,
+/// with a pointer-identity shortcut).
 impl PartialEq for RtValue {
     fn eq(&self, other: &Self) -> bool {
         use RtValue::*;

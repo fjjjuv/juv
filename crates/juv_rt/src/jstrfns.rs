@@ -1,9 +1,9 @@
-//! `jstr(v)` — JSON.stringify pour le pont JS (`juv ingest f.js`) :
-//! valeur → JSON compact (`{"k":1}`, `true`, `null`, pas d'espace).
+//! `jstr(v)` — JSON.stringify for the JS bridge (`juv ingest f.js`):
+//! value → compact JSON (`{"k":1}`, `true`, `null`, no space).
 
 use crate::RtValue;
 
-/// `jstr(v)` — valeur → JSON compact (JS : `{"k":1}`, `true`, `null`).
+/// `jstr(v)` — value → compact JSON (JS: `{"k":1}`, `true`, `null`).
 pub fn jstr(args: &[RtValue]) -> Result<RtValue, String> {
     match args {
         [v] => Ok(RtValue::Str(dump(v))),

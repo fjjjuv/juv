@@ -1,4 +1,4 @@
-//! Builtins chaînes, seconde série : casse, tests, justifications.
+//! String builtins, second series: case, tests, justification.
 
 use crate::RtValue;
 

@@ -1,4 +1,4 @@
-//! Arithmétique décimale exacte (M8) — add/sub/mul/cmp sur strings
+//! Exact decimal arithmetic (M8) — add/sub/mul/cmp on strings
 //! canoniques `-?[0-9]+`. École primaire : O(n) add/sub, O(n²) mul.
 
 use std::cmp::Ordering;
@@ -18,7 +18,7 @@ pub fn cmp(a: &str, b: &str) -> i64 {
     }
 }
 
-/// Addition signée — réduction aux 4 cas (signe, ordre des absolus).
+/// Signed addition — reduction to the 4 cases (sign, abs order).
 pub fn add(a: &str, b: &str) -> String {
     let (na, nb) = (a.starts_with('-'), b.starts_with('-'));
     let (da, db) = (digits(a), digits(b));
@@ -42,7 +42,7 @@ pub fn sub(a: &str, b: &str) -> String {
     add(a, &nb)
 }
 
-/// Multiplication posée — accumulateur de produits par colonne.
+/// Long multiplication — per-column product accumulator.
 pub fn mul(a: &str, b: &str) -> String {
     let (na, nb) = (a.starts_with('-'), b.starts_with('-'));
     let (da, db) = (digits(a), digits(b));
@@ -85,12 +85,12 @@ fn sign(neg: bool, s: impl AsRef<str>) -> String {
     }
 }
 
-/// Comparaison de valeurs absolues (len puis lexico).
+/// Absolute-value comparison (len then lexicographic).
 pub(crate) fn cmp_abs(a: &str, b: &str) -> Ordering {
     a.len().cmp(&b.len()).then(a.cmp(b))
 }
 
-/// `a + b` (positifs) — retenue droite-à-gauche.
+/// `a + b` (positives) — carry right-to-left.
 fn add_abs(a: &str, b: &str) -> String {
     let (x, y) = (a.as_bytes(), b.as_bytes());
     let mut out = Vec::with_capacity(x.len().max(y.len()) + 1);
@@ -109,7 +109,7 @@ fn add_abs(a: &str, b: &str) -> String {
     String::from_utf8(out).unwrap()
 }
 
-/// `a - b` avec a ≥ b (positifs) — emprunt droite-à-gauche.
+/// `a - b` with a ≥ b (positives) — borrow right-to-left.
 pub(crate) fn sub_abs(a: &str, b: &str) -> String {
     let (x, y) = (a.as_bytes(), b.as_bytes());
     let mut out = Vec::with_capacity(x.len());

@@ -23,7 +23,7 @@ pub fn cls(b: &[char], mut i: usize) -> Result<(Atom, usize), String> {
                 i = ni;
                 match a {
                     Atom::Cls { rs: r2, neg: n2 } => {
-                        if n2 { // \D dans une classe → union négative : on élargit
+                        if n2 { // \D in a class → negative union: we widen
                             rs.push(('\0', '\u{10ffff}'));
                         } else {
                             rs.extend(r2);

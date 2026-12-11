@@ -124,7 +124,7 @@ pub fn call_num(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
             _ => Err(format!("{name} attend 2 args")),
         },
         "bnot" => Ok(RtValue::Int(!int_of(name, one(name, args)?)?)),
-        // `shl`/`shr` : décalage i64 mod 64 (comme wasm i64.shl).
+        // `shl`/`shr`: i64 shift mod 64 (like wasm i64.shl).
         "shl" | "shr" => match args {
             [a, b] => {
                 let (x, y) = (int_of(name, a)?, int_of(name, b)?);
@@ -136,7 +136,7 @@ pub fn call_num(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
             }
             _ => Err(format!("{name} attend 2 args")),
         },
-        // `ushr` = `>>>` JS : décalage logique sur u32 (≥ 0).
+        // `ushr` = JS `>>>`: logical shift on u32 (≥ 0).
         "ushr" => match args {
             [a, b] => Ok(RtValue::Int(
                 ((int_of(name, a)? as u32) >> (int_of(name, b)? & 31)) as i64,

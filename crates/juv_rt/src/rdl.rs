@@ -1,6 +1,6 @@
-//! `dlopen` maison pour juv_rt (DX.4) — zéro crate :
-//! `LoadLibraryA`/`GetProcAddress` sous Windows, `dlopen`/`dlsym`
-//! POSIX. Même patron que `juv_cgen::sysdl`, en autonome.
+//! Home-grown `dlopen` for juv_rt (DX.4) — zero crates:
+//! `LoadLibraryA`/`GetProcAddress` on Windows, `dlopen`/`dlsym`
+//! POSIX. Same pattern as `juv_cgen::sysdl`, standalone.
 
 use std::ffi::{c_char, c_void, CString};
 
@@ -35,12 +35,12 @@ mod imp {
     }
 }
 
-/// Charge la première librairie candidate disponible.
+/// Loads the first available candidate library.
 pub fn open_first(names: &[&str]) -> Option<*mut c_void> {
     names.iter().map(|n| imp::open(n)).find(|h| !h.is_null())
 }
 
-/// Symbole → pointeur de fonction (None si absent).
+/// Symbol → function pointer (None if absent).
 pub fn pfn(h: *mut c_void, n: &str) -> Option<*mut c_void> {
     if h.is_null() {
         return None;

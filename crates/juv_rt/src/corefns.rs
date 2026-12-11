@@ -1,4 +1,4 @@
-//! Builtins cœur : print/len/range/str/int/float/type/push/pop/abs/at/input/list.
+//! Core builtins: print/len/range/str/int/float/type/push/pop/abs/at/input/list.
 
 use crate::RtValue;
 
@@ -80,7 +80,7 @@ pub fn call_core(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
             [v] => Err(format!("abs({}) invalide", v.type_name())),
             _ => Err("abs attend 1 arg".into()),
         },
-        // `at(c, i)` — indexation sûre : `none` si hors limites / absente.
+        // `at(c, i)` — safe indexing: `none` if out of bounds / absent.
         "at" => match args {
             [RtValue::List(l), RtValue::Int(i)] => {
                 let items = l.lock().unwrap();

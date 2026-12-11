@@ -3,10 +3,10 @@
 use crate::RtValue;
 use std::cmp::Ordering;
 
-/// Noms gérés par ce module (dispatch dans `call_builtin`).
+/// Names handled by this module (dispatch in `call_builtin`).
 pub const LIST_FNS: &[&str] = &["sorted", "enumerate", "zip", "any", "all"];
 
-/// Dispatch des builtins collections.
+/// Collection builtin dispatch.
 pub fn call_listfn(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
     match name {
         "sorted" => sorted(args),
@@ -17,7 +17,7 @@ pub fn call_listfn(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
     }
 }
 
-/// `any(l)` / `all(l)` — vérité d'au moins un / tous les éléments.
+/// `any(l)` / `all(l)` — truthiness of at least one / all elements.
 fn truthiness(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
     match args {
         [RtValue::List(l)] => {
@@ -34,8 +34,8 @@ fn truthiness(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
     }
 }
 
-/// `sorted(list)` — nouvelle liste triée (l'originale intacte).
-/// Tri homogène : int/float mélangés OK, str entre elles OK.
+/// `sorted(list)` — new sorted list (original untouched).
+/// Homogeneous sort: mixed int/float OK, str among themselves OK.
 fn sorted(args: &[RtValue]) -> Result<RtValue, String> {
     match args {
         [RtValue::List(l)] => {
@@ -51,7 +51,7 @@ fn sorted(args: &[RtValue]) -> Result<RtValue, String> {
     }
 }
 
-/// Comparaison inter-types : numériques entre eux, str entre elles.
+/// Cross-type comparison: numerics among themselves, str among themselves.
 pub(crate) fn cmp_vals(a: &RtValue, b: &RtValue) -> Option<Ordering> {
     use RtValue as V;
     match (a, b) {
@@ -84,7 +84,7 @@ fn enumerate(args: &[RtValue]) -> Result<RtValue, String> {
     ))
 }
 
-/// `zip(a, b)` → `[[a0, b0], [a1, b1], ...]` — longueur du plus court.
+/// `zip(a, b)` → `[[a0, b0], [a1, b1], ...]` — shortest length.
 fn zip(args: &[RtValue]) -> Result<RtValue, String> {
     match args {
         [RtValue::List(a), RtValue::List(b)] => {

@@ -1,5 +1,5 @@
 //! Builtins collections mutables : insert/remove/extend/sort/update,
-//! `dmerge` (dict frais fusionné — spread `{...o}` des front-ends).
+//! `dmerge` (fresh merged dict — `{...o}` spread of the front-ends).
 
 use crate::{rt_value::RtKey, RtValue};
 use std::cmp::Ordering;
@@ -11,7 +11,7 @@ pub const COLL_FNS: &[&str] =
 
 pub fn call_coll(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
     match name {
-        // `insert(l, i, v)` — insertion en place (négatifs OK)
+        // `insert(l, i, v)` — in-place insertion (negatives OK)
         "insert" => match args {
             [RtValue::List(l), RtValue::Int(i), v] => {
                 let mut items = l.lock().unwrap();
@@ -29,7 +29,7 @@ pub fn call_coll(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
             _ => Err(format!("insert attend 3 args, reçu {}", args.len())),
         },
         // `remove(l, v)` — 1re occurrence ; `remove(d, k)` — clé ;
-        // `remove(s, v)` — erreur si absent (vs discard)
+        // `remove(s, v)` — error if absent (vs discard)
         "remove" => match args {
             [RtValue::List(l), v] => {
                 let mut items = l.lock().unwrap();
@@ -58,7 +58,7 @@ pub fn call_coll(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
             }
             _ => Err(format!("remove attend 2 args, reçu {}", args.len())),
         },
-        // `extend(l, l2)` — concaténation en place
+        // `extend(l, l2)` — in-place concatenation
         "extend" => match args {
             [RtValue::List(a), RtValue::List(b)] => {
                 let src = b.lock().unwrap().clone();
@@ -72,7 +72,7 @@ pub fn call_coll(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
             [v, _] => Err(format!("extend sur {}, pas list", v.type_name())),
             _ => Err(format!("extend attend 2 args, reçu {}", args.len())),
         },
-        // `sort(l)` — tri en place (retourne none)
+        // `sort(l)` — in-place sort (returns none)
         "sort" => match args {
             [RtValue::List(l)] => {
                 let mut items = l.lock().unwrap();
@@ -84,7 +84,7 @@ pub fn call_coll(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
             [v] => Err(format!("sort attend list, pas {}", v.type_name())),
             _ => Err(format!("sort attend 1 arg, reçu {}", args.len())),
         },
-        // `setdefault(d, k, v)` — lit k ou insère v et le retourne
+        // `setdefault(d, k, v)` — reads k or inserts v and returns it
         "setdefault" => match args {
             [RtValue::Dict(d), k, v] => {
                 let key = crate::RtKey::of(k)?;
@@ -98,7 +98,7 @@ pub fn call_coll(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
                 Err(format!("setdefault attend 3 args, reçu {}", args.len()))
             }
         },
-        // `update(d, d2)` — fusionne d2 dans d (en place)
+        // `update(d, d2)` — merges d2 into d (in place)
         "update" => match args {
             [RtValue::Dict(a), RtValue::Dict(b)] => {
                 let src = b.lock().unwrap().clone();
@@ -108,7 +108,7 @@ pub fn call_coll(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
             [v, _] => Err(format!("update sur {}, pas dict", v.type_name())),
             _ => Err(format!("update attend 2 args, reçu {}", args.len())),
         },
-        // `dmerge(d1, d2, …)` → **nouveau** dict fusionné gauche→droite
+        // `dmerge(d1, d2, …)` → **new** dict merged left→right
         // (spread `{...a, ...b}` — `update` mute, lui).
         "dmerge" => {
             let mut out: BTreeMap<RtKey, RtValue> = BTreeMap::new();

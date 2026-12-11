@@ -2,10 +2,10 @@
 
 use crate::{RtKey, RtValue};
 
-/// Noms gérés par ce module (dispatch dans `call_builtin`).
+/// Names handled by this module (dispatch in `call_builtin`).
 pub const DICT_FNS: &[&str] = &["keys", "values", "has", "get", "del", "items"];
 
-/// Dispatch des builtins dict.
+/// Dict builtin dispatch.
 pub fn call_dictfn(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
     match name {
         "keys" => keys(args),
@@ -26,7 +26,7 @@ fn dict_of(args: &[RtValue]) -> Result<crate::rt_value::JuvDict, String> {
     }
 }
 
-/// `keys(d)` → liste des clés (triées — BTreeMap déterministe).
+/// `keys(d)` → list of keys (sorted — deterministic BTreeMap).
 fn keys(args: &[RtValue]) -> Result<RtValue, String> {
     let d = dict_of(args)?;
     let out: Vec<RtValue> =
@@ -34,14 +34,14 @@ fn keys(args: &[RtValue]) -> Result<RtValue, String> {
     Ok(RtValue::list(out))
 }
 
-/// `values(d)` → liste des valeurs (ordre des clés triées).
+/// `values(d)` → list of values (sorted-key order).
 fn values(args: &[RtValue]) -> Result<RtValue, String> {
     let d = dict_of(args)?;
     let out: Vec<RtValue> = d.lock().unwrap().values().cloned().collect();
     Ok(RtValue::list(out))
 }
 
-/// `items(d)` → `[[clé, valeur], ...]` — pour `for k, v in items(d)`.
+/// `items(d)` → `[[key, value], ...]` — for `for k, v in items(d)`.
 fn items(args: &[RtValue]) -> Result<RtValue, String> {
     let d = dict_of(args)?;
     let out: Vec<RtValue> = d
@@ -61,7 +61,7 @@ fn has(args: &[RtValue]) -> Result<RtValue, String> {
     Ok(RtValue::Bool(found))
 }
 
-/// `get(d, k)` → valeur ou none ; `get(d, k, défaut)` → ou défaut.
+/// `get(d, k)` → value or none; `get(d, k, default)` → or default.
 fn get(args: &[RtValue]) -> Result<RtValue, String> {
     let d = dict_of(args)?;
     let k = RtKey::of(args.get(1).ok_or("get attend (dict, clé, défaut?)")?)?;
@@ -70,9 +70,9 @@ fn get(args: &[RtValue]) -> Result<RtValue, String> {
     Ok(got.unwrap_or(default))
 }
 
-/// `del(d, k)` — supprime la clé (silencieux si absente).
+/// `del(d, k)` — deletes the key (silent if absent).
 fn del(args: &[RtValue]) -> Result<RtValue, String> {
-    // `del(xs, i)` supprime l'index d'une liste ; `del(d, k)` la clé.
+    // `del(xs, i)` removes a list index; `del(d, k)` the key.
     if let Some(RtValue::List(l)) = args.first() {
         let i = match args.get(1) {
             Some(RtValue::Int(i)) => *i,

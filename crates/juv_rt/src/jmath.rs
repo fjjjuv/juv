@@ -1,11 +1,11 @@
-//! `jmath(op, a, b?)` — un seul builtin pour les `Math.*` JS
-//! sans équivalent Juv : log/log2/log10, exp, sin/cos/tan,
+//! `jmath(op, a, b?)` — one builtin for the `Math.*` JS
+//! without Juv equivalent: log/log2/log10, exp, sin/cos/tan,
 //! asin/acos/atan/atan2, cbrt, hypot, random.
-//! (JS `number` = f64 — résultats toujours Float.)
+//! (JS `number` = f64 — results always Float.)
 
 use crate::RtValue;
 
-/// Dispatch `jmath` — le 1er arg est le nom d'opération.
+/// `jmath` dispatch — the 1st arg is the operation name.
 pub fn jmath(args: &[RtValue]) -> Result<RtValue, String> {
     let [RtValue::Str(op), rest @ ..] = args else {
         return Err("jmath attend (op, args…)".into());
@@ -51,8 +51,8 @@ pub fn jmath(args: &[RtValue]) -> Result<RtValue, String> {
     }))
 }
 
-/// `Math.random()` ∈ [0,1) — xorshift64 grainé sur l'horloge
-/// (nanos — chaque appel re-graine, zéro dépendance).
+/// `Math.random()` ∈ [0,1) — xorshift64 seeded on the clock
+/// (nanos — each call re-seeds, zero dependency).
 fn jrand() -> f64 {
     use std::time::{SystemTime, UNIX_EPOCH};
     let mut s = SystemTime::now()

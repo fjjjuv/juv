@@ -130,7 +130,7 @@ pub fn call(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
                     Err(format!("`{t}` non analysable"))
                 }
             }
-            [v] => Ok(v.clone()), // déjà numérique
+            [v] => Ok(v.clone()), // already numeric
             _ => Err("rparse attend 1 arg".into()),
         },
         _ => Err(format!("builtin Rust inconnu : {name}")),

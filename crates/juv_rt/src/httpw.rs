@@ -1,5 +1,5 @@
 //! Backend HTTP Windows — WinINet via `rdl` (DX.4), zéro crate.
-//! `wininet.dll` est livrée avec Windows → `http_*` marche partout.
+//! `wininet.dll` ships with Windows → `http_*` works everywhere.
 
 #![cfg(windows)]
 
@@ -63,7 +63,7 @@ fn cs(s: &str) -> CString {
     CString::new(s).unwrap_or_else(|_| CString::new("").unwrap())
 }
 
-/// Requête complète → dict {code, body} ou erreur nommée.
+/// Full request → {code, body} dict or named error.
 pub fn req(method: &str, u: &Url, body: Option<&str>) -> Result<RtValue, String> {
     let w = w().map_err(|e| format!("http: {e}"))?;
     unsafe {

@@ -1,9 +1,9 @@
-//! Table des builtins + dispatch vers les familles
-//! (core/str/list/dict/set/num/io/coll/agg/buf — voir chaque fichier).
+//! Builtin table + dispatch to families
+//! (core/str/list/dict/set/num/io/coll/agg/buf — see each file).
 
 use crate::RtValue;
 
-/// Noms des builtins, liés dans le scope global par juv_eval.
+/// Builtin names, bound in the global scope by juv_eval.
 pub const BUILTINS: &[&str] = &[
     "print", "len", "range", "str", "int", "float", "type", "push", "pop", "abs",
     "jstype", "jnum", "jparse", "jstr", "jint",
@@ -60,7 +60,7 @@ pub const BUILTINS: &[&str] = &[
     "pmap", "pfilter", "retry", "timeout", "memoize",
 ];
 
-/// Exécute un builtin. Erreur = message (le caller ajoute la ligne).
+/// Executes a builtin. Error = message (caller adds the line).
 pub fn call_builtin(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
     if crate::agg::AGG_BUILTINS.contains(&name) {
         return crate::agg::call_agg(name, args);

@@ -1,4 +1,4 @@
-//! CSV maison (DX.1) — `csv_read`/`csv_write` : pas de crate,
+//! Home-grown CSV (DX.1) — `csv_read`/`csv_write`: no crates,
 //! guillemets `"…"`, `""` = guillemet littéral, CRLF acceptés.
 
 use crate::RtValue;
@@ -13,7 +13,7 @@ fn delim(args: &[RtValue], i: usize) -> Result<u8, String> {
     }
 }
 
-/// Une ligne CSV → champs (gère `"a,"b"`).
+/// One CSV line → fields (handles `"a,"b"`).
 fn row(line: &str, d: u8) -> Vec<String> {
     let (mut out, mut cur, mut q) = (Vec::new(), String::new(), false);
     let mut it = line.as_bytes().iter().peekable();

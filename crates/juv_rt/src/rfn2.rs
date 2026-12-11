@@ -14,8 +14,8 @@ pub(crate) fn is_err(v: Option<&RtValue>) -> bool {
     }
 }
 
-/// `fmt` avec `{}`/`{:spec}`/`{N}`/`{nom}` positionnels et
-/// `{{`/`}}` littéraux → chaîne formatée.
+/// `fmt` with `{}`/`{:spec}`/`{N}`/`{name}` positional and
+/// `{{`/`}}` literals → formatted string.
 pub(crate) fn fmt_args(args: &[RtValue]) -> Result<String, String> {
     let Some(RtValue::Str(f)) = args.first() else {
         return args
@@ -45,7 +45,7 @@ pub(crate) fn fmt_args(args: &[RtValue]) -> Result<String, String> {
                     return Err("format Rust `{` non fermé".into());
                 }
                 let spec = &f[j..k];
-                // `{N}` = index explicite ; `{}`/`{:…}`/`{nom}` = suivant.
+                // `{N}` = explicit index; `{}`/`{:…}`/`{name}` = next.
                 let pos = spec
                     .split(':')
                     .next()

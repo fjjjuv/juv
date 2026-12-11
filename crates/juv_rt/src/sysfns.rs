@@ -1,6 +1,6 @@
-//! Builtins système (DX.3) — `run_cmd`/`sh` (spawn → dict),
+//! System builtins (DX.3) — `run_cmd`/`sh` (spawn → dict),
 //! `date`/`fmt_time` (UTC, civil maison — zéro crate) et
-//! `read_stdin` (tout le flux).
+//! `read_stdin` (whole stream).
 
 use crate::RtValue;
 use std::collections::BTreeMap;
@@ -30,8 +30,8 @@ fn spawn(exe: &str, args: &[String]) -> Result<RtValue, String> {
         .stderr(std::process::Stdio::piped())
         .spawn()
         .map_err(|e| format!("run_cmd({exe}): {e}"))?;
-    // `try_wait` par tranches → deadline `timeout` (DX.2) : le
-    // processus est TUÉ (timeout dur réel, pas coopératif).
+    // `try_wait` in slices → `timeout` deadline (DX.2): the
+    // process is KILLED (real hard timeout, not cooperative).
     loop {
         match ch.try_wait() {
             Ok(Some(_)) => break,
@@ -65,8 +65,8 @@ fn civil(z: i64) -> (i64, u64, u64) {
     (if m <= 2 { y + 1 } else { y }, m, d)
 }
 
-/// Secondes Unix → "YYYY-MM-DD HH:MM:SS" (UTC — std n'a pas de
-/// fuseau local ; le suffixe Z le rappelle).
+/// Unix seconds → "YYYY-MM-DD HH:MM:SS" (UTC — std has no
+/// local timezone; the Z suffix reminds).
 pub fn iso(ts: f64) -> String {
     let secs = ts as i64;
     let days = secs.div_euclid(86_400);
@@ -98,13 +98,13 @@ fn str_args(name: &str, args: &[RtValue]) -> Result<Vec<String>, String> {
 
 pub fn call_sys(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
     match name {
-        // `run_cmd("git", ["status"])` → {out,err,code} ; pas de shell.
+        // `run_cmd("git", ["status"])` → {out,err,code}; no shell.
         "run_cmd" => match args.first() {
             Some(RtValue::Str(exe)) => spawn(exe, &str_args(name, args)?),
             Some(v) => Err(format!("run_cmd attend str, pas {}", v.type_name())),
             None => Err("run_cmd attend 1-2 args".into()),
         },
-        // `sh("git status")` — passe par le shell de l'OS.
+        // `sh("git status")` — through the OS shell.
         "sh" => match args {
             [RtValue::Str(c)] => {
                 if cfg!(windows) {

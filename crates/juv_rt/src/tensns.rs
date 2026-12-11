@@ -1,8 +1,8 @@
 //! Tenseurs n-dim (M8 v0) — listes imbriquées Int/Float Juv ;
-//! `n_add`/`n_mul` élément par élément (+ broadcast scalaire),
+//! element-wise `n_add`/`n_mul` (+ scalar broadcast),
 //! `n_dot` = produit scalaire / matmul 2-D, `n_shape`/`n_get`/`n_set`
 //! introspection, `n_tensor(dims[,fill])` constructeur.
-//! Helpers de parcours dans `tensaux.rs`.
+//! Traversal helpers in `tensaux.rs`.
 
 use crate::rt_value::RtValue;
 use crate::tensaux as tx;
@@ -14,7 +14,7 @@ pub const T_FNS: &[&str] = &[
     "n_mul_async", "n_await",
 ];
 
-/// Noyaux f64 + sondes injectés par `juv_eval` (GPU Vulkan via
+/// f64 kernels + probes injected by `juv_eval` (Vulkan GPU via
 /// `juv_cgen::gpu`) — `None` = CPU.
 pub type GpuFns = (
     fn(&[f64], &[f64], bool) -> Option<Vec<f64>>, // ew
@@ -35,7 +35,7 @@ pub const GPU_FNS: &[&str] = &["gpu_probe", "gpu_device"];
 pub fn set_thook(fns: GpuFns) {
     *THOOK.write().unwrap() = Some(fns);
 }
-/// Tous les hooks (pour `tensg` — les fn pointers sont `Copy`).
+/// All hooks (for `tensg` — the fn pointers are `Copy`).
 pub(crate) fn hooks() -> Option<GpuFns> {
     *THOOK.read().unwrap()
 }

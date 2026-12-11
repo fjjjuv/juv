@@ -1,9 +1,9 @@
 //! Curseur du parser JSON (`jsonfns`) : blancs, ponctuation,
-//! littéraux, chaînes (escapes `\n`/`\uXXXX`), nombres.
+//! literals, strings (`\n`/`\uXXXX` escapes), numbers.
 
 use crate::RtValue;
 
-/// Curseur de lecture sur les octets du texte JSON.
+/// Read cursor over the JSON text bytes.
 pub(crate) struct J<'a> {
     pub b: &'a [u8],
     pub i: usize,
@@ -16,7 +16,7 @@ impl J<'_> {
         }
     }
 
-    /// Consomme `c` (blancs ignorés avant) ou erreur.
+    /// Consumes `c` (whitespace skipped before) or error.
     pub fn at(&mut self, c: u8) -> Result<(), String> {
         self.ws();
         if self.b.get(self.i) == Some(&c) {
@@ -27,7 +27,7 @@ impl J<'_> {
         }
     }
 
-    /// `true`/`false`/`null` — `w` est le mot attendu.
+    /// `true`/`false`/`null` — `w` is the expected word.
     pub fn lit(&mut self, w: &str, v: RtValue) -> Result<RtValue, String> {
         if self.b[self.i..].starts_with(w.as_bytes()) {
             self.i += w.len();
@@ -37,7 +37,7 @@ impl J<'_> {
         }
     }
 
-    /// `"…"` — gère les escapes JSON (`\"` `\\` `\/` `\n` `\uXXXX`).
+    /// `"…"` — handles JSON escapes (`\"` `\\` `\/` `\n` `\uXXXX`).
     pub fn string(&mut self) -> Result<String, String> {
         self.ws();
         self.at(b'"')?;
@@ -75,7 +75,7 @@ impl J<'_> {
         }
     }
 
-    /// Nombre JSON → `Int` si intégral, sinon `Float`.
+    /// JSON number → `Int` if integral, else `Float`.
     pub fn num(&mut self) -> Result<RtValue, String> {
         let st = self.i;
         while self.b.get(self.i).is_some_and(|c| {

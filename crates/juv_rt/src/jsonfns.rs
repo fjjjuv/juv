@@ -1,5 +1,5 @@
-//! `jparse` — JSON.parse pour le pont JS (`juv ingest f.js`) :
-//! texte JSON → valeur Juv. Curseur dans `jsonlex.rs`
+//! `jparse` — JSON.parse for the JS bridge (`juv ingest f.js`):
+//! JSON text → Juv value. Cursor in `jsonlex.rs`
 //! (zéro-dépendance).
 
 use crate::jsonlex::J;
@@ -7,8 +7,8 @@ use crate::{RtKey, RtValue};
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 
-/// `jparse(s)` — texte JSON → valeur Juv (obj→dict, arr→list,
-/// num→int si intégral sinon float, null→none).
+/// `jparse(s)` — JSON text → Juv value (obj→dict, arr→list,
+/// num→int if integral else float, null→none).
 pub fn jparse(args: &[RtValue]) -> Result<RtValue, String> {
     let [RtValue::Str(s)] = args else {
         return Err("jparse attend 1 str".into());
@@ -22,7 +22,7 @@ pub fn jparse(args: &[RtValue]) -> Result<RtValue, String> {
     Ok(v)
 }
 
-/// Valeur JSON : objet, tableau, chaîne, littéral ou nombre.
+/// JSON value: object, array, string, literal or number.
 fn val(p: &mut J) -> Result<RtValue, String> {
     p.ws();
     match *p.b.get(p.i).ok_or("JSON.parse : fin prématurée")? {

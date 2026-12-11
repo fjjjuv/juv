@@ -1,18 +1,18 @@
 //! Matcher backtracking du moteur regex (`jre.rs` = parse).
-//! `exec` → premier match (captures par indices chars) ; `all`
-//! (flag `g`) ; `test`/`replace`/`split` dans `jrefns.rs`.
+//! `exec` → first match (captures by char indices); `all`
+//! (`g` flag); `test`/`replace`/`split` in `jrefns.rs`.
 
 use super::jre::{Atom, Q, Re};
 
 pub struct Out {
     pub start: usize,
     pub end: usize,
-    /// `caps[0]` = match entier, `caps[1..]` = groupes capturants.
+    /// `caps[0]` = whole match, `caps[1..]` = capturing groups.
     pub caps: Vec<Option<(usize, usize)>>,
 }
 
-/// Premier match à partir de `from` — essaie chaque position de
-/// départ (l'ancre `^` est un atome, filtrée à l'intérieur).
+/// First match from `from` — tries each starting
+/// position (the `^` anchor is an atom, filtered inside).
 pub fn exec(re: &Re, s: &[char], from: usize) -> Option<Out> {
     for st in from..=s.len() {
         let mut caps = vec![None; re.ng + 1];
@@ -26,7 +26,7 @@ pub fn exec(re: &Re, s: &[char], from: usize) -> Option<Out> {
     None
 }
 
-/// Tous les matches (flag `g`) — avance de `end` (`+1` sur vide).
+/// All matches (`g` flag) — advances by `end` (`+1` on empty).
 pub fn all(re: &Re, s: &[char]) -> Vec<Out> {
     let mut v = vec![];
     let mut pos = 0;
@@ -38,15 +38,15 @@ pub fn all(re: &Re, s: &[char]) -> Vec<Out> {
     v
 }
 
-/// `seq[qi..]` depuis `pos` — backtracking récursif, `caps` muté.
+/// `seq[qi..]` from `pos` — recursive backtracking, `caps` mutated.
 fn m(re: &Re, seq: &[Q], qi: usize, s: &[char], pos: usize,
     caps: &mut Vec<Option<(usize, usize)>>) -> Option<usize> {
     if qi == seq.len() {
         return Some(pos);
     }
     let q = &seq[qi];
-    // Positions successives si l'atome est répété (greedy → on
-    // remplit au max puis on recule ; lazy → on avance au min).
+    // Successive positions if the atom repeats (greedy →
+    // fill max then backtrack; lazy → advance to min).
     let mut ps = vec![pos];
     while ps.len() - 1 < q.hi {
         let last = *ps.last().unwrap();
@@ -58,7 +58,7 @@ fn m(re: &Re, seq: &[Q], qi: usize, s: &[char], pos: usize,
                 break;
             }
         }
-        // Garde anti-boucle : atome qui ne consomme pas (`\b`, `(?:)*`).
+        // Anti-loop guard: atom that doesn't consume (`\b`, `(?:)*`).
         if ps.last() == Some(&last) && ps.len() - 1 >= q.lo {
             break;
         }
@@ -78,7 +78,7 @@ fn m(re: &Re, seq: &[Q], qi: usize, s: &[char], pos: usize,
     None
 }
 
-/// Un atome depuis `pos` → position de fin (`None` = échec).
+/// One atom from `pos` → end position (`None` = failure).
 fn eat(re: &Re, a: &Atom, s: &[char], pos: usize,
     caps: &mut Vec<Option<(usize, usize)>>) -> Option<usize> {
     match a {

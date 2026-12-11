@@ -1,13 +1,13 @@
 //! Palier CPU **f32 opt-in** (T4c — `n_add32`/`n_mul32`/`n_sum32`)
-//! — arrondi `f64 → f32 → f64` pour parité exacte avec les
-//! shaders f32 (mêmes bits, même `type()`).
+//! — `f64 → f32 → f64` rounding for exact parity with the
+//! f32 shaders (same bits, same `type()`).
 
 use crate::rt_value::RtValue;
 use crate::tensaux as tx;
 
-/// `ew` en **précision f32** (opt-in `n_add32`/`n_mul32`) — le
-/// palier CPU arrondit chaque case `f64 → f32 → résultat f32 → f64`
-/// : parité exacte avec le shader f32 (mêmes bits, même `type()`).
+/// `ew` in **f32 precision** (opt-in `n_add32`/`n_mul32`) — the
+/// CPU stage rounds each cell `f64 → f32 → f32 result → f64`
+/// : exact parity with the f32 shader (same bits, same `type()`).
 pub fn ew32(a: &RtValue, b: &RtValue, mul: bool) -> Result<RtValue, String> {
     crate::tensops::ew(a, b, mul).and_then(|v| round32(&v))
 }
@@ -25,8 +25,8 @@ fn round32(v: &RtValue) -> Result<RtValue, String> {
 }
 
 /// `Σ t` en accumulation **f32** séquentielle (opt-in `n_sum32`)
-/// — sémantique CPU documentée ; la réduction GPU f32 appartient
-/// à la même classe d'erreur d'arrondi (ordre différent).
+/// — documented CPU semantics; the f32 GPU reduction belongs
+/// to the same rounding-error class (different order).
 pub fn sum32(a: &RtValue) -> Result<RtValue, String> {
     fn go(v: &RtValue, acc: &mut f32) -> Result<(), String> {
         match v {

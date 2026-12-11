@@ -1,9 +1,9 @@
 //! Bignum + tenseurs (M8 v0) — `big_add`/`big_sub`/`big_mul`/
 //! `big_div`/`big_rem`/`big_cmp`
-//! sur entiers décimaux **arbitraires** (strings ou ints Juv → Str de
+//! on **arbitrary** decimal integers (strings or Juv ints → Str of
 //! chiffres, cap 4096 digits) ; `reshape(list, dims)` → listes
-//! imbriquées (vues n-dim, fondation IR tenseurs/polyèdres).
-//! Arithmétique dans `bigops.rs`.
+//! nested (n-dim views, tensor/polyhedron IR foundation).
+//! Arithmetic in `bigops.rs`.
 
 use crate::rt_value::RtValue;
 use std::sync::{Arc, Mutex};
@@ -48,7 +48,7 @@ pub fn call_big(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
     }
 }
 
-/// Int/Str → chiffres décimaux canoniques (`-` gardé en tête).
+/// Int/Str → canonical decimal digits (`-` kept at the front).
 fn digits_of(v: &RtValue) -> Option<String> {
     let s = match v {
         RtValue::Int(i) => i.to_string(),
@@ -81,7 +81,7 @@ pub(crate) fn canon_str(s: &str) -> String {
 }
 
 /// `reshape([1..6], [2,3])` → `[[1,2,3],[4,5,6]]` — produit(dims) =
-/// len requis ; `dims` = liste d'ints > 0.
+/// required len; `dims` = list of ints > 0.
 fn reshape(args: &[RtValue]) -> Result<RtValue, String> {
     let (Some(RtValue::List(l)), Some(RtValue::List(d))) =
         (args.first(), args.get(1))

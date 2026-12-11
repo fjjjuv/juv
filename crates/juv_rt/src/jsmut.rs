@@ -1,11 +1,11 @@
 //! Builtins de mutation JS (`juv ingest f.js`) : `jshift`,
 //! `junshift`, `jsplice`, `jfill`, `jlindex` — sémantique JS
-//! (mutation en place + valeur de retour JS), pas Python.
+//! (in-place mutation + JS return value), not Python.
 
 use crate::rt_value::JuvList;
 use crate::RtValue;
 
-/// Dispatch des `j*` mutants (depuis `jsfns::call_js`).
+/// Mutating `j*` dispatch (from `jsfns::call_js`).
 pub fn call_mut(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
     match name {
         "jshift" => jshift(args),
@@ -16,9 +16,9 @@ pub fn call_mut(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
         "jrest" => jrest(args),
         "jseq" => Ok(args.last().cloned().unwrap_or(RtValue::None)),
         "jtype" => match args {
-            // `type` natif rend la classe d'un objet — `jtype`
-            // rend le type brut ("object"/"dict") pour le test
-            // dict-vs-objet des assignations `o.k = v`.
+            // native `type` returns an object's class — `jtype`
+            // returns the raw type ("object"/"dict") for the
+            // dict-vs-object test of `o.k = v` assignments.
             [v] => Ok(RtValue::Str(v.type_name().into())),
             _ => Err("jtype attend 1 arg".into()),
         },
@@ -34,14 +34,14 @@ fn list_of(args: &[RtValue]) -> Result<JuvList, String> {
     }
 }
 
-/// `jshift(l)` — retire et rend le 1er élément (vide → none).
+/// `jshift(l)` — removes and returns the 1st element (empty → none).
 fn jshift(args: &[RtValue]) -> Result<RtValue, String> {
     let l = list_of(args)?;
     let mut items = l.lock().unwrap();
     Ok(if items.is_empty() { RtValue::None } else { items.remove(0) })
 }
 
-/// `junshift(l, v…)` — insère v… en tête, rend la nouvelle taille.
+/// `junshift(l, v…)` — inserts v… at the front, returns the new size.
 fn junshift(args: &[RtValue]) -> Result<RtValue, String> {
     let l = list_of(args)?;
     let mut items = l.lock().unwrap();
@@ -64,8 +64,8 @@ fn jidx(v: Option<&RtValue>, n: i64, def: i64) -> Result<usize, String> {
     }
 }
 
-/// `jsplice(l, st, dc?, v…)` — retire `dc` éléments à `st`
-/// (absent → jusqu'à la fin), insère `v…`, rend la liste retirée.
+/// `jsplice(l, st, dc?, v…)` — removes `dc` elements at `st`
+/// (absent → to the end), inserts `v…`, returns the removed list.
 fn jsplice(args: &[RtValue]) -> Result<RtValue, String> {
     let l = list_of(args)?;
     let mut items = l.lock().unwrap();
@@ -84,7 +84,7 @@ fn jsplice(args: &[RtValue]) -> Result<RtValue, String> {
     Ok(RtValue::list(removed))
 }
 
-/// `jfill(l, v, st?, en?)` — remplit en place `v`, rend `l`.
+/// `jfill(l, v, st?, en?)` — fills `v` in place, returns `l`.
 fn jfill(args: &[RtValue]) -> Result<RtValue, String> {
     let l = list_of(args)?;
     let v = args.get(1).cloned().unwrap_or(RtValue::None);
@@ -99,7 +99,7 @@ fn jfill(args: &[RtValue]) -> Result<RtValue, String> {
     Ok(RtValue::List(l))
 }
 
-/// `jlindex(x, v)` — dernier index de `v` (list ou str), -1 sinon.
+/// `jlindex(x, v)` — last index of `v` (list or str), -1 else.
 fn jlindex(args: &[RtValue]) -> Result<RtValue, String> {
     let [x, v, ..] = args else {
         return Err("jlindex attend (x, v)".into());
@@ -124,8 +124,8 @@ fn jlindex(args: &[RtValue]) -> Result<RtValue, String> {
     Ok(RtValue::Int(i.unwrap_or(-1)))
 }
 
-/// `jrest(d, ks)` — copie de `d` sans les clés `ks` — rest
-/// `let {a, ...r} = o` (JS : r = les autres clés propres).
+/// `jrest(d, ks)` — copy of `d` without keys `ks` — rest
+/// `let {a, ...r} = o` (JS: r = the other own keys).
 fn jrest(args: &[RtValue]) -> Result<RtValue, String> {
     let (d, ks) = match args {
         [RtValue::Dict(d), RtValue::List(ks)] => (d, ks),

@@ -1,22 +1,22 @@
 //! Tenseurs **async** (T4b) — `n_add_async`/`n_mul_async` rendent
-//! un jeton `Int`, `n_await` attend le fence. Sans GPU le calcul
-//! CPU part immédiatement et le jeton pointe sur le résultat prêt
-//! (sémantique identique — l'async est transparent).
+//! an `Int` token, `n_await` waits the fence. Without GPU the
+//! CPU computation starts immediately and the token points to the ready
+//! result (identical semantics — async is transparent).
 
 use crate::rt_value::RtValue;
 use crate::tensaux as tx;
 use std::sync::Mutex;
 
 enum JobV {
-    /// Calcul terminé (palier CPU — déjà résolu).
+    /// Completed computation (CPU stage — already resolved).
     Ready(Result<RtValue, String>),
-    /// Jeton fence GPU + forme de sortie à reconstruire.
+    /// GPU fence token + output shape to rebuild.
     Gpu(u64, Vec<usize>),
 }
 
 static JOBS: Mutex<Vec<Option<JobV>>> = Mutex::new(Vec::new());
 
-/// `o[i] = a[i] OP b[i]` async → `Int` jeton (pour `n_await`).
+/// `o[i] = a[i] OP b[i]` async → `Int` token (for `n_await`).
 pub fn ew_async(a: &RtValue, b: &RtValue, mul: bool) -> Result<RtValue, String> {
     if !matches!((a, b), (RtValue::List(_), RtValue::List(_))) {
         return Err("n_*_async(t, t) attendu".into());
@@ -39,12 +39,12 @@ pub fn ew_async(a: &RtValue, b: &RtValue, mul: bool) -> Result<RtValue, String> 
             }
         }
     }
-    // Palier CPU : calcule tout de suite, jeton → résultat prêt.
+    // CPU stage: computes right away, token → ready result.
     push(JobV::Ready(crate::tensops::ew(a, b, mul)))
 }
 
-/// `n_await(h)` — attend le fence (GPU) ou rend la valeur prête
-/// (CPU). Jeton inconnu → erreur FR.
+/// `n_await(h)` — waits the fence (GPU) or returns the ready
+/// value (CPU). Unknown token → error.
 pub fn await_j(h: i64) -> Result<RtValue, String> {
     let j = {
         let mut t = JOBS.lock().map_err(|_| "jobs verrouillés")?;

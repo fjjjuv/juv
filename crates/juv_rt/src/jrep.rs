@@ -1,8 +1,8 @@
-//! Parseur du moteur regex (`jre.rs` = types + façade).
+//! Parser for the regex engine (`jre.rs` = types + facade).
 
 use super::jre::{Atom, Q};
 
-/// partagé pour la numérotation des captures.
+/// shared for capture numbering.
 pub fn group(b: &[char], mut i: usize, ng: &mut usize)
     -> Result<(Vec<Vec<Q>>, usize), String> {
     let mut alts = vec![];
@@ -44,7 +44,7 @@ pub fn group(b: &[char], mut i: usize, ng: &mut usize)
     }
 }
 
-/// Atome simple (littéral, `.`, `\x`, `[cls]`, `^`, `$`).
+/// Simple atom (literal, `.`, `\x`, `[cls]`, `^`, `$`).
 pub fn atom(b: &[char], i: usize) -> Result<(Atom, usize), String> {
     match b[i] {
         '.' => Ok((Atom::Any, i + 1)),
@@ -56,7 +56,7 @@ pub fn atom(b: &[char], i: usize) -> Result<(Atom, usize), String> {
     }
 }
 
-/// `\d\D\w\W\s\S\b\B\n\t\r…` → atome ; `\k` littéral sinon.
+/// `\d\D\w\W\s\S\b\B\n\t\r…` → atom; `\k` literal otherwise.
 pub(super) fn esc(b: &[char], i: usize) -> Result<(Atom, usize), String> {
     let Some(&c) = b.get(i + 1) else { return Err("regex : '\\' final".into()) };
     let a = match c {
@@ -86,7 +86,7 @@ pub(super) fn esc(b: &[char], i: usize) -> Result<(Atom, usize), String> {
     Ok((a, i + 2))
 }
 
-/// `\xNN`/`\uNNNN` → char (n chiffres hex après le slash).
+/// `\xNN`/`\uNNNN` → char (n hex digits after the slash).
 fn hex_at(b: &[char], i: usize, n: usize) -> Result<(char, usize), String> {
     let h: String = b.get(i + 2..i + 2 + n).unwrap_or(&[]).iter().collect();
     let v = u32::from_str_radix(&h, 16)

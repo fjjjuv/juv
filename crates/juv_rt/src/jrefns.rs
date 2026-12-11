@@ -94,7 +94,7 @@ fn out_list(o: &Out, s: &[char]) -> Vec<RtValue> {
         RtValue::Str(s[a..b].iter().collect()))).collect()
 }
 
-/// `(re, s)` depuis `args[0..2]` — les builtins re-d'abord.
+/// `(re, s)` from `args[0..2]` — the re-first builtins.
 fn rs(a: &[RtValue], sig: &str) -> Result<(Re, Vec<char>), String> {
     Ok((re_of(arg(a, 0, sig)?)?.0, s_of(arg(a, 1, sig)?)))
 }
@@ -119,8 +119,8 @@ fn all(a: &[RtValue]) -> Result<RtValue, String> {
     Ok(RtValue::List(Arc::new(Mutex::new(v))))
 }
 
-/// `s.match(re)` — `g` → liste des matches entiers, sinon exec-list.
-/// `jmatchall` → liste d'exec-lists.
+/// `s.match(re)` — `g` → list of whole matches, else exec-list.
+/// `jmatchall` → list of exec-lists.
 fn jmatch(a: &[RtValue], all_g: bool) -> Result<RtValue, String> {
     let s = s_of(arg(a, 0, "s.match(re)")?);
     let (re, g) = re_of(arg(a, 1, "s.match(re)")?)?;

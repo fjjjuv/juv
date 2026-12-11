@@ -1,5 +1,5 @@
 //! Backend HTTP Unix — libcurl via `rdl` (DX.4), zéro crate.
-//! Probe : `libcurl.so`/`libcurl.so.4` ; absente → erreur nommée.
+//! Probe: `libcurl.so`/`libcurl.so.4`; absent → named error.
 
 #![cfg(not(windows))]
 
@@ -56,7 +56,7 @@ const CURLOPT_POSTFIELDS: u32 = 10015;
 const CURLOPT_POSTFIELDSIZE: u32 = 60;
 const CURLOPT_RESPONSE_CODE: u32 = 0x200000 + 2;
 
-/// Callback d'écriture → accumule dans un Vec<u8> (userdata).
+/// Write callback → accumulates into a Vec<u8> (userdata).
 unsafe extern "C" fn eat(p: *mut c_char, sz: usize, n: usize, u: *mut c_void) -> usize {
     let v = &mut *(u as *mut Vec<u8>);
     v.extend_from_slice(std::slice::from_raw_parts(p as *const u8, sz * n));

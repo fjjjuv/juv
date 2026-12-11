@@ -1,9 +1,9 @@
 //! juv_rt — fonctions natives du langage.
 //!
-//! Les builtins sont des fonctions pures quand c'est possible ;
-//! `print` est le seul effet de bord (canal I/O). Le runtime ne connaît
-//! pas le type Value de juv_eval : il utilise sa propre `RtValue`
-//! convertible — frontière propre pour le futur TMAD (I-3).
+//! Builtins are pure functions when possible;
+//! `print` is the only side effect (I/O channel). The runtime doesn't
+//! know juv_eval's Value type: it uses its own `RtValue`
+//! convertible — clean boundary for the future TMAD (I-3).
 
 mod bigns;
 mod bigfns;

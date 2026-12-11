@@ -13,7 +13,7 @@ pub fn replace(a: &[RtValue], all: bool) -> Result<RtValue, String> {
     let s = s_of(arg(a, 0, "s.replace(a, b)")?);
     let rep = s_of(arg(a, 2, "s.replace(a, b)")?);
     match re_of(arg(a, 1, "s.replace(a, b)")?) {
-        // `re` → regex (flag `g` force toutes ; sinon `all`).
+        // `re` → regex (`g` flag forces all; else `all`).
         Ok((re, g)) => {
             let mut out = String::new();
             let mut pos = 0usize;
@@ -52,7 +52,7 @@ pub fn replace(a: &[RtValue], all: bool) -> Result<RtValue, String> {
     }
 }
 
-/// Substitue `$$`/`$&`/`$n`/`$``/`$'` dans `rep` pour le match `o`.
+/// Substitutes `$$`/`$&`/`$n`/`$``/`$'` in `rep` for match `o`.
 fn subs(rep: &[char], s: &[char], o: &jrem::Out, out: &mut String) {
     let mut i = 0;
     while i < rep.len() {
@@ -95,7 +95,7 @@ pub fn jsplit(a: &[RtValue]) -> Result<RtValue, String> {
         while pos <= s.len() {
             let Some(o) = jrem::exec(&re, &s, pos) else { break };
             v.push(st(s[pos..o.start].iter().collect()));
-            // JS : groupes capturés intercalés dans le résultat.
+            // JS: captured groups interleaved in the result.
             for c in &o.caps[1..] {
                 v.push(c.map_or(RtValue::None, |(a, b)| {
                     st(s[a..b].iter().collect())

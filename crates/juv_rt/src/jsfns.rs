@@ -1,10 +1,10 @@
 //! Builtins de pont JS (`juv ingest f.js`) : `jstype` (noms
-//! `typeof` JS) et `jnum` (`Number(x)` — jamais d'erreur,
-//! invalide → nan).
+//! JS `typeof`) and `jnum` (`Number(x)` — never errors,
+//! invalid → nan).
 
 use crate::RtValue;
 
-/// Dispatch des builtins `j*` (appelés depuis `corefns`).
+/// `j*` builtin dispatch (called from `corefns`).
 pub fn call_js(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
     match name {
         "jstype" => jstype(args), "jnum" => jnum(args),
@@ -20,7 +20,7 @@ pub fn call_js(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
 }
 
 /// `jstype(v)` → "number"/"string"/"boolean"/"object"/
-/// "function"/"undefined" — les noms JS, pas les noms Juv.
+/// "function"/"undefined" — the JS names, not Juv names.
 fn jstype(args: &[RtValue]) -> Result<RtValue, String> {
     match args {
         [v] => Ok(RtValue::Str(match v {
@@ -36,7 +36,7 @@ fn jstype(args: &[RtValue]) -> Result<RtValue, String> {
 }
 
 /// `jnum(v)` — `Number(x)` JS : str→float, ""→0, bool→1/0,
-/// invalide/none → nan.
+/// invalid/none → nan.
 fn jnum(args: &[RtValue]) -> Result<RtValue, String> {
     match args {
         [v] => Ok(RtValue::Float(match v {
@@ -54,7 +54,7 @@ fn jnum(args: &[RtValue]) -> Result<RtValue, String> {
 }
 
 /// `jint(v)` — float intégral → int (JS n'a qu'un type `number` :
-/// `Math.floor(4.7)` affiche `4`, pas `4.0`).
+/// `Math.floor(4.7)` prints `4`, not `4.0`).
 fn jint(args: &[RtValue]) -> Result<RtValue, String> {
     match args {
         [RtValue::Int(i)] => Ok(RtValue::Int(*i)),
@@ -68,8 +68,8 @@ fn jint(args: &[RtValue]) -> Result<RtValue, String> {
     }
 }
 
-/// `jpint(s, base)` — `parseInt` JS : préfixe de chiffres dans
-/// la base (arrêt au 1er invalide, signe `±`), NaN si aucun.
+/// `jpint(s, base)` — JS `parseInt`: digit prefix in
+/// the base (stops at 1st invalid, `±` sign), NaN if none.
 fn jpint(args: &[RtValue]) -> Result<RtValue, String> {
     let [RtValue::Str(s), ..] = args else {
         return Err("jpint attend (str, base?)".into());
@@ -131,8 +131,8 @@ fn jfixed(args: &[RtValue]) -> Result<RtValue, String> {
     Ok(RtValue::Str(format!("{x:.n$}")))
 }
 
-/// `jrep1(s, de, vers)` — `str.replace` JS : **1ʳᵉ** occurrence
-/// seulement (le `replace` Juv les remplace toutes = `replaceAll`).
+/// `jrep1(s, from, to)` — JS `str.replace`: **1st** occurrence
+/// only (Juv `replace` replaces all = `replaceAll`).
 fn jrep1(args: &[RtValue]) -> Result<RtValue, String> {
     match args {
         [RtValue::Str(s), RtValue::Str(from), RtValue::Str(to)] => {
