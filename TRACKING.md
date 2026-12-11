@@ -95,6 +95,9 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   `.deb` amd64/arm64 (`installer/mk_deb.sh`, ar+tar sous Windows) ;
   `install.sh` POSIX universel (rustup-style) ; macOS
   `.pkg` universal + `tar.gz` via `juv-release.yml` (macos-14).
+  **Checklist release = `sh installer/release.sh`** (bump
+  Cargo.toml d'abord) : builds → packaging → tag → release →
+  9 assets → gist `latest.json` → réinstall — tout automatisé.
   MAJ : `juv update`/`upgrade` via gist public + flag 24 h partagé
   avec l'extension IDE (`extension.js` notifie + `update --apply`).
 

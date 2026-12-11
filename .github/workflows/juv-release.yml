@@ -55,6 +55,29 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: gh release upload "${VER}" pkg/* --clobber
 
+  gist:
+    # Canal `juv update` : latest.json du gist public → version courante.
+    # GITHUB_TOKEN ne peut pas écrire les gists — il faut un PAT
+    # (scope gist) en secret `GIST_TOKEN`. Sans secret : étape sautée
+    # en silence (le local release.sh couvre déjà le gist).
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
+        run: |
+          [ -n "$GIST_TOKEN" ] || { echo "GIST_TOKEN absent — gist sauté"; exit 0; }
+          python3 - "$VER" <<'EOF' > /tmp/gist.json
+          import json, sys
+          v = sys.argv[1].lstrip('v')
+          inner = json.dumps({"version": v,
+              "exe":   "https://github.com/fjjjuv/juv/releases/latest/download/juv.exe",
+              "setup": f"https://github.com/fjjjuv/juv/releases/latest/download/Juv-Setup-{v}.exe"})
+          print(json.dumps({"files": {"latest.json": {"content": inner}}}))
+          EOF
+          curl -sf -X PATCH -H "Authorization: token $GIST_TOKEN" \
+            https://api.github.com/gists/c4f857b160531867ff54364cb45ce685 \
+            -d @/tmp/gist.json && echo "gist latest.json → $VER"
+
   macos:
     # macos-13 (Intel) = runner inclus sur dépôt privé ; arm64 est
     # cross-compilé via rustc → lipo fait quand même l'universel.

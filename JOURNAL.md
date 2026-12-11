@@ -1,5 +1,19 @@
 # JOURNAL — Juv : détail historique du développement
 
+## `installer/release.sh` — pipeline release en une commande
+
+Le gist `latest.json` (canal `juv update`) était une étape MANUELLE
+de la checklist → risque d'oubli à chaque release. Désormais
+`sh installer/release.sh [notes.md]` enchaîne TOUT : gardes (tree
+propre + HEAD==origin/master) → builds win+musl×2 → Inno →
+tar.gz/run/deb → tag+push → release GitHub (créée ou réutilisée) →
+9 assets (remplacés si existants — idempotent) → **gist PATCH** →
+réinstall locale. Filet CI : job `gist` dans `juv-release.yml`
+patch le gist aussi — mais il faut un secret `GIST_TOKEN` (PAT
+scope gist ; `GITHUB_TOKEN` ne peut pas écrire les gists) — sans
+lui, étape sautée en silence. `python` requis sur la machine
+(parsing JSON API uniquement).
+
 ## Release v0.1.4 (post-salves VM + examples)
 
 Tag `v0.1.4` → release GitHub créée (9 assets : Setup.exe, juv.exe,
@@ -357,7 +371,8 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
     versions incluses)
 - **Docs** : liens de téléchargement README/WIKI passés à
   `…/latest/download/<asset-0.1.1>` ; checklist release = bump
-  Cargo.toml → build → `build_iss.sh` → packaging → gist.
+  Cargo.toml → `sh installer/release.sh` (builds → packaging →
+  release → assets → gist → réinstall — tout automatisé).
 
 ## `juv ide` n'écrit plus jamais `workbench.iconTheme`
 
