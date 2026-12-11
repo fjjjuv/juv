@@ -84,6 +84,18 @@ Filename: "{app}\juv.exe"; Parameters: "ide"; \
 Filename: "{app}\juv.exe"; Parameters: "ide --remove"; Flags: runhidden
 
 [Code]
+{ Toutes les taches cochees par defaut a CHAQUE affichage de la
+  page — Inno restaurerait sinon l'etat decoche de l'install
+  precedente. L'utilisateur peut toujours decocher ensuite. }
+procedure CurPageChanged(CurPageID: Integer);
+var
+  I: Integer;
+begin
+  if CurPageID = wpSelectTasks then
+    for I := 0 to WizardForm.TasksList.Items.Count - 1 do
+      WizardForm.TasksList.Checked[I] := True;
+end;
+
 { PATH utilisateur via registre HKCU — REG_EXPAND_SZ, sans troncature. }
 procedure AddToUserPath(Dir: string);
 var
