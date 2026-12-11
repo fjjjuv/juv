@@ -28,8 +28,8 @@ simple.
   travail indépendant ; `seq` est le *seul* mot-clé d'ordre explicite.
 - **Un seul binaire fait tout** — exécuter des scripts, tester,
   packager des apps pour 5 OS, self-update, configurer l'IDE.
-- **Zéro dépendance externe** — tout le workspace tient en ~60k
-  lignes de Rust, Apache-2.0, messages d'erreur en anglais par
+- **Zéro dépendance externe** — tout le workspace tient en ~62k
+  lignes de Rust sur 521 fichiers, Apache-2.0, messages d'erreur en anglais par
   défaut (français via `juv lang fr` ou `JUV_LANG=fr`).
 - **Polyglotte par construction** — `juv ingest` abaisse Python
   (parité stdlib complète), JS, Lua, C, Rust, Julia, R, Elixir dans
@@ -184,8 +184,9 @@ pour le workflow.
 
 ## Projet
 
-- **~60 300 lignes de Rust**, 7 crates — parseur, évaluateur/VM,
-  builtins runtime, noyau GSP, codegen C, CLI, pont FFI.
+- **~62 000 lignes de Rust** dans 521 fichiers, 7 crates — parseur,
+  évaluateur/VM, builtins runtime, noyau GSP, codegen C, CLI,
+  pont FFI — plus ~2 900 lignes d'exemples et tests `.juv`.
 - Chaque push est validé par la CI sur windows/ubuntu/macos
   (+ windows-gnu) : `cargo test`, 3 moteurs d'exécution, 17 golden
   e2e, `juv build` natif et cross.

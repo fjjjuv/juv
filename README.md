@@ -26,8 +26,8 @@ call — while the engine underneath stays radically simple.
   work on its own; `seq` is the *only* explicit ordering keyword.
 - **One binary does everything** — run scripts, run tests, package
   apps for 5 OSes, self-update, configure your IDE.
-- **Zero external dependencies** — the whole workspace is ~60k
-  lines of Rust, Apache-2.0, error messages in English by default
+- **Zero external dependencies** — the whole workspace is ~62k
+  lines of Rust across 521 files, Apache-2.0, error messages in English by default
   (French available via `juv lang fr` or `JUV_LANG=fr`).
 - **Polyglot by construction** — `juv ingest` lowers Python (full
   stdlib parity), JS, Lua, C, Rust, Julia, R, Elixir into the same
@@ -180,8 +180,9 @@ every feature ships with unit + golden + stress tests. See
 
 ## Project
 
-- **~60 300 lines of Rust**, 7 crates — parser, evaluator/VM,
-  runtime builtins, GSP kernel, C codegen, CLI, FFI bridge.
+- **~62 000 lines of Rust** in 521 files, 7 crates — parser,
+  evaluator/VM, runtime builtins, GSP kernel, C codegen, CLI,
+  FFI bridge — plus ~2 900 lines of `.juv` examples and tests.
 - Every push is validated by CI on windows/ubuntu/macos
   (+ windows-gnu): `cargo test`, 3 run engines, 17 golden e2e,
   native and cross `juv build`.
