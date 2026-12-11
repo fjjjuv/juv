@@ -11,7 +11,7 @@ pub fn write_gen(path: &Path, s: &str) {
     }
     match std::fs::write(path, s) {
         Ok(()) => eprintln!("  [généré] {}", path.display()),
-        Err(e) => eprintln!("  [erreur] {}: {e}", path.display()),
+        Err(e) => eprintln!("{}", juv_rt::terr!("[error] {}: {e}", "  [erreur] {}: {e}", path.display())),
     }
 }
 
@@ -109,8 +109,8 @@ pub fn ios(m: &bman::Manifest, dir: &Path, jb: &Path) -> i32 {
     }
     let ipa = jb.join(format!("{app}.ipa"));
     match std::fs::write(&ipa, crate::zipw::build(&ents, 0)) {
-        Ok(()) => eprintln!("  [ipa] {} (non signé)", ipa.display()),
-        Err(e) => eprintln!("  [erreur] ipa : {e}"),
+        Ok(()) => eprintln!("{}", juv_rt::terr!("[ipa] {} (unsigned)", "  [ipa] {} (non signé)", ipa.display())),
+        Err(e) => eprintln!("{}", juv_rt::terr!("[error] ipa : {e}", "  [erreur] ipa : {e}")),
     }
     // Signing: real on macOS (xcrun clang + ad-hoc codesign);
     // elsewhere → generated `macos-14` GitHub workflow = the no-Mac solution.
@@ -120,7 +120,7 @@ pub fn ios(m: &bman::Manifest, dir: &Path, jb: &Path) -> i32 {
             eprintln!("  [abstention signature] {e}");
             let wf = crate::bipa::workflows_dir(dir).join("juv-ios.yml");
             write_gen(&wf, &crate::bipa::ios_workflow(dir));
-            eprintln!("  → push ce workflow : l'artifact `ipa-signe` contient le .ipa");
+            eprintln!("{}", juv_rt::terr!("  → push this workflow: the `ipa-signe` artifact contains the .ipa", "  → push ce workflow : l'artifact `ipa-signe` contient le .ipa"));
         }
     }
     0

@@ -15,10 +15,10 @@ pub(super) fn struct_lit(p: &mut P, n: &str) -> Result<Json, String> {
     while !p.at_p(b'}') {
         p.nl();
         if p.at_op("..") {
-            return Err("spread `..r` de struct non supporté (v0)".into());
+            return Err(juv_rt::terr!("struct spread `..r` not supported (v0)", "spread `..r` de struct non supporté (v0)"));
         }
         let T::Id(f) = p.bump() else {
-            return Err("champ de struct attendu".into());
+            return Err(juv_rt::terr!("struct field expected", "champ de struct attendu"));
         };
         p.nl();
         let v = if p.at_op(":") {
@@ -65,7 +65,7 @@ pub(super) fn path_expr(p: &mut P, n: &str) -> Result<Json, String> {
             let _ = super::rce3::skip_turbo(p); // turbofish `::<T>`
         }
         let T::Id(s) = p.bump() else {
-            return Err("segment de chemin attendu".into());
+            return Err(juv_rt::terr!("path segment expected", "segment de chemin attendu"));
         };
         segs.push(s);
     }

@@ -10,26 +10,26 @@ use std::path::Path;
 
 pub fn eclore(path: Option<&String>) -> i32 {
     let Some(path) = path else {
-        eprintln!("fichier .juvgerm manquant");
+        eprintln!("{}", juv_rt::terr!(".juvgerm file missing", "fichier .juvgerm manquant"));
         return 2;
     };
     let p = Path::new(path);
     let bytes = match std::fs::read(p) {
         Ok(b) => b,
         Err(e) => {
-            eprintln!("lecture {}: {e}", p.display());
+            eprintln!("{}", juv_rt::terr!("read {}: {e}", "lecture {}: {e}", p.display()));
             return 1;
         }
     };
     // Manifeste texte : `JUVGERM1\n|meta|...\n|gspdb|N\n` + N octets.
     if !bytes.starts_with(b"JUVGERM1\n") {
-        eprintln!("{} n'est pas un germe (magic JUVGERM1 absent)", p.display());
+        eprintln!("{}", juv_rt::terr!("{} is not a germ (magic JUVGERM1 missing)", "{} n'est pas un germe (magic JUVGERM1 absent)", p.display()));
         return 1;
     }
     let head_end = match find_gspdb_line(&bytes) {
         Some((e, n)) => (e, n),
         None => {
-            eprintln!("germe incomplet : ligne |gspdb|N absente");
+            eprintln!("{}", juv_rt::terr!("incomplete germ: missing |gspdb|N line", "germe incomplet : ligne |gspdb|N absente"));
             return 1;
         }
     };
@@ -45,7 +45,7 @@ pub fn eclore(path: Option<&String>) -> i32 {
     }
     let dst = p.with_extension("gspdb");
     if let Err(e) = std::fs::write(&dst, blob) {
-        eprintln!("échec écriture {}: {e}", dst.display());
+        eprintln!("{}", juv_rt::terr!("write failed {}: {e}", "échec écriture {}: {e}", dst.display()));
         return 1;
     }
     let cpu = format!("{}-{}", std::env::consts::ARCH, std::env::consts::OS);
@@ -59,11 +59,11 @@ pub fn eclore(path: Option<&String>) -> i32 {
             );
         }
     }
-    println!(
-        "éclosion → {} ({} o) — `juv run` cristallisera pour {cpu}",
+    println!("{}", juv_rt::terr!(
+        "hatch → {} ({} o) — `juv run` will crystallize for {cpu}", "éclosion → {} ({} o) — `juv run` cristallisera pour {cpu}",
         dst.display(),
         blob.len()
-    );
+    ));
     0
 }
 

@@ -48,7 +48,7 @@ fn block_put_get_same_proc() {
     assert!(out.contains("3\n22"), "stdout: {out}");
     assert!(out.contains("[11, 22, 33]"), "stdout: {out}");
     assert!(out.contains("[7, 8]"), "stdout: {out}");
-    assert!(out.contains("hors 64"), "stdout: {out}");
+    assert!(out.contains("out of 64"), "stdout: {out}");
     assert!(out.contains("list<int>"), "stdout: {out}");
     assert!(out.contains("[]"), "stdout: {out}");
     assert!(out.contains("corrompu"), "stdout: {out}");

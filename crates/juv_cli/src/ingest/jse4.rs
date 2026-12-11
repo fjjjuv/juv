@@ -50,7 +50,7 @@ pub fn primary(p: &mut P) -> Result<Json, String> {
                 "this" => Ok(name("self")),
                 "new" => new_(p),
                 "function" => {
-                    Err("fonction anonyme v0 — 'let f = (a)=>{}'".into())
+                    Err(juv_rt::terr!("anonymous function v0 — 'let f = (a)=>{{}}'", "fonction anonyme v0 — 'let f = (a)=>{{}}'"))
                 }
                 _ => Ok(name(&n)),
             }
@@ -94,7 +94,7 @@ pub fn primary(p: &mut P) -> Result<Json, String> {
             Ok(obj("List", &[("elts", Json::Arr(elts))]))
         }
         T::P(b'{') => object(p),
-        t => Err(format!("expression attendue, vu {t:?}")),
+        t => Err(juv_rt::terr!("expression expected, got {t:?}", "expression attendue, vu {t:?}")),
     }
 }
 
@@ -113,8 +113,8 @@ fn object(p: &mut P) -> Result<Json, String> {
             let k = match p.bump() {
                 T::Id(n) => n,
                 T::Str(s) => s,
-                T::Num(n) => return Err(format!("clé numérique {n} v0")),
-                t => return Err(format!("clé objet {t:?}")),
+                T::Num(n) => return Err(juv_rt::terr!("numeric key {n} v0", "clé numérique {n} v0")),
+                t => return Err(juv_rt::terr!("object key {t:?}", "clé objet {t:?}")),
             };
             p.nl();
             if p.at_op(":") {

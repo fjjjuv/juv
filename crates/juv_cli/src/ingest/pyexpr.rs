@@ -67,7 +67,7 @@ pub fn expr(j: &Json) -> Result<String, String> {
             "UAdd" => expr(get(j, "v").unwrap())?,
             "Not" => format!("(not {})", expr(get(j, "v").unwrap())?),
             "Invert" => format!("bnot({})", expr(get(j, "v").unwrap())?),
-            k => return Err(format!("op unaire non supporté : {k}")),
+            k => return Err(juv_rt::terr!("unsupported unary op: {k}", "op unaire non supporté : {k}")),
         },
         "Compare" => {
             let mut parts = vec![expr(get(j, "l").unwrap())?];
@@ -115,7 +115,7 @@ pub fn expr(j: &Json) -> Result<String, String> {
         k => match super::pyexpr2::expr_ex(k, j)? {
             Some(e) => e,
             None => {
-                return Err(format!("expr Python non supportée : {k} — {j:?}"))
+                return Err(juv_rt::terr!("unsupported Python expr: {k} — {j:?}", "expr Python non supportée : {k} — {j:?}"))
             }
         },
     })

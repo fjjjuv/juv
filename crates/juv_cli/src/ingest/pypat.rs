@@ -90,7 +90,7 @@ fn atom_pat(p: &mut P) -> Result<Json, String> {
             Ok(o(&[("t", s("PA")), ("n", s("_"))]))
         }
         T::Id(_) => name_pat(p),
-        _ => p.err("pattern attendu"),
+        _ => p.err(&juv_rt::terr!("pattern expected", "pattern attendu")),
     }
 }
 

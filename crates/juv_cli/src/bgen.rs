@@ -106,7 +106,7 @@ pub fn info_plist(m: &Manifest) -> String {
         if let Some(k) = apple_perm(&p.name) {
             s.push_str(&format!(
                 "  <key>{k}</key><string>{}</string>\n",
-                xe(p.msg.as_deref().unwrap_or("requis par l'application"))
+                xe(p.msg.as_deref().unwrap_or(&juv_rt::terr!("required by the application", "requis par l'application")))
             ));
         }
     }

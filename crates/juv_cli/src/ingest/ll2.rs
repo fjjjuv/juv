@@ -33,7 +33,7 @@ pub(super) fn long_str(b: &[u8], i: usize) -> Result<(String, usize), String> {
         }
         i += 1;
     }
-    Err("chaîne longue non fermée".into())
+    Err(juv_rt::terr!("unclosed long string", "chaîne longue non fermée"))
 }
 
 /// `'…'`/`"…"` → contenu décodé (échappements usuels).
@@ -53,7 +53,7 @@ pub(super) fn short_str(b: &[u8], q: u8, i: usize) -> Result<(String, usize), St
         j += 1;
     }
     if j >= b.len() {
-        return Err("chaîne non fermée".into());
+        return Err(juv_rt::terr!("unclosed string", "chaîne non fermée"));
     }
     Ok((s, j + 1))
 }
@@ -69,7 +69,7 @@ pub(super) fn num(b: &[u8], mut i: usize) -> Result<(T, usize), String> {
         }
         let n = u64::from_str_radix(
             std::str::from_utf8(&b[h..i]).unwrap(), 16)
-            .map_err(|_| "hexa invalide".to_string())?;
+            .map_err(|_| juv_rt::terr!("hex invalid", "hexa invalide"))?;
         return Ok((T::Num(n as f64), i));
     }
     while i < b.len()
@@ -85,7 +85,7 @@ pub(super) fn num(b: &[u8], mut i: usize) -> Result<(T, usize), String> {
         }
     }
     let n: f64 = std::str::from_utf8(&b[st..i])
-        .unwrap().parse().map_err(|_| "nombre invalide")?;
+        .unwrap().parse().map_err(|_| juv_rt::terr!("number invalid", "nombre invalide"))?;
     Ok((T::Num(n), i))
 }
 

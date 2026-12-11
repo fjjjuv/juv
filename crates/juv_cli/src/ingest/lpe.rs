@@ -120,7 +120,7 @@ pub(super) fn suffixed(p: &mut P) -> Result<Json, String> {
         if p.at_op(".") {
             p.i += 1;
             let T::Id(n) = p.bump() else {
-                return Err("ident après `.` attendu".into());
+                return Err(juv_rt::terr!("ident expected after `.`", "ident après `.` attendu"));
             };
             v = ncall("jget",
                 vec![v, obj("Const", &[("v", Json::Str(n))])]);
@@ -128,14 +128,14 @@ pub(super) fn suffixed(p: &mut P) -> Result<Json, String> {
             p.i += 1;
             let s = expr(p, 0)?;
             if !p.at_p(b']') {
-                return Err("`]` attendu".into());
+                return Err(juv_rt::terr!("`]` expected", "`]` attendu"));
             }
             p.i += 1;
             v = ncall("lget", vec![v, s]);
         } else if p.at_op(":") {
             p.i += 1;
             let T::Id(m) = p.bump() else {
-                return Err("méthode après `:` attendue".into());
+                return Err(juv_rt::terr!("method expected after `:`", "méthode après `:` attendue"));
             };
             let mut a = super::lpe2::call_args(p)?;
             a.insert(0, v.clone());

@@ -37,7 +37,7 @@ impl P {
             self.i += 1;
             Ok(())
         } else {
-            Err(format!("`{o}` attendu, vu {:?}", self.peek()))
+            Err(juv_rt::terr!("`{o}` expected, got {:?}", "`{o}` attendu, vu {:?}", self.peek()))
         }
     }
     pub fn at_p(&self, p: u8) -> bool {
@@ -48,7 +48,7 @@ impl P {
             self.i += 1;
             Ok(())
         } else {
-            Err(format!("`{}` attendu", c as char))
+            Err(juv_rt::terr!("`{}` expected", "`{}` attendu", c as char))
         }
     }
     /// `;`/empty `Nl`s between statements.
@@ -82,7 +82,7 @@ pub fn file(src: &str) -> Result<Json, String> {
             break;
         }
         if p.at_end() {
-            return Err(format!("`{:?}` sans bloc ouvrant", p.peek()));
+            return Err(juv_rt::terr!("`{:?}` without opening block", "`{:?}` sans bloc ouvrant", p.peek()));
         }
         body.extend(super::jlpb::stmt(&mut p)?);
     }

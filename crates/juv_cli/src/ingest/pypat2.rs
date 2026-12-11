@@ -11,7 +11,7 @@ pub fn value_pat(p: &mut P) -> Result<Json, String> {
     let v = match p.at().clone() {
         T::Num(v) => Json::Num(v),
         T::Str(v) => Json::Str(v),
-        _ => return p.err("littéral attendu"),
+        _ => return p.err(&juv_rt::terr!("literal expected", "littéral attendu")),
     };
     p.i += 1;
     Ok(o(&[
@@ -80,5 +80,5 @@ pub fn v_expr(_p: &P, pat: &Json) -> Result<Json, String> {
             return Ok(e.clone());
         }
     }
-    _p.err("`-lit` attendu dans le pattern")
+    _p.err(&juv_rt::terr!("`-lit` expected in the pattern", "`-lit` attendu dans le pattern"))
 }

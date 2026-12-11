@@ -10,7 +10,7 @@ use juv_eval::json_parse::Json;
 fn mod_path(p: &mut P) -> Result<String, String> {
     p.nl();
     let T::Str(m) = p.bump() else {
-        return Err("chemin de module attendu".into());
+        return Err(juv_rt::terr!("module path expected", "chemin de module attendu"));
     };
     let m = m.trim_start_matches("./").trim_end_matches(".js");
     Ok(if m.ends_with(".juv") { m.into() } else { format!("{m}.juv") })
@@ -37,9 +37,9 @@ pub fn import_(p: &mut P) -> Result<Json, String> {
     if p.at_op("*") {
         p.i += 1;
         p.nl();
-        if !p.kw("as") { return Err("'as' attendu".into()); }
+        if !p.kw("as") { return Err(juv_rt::terr!("'as' expected", "'as' attendu")); }
         p.i += 1;
-        let T::Id(ns) = p.bump() else { return Err("alias attendu".into()) };
+        let T::Id(ns) = p.bump() else { return Err(juv_rt::terr!("alias expected", "alias attendu")) };
         p.im.push(ns.clone()); // `M.k` → Attr (module, not dict)
         return Ok(jimp(&from(p)?, &ns, vec![]));
     }
@@ -60,7 +60,7 @@ pub fn import_(p: &mut P) -> Result<Json, String> {
         }
     }
     if alias.is_empty() && names.is_empty() {
-        return Err("forme d'import non supportée".into());
+        return Err(juv_rt::terr!("import form not supported", "forme d'import non supportée"));
     }
     Ok(jimp(&from(p)?, &alias, names))
 }
@@ -71,12 +71,12 @@ fn names_brace(p: &mut P) -> Result<Vec<(String, String)>, String> {
     let mut names = vec![];
     while !p.at_p(b'}') {
         let T::Id(s) = p.bump() else {
-            return Err("nom importé attendu".into());
+            return Err(juv_rt::terr!("imported name expected", "nom importé attendu"));
         };
         p.nl();
         let d = if p.kw("as") {
             p.i += 1;
-            let T::Id(d) = p.bump() else { return Err("alias attendu".into()) };
+            let T::Id(d) = p.bump() else { return Err(juv_rt::terr!("alias expected", "alias attendu")) };
             d
         } else { s.clone() };
         names.push((s, d));
@@ -93,7 +93,7 @@ fn names_brace(p: &mut P) -> Result<Vec<(String, String)>, String> {
 pub(super) fn from(p: &mut P) -> Result<String, String> {
     p.nl();
     if !p.kw("from") {
-        return Err("'from' attendu".into());
+        return Err(juv_rt::terr!("'from' expected", "'from' attendu"));
     }
     p.i += 1;
     mod_path(p)

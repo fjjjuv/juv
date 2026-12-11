@@ -126,9 +126,9 @@ pub fn ide(args: &[String]) -> i32 {
         match install_into(r) {
             Ok(dst) => {
                 n += 1;
-                eprintln!("  [{}] {}", crate::lang::t("installé", "installed"), dst.display());
+                eprintln!("  [{}] {}", crate::lang::t("installed", "installé"), dst.display());
             }
-            Err(e) => eprintln!("  [{}] {}: {e}", crate::lang::t("erreur", "error"), r.display()),
+            Err(e) => eprintln!("  [{}] {}: {e}", crate::lang::t("error", "erreur"), r.display()),
         }
     }
     if crate::lang::en() {

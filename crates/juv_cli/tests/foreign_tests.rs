@@ -127,7 +127,7 @@ fn foreign_errors_are_clean() {
     )
     .unwrap();
     let (_, err, ok) = run(&d, &["run", "nolib.juv"]);
-    assert!(!ok && err.contains("bibliothèque introuvable"), "{err}");
+    assert!(!ok && err.contains("library not found"), "{err}");
 
     std::fs::write(
         d.join("nosym.juv"),
@@ -135,7 +135,7 @@ fn foreign_errors_are_clean() {
     )
     .unwrap();
     let (_, err, ok) = run(&d, &["run", "nosym.juv"]);
-    assert!(!ok && err.contains("absent de"), "{err}");
+    assert!(!ok && err.contains("missing from"), "{err}");
 
     std::fs::write(
         d.join("arity.juv"),
@@ -143,7 +143,7 @@ fn foreign_errors_are_clean() {
     )
     .unwrap();
     let (_, err, ok) = run(&d, &["run", "arity.juv"]);
-    assert!(!ok && err.contains("attendu 2 args"), "{err}");
+    assert!(!ok && err.contains("expected 2 args"), "{err}");
 
     std::fs::write(
         d.join("badty.juv"),
@@ -153,7 +153,7 @@ fn foreign_errors_are_clean() {
     )
     .unwrap();
     let (_, err, ok) = run(&d, &["run", "badty.juv"]);
-    assert!(!ok && err.contains("non passable en FFI"), "{err}");
+    assert!(!ok && err.contains("not FFI-passable"), "{err}");
     std::fs::remove_dir_all(&d).ok();
 }
 
@@ -191,7 +191,7 @@ fn foreign_reads_shm_zero_copy() {
     // i64 : 10+20+30+40 ; f64 : 1.5+2.5 ; off 30 = vide → erreur.
     assert_eq!(
         out,
-        "100\n4.0\ntm shm_tptr : pas un bloc typé ('TM' absent)\n"
+        "100\n4.0\ntm shm_tptr: not a typed block (missing 'TM')\n"
     );
     std::fs::remove_dir_all(&d).ok();
 }

@@ -29,13 +29,13 @@ pub fn switch_(p: &mut P) -> Result<Vec<Json>, String> {
             p.i += 1;
             None
         } else {
-            return Err(format!("`case`/`default` attendu, vu {:?}", p.peek()));
+            return Err(juv_rt::terr!("`case`/`default` expected, got {:?}", "`case`/`default` attendu, vu {:?}", p.peek()));
         };
         p.op(":")?;
         let mut cs = vec![];
         while !p.kw("case") && !p.kw("default") && !p.at_p(b'}') {
             if matches!(p.peek(), T::Eof) {
-                return Err("switch non fermé".into());
+                return Err(juv_rt::terr!("switch unclosed", "switch non fermé"));
             }
             cs.extend(stmt(p)?);
             p.semi();
@@ -44,7 +44,7 @@ pub fn switch_(p: &mut P) -> Result<Vec<Json>, String> {
         if key.is_some()
             && !matches!(cs.last(), Some(x) if super::pyexpr::tag(x) == "Break")
         {
-            return Err("switch : fallthrough non supporté (v0)".into());
+            return Err(juv_rt::terr!("switch : fallthrough not supported (v0)", "switch : fallthrough non supporté (v0)"));
         }
         if matches!(cs.last(), Some(x) if super::pyexpr::tag(x) == "Break") {
             cs.pop();
@@ -103,7 +103,7 @@ pub fn do_(p: &mut P) -> Result<Vec<Json>, String> {
     p.semi();
     let mut b = body(p)?;
     if !p.kw("while") {
-        return Err("`while` attendu après `do`".into());
+        return Err(juv_rt::terr!("`while` expected after `do`", "`while` attendu après `do`"));
     }
     p.i += 1;
     let c = paren_cond(p)?;

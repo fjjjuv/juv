@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 fn read_manifest(dir: &Path) -> Result<bman::Manifest, i32> {
     let p = dir.join("app.juv");
     let src = std::fs::read_to_string(&p).map_err(|_| {
-        eprintln!("{}: illisible — un fichier app.juv est requis", p.display());
+        eprintln!("{}", juv_rt::terr!("{}: unreadable — an app.juv file is required", "{}: illisible — un fichier app.juv est requis", p.display()));
         2
     })?;
     bman::parse(&src).map_err(|e| {
@@ -31,7 +31,7 @@ fn desktop(m: &bman::Manifest, dir: &Path, target: &str, jb: &Path) -> i32 {
     let scan = bscan::scan(dir);
     let files = bmob::bundle(dir, &scan);
     if files.is_empty() {
-        eprintln!("aucune source .juv à embarquer");
+        eprintln!("{}", juv_rt::terr!("no .juv source to embed", "aucune source .juv à embarquer"));
         return 1;
     }
     if !host_ok(target) {
@@ -53,7 +53,7 @@ fn desktop(m: &bman::Manifest, dir: &Path, target: &str, jb: &Path) -> i32 {
     ));
     match pkg::write_payload(&exe, &out, &files) {
         Ok(()) => {
-            eprintln!("[ok] {} — lancez-le directement", out.display());
+            eprintln!("{}", juv_rt::terr!("[ok] {} — run it directly", "[ok] {} — lancez-le directement", out.display()));
             0
         }
         Err(e) => {
@@ -68,7 +68,7 @@ pub fn build(args: &[String]) -> i32 {
     let target = args.first().map(String::as_str).unwrap_or("");
     let dir = PathBuf::from(args.get(1).map(String::as_str).unwrap_or("."));
     if !matches!(target, "windows" | "linux" | "macos" | "android" | "ios") {
-        eprintln!("cible attendue : windows|linux|macos|android|ios");
+        eprintln!("{}", juv_rt::terr!("target expected : windows|linux|macos|android|ios", "cible attendue : windows|linux|macos|android|ios"));
         return 2;
     }
     let m = match read_manifest(&dir) {
@@ -88,11 +88,11 @@ pub fn dev(args: &[String]) -> i32 {
     let _ = args;
     match std::process::Command::new("adb").arg("devices").output() {
         Ok(o) if !o.stdout.is_empty() => {
-            eprintln!("adb présent — pont USB à brancher (M9.3 suite)");
+            eprintln!("{}", juv_rt::terr!("adb found — plug in the USB bridge (M9.3 next)", "adb présent — pont USB à brancher (M9.3 suite)"));
             0
         }
         _ => {
-            eprintln!("juv dev : `adb` introuvable — installez Android platform-tools");
+            eprintln!("{}", juv_rt::terr!("juv dev : `adb` not found — install Android platform-tools", "juv dev : `adb` introuvable — installez Android platform-tools"));
             1
         }
     }

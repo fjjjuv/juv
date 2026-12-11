@@ -54,7 +54,7 @@ impl P {
             self.i += 1;
             Ok(())
         } else {
-            Err(format!("`{}` attendu", c as char))
+            Err(juv_rt::terr!("`{}` expected", "`{}` attendu", c as char))
         }
     }
     /// `;`/empty `Nl`s between statements.
@@ -85,7 +85,7 @@ pub fn file(src: &str) -> Result<Json, String> {
             break;
         }
         if p.at_p(b'}') {
-            return Err("`}` sans bloc ouvrant".into());
+            return Err(juv_rt::terr!("`}}` without opening block", "`}}` sans bloc ouvrant"));
         }
         body.extend(super::rrpb::stmt(&mut p)?);
     }

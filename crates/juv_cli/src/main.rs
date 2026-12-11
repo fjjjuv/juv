@@ -83,7 +83,7 @@ fn main() {
             0
         }
         Some(other) => {
-            eprintln!("{} '{other}'", lang::t("commande inconnue", "unknown command"));
+            eprintln!("{} '{other}'", lang::t("unknown command", "commande inconnue"));
             print_usage();
             2
         }

@@ -13,7 +13,7 @@ use std::process::Command;
 fn run(cmd: &mut Command) -> Result<String, String> {
     let o = cmd
         .output()
-        .map_err(|e| format!("{} introuvable : {e}", cmd.get_program().to_string_lossy()))?;
+        .map_err(|e| juv_rt::terr!("{} not found : {e}", "{} introuvable : {e}", cmd.get_program().to_string_lossy()))?;
     if o.status.success() {
         Ok(String::from_utf8_lossy(&o.stdout).into_owned())
     } else {
@@ -47,7 +47,7 @@ pub fn stub_main() -> &'static str {
 /// --target aarch64-apple-ios`.
 pub fn signed_ipa(m: &bman::Manifest, appdir: &Path, jb: &Path) -> Result<String, String> {
     if !cfg!(target_os = "macos") {
-        return Err("hôte non-macOS — codesign/Xcode absents".into());
+        return Err(juv_rt::terr!("non-macOS host — codesign/Xcode missing", "hôte non-macOS — codesign/Xcode absents"));
     }
     let libjuv = jb.join("libjuv.a");
     if !libjuv.exists() {

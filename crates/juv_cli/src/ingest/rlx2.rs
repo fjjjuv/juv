@@ -37,7 +37,7 @@ pub fn num(s: &str, i: &mut usize) -> Result<T, String> {
             _ => (2, "binaire"),
         };
         let x = u64::from_str_radix(&w, d)
-            .map_err(|_| format!("nombre {base} `{w}` illisible"))?;
+            .map_err(|_| juv_rt::terr!("unreadable {base} number `{w}`", "nombre {base} `{w}` illisible"))?;
         return Ok(T::Num(x as f64));
     }
     let mut dot = false;
@@ -73,7 +73,7 @@ pub fn num(s: &str, i: &mut usize) -> Result<T, String> {
         .replace('_', "")
         .parse::<f64>()
         .map(T::Num)
-        .map_err(|_| format!("nombre Rust `{w}` illisible"))
+        .map_err(|_| juv_rt::terr!("unreadable Rust number `{w}`", "nombre Rust `{w}` illisible"))
 }
 
 /// `r"…"` `r#"…"#` `b"…"` `br"…"` — no escapes; `#`
@@ -90,7 +90,7 @@ pub fn raw(s: &str, i: &mut usize) -> Result<String, String> {
     }
     let n = *i - j; // nb de `#`
     if b.get(*i) != Some(&b'"') {
-        return Err("chaîne brute Rust mal formée".into());
+        return Err(juv_rt::terr!("malformed Rust raw string", "chaîne brute Rust mal formée"));
     }
     *i += 1;
     let start = *i;
@@ -104,7 +104,7 @@ pub fn raw(s: &str, i: &mut usize) -> Result<String, String> {
         }
         *i += 1;
     }
-    Err("chaîne brute Rust non fermée".into())
+    Err(juv_rt::terr!("unclosed Rust raw string", "chaîne brute Rust non fermée"))
 }
 
 /// `'x'`/`'\n'`/`'\x41'` → Str (Juv has no char type).

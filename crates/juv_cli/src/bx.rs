@@ -63,7 +63,7 @@ fn compat_dir() -> Result<PathBuf, String> {
 
 /// Compiles `juv` (bin) for `triple` then appends the payload.
 fn cross_bin(triple: &str, name: &str, files: &[(String, Vec<u8>)], jb: &Path) -> Result<PathBuf, String> {
-    let lld = rust_lld().ok_or("rust-lld introuvable (rustup)")?;
+    let lld = rust_lld().ok_or(juv_rt::terr!("rust-lld not found (rustup)", "rust-lld introuvable (rustup)"))?;
     crate::jsdkj::rust_target_add(triple)?;
     let compat = compat_dir()?;
     let ws = crate::bapk2::workspace()?;
@@ -83,7 +83,7 @@ fn cross_bin(triple: &str, name: &str, files: &[(String, Vec<u8>)], jb: &Path) -
     }
     let elf = ws.join(format!("target/{triple}/release/juv"));
     if !elf.exists() {
-        return Err(format!("{} introuvable", elf.display()));
+        return Err(juv_rt::terr!("{} not found", "{} introuvable", elf.display()));
     }
     let out = jb.join(format!("{name}-{triple}"));
     crate::pkg::write_payload(&elf, &out, files).map_err(|e| e.to_string())?;

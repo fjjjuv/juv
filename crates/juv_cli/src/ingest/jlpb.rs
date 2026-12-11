@@ -43,7 +43,7 @@ pub fn stmt(p: &mut P) -> Result<Vec<Json>, String> {
             p.i += 1;
             return super::jlps4::struct_(p);
         }
-        return Err("`mutable` hors struct".into());
+        return Err(juv_rt::terr!("`mutable` outside struct", "`mutable` hors struct"));
     }
     if p.kw("return") {
         p.i += 1;
@@ -80,6 +80,6 @@ pub fn stmt(p: &mut P) -> Result<Vec<Json>, String> {
 pub fn ident(p: &mut P) -> Result<String, String> {
     match p.bump() {
         T::Id(s) => Ok(s),
-        t => Err(format!("ident attendu, vu {t:?}")),
+        t => Err(juv_rt::terr!("ident expected, got {t:?}", "ident attendu, vu {t:?}")),
     }
 }

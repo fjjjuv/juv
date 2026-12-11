@@ -11,7 +11,7 @@ pub fn try_stmt(p: &mut P) -> Result<Json, String> {
     while p.is_id("except") {
         p.i += 1;
         if p.eat_op("*") {
-            return p.err("except* non supporté");
+            return p.err(&juv_rt::terr!("except* not supported", "except* non supporté"));
         }
         let ty = if p.is_op(":") {
             n()
@@ -27,7 +27,7 @@ pub fn try_stmt(p: &mut P) -> Result<Json, String> {
         hs.push(a(vec![ty, name, a(hbody)]));
     }
     if hs.is_empty() && !p.is_id("finally") {
-        return p.err("`except`/`finally` attendu");
+        return p.err(&juv_rt::terr!("`except`/`finally` expected", "`except`/`finally` attendu"));
     }
     let ore = if p.eat_id("else") { p.block()? } else { vec![] };
     let fin = if p.eat_id("finally") { p.block()? } else { vec![] };
@@ -48,7 +48,7 @@ pub fn match_stmt(p: &mut P) -> Result<Json, String> {
     p.need_op(":")?;
     p.nls();
     if p.at() != &super::pytok::T::Ind {
-        return p.err("bloc `match` attendu");
+        return p.err(&juv_rt::terr!("`match` block expected", "bloc `match` attendu"));
     }
     p.i += 1;
     let mut cs = Vec::new();
@@ -68,7 +68,7 @@ pub fn match_stmt(p: &mut P) -> Result<Json, String> {
         }
     }
     if cs.is_empty() {
-        return p.err("`case` attendu dans `match`");
+        return p.err(&juv_rt::terr!("`case` expected in `match`", "`case` attendu dans `match`"));
     }
     if p.at() == &super::pytok::T::Ded {
         p.i += 1;

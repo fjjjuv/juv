@@ -15,7 +15,7 @@ pub fn func(p: &mut P, name_: Option<String>) -> Result<Json, String> {
         Some(n) => n,
         None => match p.bump() {
             T::Id(n) => n,
-            t => return Err(format!("nom de fonction attendu, vu {t:?}")),
+            t => return Err(juv_rt::terr!("function name expected, got {t:?}", "nom de fonction attendu, vu {t:?}")),
         },
     };
     if gen { p.gens.push(nm.clone()); } // `g()` → `jgen` (jse2)
@@ -52,12 +52,12 @@ pub fn params(p: &mut P) -> Result<(Vec<String>, Vec<Json>, Option<String>), Str
     while !p.at_p(b')') {
         if p.at_op("...") {
             p.i += 1;
-            let T::Id(n) = p.bump() else { return Err("rest : ident attendu".into()) };
+            let T::Id(n) = p.bump() else { return Err(juv_rt::terr!("rest : ident expected", "rest : ident attendu")) };
             star = Some(n);
             p.nl();
             break; // `...r` is terminal
         }
-        let T::Id(n) = p.bump() else { return Err("paramètre attendu".into()) };
+        let T::Id(n) = p.bump() else { return Err(juv_rt::terr!("parameter expected", "paramètre attendu")) };
         args.push(n);
         p.nl();
         if p.at_op("=") {
@@ -66,7 +66,7 @@ pub fn params(p: &mut P) -> Result<(Vec<String>, Vec<Json>, Option<String>), Str
             defs.push(expr(p)?);
             p.nl();
         } else if !defs.is_empty() {
-            return Err("paramètre sans défaut après un défaut".into());
+            return Err(juv_rt::terr!("parameter without default after a default", "paramètre sans défaut après un défaut"));
         }
         if !p.at_op(",") { break; }
         p.i += 1;
@@ -79,7 +79,7 @@ pub fn params(p: &mut P) -> Result<(Vec<String>, Vec<Json>, Option<String>), Str
 /// `class C [extends B] {…}` → stmts (ctor → `init`, self injecté).
 pub fn class(p: &mut P) -> Result<Vec<Json>, String> {
     p.i += 1; // `class`
-    let T::Id(nm) = p.bump() else { return Err("nom de classe attendu".into()) };
+    let T::Id(nm) = p.bump() else { return Err(juv_rt::terr!("class name expected", "nom de classe attendu")) };
     let mut post = vec![];
     let c = class_body(p, &nm, &mut post)?;
     post.insert(0, c);
@@ -106,7 +106,7 @@ pub fn class_body(p: &mut P, nm: &str,
             p.i += 1;
             break;
         }
-        if matches!(p.peek(), T::Eof) { return Err("'}' manquant".into()) }
+        if matches!(p.peek(), T::Eof) { return Err(juv_rt::terr!("'}}' missing", "'}}' manquant")) }
         // `static m()` → method without `self`; `get x()`/`set x(v)`
         // → `get_x`/`set_x` (called by `jget`/`jset`); `get()`
         // seul = méthode ordinaire nommée 'get'.
@@ -121,7 +121,7 @@ pub fn class_body(p: &mut P, nm: &str,
             p.i += 1;
         }
         let T::Id(m) = p.bump()
-            else { return Err(format!("membre attendu, vu {:?}", p.peek())) };
+            else { return Err(juv_rt::terr!("member expected, got {:?}", "membre attendu, vu {:?}", p.peek())) };
         let is_ctor = m == "constructor" && !statik && pre.is_empty();
         let m = format!("{pre}{m}");
         if p.at_op("=") { // champ `x = e;` → attribut de classe
@@ -132,7 +132,7 @@ pub fn class_body(p: &mut P, nm: &str,
             continue;
         }
         if !p.at_p(b'(') {
-            return Err(format!("membre attendu, vu {:?}", p.peek()));
+            return Err(juv_rt::terr!("member expected, got {:?}", "membre attendu, vu {:?}", p.peek()));
         }
         let (mut args, defs, star) = params(p)?;
         if !statik { args.insert(0, "self".into()) }

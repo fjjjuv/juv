@@ -37,12 +37,12 @@ pub fn fields(body: &str) -> Result<Vec<(String, V)>, String> {
             i += 1;
         }
         if i == start {
-            return Err(format!("manifeste: caractère inattendu '{}'", b[i] as char));
+            return Err(juv_rt::terr!("manifest: unexpected character '{}'", "manifeste: caractère inattendu '{}'", b[i] as char));
         }
         let key = body[start..i].to_string();
         ws(b, &mut i);
         if i >= b.len() || b[i] != b'=' {
-            return Err(format!("manifeste: '=' attendu après '{key}'"));
+            return Err(juv_rt::terr!("manifest: '=' expected after '{key}'", "manifeste: '=' attendu après '{key}'"));
         }
         i += 1;
         let (v, ni) = value(body, i)?;
@@ -65,7 +65,7 @@ fn string(s: &str, mut i: usize) -> Result<(String, usize), String> {
         i += 1;
     }
     if i >= b.len() {
-        return Err("manifeste: chaîne non terminée".into());
+        return Err(juv_rt::terr!("manifest: string unterminated", "manifeste: chaîne non terminée"));
     }
     Ok((out, i + 1))
 }
@@ -74,7 +74,7 @@ fn string(s: &str, mut i: usize) -> Result<(String, usize), String> {
 pub fn value(s: &str, mut i: usize) -> Result<(V, usize), String> {
     let b = s.as_bytes();
     ws(b, &mut i);
-    match *b.get(i).ok_or("manifeste: valeur manquante")? {
+    match *b.get(i).ok_or(juv_rt::terr!("manifest: value missing", "manifeste: valeur manquante"))? {
         b'"' | b'\'' => string(s, i).map(|(v, ni)| (V::S(v), ni)),
         b'[' => {
             i += 1;
@@ -89,7 +89,7 @@ pub fn value(s: &str, mut i: usize) -> Result<(V, usize), String> {
                         items.push(v);
                         i = ni;
                     }
-                    None => return Err("manifeste: ']' manquant".into()),
+                    None => return Err(juv_rt::terr!("manifest: ']' missing", "manifeste: ']' manquant")),
                 }
             }
         }
@@ -106,15 +106,15 @@ pub fn value(s: &str, mut i: usize) -> Result<(V, usize), String> {
                         i = ni;
                         ws(b, &mut i);
                         if b.get(i) != Some(&b'=') {
-                            return Err("manifeste: '=' attendu dans dict".into());
+                            return Err(juv_rt::terr!("manifest: '=' expected in dict", "manifeste: '=' attendu dans dict"));
                         }
                         let (V::S(v), ni) = value(s, i + 1)? else {
-                            return Err("manifeste: valeur dict attend chaîne".into());
+                            return Err(juv_rt::terr!("manifest: value dict expects string", "manifeste: valeur dict attend chaîne"));
                         };
                         kv.push((k, v));
                         i = ni;
                     }
-                    _ => return Err("manifeste: dict attend des chaînes".into()),
+                    _ => return Err(juv_rt::terr!("manifest: dict expects strings", "manifeste: dict attend des chaînes")),
                 }
             }
         }
@@ -127,6 +127,6 @@ pub fn value(s: &str, mut i: usize) -> Result<(V, usize), String> {
             }
             Ok((V::S(s[start..i].trim().to_string()), i))
         }
-        c => Err(format!("manifeste: valeur inattendue '{}'", c as char)),
+        c => Err(juv_rt::terr!("manifest: unexpected value '{}'", "manifeste: valeur inattendue '{}'", c as char)),
     }
 }

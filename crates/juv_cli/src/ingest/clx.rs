@@ -87,7 +87,7 @@ pub fn lex(src: &str) -> Result<Vec<T>, String> {
             v.push(T::Op(&";,.:?~!+-*/%<>=&|^"[k..k + 1]));
             i += 1;
         } else {
-            return Err(format!("lexer C : caractère inattendu `{}`", c as char));
+            return Err(juv_rt::terr!("C lexer: unexpected character `{}`", "lexer C : caractère inattendu `{}`", c as char));
         }
     }
     v.push(T::Eof);

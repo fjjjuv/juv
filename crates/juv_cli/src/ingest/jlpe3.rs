@@ -56,7 +56,7 @@ pub fn atom(p: &mut P) -> Result<Json, String> {
                 p.i += 1;
                 let tg = super::jlps2::pat(p)?;
                 if !p.kw("in") {
-                    return Err("`for … in` attendu".into());
+                    return Err(juv_rt::terr!("`for … in` expected", "`for … in` attendu"));
                 }
                 p.i += 1;
                 let it = super::jlpe::expr(p, 0)?;

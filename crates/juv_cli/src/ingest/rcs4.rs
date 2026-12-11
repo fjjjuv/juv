@@ -32,8 +32,8 @@ fn pat(p: &mut P) -> Result<(Option<String>, Option<Vec<String>>), String> {
                 match p.bump() {
                     T::Id(n) if !n.starts_with('\'') => ns.push(n),
                     t => {
-                        return Err(format!(
-                            "pattern déstructuré : ident attendu, vu {t:?}"
+                        return Err(juv_rt::terr!(
+                            "destructured pattern: ident expected, got {t:?}", "pattern déstructuré : ident attendu, vu {t:?}"
                         ))
                     }
                 }
@@ -47,7 +47,7 @@ fn pat(p: &mut P) -> Result<(Option<String>, Option<Vec<String>>), String> {
             p.p(close)?;
             Ok((None, Some(ns)))
         }
-        t => Err(format!("pattern `let` non supporté : {t:?}")),
+        t => Err(juv_rt::terr!("pattern `let` not supported : {t:?}", "pattern `let` non supporté : {t:?}")),
     }
 }
 
@@ -69,7 +69,7 @@ pub fn let_(p: &mut P) -> Result<Vec<Json>, String> {
         super::rce::expr(p)?
     } else {
         if p.kw("else") {
-            return Err("`let…else` non supporté (v0)".into());
+            return Err(juv_rt::terr!("`let…else` not supported (v0)", "`let…else` non supporté (v0)"));
         }
         obj("Const", &[("v", Json::Null)])
     };

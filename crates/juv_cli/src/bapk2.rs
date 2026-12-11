@@ -17,7 +17,7 @@ pub(crate) fn workspace() -> Result<PathBuf, String> {
         .find(|p| p.join("crates/juv_ffi/Cargo.toml").exists())
         .map(|p| p.to_path_buf())
         .ok_or_else(|| {
-            "workspace juv introuvable depuis le binaire — définir JUV_WS".into()
+            juv_rt::terr!("juv workspace not found from the binary — set JUV_WS", "workspace juv introuvable depuis le binaire — définir JUV_WS")
         })
 }
 
@@ -28,7 +28,7 @@ pub(crate) fn workspace() -> Result<PathBuf, String> {
 /// from the workspace root (the app's `.juv` lives elsewhere).
 pub fn build_libjuv(jb: &Path) -> Result<PathBuf, String> {
     let clang = jsdk::ndk_clang_exe()
-        .ok_or("clang.exe NDK absent")?;
+        .ok_or(juv_rt::terr!("clang.exe NDK missing", "clang.exe NDK absent"))?;
     let ws = workspace()?;
     let cargo = std::env::var("USERPROFILE")
         .map(|u| format!("{u}/.cargo/bin/cargo.exe"))
@@ -58,12 +58,12 @@ pub fn build_libjuv(jb: &Path) -> Result<PathBuf, String> {
         .iter()
         .map(|n| ws.join(format!("target/aarch64-linux-android/release/{n}")))
         .find(|p| p.exists())
-        .ok_or("libjuv.so produite introuvable")?;
+        .ok_or(juv_rt::terr!("produced libjuv.so not found", "libjuv.so produite introuvable"))?;
     // `aapt add` : nom d'entrée = chemin relatif au CWD → `lib/…`
     // (.apk convention; `jniLibs/` stays for the gradle project).
     let dst = jb.join("lib/arm64-v8a/libjuv.so");
     let _ = std::fs::create_dir_all(dst.parent().unwrap());
-    std::fs::copy(&so, &dst).map_err(|e| format!("copie .so : {e}"))?;
+    std::fs::copy(&so, &dst).map_err(|e| juv_rt::terr!(".so copy: {e}", "copie .so : {e}"))?;
     let gradle_dst = jb.join("jniLibs/arm64-v8a/libjuv.so");
     let _ = std::fs::create_dir_all(gradle_dst.parent().unwrap());
     let _ = std::fs::copy(&so, &gradle_dst);

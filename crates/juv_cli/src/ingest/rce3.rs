@@ -66,7 +66,7 @@ pub(super) fn postfix(p: &mut P, mut v: Json) -> Result<Json, String> {
                 T::Num(x) => {
                     v = obj("Sub", &[("v", v), ("s", super::rlx::jnc(x))]);
                 }
-                t => return Err(format!("membre attendu, vu {t:?}")),
+                t => return Err(juv_rt::terr!("member expected, got {t:?}", "membre attendu, vu {t:?}")),
             }
         } else if p.at_op("?") {
             p.i += 1;
@@ -98,7 +98,7 @@ pub fn skip_turbo(p: &mut P) -> Result<(), String> {
                     return Ok(());
                 }
             }
-            T::Eof => return Err("turbofish `<…>` non fermé".into()),
+            T::Eof => return Err(juv_rt::terr!("turbofish `<…>` unclosed", "turbofish `<…>` non fermé")),
             _ => {}
         }
     }

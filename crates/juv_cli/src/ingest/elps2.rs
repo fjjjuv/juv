@@ -72,7 +72,7 @@ fn ifexp(c: Json, t: &[Json], o: &[Json]) -> Result<Json, String> {
         match s.last() {
             Some(l) if tag(l) == "Return" || tag(l) == "ExprStmt" =>
                 Ok(get(l, "v").cloned().unwrap_or(Json::Null)),
-            _ => Err("`if` en expr : valeur unique (v0)".into()),
+            _ => Err(juv_rt::terr!("`if` in expr: single value (v0)", "`if` en expr : valeur unique (v0)")),
         }
     };
     Ok(obj("IfExp", &[("b", val(t)?), ("test", c),

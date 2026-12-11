@@ -20,7 +20,7 @@ pub fn arg(p: &mut P) -> Result<Json, String> {
             let v = super::rrpe::expr(p, 0)?;
             return Ok(obj("Pair", &[("k", e), ("v", v)]));
         }
-        return Err("`k = v` avec `k` simple attendu".into());
+        return Err(juv_rt::terr!("`k = v` with simple `k` expected", "`k = v` avec `k` simple attendu"));
     }
     Ok(e)
 }

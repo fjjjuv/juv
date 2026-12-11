@@ -25,7 +25,7 @@ pub fn try_(p: &mut P) -> Result<Json, String> {
         p.nl();
         let nm = if p.at_p(b'(') {
             p.open(b'(')?;
-            let T::Id(n) = p.bump() else { return Err("catch (e) attendu".into()) };
+            let T::Id(n) = p.bump() else { return Err(juv_rt::terr!("catch (e) expected", "catch (e) attendu")) };
             p.close(b')')?;
             Json::Str(n)
         } else {
@@ -42,7 +42,7 @@ pub fn try_(p: &mut P) -> Result<Json, String> {
         vec![]
     };
     if hs.is_empty() && fin.is_empty() {
-        return Err("try sans catch/finally".into());
+        return Err(juv_rt::terr!("try without catch/finally", "try sans catch/finally"));
     }
     Ok(obj(
         "Try",
@@ -64,7 +64,7 @@ pub fn parse_switch(p: &mut P) -> Result<Vec<Groupe>, String> {
             break;
         }
         if matches!(p.peek(), T::Eof) {
-            return Err("'}' manquant".into());
+            return Err(juv_rt::terr!("'}}' missing", "'}}' manquant"));
         }
         if p.kw("case") {
             p.i += 1;
@@ -80,7 +80,7 @@ pub fn parse_switch(p: &mut P) -> Result<Vec<Groupe>, String> {
             continue;
         }
         if pending.is_empty() && !pend_def {
-            return Err("statement hors case/default".into());
+            return Err(juv_rt::terr!("statement outside case/default", "statement hors case/default"));
         }
         let mut body = vec![];
         loop {
@@ -101,7 +101,7 @@ pub fn parse_switch(p: &mut P) -> Result<Vec<Groupe>, String> {
         pend_def = false;
     }
     if !pending.is_empty() || pend_def {
-        return Err("case vide en fin de switch".into());
+        return Err(juv_rt::terr!("empty case at end of switch", "case vide en fin de switch"));
     }
     Ok(cs)
 }

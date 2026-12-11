@@ -12,7 +12,7 @@ use juv_eval::json_parse::Json;
 pub fn enum_(p: &mut P) -> Result<Vec<Json>, String> {
     p.i += 1;
     let T::Id(n) = p.bump() else {
-        return Err("nom d'enum attendu".into());
+        return Err(juv_rt::terr!("enum name expected", "nom d'enum attendu"));
     };
     p.enums.insert(n.clone());
     if p.at_op("<") {
@@ -27,11 +27,11 @@ pub fn enum_(p: &mut P) -> Result<Vec<Json>, String> {
             break;
         }
         let T::Id(v) = p.bump() else {
-            return Err("variant d'enum attendu".into());
+            return Err(juv_rt::terr!("enum variant expected", "variant d'enum attendu"));
         };
         let v = format!("{n}_{v}");
         let e = if p.at_p(b'(') || p.at_p(b'{') {
-            return Err("variant à données non supporté (enum v0)".into());
+            return Err(juv_rt::terr!("variant with data not supported (enum v0)", "variant à données non supporté (enum v0)"));
         } else if p.at_op("=") {
             p.i += 1;
             let e = super::rce::expr(p)?;
@@ -101,7 +101,7 @@ pub fn const_(p: &mut P) -> Result<Vec<Json>, String> {
         p.i += 1;
     }
     let T::Id(n) = p.bump() else {
-        return Err("nom de const attendu".into());
+        return Err(juv_rt::terr!("const name expected", "nom de const attendu"));
     };
     if p.at_op(":") {
         p.i += 1;

@@ -70,7 +70,7 @@ pub(super) fn atom(p: &mut P) -> Result<Json, String> {
         T::Id(n) if n == "if" => if_expr(p),
         T::Id(n) if n == "match" => super::rcs3::match_expr(p),
         T::Id(n) => ident_expr(p, n),
-        t => Err(format!("expression Rust inattendue : {t:?}")),
+        t => Err(juv_rt::terr!("unexpected Rust expression: {t:?}", "expression Rust inattendue : {t:?}")),
     }
 }
 

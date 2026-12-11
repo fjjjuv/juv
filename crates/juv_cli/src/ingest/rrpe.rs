@@ -100,13 +100,13 @@ pub(super) fn setter(e: Json, v: Json) -> Result<Json, String> {
             let set = match s(f, "id") {
                 "jget" => "jset",
                 "lget" => "lset",
-                _ => return Err("cible d'assignation attendue".into()),
+                _ => return Err(juv_rt::terr!("target of assignment expected", "cible d'assignation attendue")),
             };
             let mut a = arr(&e, "a").to_vec();
             a.push(v);
             Ok(obj("ExprStmt", &[("v", call(name(set), a))]))
         }
-        "FnExpr" => Err("fonction anonyme : `nom <- function` attendu".into()),
-        _ => Err("cible d'assignation attendue".into()),
+        "FnExpr" => Err(juv_rt::terr!("anonymous function: `nom <- function` expected", "fonction anonyme : `nom <- function` attendu")),
+        _ => Err(juv_rt::terr!("target of assignment expected", "cible d'assignation attendue")),
     }
 }

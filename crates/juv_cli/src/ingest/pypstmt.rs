@@ -21,7 +21,7 @@ pub fn stmt(p: &mut P) -> Result<Json, String> {
                 p.i += 1;
                 return super::pypstmt2::compound(p, "def", Vec::new());
             }
-            "async" => return p.err("async for/with non supporté"),
+            "async" => return p.err(&juv_rt::terr!("async for/with not supported", "async for/with non supporté")),
             "match" => {
                 let save = p.i;
                 match super::pypstmt4::match_stmt(p) {

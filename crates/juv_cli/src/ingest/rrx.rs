@@ -31,7 +31,7 @@ fn custom_op(src: &str, i: &mut usize) -> Result<T, String> {
             *i += k + 2;
             Ok(T::Op(o))
         }
-        None => Err("`%…%` non fermé".into()),
+        None => Err(juv_rt::terr!("`%…%` unclosed", "`%…%` non fermé")),
     }
 }
 
@@ -114,8 +114,8 @@ pub fn lex(src: &str) -> Result<Vec<T>, String> {
                             i += 1;
                         }
                         None => {
-                            return Err(format!(
-                                "caractère '{}' non supporté",
+                            return Err(juv_rt::terr!(
+                                "character '{}' not supported", "caractère '{}' non supporté",
                                 c as char
                             ))
                         }

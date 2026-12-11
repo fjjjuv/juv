@@ -22,12 +22,12 @@ pub(super) fn one_pat(p: &mut P, m: &Json) -> Result<Option<Json>, String> {
         T::Op("-") => {
             p.i += 1;
             let T::Num(x) = p.bump() else {
-                return Err("littéral attendu après `-`".into());
+                return Err(juv_rt::terr!("literal expected after `-`", "littéral attendu après `-`"));
             };
             Ok(Some(cmp(m.clone(), "Eq", super::rlx::jnc(-x))))
         }
         T::Op("&") | T::Op("&&") => {
-            Err("pattern `&` non supporté (v0)".into())
+            Err(juv_rt::terr!("pattern `&` not supported (v0)", "pattern `&` non supporté (v0)"))
         }
         T::Id(n) if n == "_" => {
             p.i += 1;
@@ -44,9 +44,9 @@ pub(super) fn one_pat(p: &mut P, m: &Json) -> Result<Option<Json>, String> {
             Ok(Some(cmp(m.clone(), "Eq", name(&n))))
         }
         T::Id(n) if !n.starts_with('\'') => {
-            Err(format!("pattern liant `{n}` non supporté (v0)"))
+            Err(juv_rt::terr!("binding pattern `{n}` not supported (v0)", "pattern liant `{n}` non supporté (v0)"))
         }
-        t => Err(format!("pattern non supporté : {t:?}")),
+        t => Err(juv_rt::terr!("pattern not supported : {t:?}", "pattern non supporté : {t:?}")),
     }
 }
 
@@ -58,7 +58,7 @@ fn range_or(p: &mut P, m: &Json, x: f64) -> Result<Option<Json>, String> {
     }
     p.i += 1;
     let T::Num(h) = p.bump() else {
-        return Err("borne haute attendue après `..`".into());
+        return Err(juv_rt::terr!("upper bound expected after `..`", "borne haute attendue après `..`"));
     };
     let lo = cmp(m.clone(), "GtE", super::rlx::jnc(x));
     let hi =

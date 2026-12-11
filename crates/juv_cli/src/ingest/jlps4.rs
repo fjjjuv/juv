@@ -22,7 +22,7 @@ pub fn struct_(p: &mut P) -> Result<Vec<Json>, String> {
             break;
         }
         if p.kw("function") {
-            return Err("constructeur interne non supporté (v0)".into());
+            return Err(juv_rt::terr!("internal constructor not supported (v0)", "constructeur interne non supporté (v0)"));
         }
         let f = ident(p)?;
         if p.at_op("::") {

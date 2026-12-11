@@ -23,7 +23,7 @@ pub fn infix(_p: &mut P, o: &str, l: Json, r: Json) -> Result<Json, String> {
                     return Ok(call(name("range"), a));
                 }
             }
-            return Err("`//` sans `..`".into());
+            return Err(juv_rt::terr!("`//` without `..`", "`//` sans `..`"));
         }
         "in" => cmp(l, "In", r),
         "||" | "|||" | "or" => obj("BoolOp",
@@ -43,7 +43,7 @@ pub fn infix(_p: &mut P, o: &str, l: Json, r: Json) -> Result<Json, String> {
                 "!=" | "!==" => "NotEq",
                 "<" => "Lt", "<=" => "LtE",
                 ">" => "Gt", ">=" => "GtE",
-                _ => return Err(format!("op `{o}` non supporté")),
+                _ => return Err(juv_rt::terr!("op `{o}` not supported", "op `{o}` non supporté")),
             };
             cmp(l, op, r)
         }

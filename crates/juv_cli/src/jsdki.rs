@@ -49,7 +49,7 @@ pub fn bootstrap_cmdtools() -> Result<bool, String> {
 /// `sdkmanager --install pkgs` non interactif (licences acceptées).
 pub fn sdk_install(pkgs: &[&str]) -> Result<(), String> {
     let Some(sm) = jsdk::sdkmanager() else {
-        return Err("sdkmanager absent".into());
+        return Err(juv_rt::terr!("sdkmanager missing", "sdkmanager absent"));
     };
     eprintln!("  [sdk] sdkmanager install : {}", pkgs.join(" "));
     let mut c = Command::new(sm);

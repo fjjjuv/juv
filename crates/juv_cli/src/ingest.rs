@@ -153,7 +153,7 @@ mod stmt_extra;
 /// `juv ingest [--run] <f.py|f.js>` → `<f>.juv` (then `run`).
 pub fn ingest(path: Option<&String>, run: bool) -> i32 {
     let Some(path) = path else {
-        eprintln!("fichier .py/.js manquant");
+        eprintln!("{}", juv_rt::terr!(".py/.js file missing", "fichier .py/.js manquant"));
         return 2;
     };
     let j = match if path.ends_with(".js") {
@@ -186,7 +186,7 @@ pub fn ingest(path: Option<&String>, run: bool) -> i32 {
     }
     let jp = format!("{}.juv", path.rsplit_once('.').map(|(s, _)| s).unwrap_or(path));
     if std::fs::write(&jp, out.join("\n") + "\n").is_err() {
-        eprintln!("ingest : écriture de {jp} impossible");
+        eprintln!("{}", juv_rt::terr!("ingest: cannot write {jp}", "ingest : écriture de {jp} impossible"));
         return 2;
     }
     println!("{jp}");
@@ -199,14 +199,14 @@ pub fn ingest(path: Option<&String>, run: bool) -> i32 {
 fn ast(path: &str) -> Result<Json, String> {
     let py_path = |path: &str| {
         ast_py(path).and_then(|o| {
-            from_json(&o).map_err(|_| "ingest : JSON invalide".into())
+            from_json(&o).map_err(|_| juv_rt::terr!("ingest: invalid JSON", "ingest : JSON invalide"))
         })
     };
     if std::env::var_os("JUV_INGEST_PY").is_some() {
         return py_path(path);
     }
     let src = std::fs::read_to_string(path)
-        .map_err(|_| format!("ingest : {path} illisible"))?;
+        .map_err(|_| juv_rt::terr!("ingest : {path} unreadable", "ingest : {path} illisible"))?;
     match pyp::file(&src) {
         Ok(j) => Ok(j),
         Err(em) => py_path(path)
@@ -217,7 +217,7 @@ fn ast(path: &str) -> Result<Json, String> {
 /// `.c`/`.h`: C parser v0 `cc::file` — same Json AST shape.
 fn ast_c(path: &str) -> Result<Json, String> {
     let src = std::fs::read_to_string(path)
-        .map_err(|_| format!("ingest : {path} illisible"))?;
+        .map_err(|_| juv_rt::terr!("ingest : {path} unreadable", "ingest : {path} illisible"))?;
     cc::file(&src)
 }
 
@@ -225,27 +225,27 @@ fn ast_c(path: &str) -> Result<Json, String> {
 /// → same `stmt::stmts` emitter. Zero deps (no node).
 fn ast_rs(path: &str) -> Result<Json, String> {
     let src = std::fs::read_to_string(path)
-        .map_err(|_| format!("ingest : {path} illisible"))?;
+        .map_err(|_| juv_rt::terr!("ingest : {path} unreadable", "ingest : {path} illisible"))?;
     rc::file(&src)
 }
 
 fn ast_lua(path: &str) -> Result<Json, String> {
     let src = std::fs::read_to_string(path)
-        .map_err(|_| format!("ingest : {path} illisible"))?;
+        .map_err(|_| juv_rt::terr!("ingest : {path} unreadable", "ingest : {path} illisible"))?;
     lp::file(&src)
 }
 
 /// `.jl`: Julia parser v0 `jlp::file` (T3) — same Json shape.
 fn ast_jl(path: &str) -> Result<Json, String> {
     let src = std::fs::read_to_string(path)
-        .map_err(|_| format!("ingest : {path} illisible"))?;
+        .map_err(|_| juv_rt::terr!("ingest : {path} unreadable", "ingest : {path} illisible"))?;
     jlp::file(&src)
 }
 
 /// `.r`/`.R` : parseur R v0 `rrp::file` (T3).
 fn ast_r(path: &str) -> Result<Json, String> {
     let src = std::fs::read_to_string(path)
-        .map_err(|_| format!("ingest : {path} illisible"))?;
+        .map_err(|_| juv_rt::terr!("ingest : {path} unreadable", "ingest : {path} illisible"))?;
     let j = rrp::file(&src)?;
     if std::env::var("JUV_AST").is_ok() {
         eprintln!("{j:?}");
@@ -256,7 +256,7 @@ fn ast_r(path: &str) -> Result<Json, String> {
 /// `.ex`/`.exs` : parseur Elixir v0 `elp::file` (T3-BEAM).
 fn ast_ex(path: &str) -> Result<Json, String> {
     let src = std::fs::read_to_string(path)
-        .map_err(|_| format!("ingest : {path} illisible"))?;
+        .map_err(|_| juv_rt::terr!("ingest : {path} unreadable", "ingest : {path} illisible"))?;
     let j = elp::file(&src)?;
     if std::env::var("JUV_AST").is_ok() {
         eprintln!("{j:?}");
@@ -266,7 +266,7 @@ fn ast_ex(path: &str) -> Result<Json, String> {
 
 fn ast_js(path: &str) -> Result<Json, String> {
     let src = std::fs::read_to_string(path)
-        .map_err(|_| format!("ingest : {path} illisible"))?;
+        .map_err(|_| juv_rt::terr!("ingest : {path} unreadable", "ingest : {path} illisible"))?;
     let dir = std::path::Path::new(path).parent()
         .unwrap_or(std::path::Path::new("."));
     jsp::file(&src, dir)
@@ -277,7 +277,7 @@ fn ast_py(path: &str) -> Result<String, String> {
     let exe = ["python", "python3"]
         .iter()
         .find(|e| Command::new(e).arg("--version").output().is_ok())
-        .ok_or("`python`/`python3` introuvable")?;
+        .ok_or(juv_rt::terr!("`python`/`python3` not found", "`python`/`python3` introuvable"))?;
     let o = Command::new(exe)
         .args(["-c", pyast::PYAST, path])
         .output()

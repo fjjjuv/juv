@@ -9,7 +9,7 @@ pub fn binop(op: &str) -> Result<&'static str, String> {
         "Add" => "+", "Sub" => "-", "Mult" => "*", "Div" => "/",
         "FloorDiv" => "//", "Mod" => "%", "Pow" => "**",
         // Bitwise/shift → builtins (`pyexpr` BinOp + `stmt` Aug).
-        other => return Err(format!("op Python non supporté : {other}")),
+        other => return Err(juv_rt::terr!("unsupported Python op: {other}", "op Python non supporté : {other}")),
     })
 }
 
@@ -18,7 +18,7 @@ pub fn cmp(op: &str) -> Result<&'static str, String> {
         "Eq" => "==", "NotEq" => "!=", "Lt" => "<", "LtE" => "<=",
         "Gt" => ">", "GtE" => ">=", "In" => "in", "NotIn" => "not in",
         "Is" => "is", "IsNot" => "is not",
-        other => return Err(format!("comparateur non supporté : {other}")),
+        other => return Err(juv_rt::terr!("unsupported comparator: {other}", "comparateur non supporté : {other}")),
     })
 }
 
@@ -50,7 +50,7 @@ pub(super) fn expr_ex(k: &str, j: &Json) -> Result<Option<String>, String> {
         "Comp" | "DComp" => {
             let gs = arr(j, "gs");
             if gs.len() != 1 {
-                return Err("compréhension multi-for non supportée".into());
+                return Err(juv_rt::terr!("multi-for comprehension not supported", "compréhension multi-for non supportée"));
             }
             let Json::Arr(g) = &gs[0] else { return Err("gen".into()) };
             let (tg, it) = (tgt(&g[0])?, expr(&g[1])?);

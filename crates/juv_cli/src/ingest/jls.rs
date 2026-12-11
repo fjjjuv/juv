@@ -20,7 +20,7 @@ fn esc(b: &[u8], i: &mut usize, out: &mut Vec<u8>) -> Result<(), String> {
                 return Err("échappement hex court".into());
             }
             let h = std::str::from_utf8(&b[*i..*i + w]).map_err(|_| "hex")?;
-            let v = u32::from_str_radix(h, 16).map_err(|_| "hex invalide")?;
+            let v = u32::from_str_radix(h, 16).map_err(|_| juv_rt::terr!("hex invalid", "hex invalide"))?;
             *i += w;
             let ch = char::from_u32(v).unwrap_or('�');
             out.extend_from_slice(ch.to_string().as_bytes());
@@ -46,14 +46,14 @@ pub fn quoted(b: &[u8], i: &mut usize, q: u8) -> Result<String, String> {
                 return String::from_utf8(out).map_err(|_| "utf8".into());
             }
             b'\\' => esc(b, i, &mut out)?,
-            b'\n' => return Err("chaîne non fermée".into()),
+            b'\n' => return Err(juv_rt::terr!("string unclosed", "chaîne non fermée")),
             _ => {
                 out.push(c);
                 *i += 1;
             }
         }
     }
-    Err("chaîne non fermée".into())
+    Err(juv_rt::terr!("string unclosed", "chaîne non fermée"))
 }
 
 /// End of a raw string inside a `${…}`: advances past the quote.
@@ -71,7 +71,7 @@ pub fn tpl(b: &[u8], i: &mut usize) -> Result<T, String> {
     *i += 1;
     let (mut parts, mut cur) = (vec![], Vec::new());
     loop {
-        let Some(&c) = b.get(*i) else { return Err("gabarit non fermé".into()) };
+        let Some(&c) = b.get(*i) else { return Err(juv_rt::terr!("unclosed template", "gabarit non fermé")) };
         match c {
             b'`' => {
                 *i += 1;

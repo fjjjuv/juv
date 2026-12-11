@@ -26,7 +26,7 @@ pub(super) fn delete_of(t: Json) -> Result<Json, String> {
         "Attr" => (g("v"), obj("Const", &[("v", js(super::pyexpr::s(&t, "a")))])),
         "Sub" => (g("v"), g("s")),
         "Name" => return Ok(obj("Const", &[("v", Json::Bool(false))])),
-        _ => return Err("delete : membre attendu (o.k / o[k])".into()),
+        _ => return Err(juv_rt::terr!("delete : member expected (o.k / o[k])", "delete : membre attendu (o.k / o[k])")),
     };
     Ok(cmp(call(name("jdel"), vec![v, k]), "Is",
         obj("Const", &[("v", Json::Null)]))) // JS → bool
@@ -139,7 +139,7 @@ fn unary(p: &mut P) -> Result<Json, String> {
         p.i += 1;
         let e = unary(p)?;
         if super::pyexpr::tag(&e) != "Name" {
-            return Err("++/-- : cible ident attendue".into());
+            return Err(juv_rt::terr!("++/--: ident target expected", "++/-- : cible ident attendue"));
         }
         return Ok(winc(e, add));
     }

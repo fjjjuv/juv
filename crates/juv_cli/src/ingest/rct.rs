@@ -61,7 +61,7 @@ fn ty_atom(p: &mut P) -> Result<(), String> {
                 }
             }
         }
-        t => Err(format!("type attendu, vu {t:?}")),
+        t => Err(juv_rt::terr!("type expected, got {t:?}", "type attendu, vu {t:?}")),
     }
 }
 
@@ -83,7 +83,7 @@ pub(super) fn skip_gen(p: &mut P) -> Result<(), String> {
                     return Ok(());
                 }
             }
-            T::Eof => return Err("génériques `<…>` non fermés".into()),
+            T::Eof => return Err(juv_rt::terr!("generics `<…>` unclosed", "génériques `<…>` non fermés")),
             _ => {}
         }
     }
@@ -104,7 +104,7 @@ pub(super) fn fields(p: &mut P) -> Result<Vec<String>, String> {
             break;
         }
         let T::Id(f) = p.bump() else {
-            return Err("champ de struct attendu".into());
+            return Err(juv_rt::terr!("struct field expected", "champ de struct attendu"));
         };
         p.op(":")?;
         skip_ty(p)?;

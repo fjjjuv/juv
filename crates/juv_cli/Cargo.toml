@@ -14,3 +14,4 @@ juv_cgen = { path = "../juv_cgen" }
 juv_syntax = { path = "../juv_syntax" }
 juv_gsp = { path = "../juv_gsp" }
 juv_eval = { path = "../juv_eval" }
+juv_rt = { path = "../juv_rt" }

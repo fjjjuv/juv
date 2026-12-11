@@ -12,7 +12,7 @@ pub fn repl() -> i32 {
     let mut session = Session::new();
     let stdin = std::io::stdin();
     let mut stdout = std::io::stdout();
-    println!("juv repl — graphe persistant actif. 'exit' pour quitter, 'graph' pour dump.");
+    println!("{}", juv_rt::terr!("juv repl — persistent graph active. 'exit' to quit, 'graph' to dump.", "juv repl — graphe persistant actif. 'exit' pour quitter, 'graph' pour dump."));
     loop {
         print!("juv> ");
         let _ = stdout.flush();
@@ -25,7 +25,7 @@ pub fn repl() -> i32 {
             "" => continue,
             "exit" | "quit" => break,
             "graph" => {
-                println!("{} nœuds\n{}", session.graph().len(), session.graph().dump());
+                println!("{}", juv_rt::terr!("{} nodes\n{}", "{} nœuds\n{}", session.graph().len(), session.graph().dump()));
                 continue;
             }
             cmd if cmd.starts_with("save ") => {
@@ -39,7 +39,7 @@ pub fn repl() -> i32 {
             cmd if cmd.starts_with("load ") => {
                 let p = cmd[5..].trim();
                 match session.load_graph(p) {
-                    Ok(()) => println!("graphe chargé ({} nœuds)", session.graph().len()),
+                    Ok(()) => println!("{}", juv_rt::terr!("graph loaded ({} nodes)", "graphe chargé ({} nœuds)", session.graph().len())),
                     Err(e) => eprintln!("load: {e}"),
                 }
                 continue;
@@ -54,7 +54,7 @@ pub fn repl() -> i32 {
         match session.eval_source(&src) {
             Ok(Some(v)) => println!("{v}"),
             Ok(None) => {}
-            Err(e) => eprintln!("erreur: {e}"),
+            Err(e) => eprintln!("{}", juv_rt::terr!("error: {e}", "erreur: {e}")),
         }
     }
     0

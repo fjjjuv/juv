@@ -10,7 +10,7 @@ use std::path::Path;
 /// Returns (graph, root) or an error code.
 pub(crate) fn load(path: &str) -> Result<(Graph, NodeId), i32> {
     let src = std::fs::read_to_string(Path::new(path)).map_err(|e| {
-        eprintln!("{} '{path}': {e}", crate::lang::t("impossible de lire", "cannot read"));
+        eprintln!("{} '{path}': {e}", crate::lang::t("cannot read", "impossible de lire"));
         2
     })?;
     let module = match juv_syntax::parse_source(&src) {
@@ -78,7 +78,7 @@ fn file_and_par(args: &[String]) -> Result<RunFlags, i32> {
         }
     }
     if !have_file {
-        eprintln!("{}", crate::lang::t("fichier .juv manquant", ".juv file missing"));
+        eprintln!("{}", crate::lang::t(".juv file missing", "fichier .juv manquant"));
         return Err(2);
     }
     Ok(f)
@@ -140,7 +140,7 @@ pub fn run(args: &[String]) -> i32 {
         }
         if !loaded && tp.exists() {
             if let Err(e) = juv_eval::load_crystal(&tp) {
-                eprintln!("{}: {e}", crate::lang::t("cristal", "crystal"));
+                eprintln!("{}: {e}", crate::lang::t("crystal", "cristal"));
             }
         }
     }
@@ -157,11 +157,7 @@ pub fn run(args: &[String]) -> i32 {
             let n = juv_eval::crystal_codegen(&g, root, &libp);
             crate::metrics::ph("cgen", tc.elapsed());
             if n > 0 {
-                if crate::lang::en() {
-                    eprintln!("[crystal → {n} fns compiled to C]");
-                } else {
-                    eprintln!("[cristal → {n} fn compilées en C]");
-                }
+                eprintln!("{}", juv_rt::terr!("[crystal → {n} fns compiled to C]", "[cristal → {n} fn compilées en C]"));
             }
             // I-7: hot re-crystal watcher — a fn crossing
             // HOT during this run is compiled in the background.
@@ -188,20 +184,20 @@ pub fn run(args: &[String]) -> i32 {
                 0 => Ok(()),
                 e => {
                     let m = match e {
-                        3 => "contrat 'requires' violé",
-                        4 => "contrat 'ensures' violé",
-                        5 => "débordement i64 (neg)",
-                        6 => "tenseurs de formes différentes",
-                        9 => "récursion trop profonde (max 5000)",
-                        _ => "erreur native",
+                        3 => juv_rt::terr!("'requires' contract violated", "contrat 'requires' violé"),
+                        4 => juv_rt::terr!("'ensures' contract violated", "contrat 'ensures' violé"),
+                        5 => juv_rt::terr!("i64 overflow (neg)", "débordement i64 (neg)"),
+                        6 => juv_rt::terr!("tensors of different shapes", "tenseurs de formes différentes"),
+                        9 => juv_rt::terr!("recursion too deep (max 5000)", "récursion trop profonde (max 5000)"),
+                        _ => juv_rt::terr!("native error", "erreur native"),
                     };
-                    eprintln!("{}: {m} {}", crate::lang::t("erreur", "error"), crate::lang::t("(code natif)", "(native code)"));
+                    eprintln!("{}: {m} {}", crate::lang::t("error", "erreur"), crate::lang::t("(native code)", "(code natif)"));
                     Err(1)
                 }
             }
         } else {
             run_module_at(&mut g, root, &base).map_err(|e| {
-                eprintln!("{}: {e}", crate::lang::t("erreur", "error"));
+                eprintln!("{}: {e}", crate::lang::t("error", "erreur"));
                 1
             })
         };
@@ -286,12 +282,12 @@ fn load_costs(file: &str, g: &mut Graph) {
 /// `juv graph file.juv` — dump du GSP.
 pub fn graph(path: Option<&String>) -> i32 {
     let Some(path) = path else {
-        eprintln!("{}", crate::lang::t("fichier .juv manquant", ".juv file missing"));
+        eprintln!("{}", crate::lang::t(".juv file missing", "fichier .juv manquant"));
         return 2;
     };
     match load(path) {
         Ok((g, _)) => {
-            println!("{} nœuds\n{}", g.len(), g.dump());
+            println!("{}", juv_rt::terr!("{} nodes\n{}", "{} nœuds\n{}", g.len(), g.dump()));
             0
         }
         Err(code) => code,
@@ -302,7 +298,7 @@ pub fn graph(path: Option<&String>) -> i32 {
 /// `range` affines, refs `A[i]`, vecteurs de distance (T4).
 pub fn poly(path: Option<&String>) -> i32 {
     let Some(path) = path else {
-        eprintln!("{}", crate::lang::t("fichier .juv manquant", ".juv file missing"));
+        eprintln!("{}", crate::lang::t(".juv file missing", "fichier .juv manquant"));
         return 2;
     };
     match load(path) {
@@ -321,7 +317,7 @@ pub fn poly(path: Option<&String>) -> i32 {
 /// are recorded by `call_func` the same way).
 pub fn trace(path: Option<&String>, text: bool, vm: bool) -> i32 {
     let Some(path) = path else {
-        eprintln!("{}", crate::lang::t("fichier .juv manquant", ".juv file missing"));
+        eprintln!("{}", crate::lang::t(".juv file missing", "fichier .juv manquant"));
         return 2;
     };
     juv_eval::set_tracing(true);
@@ -340,7 +336,7 @@ pub fn trace(path: Option<&String>, text: bool, vm: bool) -> i32 {
             let gsnap = g.clone();
             let xw = std::thread::spawn(move || juv_gsp::explore(&gsnap));
             if let Err(e) = run_module_at(&mut g, root, &base) {
-                eprintln!("{}: {e}", crate::lang::t("erreur", "error"));
+                eprintln!("{}: {e}", crate::lang::t("error", "erreur"));
                 return 1;
             }
             eprintln!("\n--- traces ---\n{}", juv_eval::dump_traces());
@@ -420,19 +416,19 @@ pub fn trace(path: Option<&String>, text: bool, vm: bool) -> i32 {
                     }
                 }) {
                 Ok(()) => eprintln!("{}", crate::lang::t(&format!("[graphe+traces → {}]", gp.display()), &format!("[graph+traces → {}]", gp.display()))),
-                Err(e) => eprintln!("{}: {e}", crate::lang::t("gspdb non sauvé", "gspdb not saved")),
+                Err(e) => eprintln!("{}: {e}", crate::lang::t("gspdb not saved", "gspdb non sauvé")),
             }
             // `.juvtraces` conservé (format texte, lisible/éditable)
             let tp = Path::new(path.as_str()).with_extension("juvtraces");
             if let Err(e) = juv_eval::save_traces(&tp) {
-                eprintln!("{}: {e}", crate::lang::t("traces non sauvées", "traces not saved"));
+                eprintln!("{}: {e}", crate::lang::t("traces not saved", "traces non sauvées"));
             }
             // Pre-warm: `.juvtraces`/`.gspdb` were just
             // saved — reloading the crystal map + proofs and
             // compiling now (once) makes the next
             // `juv run` hot: no gcc on the first run.
             if let Err(e) = juv_eval::load_crystal(&tp) {
-                eprintln!("{}: {e}", crate::lang::t("cristal", "crystal"));
+                eprintln!("{}: {e}", crate::lang::t("crystal", "cristal"));
             }
             juv_eval::set_cs_proofs(g.proofs.clone());
             let libp = juv_cgen::lib_path_for(Path::new(path.as_str()));
@@ -450,14 +446,14 @@ pub fn trace(path: Option<&String>, text: bool, vm: bool) -> i32 {
 /// folding, dead code) — visualizes the M3 rewrite.
 pub fn opt(path: Option<&String>) -> i32 {
     let Some(path) = path else {
-        eprintln!("{}", crate::lang::t("fichier .juv manquant", ".juv file missing"));
+        eprintln!("{}", crate::lang::t(".juv file missing", "fichier .juv manquant"));
         return 2;
     };
     match load(path) {
         Ok((mut g, _)) => {
             load_costs(path, &mut g); // I-2: learned cost if .gspdb
             let o = juv_gsp::optimize(&g);
-            println!("{} → {} nœuds\n{}", g.len(), o.len(), o.dump());
+            println!("{}", juv_rt::terr!("{} → {} nodes\n{}", "{} → {} nœuds\n{}", g.len(), o.len(), o.dump()));
             0
         }
         Err(code) => code,
@@ -467,11 +463,11 @@ pub fn opt(path: Option<&String>) -> i32 {
 /// `juv lex file.juv` — debug lexer.
 pub fn lex(path: Option<&String>) -> i32 {
     let Some(path) = path else {
-        eprintln!("{}", crate::lang::t("fichier .juv manquant", ".juv file missing"));
+        eprintln!("{}", crate::lang::t(".juv file missing", "fichier .juv manquant"));
         return 2;
     };
     let Ok(src) = std::fs::read_to_string(path) else {
-        eprintln!("impossible de lire '{path}'");
+        eprintln!("{}", juv_rt::terr!("cannot read '{path}'", "impossible de lire '{path}'"));
         return 2;
     };
     match lex_src(&src).and_then(|t| parse(&t).map(|_| t)) {

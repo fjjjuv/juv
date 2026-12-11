@@ -61,7 +61,7 @@ pub fn ensure_tools() -> Result<(), String> {
 /// Full pipeline → signed `<name>.apk`. Named `Err` otherwise.
 pub fn real_apk(m: &crate::bman::Manifest, jb: &Path) -> Result<String, String> {
     ensure_tools()?;
-    let jar = jsdk::android_jar().ok_or("android.jar absent")?;
+    let jar = jsdk::android_jar().ok_or(juv_rt::terr!("android.jar missing", "android.jar absent"))?;
     let so = crate::bapk2::build_libjuv(jb)?;
     // 1) javac — all the project's .java files
     let classes = jb.join("classes");
@@ -78,7 +78,7 @@ pub fn real_apk(m: &crate::bman::Manifest, jb: &Path) -> Result<String, String> 
     // 2) d8 — classes → classes.dex
     let mut cls = Vec::new();
     crate::bapk2::walk(&classes, "class", &mut cls);
-    let d8 = jsdk::build_tool("d8").ok_or("d8 absent")?;
+    let d8 = jsdk::build_tool("d8").ok_or(juv_rt::terr!("d8 missing", "d8 absent"))?;
     let mut d8args = vec![
         "--lib".into(), jar.display().to_string(),
         "--output".into(), jb.display().to_string(),
@@ -86,7 +86,7 @@ pub fn real_apk(m: &crate::bman::Manifest, jb: &Path) -> Result<String, String> 
     d8args.extend(cls);
     run(&d8, &d8args, "d8", &[])?;
     // 3) aapt package + add dex + libjuv.so
-    let aapt = jsdk::build_tool("aapt").ok_or("aapt absent")?;
+    let aapt = jsdk::build_tool("aapt").ok_or(juv_rt::terr!("aapt missing", "aapt absent"))?;
     let unsigned = jb.join("app-unsigned.apk");
     run(
         &aapt,
@@ -118,7 +118,7 @@ pub fn real_apk(m: &crate::bman::Manifest, jb: &Path) -> Result<String, String> 
     // 4) zipalign + 5) apksigner (keystore debug auto-généré)
     let aligned = jb.join("app-aligned.apk");
     run(
-        &jsdk::build_tool("zipalign").ok_or("zipalign absent")?,
+        &jsdk::build_tool("zipalign").ok_or(juv_rt::terr!("zipalign missing", "zipalign absent"))?,
         &["-f".into(), "4".into(), unsigned.display().to_string(), aligned.display().to_string()],
         "zipalign",
         &[],
@@ -126,7 +126,7 @@ pub fn real_apk(m: &crate::bman::Manifest, jb: &Path) -> Result<String, String> 
     let ks = crate::bapk2::debug_keystore(jb)?;
     let out = jb.join(format!("{}.apk", m.name.replace(' ', "_")));
     run(
-        &jsdk::build_tool("apksigner").ok_or("apksigner absent")?,
+        &jsdk::build_tool("apksigner").ok_or(juv_rt::terr!("apksigner missing", "apksigner absent"))?,
         &[
             "sign".into(), "--ks".into(), ks.display().to_string(),
             "--ks-pass".into(), "pass:android".into(),

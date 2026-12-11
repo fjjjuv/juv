@@ -12,7 +12,7 @@ use juv_eval::json_parse::Json;
 pub fn func(p: &mut P) -> Result<Vec<Json>, String> {
     p.i += 1; // `fn`
     let T::Id(nm) = p.bump() else {
-        return Err("nom de fonction attendu".into());
+        return Err(juv_rt::terr!("function name expected", "nom de fonction attendu"));
     };
     p.nl();
     if p.at_op("<") {
@@ -78,7 +78,7 @@ fn param(p: &mut P, args: &mut Vec<String>) -> Result<(), String> {
             p.i += 1;
             args.push(n);
         }
-        t => return Err(format!("paramètre attendu, vu {t:?}")),
+        t => return Err(juv_rt::terr!("parameter expected, got {t:?}", "paramètre attendu, vu {t:?}")),
     }
     p.nl();
     if p.at_op(":") {

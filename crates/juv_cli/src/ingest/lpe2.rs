@@ -25,10 +25,10 @@ pub(super) fn atom(p: &mut P) -> Result<Json, String> {
             "true" => obj("Const", &[("v", Json::Bool(true))]),
             "false" => obj("Const", &[("v", Json::Bool(false))]),
             "function" => return Err(
-                "fonction anonyme v0 — `local f = function`".into()),
+                juv_rt::terr!("anonymous function v0 — `local f = function`", "fonction anonyme v0 — `local f = function`")),
             _ => name(&n),
         }),
-        t => Err(format!("expression attendue, vu {t:?}")),
+        t => Err(juv_rt::terr!("expression expected, got {t:?}", "expression attendue, vu {t:?}")),
     }
 }
 
@@ -42,7 +42,7 @@ pub(super) fn table(p: &mut P) -> Result<Json, String> {
             p.i += 1;
             let k = super::lpe::expr(p, 0)?;
             if !p.at_p(b']') {
-                return Err("`]` attendu (clé de table)".into());
+                return Err(juv_rt::terr!("`]` expected (table key)", "`]` attendu (clé de table)"));
             }
             p.i += 1;
             p.op("=")?;
@@ -70,7 +70,7 @@ pub(super) fn table(p: &mut P) -> Result<Json, String> {
         p.i += 1;
     }
     if !p.at_p(b'}') {
-        return Err("`}` attendu (table)".into());
+        return Err(juv_rt::terr!("`}}` expected (table)", "`}}` attendu (table)"));
     }
     p.i += 1;
     // `{}` empty → `Dict` (the empty Lua table serves both roles;

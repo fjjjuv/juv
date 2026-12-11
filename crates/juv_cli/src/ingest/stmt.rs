@@ -129,13 +129,13 @@ pub(super) fn stmt(j: &Json, d: usize, out: &mut Vec<String>) -> Result<(), Stri
             ))
         }
         "Import" => {
-            eprintln!("ingest : import ignoré");
-            out.push(format!("{pad}# import ignoré (X1 v0)"));
+            eprintln!("{}", juv_rt::terr!("ingest : import ignored", "ingest : import ignoré"));
+            out.push(juv_rt::terr!("{pad}# import ignored (X1 v0)", "{pad}# import ignoré (X1 v0)"));
         }
 
         k => {
             if !super::stmt_extra::extra(k, j, d, out)? {
-                return Err(format!("statement Python non supporté : {k}"));
+                return Err(juv_rt::terr!("unsupported Python statement: {k}", "statement Python non supporté : {k}"));
             }
         }
     }

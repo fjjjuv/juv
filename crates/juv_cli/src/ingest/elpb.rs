@@ -46,7 +46,7 @@ pub fn do_block(p: &mut P) -> Result<Vec<Json>, String> {
     }
     // Implicit end-of-line body: `def f(), do: e` already seen;
     // `if c, do: e` — else a stmt.
-    Err("`do…end` ou `do: e` attendu".into())
+    Err(juv_rt::terr!("`do…end` or `do: e` expected", "`do…end` ou `do: e` attendu"))
 }
 
 /// Un statement → 0..n stmts Json.
@@ -114,6 +114,6 @@ pub fn ident(p: &mut P) -> Result<String, String> {
     match p.bump() {
         T::Id(s) => Ok(s),
         T::Str(s) => Ok(s),
-        t => Err(format!("ident attendu, vu {t:?}")),
+        t => Err(juv_rt::terr!("ident expected, got {t:?}", "ident attendu, vu {t:?}")),
     }
 }

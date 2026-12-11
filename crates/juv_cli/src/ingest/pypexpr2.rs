@@ -142,7 +142,7 @@ fn atom(p: &mut P) -> Result<Json, String> {
         T::Op("(") => super::pypexpr3::paren(p),
         T::Op("[") => super::pypexpr3::bracket(p),
         T::Op("{") => super::pypexpr3::brace(p),
-        T::Op("...") => p.err("`...` non supporté"),
-        _ => p.err("expression attendue"),
+        T::Op("...") => p.err(&juv_rt::terr!("`...` not supported", "`...` non supporté")),
+        _ => p.err(&juv_rt::terr!("expression expected", "expression attendue")),
     }
 }

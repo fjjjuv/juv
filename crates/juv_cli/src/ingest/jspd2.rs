@@ -24,11 +24,11 @@ pub(super) fn pattern_obj(p: &mut P) -> Result<Vec<PB>, String> {
     while !p.at_p(b'}') {
         if p.at_op("...") {
             p.i += 1;
-            let T::Id(n) = p.bump() else { return Err("ident attendu".into()) };
+            let T::Id(n) = p.bump() else { return Err(juv_rt::terr!("ident expected", "ident attendu")) };
             p.nl();
             v.push(PB::R(n));
         } else {
-        let T::Id(k) = p.bump() else { return Err("clé attendue".into()) };
+        let T::Id(k) = p.bump() else { return Err(juv_rt::terr!("key expected", "clé attendue")) };
         p.nl();
         let key = || obj("Const", &[("v", Json::Str(k.clone()))]);
         let mut b = if p.at_op(":") {
@@ -41,7 +41,7 @@ pub(super) fn pattern_obj(p: &mut P) -> Result<Vec<PB>, String> {
                 }
                 T::P(b'{') => PB::O(pattern_obj(p)?, key(), None),
                 T::P(b'[') => PB::L(super::jspd::pattern_list(p)?, key(), None),
-                t => return Err(format!("cible attendue, vu {t:?}")),
+                t => return Err(juv_rt::terr!("target expected, got {t:?}", "cible attendue, vu {t:?}")),
             }
         } else {
             PB::N(k.clone(), key(), None)
@@ -52,7 +52,7 @@ pub(super) fn pattern_obj(p: &mut P) -> Result<Vec<PB>, String> {
             let d = expr(p)?;
             match &mut b {
                 PB::N(_, _, e) | PB::O(_, _, e) | PB::L(_, _, e) => *e = Some(d),
-                PB::R(_) => return Err("rest `...r` sans défaut".into()),
+                PB::R(_) => return Err(juv_rt::terr!("rest `...r` without default", "rest `...r` sans défaut")),
             }
         }
         v.push(b);

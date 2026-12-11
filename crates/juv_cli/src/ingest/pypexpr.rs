@@ -50,7 +50,7 @@ pub fn expr(p: &mut P) -> Result<Json, String> {
         let v = expr(p)?;
         let name = match super::pyexpr::get(&e, "id") {
             Some(Json::Str(w)) => w.clone(),
-            _ => return p.err(":= exige un nom à gauche"),
+            _ => return p.err(&juv_rt::terr!(":= requires a name on the left", ":= exige un nom à gauche")),
         };
         return Ok(o(&[("t", s("Walrus")), ("n", s(&name)), ("v", v)]));
     }

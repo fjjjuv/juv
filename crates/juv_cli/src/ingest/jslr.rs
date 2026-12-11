@@ -51,9 +51,9 @@ pub fn re_scan(b: &[u8], i: &mut usize) -> Result<(String, String), String> {
                     .to_string();
                 return Ok((pat, fl));
             }
-            b'\n' => return Err("regex : '/' non fermée".into()),
+            b'\n' => return Err(juv_rt::terr!("regex : '/' unclosed", "regex : '/' non fermée")),
             _ => *i += 1,
         }
     }
-    Err("regex : '/' non fermée".into())
+    Err(juv_rt::terr!("regex : '/' unclosed", "regex : '/' non fermée"))
 }

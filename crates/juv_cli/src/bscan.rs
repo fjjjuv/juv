@@ -56,7 +56,7 @@ pub fn scan(dir: &Path) -> Scan {
     walk(dir, 0, &mut s);
     let line = |n: &str, l: &[PathBuf]| {
         if !l.is_empty() {
-            eprintln!("  {n}: {} fichier(s)", l.len());
+            eprintln!("{}", juv_rt::terr!("{n}: {} file(s)", "  {n}: {} fichier(s)", l.len()));
         }
     };
     eprintln!("[scan] détection automatique :");
@@ -71,11 +71,11 @@ pub fn scan(dir: &Path) -> Scan {
         if let Some(st) = p.file_stem() {
             let key = st.to_string_lossy().into_owned();
             if let Some(prev) = seen.insert(key.clone(), p.clone()) {
-                eprintln!(
-                    "  [conflit] '{key}' existe en {} ET {} — namespaces isolés requis",
+                eprintln!("{}", juv_rt::terr!(
+                    "  [conflict] '{key}' exists in {} AND {} — isolated namespaces required", "  [conflit] '{key}' existe en {} ET {} — namespaces isolés requis",
                     prev.display(),
                     p.display()
-                );
+                ));
             }
         }
     }

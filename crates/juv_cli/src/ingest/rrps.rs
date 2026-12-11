@@ -54,10 +54,10 @@ pub fn for_(p: &mut P) -> Result<Vec<Json>, String> {
     p.nl();
     let v = match p.bump() {
         super::jsl::T::Id(s) => obj("Name", &[("id", js(&s))]),
-        t => return Err(format!("variable `for` attendue, vu {t:?}")),
+        t => return Err(juv_rt::terr!("`for` variable expected, got {t:?}", "variable `for` attendue, vu {t:?}")),
     };
     if !p.kw("in") {
-        return Err("`for (v in e)` attendu".into());
+        return Err(juv_rt::terr!("`for (v in e)` expected", "`for (v in e)` attendu"));
     }
     p.i += 1;
     let it = super::rrpe::expr(p, 0)?;

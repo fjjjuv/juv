@@ -55,7 +55,7 @@ impl P {
             self.i += 1;
             Ok(())
         } else {
-            Err(format!("`{}` attendu", c as char))
+            Err(juv_rt::terr!("`{}` expected", "`{}` attendu", c as char))
         }
     }
     pub fn op(&mut self, o: &str) -> Result<(), String> {
@@ -63,7 +63,7 @@ impl P {
             self.i += 1;
             Ok(())
         } else {
-            Err(format!("`{o}` attendu"))
+            Err(juv_rt::terr!("`{o}` expected", "`{o}` attendu"))
         }
     }
     /// `;`/empty `Nl`s between statements.
@@ -93,7 +93,7 @@ pub fn file(src: &str) -> Result<Json, String> {
     let mut p = P { t, i: 0, mods: vec![] };
     let body = super::elpb::block(&mut p, false)?;
     if !matches!(p.peek(), T::Eof) {
-        return Err(format!("reste non parsé : {:?}", p.peek()));
+        return Err(juv_rt::terr!("unparsed remainder: {:?}", "reste non parsé : {:?}", p.peek()));
     }
     Ok(super::jsj::obj("Module", &[("body", Json::Arr(body))]))
 }

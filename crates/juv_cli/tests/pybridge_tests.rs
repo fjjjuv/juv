@@ -81,9 +81,9 @@ fn py_clean_errors() {
     let (_, e) = run_src("c2", "foreign \"python:no_mod_xyz\": f(a) -> int\nf(1)\n");
     assert!(e.contains("ModuleNotFoundError"), "stderr: {e}");
     let (_, e) = run_src("c3", "foreign \"python:math\": factorial(n) -> str\nfactorial(2)\n");
-    assert!(e.contains("attendu str"), "stderr: {e}");
+    assert!(e.contains("expected str"), "stderr: {e}");
     let (_, e) = run_src("c4", "foreign \"python:os;system\": f(a) -> int\n");
-    assert!(e.contains("nom invalide"), "stderr: {e}");
+    assert!(e.contains("invalid name"), "stderr: {e}");
 }
 
 /// Objets distants : résultat non sérialisable → handle ; `h.m(a)`,

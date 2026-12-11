@@ -42,7 +42,7 @@ pub fn lex(src: &str) -> Result<Vec<T>, String> {
                 }
             }
             if d > 0 {
-                return Err("commentaire `/*` non fermé".into());
+                return Err(juv_rt::terr!("unclosed `/*` comment", "commentaire `/*` non fermé"));
             }
         } else if str_prefix(b, i) {
             v.push(T::Str(super::rlx2::raw(src, &mut i)?));
@@ -87,8 +87,8 @@ pub fn lex(src: &str) -> Result<Vec<T>, String> {
             v.push(T::Op(&";,.:?~!+-*/%<>=&|^#"[k..k + 1]));
             i += 1;
         } else {
-            return Err(format!(
-                "lexer Rust : caractère inattendu `{}`",
+            return Err(juv_rt::terr!(
+                "Rust lexer: unexpected character `{}`", "lexer Rust : caractère inattendu `{}`",
                 c as char
             ));
         }

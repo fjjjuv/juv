@@ -62,7 +62,7 @@ impl P {
     /// current `o` → consumed + `nl`, else error.
     pub fn op(&mut self, o: &str) -> Result<(), String> {
         if !self.at_op(o) {
-            return Err(format!("`{o}` attendu, vu {:?}", self.peek()));
+            return Err(juv_rt::terr!("`{o}` expected, got {:?}", "`{o}` attendu, vu {:?}", self.peek()));
         }
         self.i += 1;
         self.nl();
@@ -73,7 +73,7 @@ impl P {
     }
     pub fn p(&mut self, c: u8) -> Result<(), String> {
         if !self.at_p(c) {
-            return Err(format!("`{}` attendu, vu {:?}", c as char, self.peek()));
+            return Err(juv_rt::terr!("`{}` expected, got {:?}", "`{}` attendu, vu {:?}", c as char, self.peek()));
         }
         self.i += 1;
         self.nl();

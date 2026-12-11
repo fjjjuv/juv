@@ -125,7 +125,7 @@ pub fn interp(s: &str) -> Result<Json, String> {
         }
         rest = &rest[k + 2..];
         let Some(e) = rest.find('}') else {
-            return Err("`#{…}` non fermé".into());
+            return Err(juv_rt::terr!("`#{{…}}` unclosed", "`#{{…}}` non fermé"));
         };
         let inner = &rest[..e];
         let mut q = super::elp::P {

@@ -53,7 +53,7 @@ fn one(b: &[u8], i: usize) -> Result<(T, usize), String> {
     ];
     match OP1.iter().find(|(_, x)| *x == c) {
         Some((o, _)) => Ok((T::Op(o), i + 1)),
-        _ => Err(format!("caractère inattendu '{}'", c as char)),
+        _ => Err(juv_rt::terr!("character unexpected '{}'", "caractère inattendu '{}'", c as char)),
     }
 }
 

@@ -15,7 +15,7 @@ pub fn generators(p: &mut P) -> Result<Vec<Json>, String> {
         }
         let tg = super::pypexpr::testlist(p)?;
         if !p.eat_id("in") {
-            return p.err("`in` attendu dans la compréhension");
+            return p.err(&juv_rt::terr!("`in` expected in the comprehension", "`in` attendu dans la compréhension"));
         }
         let it = super::pypexpr::orx(p)?;
         let mut ifs = Vec::new();

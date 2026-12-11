@@ -55,7 +55,7 @@ pub(super) fn stmt(p: &mut P) -> Result<Vec<Json>, String> {
             if p.kw("function") {
                 Ok(vec![super::jsp2::func(p, None)?])
             } else {
-                Err("async hors function v0".into())
+                Err(juv_rt::terr!("async outside function v0", "async hors function v0"))
             }
         }
         _ if p.kw("yield") => {

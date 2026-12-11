@@ -73,7 +73,7 @@ fn whitelist_all_is_auto() {
         "whitelist-all probe: {auto} vs {all}"
     );
     let (bogus, err) = run("bogus", Some(("JUV_GPU", "bogus")), false);
-    assert!(err.contains("backend inconnu"), "stderr: {err}");
+    assert!(err.contains("unknown backend"), "stderr: {err}");
     assert_eq!(
         auto.lines().next().unwrap_or(""),
         bogus.lines().next().unwrap_or(""),

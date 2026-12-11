@@ -16,7 +16,7 @@ pub(super) fn pat(j: &Json) -> Result<(String, Option<String>), String> {
         for p in js {
             let (p, g) = pat(p)?;
             if g.is_some() {
-                return Err("pattern de classe imbriqué non supporté (v0)".into());
+                return Err(juv_rt::terr!("nested class pattern not supported (v0)", "pattern de classe imbriqué non supporté (v0)"));
             }
             v.push(p);
         }
@@ -39,11 +39,11 @@ pub(super) fn pat(j: &Json) -> Result<(String, Option<String>), String> {
         // `PC`: pattern replaced by the `_mcls` capture — the
         // real logic is the extra guard (second match).
         "PC" => "_mcls".to_string(),
-        k => return Err(format!("pattern Python non supporté : {k}")),
+        k => return Err(juv_rt::terr!("unsupported Python pattern: {k}", "pattern Python non supporté : {k}")),
     }, match tag(j) {
         "PC" => {
             if !arr(j, "ps").is_empty() {
-                return Err("MatchClass positionnel non supporté (v0 : kwd seuls)".into());
+                return Err(juv_rt::terr!("positional MatchClass not supported (v0: kwd only)", "MatchClass positionnel non supporté (v0 : kwd seuls)"));
             }
             let cls = expr(get(j, "c").unwrap())?;
             let mut cond = vec![format!("isinstance(_mcls, {cls})")];
@@ -59,7 +59,7 @@ pub(super) fn pat(j: &Json) -> Result<(String, Option<String>), String> {
                         // direct `__walrus` (Juv doesn't read `:=`).
                         n => format!("__walrus(\"{n}\", {t})"),
                     },
-                    k => return Err(format!("pattern kwd non supporté : {k}")),
+                    k => return Err(juv_rt::terr!("unsupported kwd pattern: {k}", "pattern kwd non supporté : {k}")),
                 });
             }
             return Ok(("_mcls".to_string(), Some(cond.join(" and "))));

@@ -16,13 +16,13 @@ fn iff(test: Json, body: Vec<Json>, ore: Vec<Json>) -> Json {
 pub fn local(p: &mut P) -> Result<Vec<Json>, String> {
     if p.kw("function") {
         p.i += 1;
-        let T::Id(n) = p.bump() else { return Err("nom attendu".into()) };
+        let T::Id(n) = p.bump() else { return Err(juv_rt::terr!("name expected", "nom attendu")) };
         let (a, st, b) = super::lpf::body_end(p, false)?;
         return Ok(vec![super::lpf::fn_obj(&n, a, st, b)]);
     }
     let mut tgs = vec![];
     loop {
-        let T::Id(n) = p.bump() else { return Err("ident attendu".into()) };
+        let T::Id(n) = p.bump() else { return Err(juv_rt::terr!("ident expected", "ident attendu")) };
         tgs.push(name(&n));
         if !p.at_op(",") {
             break;
@@ -44,7 +44,7 @@ pub fn if_(p: &mut P) -> Result<Json, String> {
     let c = super::lpe::expr(p, 0)?;
     p.nl();
     if !p.kw("then") {
-        return Err("`then` attendu".into());
+        return Err(juv_rt::terr!("`then` expected", "`then` attendu"));
     }
     p.i += 1;
     let b = block(p)?;
@@ -54,13 +54,13 @@ pub fn if_(p: &mut P) -> Result<Json, String> {
         p.i += 1;
         let e = block(p)?;
         if !p.kw("end") {
-            return Err("`end` attendu (if)".into());
+            return Err(juv_rt::terr!("`end` expected (if)", "`end` attendu (if)"));
         }
         p.i += 1;
         e
     } else {
         if !p.kw("end") {
-            return Err("`end` attendu (if)".into());
+            return Err(juv_rt::terr!("`end` expected (if)", "`end` attendu (if)"));
         }
         p.i += 1;
         vec![]

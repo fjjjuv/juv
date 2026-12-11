@@ -15,7 +15,7 @@ pub(super) fn mac(p: &mut P, n: &str) -> Result<Json, String> {
     p.i += 1; // `!`
     let open = match p.peek().clone() {
         T::P(c @ (b'(' | b'[' | b'{')) => c,
-        t => return Err(format!("macro `{n}!` : délimiteur attendu, vu {t:?}")),
+        t => return Err(juv_rt::terr!("macro `{n}!`: delimiter expected, got {t:?}", "macro `{n}!` : délimiteur attendu, vu {t:?}")),
     };
     if n == "vec" {
         return vec_mac(p);
@@ -48,14 +48,14 @@ pub(super) fn mac(p: &mut P, n: &str) -> Result<Json, String> {
         "assert" => c("rassert"),
         "assert_eq" => {
             let Some(x) = a.first().cloned() else {
-                return Err("`assert_eq!` attend 2 args".into());
+                return Err(juv_rt::terr!("`assert_eq!` expects 2 args", "`assert_eq!` attend 2 args"));
             };
             let y = a.get(1).cloned().unwrap_or(Json::Null);
             return Ok(call(name("rassert"), vec![cmp(x, "Eq", y)]));
         }
         "assert_ne" => {
             let Some(x) = a.first().cloned() else {
-                return Err("`assert_ne!` attend 2 args".into());
+                return Err(juv_rt::terr!("`assert_ne!` expects 2 args", "`assert_ne!` attend 2 args"));
             };
             let y = a.get(1).cloned().unwrap_or(Json::Null);
             return Ok(call(name("rassert"), vec![cmp(x, "NotEq", y)]));
@@ -64,7 +64,7 @@ pub(super) fn mac(p: &mut P, n: &str) -> Result<Json, String> {
             c("rpanic"),
         "dbg" => c("rdbg"),
         "write" | "writeln" | "format_args_nl" =>
-            return Err(format!("macro `{n}!` non supportée (v0)")),
+            return Err(juv_rt::terr!("macro `{n}!` not supported (v0)", "macro `{n}!` non supportée (v0)")),
         _ => return Err(format!("macro `{n}!` inconnue (v0)")),
     })
 }
@@ -72,7 +72,7 @@ pub(super) fn mac(p: &mut P, n: &str) -> Result<Json, String> {
 /// `vec![e, …]` → List ; `vec![x; n]` → `[x] * n`.
 fn vec_mac(p: &mut P) -> Result<Json, String> {
     if !p.at_p(b'[') {
-        return Err("`vec!` attend `[…]`".into());
+        return Err(juv_rt::terr!("`vec!` expects `[…]`", "`vec!` attend `[…]`"));
     }
     p.i += 1;
     p.nl();

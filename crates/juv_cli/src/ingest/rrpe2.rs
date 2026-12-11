@@ -51,7 +51,7 @@ pub fn atom(p: &mut P) -> Result<Json, String> {
             super::rrpe3::postfix(p, e)
         }
         T::Id(s) => id_or_kw(p, &s),
-        t => Err(format!("expression attendue, vu {t:?}")),
+        t => Err(juv_rt::terr!("expression expected, got {t:?}", "expression attendue, vu {t:?}")),
     }
 }
 
@@ -113,12 +113,12 @@ fn one_expr(p: &mut P) -> Result<Json, String> {
     use super::pyexpr::{get, tag};
     let (b, _) = super::rrpb::body(p)?;
     let [s] = b.as_slice() else {
-        return Err("corps d'expression attendu (1 stmt)".into());
+        return Err(juv_rt::terr!("expression body expected (1 stmt)", "corps d'expression attendu (1 stmt)"));
     };
     match tag(s) {
         "ExprStmt" | "Return" => get(s, "v").cloned()
-            .ok_or_else(|| "expr attendue".to_string()),
-        _ => Err("corps d'expression attendu (1 stmt)".into()),
+            .ok_or_else(|| juv_rt::terr!("expr expected", "expr attendue")),
+        _ => Err(juv_rt::terr!("expression body expected (1 stmt)", "corps d'expression attendu (1 stmt)")),
     }
 }
 
@@ -135,7 +135,7 @@ pub fn lambda(p: &mut P) -> Result<Json, String> {
     use super::pyexpr::{get, tag};
     let v = match tag(s) {
         "ExprStmt" | "Return" => get(s, "v").cloned()
-            .ok_or_else(|| "expr attendue".to_string())?,
+            .ok_or_else(|| juv_rt::terr!("expr expected", "expr attendue"))?,
         _ if braced => return Ok(obj("FnExpr", &[
             ("args", Json::Arr(args)), ("defs", Json::Arr(defs)),
             ("star", star), ("body", Json::Arr(b))])),

@@ -91,7 +91,7 @@ impl Lx<'_> {
                 .map_err(|_| "utf8")?
                 .replace('_', "");
             let v = u128::from_str_radix(&s, base)
-                .map_err(|_| "entier invalide")?;
+                .map_err(|_| juv_rt::terr!("invalid integer", "entier invalide"))?;
             self.out.push(T::Num(v as f64));
             return Ok(());
         }
@@ -111,10 +111,10 @@ impl Lx<'_> {
             .map_err(|_| "utf8")?
             .replace('_', "");
         if raw.ends_with('j') || raw.ends_with('J') {
-            return Err("complexe non supporté".into());
+            return Err(juv_rt::terr!("complex not supported", "complexe non supporté"));
         }
         self.out.push(T::Num(
-            raw.parse::<f64>().map_err(|_| "nombre invalide")?,
+            raw.parse::<f64>().map_err(|_| juv_rt::terr!("number invalid", "nombre invalide"))?,
         ));
         Ok(())
     }
@@ -141,8 +141,8 @@ impl Lx<'_> {
                 self.out.push(T::Op(o));
                 Ok(())
             }
-            None => Err(format!(
-                "caractère inattendu `{}`",
+            None => Err(juv_rt::terr!(
+                "character unexpected `{}`", "caractère inattendu `{}`",
                 self.b[self.i] as char
             )),
         }

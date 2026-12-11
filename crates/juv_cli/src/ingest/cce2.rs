@@ -33,7 +33,7 @@ pub(super) fn atom(p: &mut P) -> Result<Json, String> {
             "NULL" | "nullptr" => obj("Const", &[("v", Json::Null)]),
             "true" => obj("Const", &[("v", Json::Bool(true))]),
             "false" => obj("Const", &[("v", Json::Bool(false))]),
-            "sizeof" => return Err("`sizeof` non supporté (C v0)".into()),
+            "sizeof" => return Err(juv_rt::terr!("`sizeof` not supported (C v0)", "`sizeof` non supporté (C v0)")),
             _ => name(&n),
         }),
         T::P(c) if c == b'(' => {

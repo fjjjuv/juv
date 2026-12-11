@@ -75,7 +75,7 @@ fn unescape(s: &str) -> String {
 /// pub(crate) for the passive notification (`updp`).
 pub(crate) fn latest() -> Result<(String, String, String), String> {
     let body = fetch(GIST, 8)?;
-    let doc = jfield(&body, "content").ok_or("gist : latest.json absent")?;
+    let doc = jfield(&body, "content").ok_or(juv_rt::terr!("gist: latest.json missing", "gist : latest.json absent"))?;
     let v = jfield(&doc, "version").ok_or("latest.json : version absente")?;
     Ok((
         v,
@@ -104,17 +104,17 @@ pub fn update(args: &[String]) -> i32 {
     let cur = env!("CARGO_PKG_VERSION");
     match latest() {
         Err(e) => {
-            eprintln!("update: vérification impossible : {e}");
+            eprintln!("{}", juv_rt::terr!("update: check failed: {e}", "update: vérification impossible : {e}"));
             1
         }
         Ok((v, _exe, _)) if !newer(&v, cur) => {
-            println!("juv {cur} est à jour (dernière : {v})");
+            println!("{}", juv_rt::terr!("juv {cur} is up to date (latest: {v})", "juv {cur} est à jour (dernière : {v})"));
             0
         }
         Ok((v, exe, setup)) => {
-            println!("nouvelle version : juv {v} (actuel {cur})");
+            println!("{}", juv_rt::terr!("new version : juv {v} (current {cur})", "nouvelle version : juv {v} (actuel {cur})"));
             if !args.iter().any(|a| a == "--apply") {
-                println!("  → `juv update --apply` pour mettre à jour ({exe})");
+                println!("{}", juv_rt::terr!("  → `juv update --apply` to update ({exe})", "  → `juv update --apply` pour mettre à jour ({exe})"));
                 if !setup.is_empty() {
                     println!("  ou l'installateur complet : {setup}");
                 }
@@ -122,7 +122,7 @@ pub fn update(args: &[String]) -> i32 {
             }
             match crate::upda::apply(&exe) {
                 Ok(()) => {
-                    println!("juv {v} installé — relancez le terminal");
+                    println!("{}", juv_rt::terr!("juv {v} installed — restart the terminal", "juv {v} installé — relancez le terminal"));
                     0
                 }
                 Err(e) => {

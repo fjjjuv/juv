@@ -85,6 +85,6 @@ pub fn ident(p: &mut P) -> Result<String, String> {
     match p.bump() {
         T::Id(s) => Ok(s),
         T::Str(s) => Ok(s), // `x$"a b"` toléré
-        t => Err(format!("ident attendu, vu {t:?}")),
+        t => Err(juv_rt::terr!("ident expected, got {t:?}", "ident attendu, vu {t:?}")),
     }
 }

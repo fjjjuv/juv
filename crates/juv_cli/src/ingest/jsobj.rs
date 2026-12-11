@@ -48,7 +48,7 @@ pub fn objcls(p: &mut P, nm: &str) -> Result<Option<Vec<Json>>, String> {
     while !p.at_p(b'}') {
         if p.at_op("...") {
             if seen {
-                return Err("spread `...` + méthode dans objet v0".into());
+                return Err(juv_rt::terr!("spread `...` + method in object v0", "spread `...` + méthode dans objet v0"));
             }
             return Ok(None); // Dict handles the spread
         }

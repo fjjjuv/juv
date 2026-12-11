@@ -59,7 +59,7 @@ pub fn params(p: &mut P) -> Result<(Vec<Json>, Vec<Json>, Json), String> {
             let n = match p.bump() {
                 T::Id(s) => s,
                 T::Str(s) => s, // `"a b" = …` toléré
-                t => return Err(format!("param attendu, vu {t:?}")),
+                t => return Err(juv_rt::terr!("param expected, got {t:?}", "param attendu, vu {t:?}")),
             };
             let d = if p.at_op("=") {
                 p.i += 1;

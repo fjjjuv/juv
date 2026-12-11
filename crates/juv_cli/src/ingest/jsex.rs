@@ -16,7 +16,7 @@ pub fn star(p: &mut P) -> Result<Vec<Json>, String> {
         p.i += 1;
         p.nl();
         let T::Id(ns) = p.bump() else {
-            return Err("alias de namespace attendu".into());
+            return Err(juv_rt::terr!("alias of namespace expected", "alias de namespace attendu"));
         };
         let m = super::jspi::from(p)?;
         p.im.push(ns.clone());

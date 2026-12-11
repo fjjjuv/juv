@@ -16,7 +16,7 @@ pub(super) fn block(p: &mut P) -> Result<Vec<Json>, String> {
             return Ok(body);
         }
         if matches!(p.peek(), T::Eof) {
-            return Err("bloc C non fermé (`}` manquant)".into());
+            return Err(juv_rt::terr!("unclosed C block (`}}` missing)", "bloc C non fermé (`}}` manquant)"));
         }
         body.extend(stmt(p)?);
     }
@@ -81,7 +81,7 @@ pub(super) fn stmt(p: &mut P) -> Result<Vec<Json>, String> {
     }
     for k in ["goto", "sizeof"] {
         if p.kw(k) {
-            return Err(format!("`{k}` non supporté (C v0)"));
+            return Err(juv_rt::terr!("`{k}` not supported (C v0)", "`{k}` non supporté (C v0)"));
         }
     }
     if p.kw("typedef") || p.kw("enum") || p.kw("union") {

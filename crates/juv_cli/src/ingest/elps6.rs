@@ -77,7 +77,7 @@ pub fn for_expr(p: &mut P) -> Result<Json, String> {
             }
             super::elpe::expr(p, 0)?
         } else {
-            return Err("`for` : `do:` attendu".into());
+            return Err(juv_rt::terr!("`for` : `do:` expected", "`for` : `do:` attendu"));
         }
     } else {
         let mut b = super::elpb::do_block(p)?;
@@ -117,7 +117,7 @@ fn gen(p: &mut P) -> Result<(Json, Json), String> {
     let tg = super::elpe::expr(p, 0)?;
     p.nl();
     if !p.at_op("<-") {
-        return Err("`for` : `pat <- iterable` attendu".into());
+        return Err(juv_rt::terr!("`for` : `pat <- iterable` expected", "`for` : `pat <- iterable` attendu"));
     }
     p.i += 1;
     let it = super::elpe::expr(p, 0)?;

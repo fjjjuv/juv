@@ -39,7 +39,7 @@ pub(super) fn unary_or_id(p: &mut P) -> Result<Json, String> {
             };
             postfix(p, e)
         }
-        t => Err(format!("expression attendue, vu {t:?}")),
+        t => Err(juv_rt::terr!("expression expected, got {t:?}", "expression attendue, vu {t:?}")),
     }
 }
 
@@ -65,7 +65,7 @@ pub fn postfix(p: &mut P, mut e: Json) -> Result<Json, String> {
             let mut a = vec![];
             while !p.at_p(b')') {
                 if p.at_op("...") {
-                    return Err("`f(x...)` non supporté (v0)".into());
+                    return Err(juv_rt::terr!("`f(x...)` not supported (v0)", "`f(x...)` non supporté (v0)"));
                 }
                 a.push(super::jlpe5::arg(p)?);
                 p.nl();

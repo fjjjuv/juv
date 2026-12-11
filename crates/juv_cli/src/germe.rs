@@ -8,7 +8,7 @@ use std::path::Path;
 
 pub fn germe(path: Option<&String>) -> i32 {
     let Some(path) = path else {
-        eprintln!("fichier .juv manquant");
+        eprintln!("{}", juv_rt::terr!(".juv file missing", "fichier .juv manquant"));
         return 2;
     };
     let (g, _) = match crate::cmd::load(path) {
@@ -51,16 +51,16 @@ pub fn germe(path: Option<&String>) -> i32 {
     bytes.extend_from_slice(&blob);
     match std::fs::write(&dst, &bytes) {
         Ok(()) => {
-            println!(
-                "germe → {} ({} nœuds, {fns} fns, {} o gspdb)",
+            println!("{}", juv_rt::terr!(
+                "germ → {} ({} nodes, {fns} fns, {} o gspdb)", "germe → {} ({} nœuds, {fns} fns, {} o gspdb)",
                 dst.display(),
                 g.len(),
                 blob.len()
-            );
+            ));
             0
         }
         Err(e) => {
-            eprintln!("échec écriture {}: {e}", dst.display());
+            eprintln!("{}", juv_rt::terr!("write failed {}: {e}", "échec écriture {}: {e}", dst.display()));
             1
         }
     }

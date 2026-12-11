@@ -19,7 +19,7 @@ fn jnc(n: f64) -> Json {
 
 fn end_kw(p: &mut P, w: &str) -> Result<(), String> {
     if !p.kw("end") {
-        return Err(format!("`end` attendu ({w})"));
+        return Err(juv_rt::terr!("`end` expected ({w})", "`end` attendu ({w})"));
     }
     p.i += 1;
     Ok(())
@@ -31,7 +31,7 @@ pub fn while_(p: &mut P) -> Result<Json, String> {
     let c = super::lpe::expr(p, 0)?;
     p.nl();
     if !p.kw("do") {
-        return Err("`do` attendu (while)".into());
+        return Err(juv_rt::terr!("`do` expected (while)", "`do` attendu (while)"));
     }
     p.i += 1;
     let b = block(p)?;
@@ -47,7 +47,7 @@ pub fn for_(p: &mut P) -> Result<Json, String> {
     let mut tgs = vec![];
     loop {
         let T::Id(n) = p.bump() else {
-            return Err("variable de for attendue".into());
+            return Err(juv_rt::terr!("for variable expected", "variable de for attendue"));
         };
         tgs.push(name(&n));
         if !p.at_op(",") {
@@ -82,7 +82,7 @@ pub fn for_(p: &mut P) -> Result<Json, String> {
         ncall("range", a)
     } else {
         if !p.kw("in") {
-            return Err("`=` ou `in` attendu (for)".into());
+            return Err(juv_rt::terr!("`=` or `in` expected (for)", "`=` ou `in` attendu (for)"));
         }
         p.i += 1;
         let e = super::lpe::expr(p, 0)?;
@@ -108,7 +108,7 @@ pub fn for_(p: &mut P) -> Result<Json, String> {
     };
     p.nl();
     if !p.kw("do") {
-        return Err("`do` attendu (for)".into());
+        return Err(juv_rt::terr!("`do` expected (for)", "`do` attendu (for)"));
     }
     p.i += 1;
     let mut b = block(p)?;
@@ -135,7 +135,7 @@ pub fn repeat_(p: &mut P) -> Result<Json, String> {
     p.i += 1;
     let mut b = block(p)?;
     if !p.kw("until") {
-        return Err("`until` attendu (repeat)".into());
+        return Err(juv_rt::terr!("`until` expected (repeat)", "`until` attendu (repeat)"));
     }
     p.i += 1;
     let c = super::lpe::expr(p, 0)?;

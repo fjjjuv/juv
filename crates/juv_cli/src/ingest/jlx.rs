@@ -99,7 +99,7 @@ pub fn lex(src: &str) -> Result<Vec<T>, String> {
                             i += 1;
                         }
                         None => {
-                            return Err(format!("caractère '{}' non supporté", c as char))
+                            return Err(juv_rt::terr!("character '{}' not supported", "caractère '{}' non supporté", c as char))
                         }
                     }
                 }
@@ -128,12 +128,12 @@ fn str(b: &[u8], i: usize) -> Result<(String, usize), String> {
                 j += 2;
             }
             c if c == q => return Ok((String::from_utf8_lossy(&s).into(), j + 1)),
-            b'\n' if q == b'\'' => return Err("char non fermé".into()),
+            b'\n' if q == b'\'' => return Err(juv_rt::terr!("char unclosed", "char non fermé")),
             c => {
                 s.push(c);
                 j += 1;
             }
         }
     }
-    Err("chaîne non fermée".into())
+    Err(juv_rt::terr!("string unclosed", "chaîne non fermée"))
 }

@@ -44,5 +44,5 @@ pub(crate) fn skip_bal(p: &mut P, open: u8) -> Result<usize, String> {
         }
         k += 1;
     }
-    Err("bloc `{}` non fermé".into())
+    Err(juv_rt::terr!("unclosed `{{}}` block", "bloc `{{}}` non fermé"))
 }

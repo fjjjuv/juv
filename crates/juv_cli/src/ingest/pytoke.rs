@@ -51,9 +51,9 @@ pub fn esc(s: &[u8], raw: bool, out: &mut String) -> Result<usize, String> {
 /// `\xNN`/`\uXXXX`/`\UXXXXXXXX`: `n` hex digits after `\?`.
 fn hex(s: &[u8], n: usize, out: &mut String) -> Result<usize, String> {
     let e = 2 + n;
-    let h = std::str::from_utf8(s.get(2..e).ok_or("\\x tronqué")?)
-        .map_err(|_| "utf8")?;
-    let v = u32::from_str_radix(h, 16).map_err(|_| "\\x invalide")?;
+    let h = std::str::from_utf8(s.get(2..e).ok_or_else(|| juv_rt::terr!("truncated \\x", "\\x tronqué"))?)
+        .map_err(|_| "utf8".to_string())?;
+    let v = u32::from_str_radix(h, 16).map_err(|_| juv_rt::terr!("invalid \\x", "\\x invalide"))?;
     out.push(char::from_u32(v).unwrap_or('\u{fffd}'));
     Ok(e)
 }

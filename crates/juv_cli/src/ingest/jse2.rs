@@ -82,7 +82,7 @@ pub fn postfix(p: &mut P) -> Result<Json, String> {
 
 fn mname(p: &mut P) -> Result<String, String> {
     let T::Id(nm) = p.bump() else {
-        return Err("membre attendu".into());
+        return Err(juv_rt::terr!("member expected", "membre attendu"));
     };
     Ok(nm)
 }

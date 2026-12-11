@@ -19,7 +19,7 @@ pub fn closure(p: &mut P) -> Result<Json, String> {
                 }
             }
             let T::Id(n) = p.bump() else {
-                return Err("paramètre de closure attendu".into());
+                return Err(juv_rt::terr!("closure parameter expected", "paramètre de closure attendu"));
             };
             args.push(n);
             p.nl();
@@ -40,7 +40,7 @@ pub fn closure(p: &mut P) -> Result<Json, String> {
         super::rct::skip_ty(p)?;
     }
     if p.at_p(b'{') {
-        return Err("closure à bloc non supportée (v0)".into());
+        return Err(juv_rt::terr!("block-bodied closure not supported (v0)", "closure à bloc non supportée (v0)"));
     }
     let v = super::rce::expr(p)?;
     Ok(obj("Lambda", &[
@@ -62,14 +62,14 @@ pub fn if_expr(p: &mut P) -> Result<Json, String> {
 pub fn one_expr_block(p: &mut P) -> Result<Json, String> {
     p.nl();
     if !p.at_p(b'{') {
-        return Err("`{` attendu dans if-expression".into());
+        return Err(juv_rt::terr!("`{{` expected in if-expression", "`{{` attendu dans if-expression"));
     }
     p.i += 1;
     p.semi();
     let e = super::rce::expr(p)?;
     p.semi();
     if !p.at_p(b'}') {
-        return Err("if-expression : corps à une seule expression (v0)".into());
+        return Err(juv_rt::terr!("if-expression: single-expression body (v0)", "if-expression : corps à une seule expression (v0)"));
     }
     p.i += 1;
     Ok(e)
@@ -78,7 +78,7 @@ pub fn one_expr_block(p: &mut P) -> Result<Json, String> {
 pub fn else_expr_block(p: &mut P) -> Result<Json, String> {
     p.nl();
     if !p.kw("else") {
-        return Err("if-expression sans `else` (v0)".into());
+        return Err(juv_rt::terr!("if-expression without `else` (v0)", "if-expression sans `else` (v0)"));
     }
     p.i += 1;
     p.nl();

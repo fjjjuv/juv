@@ -82,7 +82,7 @@ pub fn atom(p: &mut P) -> Result<Json, String> {
             obj("List", &[("elts", Json::Arr(es))])
         }
         T::Op("%") => super::elpe2b::map_lit(p)?,
-        t => return Err(format!("expression attendue, vu {t:?}")),
+        t => return Err(juv_rt::terr!("expression expected, got {t:?}", "expression attendue, vu {t:?}")),
     };
     super::elpe3::postfix(p, e)
 }

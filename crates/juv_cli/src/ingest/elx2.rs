@@ -26,7 +26,7 @@ pub fn num(s: &str, i: &mut usize) -> Result<T, String> {
         }
         let t = s[j2..*i].replace('_', "");
         let x = u64::from_str_radix(&t, base)
-            .map_err(|_| format!("nombre `{t}` illisible"))?;
+            .map_err(|_| juv_rt::terr!("number `{t}` unreadable", "nombre `{t}` illisible"))?;
         return Ok(T::Num(x as f64));
     }
     while *i < b.len()
@@ -52,7 +52,7 @@ pub fn num(s: &str, i: &mut usize) -> Result<T, String> {
         .replace('_', "")
         .parse::<f64>()
         .map(T::Num)
-        .map_err(|_| format!("nombre `{}` illisible", &s[j..*i]))
+        .map_err(|_| juv_rt::terr!("number `{}` unreadable", "nombre `{}` illisible", &s[j..*i]))
 }
 
 /// `:name`/`:name?`/`:"q"` → `Id(":name")` (atome).
@@ -72,7 +72,7 @@ pub fn atom(s: &str, i: &mut usize) -> Result<T, String> {
         *i += 1;
     }
     if *i == j {
-        return Err(format!("atome attendu, vu `{}`", b[*i] as char));
+        return Err(juv_rt::terr!("atom expected, got `{}`", "atome attendu, vu `{}`", b[*i] as char));
     }
     Ok(T::Id(s[j - 1..*i].to_string()))
 }

@@ -58,7 +58,7 @@ where
         }
         let c = pat_cond(p, m)?;
         if p.kw("if") {
-            return Err("garde `if` de pattern non supportée (v0)".into());
+            return Err(juv_rt::terr!("pattern `if` guard not supported (v0)", "garde `if` de pattern non supportée (v0)"));
         }
         p.op("=>")?;
         let b = f(p)?;
@@ -104,7 +104,7 @@ pub fn match_(p: &mut P) -> Result<Vec<Json>, String> {
 pub fn match_expr(p: &mut P) -> Result<Json, String> {
     let (pre, m) = scrut(p)?;
     if pre.is_some() {
-        return Err("`match` expression : scrutinee complexe (v0)".into());
+        return Err(juv_rt::terr!("`match` expression: complex scrutinee (v0)", "`match` expression : scrutinee complexe (v0)"));
     }
     p.p(b'{')?;
     let (cb, wild) = arms(p, &m, |p| Ok(vec![super::rce::expr(p)?]))?;

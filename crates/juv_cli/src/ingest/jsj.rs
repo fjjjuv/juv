@@ -117,7 +117,7 @@ impl P {
             self.i += 1;
             Ok(())
         } else {
-            Err(format!("'{s}' attendu (vu {:?})", self.peek()))
+            Err(juv_rt::terr!("'{s}' expected (got {:?})", "'{s}' attendu (vu {:?})", self.peek()))
         }
     }
     pub fn at_p(&self, c: u8) -> bool {
@@ -128,7 +128,7 @@ impl P {
             self.i += 1;
             Ok(())
         } else {
-            Err(format!("'{}' attendu (vu {:?})", c as char, self.peek()))
+            Err(juv_rt::terr!("'{}' expected (got {:?})", "'{}' attendu (vu {:?})", c as char, self.peek()))
         }
     }
     /// `(` or `[` in expression position: inner `Nl`s

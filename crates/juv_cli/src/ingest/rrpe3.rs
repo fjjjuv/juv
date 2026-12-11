@@ -26,12 +26,12 @@ pub fn infix(o: &str, l: Json, r: Json) -> Result<Json, String> {
         "/" => bin(l, "Div", r),
         "^" => bin(l, "Pow", r),
         "|>" => return pipe(l, r),
-        "~" => return Err("`~` formule non supporté (v0)".into()),
+        "~" => return Err(juv_rt::terr!("`~` formula not supported (v0)", "`~` formule non supporté (v0)")),
         c => {
             let op = match c {
                 "==" => "Eq", "!=" => "NotEq", "<" => "Lt",
                 "<=" => "LtE", ">" => "Gt", ">=" => "GtE",
-                _ => return Err(format!("op `{o}` non supporté")),
+                _ => return Err(juv_rt::terr!("op `{o}` not supported", "op `{o}` non supporté")),
             };
             cmp(l, op, r)
         }

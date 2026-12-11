@@ -41,7 +41,7 @@ impl P {
             self.i += 1;
             Ok(())
         } else {
-            Err(format!("`{o}` attendu, vu {:?}", self.peek()))
+            Err(juv_rt::terr!("`{o}` expected, got {:?}", "`{o}` attendu, vu {:?}", self.peek()))
         }
     }
     pub fn at_p(&self, p: u8) -> bool {
@@ -75,7 +75,7 @@ pub fn file(src: &str) -> Result<Json, String> {
             break;
         }
         if p.at_end() {
-            return Err(format!("`{:?}` sans bloc ouvrant", p.peek()));
+            return Err(juv_rt::terr!("`{:?}` without opening block", "`{:?}` sans bloc ouvrant", p.peek()));
         }
         body.extend(stmt(&mut p)?);
     }
@@ -119,7 +119,7 @@ pub(super) fn stmt(p: &mut P) -> Result<Vec<Json>, String> {
     if p.kw("do") {
         p.i += 1;
         let b = block(p)?;
-        if !p.kw("end") { return Err("`end` attendu (do)".into()); }
+        if !p.kw("end") { return Err(juv_rt::terr!("`end` expected (do)", "`end` attendu (do)")); }
         p.i += 1;
         return Ok(b);
     }
@@ -136,6 +136,6 @@ pub(super) fn stmt(p: &mut P) -> Result<Vec<Json>, String> {
         p.i += 1;
         return Ok(vec![obj("Break", &[])]);
     }
-    if p.kw("goto") { return Err("goto non supporté (v0)".into()); }
+    if p.kw("goto") { return Err(juv_rt::terr!("goto not supported (v0)", "goto non supporté (v0)")); }
     super::lps3::assign_or_call(p)
 }

@@ -56,7 +56,7 @@ pub fn arrow_params(p: &P) -> Option<(Vec<String>, Vec<Json>, Option<String>, us
 /// Arrow body → Lambda; `{` → v0 error.
 fn lambda(p: &mut P, args: Vec<String>, defs: &[Json]) -> Result<Json, String> {
     if p.at_p(b'{') {
-        return Err("flèche à bloc hors 'let f =' v0".into());
+        return Err(juv_rt::terr!("block-bodied arrow outside 'let f =' v0", "flèche à bloc hors 'let f =' v0"));
     }
     if !defs.is_empty() {
         return Err("défauts en lambda v0 — utiliser 'let f ='".into());
@@ -78,7 +78,7 @@ pub fn arrow(p: &mut P) -> Result<Json, String> {
         }
     }
     let Some((args, defs, _, ni)) = arrow_params(p) else {
-        return Err("flèche attendue".into());
+        return Err(juv_rt::terr!("arrow expected", "flèche attendue"));
     };
     p.i = ni;
     p.nl();

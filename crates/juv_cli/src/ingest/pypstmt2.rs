@@ -13,14 +13,14 @@ pub fn deco(p: &mut P, mut decs: Vec<Json>) -> Result<Json, String> {
     }
     let w = match p.at() {
         super::pytok::T::Id(w) => w.clone(),
-        _ => return p.err("`def`/`class` attendu après `@`"),
+        _ => return p.err(&juv_rt::terr!("`def`/`class` expected after `@`", "`def`/`class` attendu après `@`")),
     };
     if w == "async" && p.is_id2("def") {
         p.i += 1;
         return compound(p, "def", decs);
     }
     if w != "def" && w != "class" {
-        return p.err("`def`/`class` attendu après `@`");
+        return p.err(&juv_rt::terr!("`def`/`class` expected after `@`", "`def`/`class` attendu après `@`"));
     }
     compound(p, &w, decs)
 }
@@ -39,7 +39,7 @@ pub fn compound(
         "for" => for_stmt(p),
         "try" => super::pypstmt4::try_stmt(p),
         "with" => super::pypstmt4::with_stmt(p),
-        _ => p.err("compound inconnu"),
+        _ => p.err(&juv_rt::terr!("unknown compound", "compound inconnu")),
     }
 }
 
@@ -118,7 +118,7 @@ fn for_stmt(p: &mut P) -> Result<Json, String> {
     p.i += 1;
     let tg = super::pypexpr::testlist(p)?;
     if !p.eat_id("in") {
-        return p.err("`in` attendu dans `for`");
+        return p.err(&juv_rt::terr!("`in` expected in `for`", "`in` attendu dans `for`"));
     }
     let it = super::pypexpr::testlist(p)?;
     let body = p.block()?;

@@ -18,7 +18,7 @@ pub fn num(s: &str, i: &mut usize) -> Result<T, String> {
         }
         let t = s[j2..*i].trim_end_matches(['u', 'U', 'l', 'L', 'f', 'F']);
         let x = u64::from_str_radix(&t.replace('_', ""), 16)
-            .map_err(|_| format!("hex C `{t}` illisible"))?;
+            .map_err(|_| juv_rt::terr!("hex C `{t}` unreadable", "hex C `{t}` illisible"))?;
         return Ok(T::Num(x as f64));
     }
     while *i < b.len()
@@ -31,7 +31,7 @@ pub fn num(s: &str, i: &mut usize) -> Result<T, String> {
     core.replace('_', "")
         .parse::<f64>()
         .map(T::Num)
-        .map_err(|_| format!("nombre C `{w}` illisible"))
+        .map_err(|_| juv_rt::terr!("number C `{w}` unreadable", "nombre C `{w}` illisible"))
 }
 
 /// `"…"`/`'…'` — échappements `\n \t \\ \" \' \0 \xNN` usuels.
@@ -61,7 +61,7 @@ pub fn string(s: &str, i: &mut usize, q: u8) -> Result<String, String> {
         }
     }
     if *i >= b.len() {
-        return Err("chaîne C non terminée".into());
+        return Err(juv_rt::terr!("unterminated C string", "chaîne C non terminée"));
     }
     *i += 1;
     Ok(out)

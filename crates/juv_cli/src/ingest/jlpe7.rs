@@ -36,7 +36,7 @@ pub fn stmt(p: &mut P) -> Result<Json, String> {
             "^" => "Pow",
             "&" => "BitAnd",
             "|" => "BitOr",
-            o => return Err(format!("op= `{o}` non supporté")),
+            o => return Err(juv_rt::terr!("op= `{o}` not supported", "op= `{o}` non supporté")),
         };
         return setter(e.clone(), bin(e, b, v));
     }
@@ -88,5 +88,5 @@ fn setter(e: Json, v: Json) -> Result<Json, String> {
         a.push(v);
         return Ok(obj("ExprStmt", &[("v", call(name(set), a))]));
     }
-    Err("cible d'assignation attendue".into())
+    Err(juv_rt::terr!("assignment target expected", "cible d'assignation attendue"))
 }

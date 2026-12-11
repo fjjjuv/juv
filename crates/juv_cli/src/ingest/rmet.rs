@@ -13,7 +13,7 @@ use juv_eval::json_parse::Json;
 fn a1(a: &[Json], m: &str) -> Result<Json, String> {
     a.first()
         .cloned()
-        .ok_or_else(|| format!("`.{m}(…)` attend un argument"))
+        .ok_or_else(|| juv_rt::terr!("`.{m}(…)` expects an argument", "`.{m}(…)` attend un argument"))
 }
 
 /// `recv.m(args)` → routed Json node. Known-struct receiver
@@ -59,7 +59,7 @@ pub fn method(
         "enumerate" => c("enumerate", vec![]),
         "map" => call(name("map"), vec![a1(&a, m)?, v]),
         "filter" => call(name("filter"), vec![a1(&a, m)?, v]),
-        "flat_map" => return Err("`flat_map` non supporté (v0)".into()),
+        "flat_map" => return Err(juv_rt::terr!("`flat_map` not supported (v0)", "`flat_map` non supporté (v0)")),
         "collect" => c("list", vec![]),
         "rev" => c("reverse", vec![]),
         "sum" => c("sum", vec![]),

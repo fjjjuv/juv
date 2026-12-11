@@ -37,7 +37,7 @@ pub(super) fn pub_qual(p: &mut P) -> Result<(), String> {
 pub fn struct_(p: &mut P) -> Result<Vec<Json>, String> {
     p.i += 1;
     let T::Id(n) = p.bump() else {
-        return Err("nom de struct attendu".into());
+        return Err(juv_rt::terr!("struct name expected", "nom de struct attendu"));
     };
     if p.at_op("<") {
         let _ = p.skip_bal(b'<');
@@ -49,7 +49,7 @@ pub fn struct_(p: &mut P) -> Result<Vec<Json>, String> {
         fs = super::rct::fields(p)?;
         p.p(b'}')?;
     } else if p.at_p(b'(') {
-        return Err("tuple-struct non supporté (v0)".into());
+        return Err(juv_rt::terr!("tuple-struct not supported (v0)", "tuple-struct non supporté (v0)"));
     }
     p.semi();
     p.structs.insert(n.clone(), fs.clone());
@@ -94,8 +94,8 @@ fn impl_members(p: &mut P, hi: usize) -> Result<Vec<Json>, String> {
         if p.kw("fn") {
             body.extend(super::rcd::func(p)?);
         } else {
-            return Err(format!(
-                "membre `impl` non supporté : {:?}",
+            return Err(juv_rt::terr!(
+                "unsupported `impl` member: {:?}", "membre `impl` non supporté : {:?}",
                 p.peek()
             ));
         }
@@ -111,7 +111,7 @@ pub fn impl_(p: &mut P) -> Result<Vec<Json>, String> {
         let _ = p.skip_bal(b'<');
     }
     let T::Id(ty) = p.bump() else {
-        return Err("type `impl` attendu".into());
+        return Err(juv_rt::terr!("type `impl` expected", "type `impl` attendu"));
     };
     while !p.at_p(b'{') {
         if p.kw("for") {

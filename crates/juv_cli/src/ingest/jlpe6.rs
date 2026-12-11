@@ -22,7 +22,7 @@ pub fn infix(_p: &mut P, l: &mut Json, o: &str, r: Json) -> Result<Json, String>
                     ">" => cmp(x, "Gt", r), "<" => cmp(x, "Lt", r),
                     ">=" => cmp(x, "GtE", r), "<=" => cmp(x, "LtE", r),
                     "==" => cmp(x, "Eq", r), "!=" => cmp(x, "NotEq", r),
-                    _ => return Err(format!("broadcast `{o}` non supporté")),
+                    _ => return Err(juv_rt::terr!("broadcast `{o}` not supported", "broadcast `{o}` non supporté")),
                 };
                 call(name("map"), vec![obj("Lambda", &[
                     ("args", Json::Arr(vec![js("__e")])),
@@ -53,7 +53,7 @@ pub fn infix(_p: &mut P, l: &mut Json, o: &str, r: Json) -> Result<Json, String>
                 "<=" => "LtE",
                 ">" => "Gt",
                 ">=" => "GtE",
-                _ => return Err(format!("op `{o}` non supporté")),
+                _ => return Err(juv_rt::terr!("op `{o}` not supported", "op `{o}` non supporté")),
             };
             cmp(l.clone(), op, r)
         }

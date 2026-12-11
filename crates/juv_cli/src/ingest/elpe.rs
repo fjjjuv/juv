@@ -90,13 +90,13 @@ pub(super) fn setter(t: Json, v: Json) -> Result<Vec<Json>, String> {
             let set = match s(f, "id") {
                 "jget" => "jset",
                 "lget" => "lset",
-                _ => return Err("cible de match attendue".into()),
+                _ => return Err(juv_rt::terr!("target of match expected", "cible de match attendue")),
             };
             let mut a = super::pyexpr::arr(&t, "a").to_vec();
             a.push(v);
             Ok(vec![obj("ExprStmt", &[("v", call(name(set), a))])])
         }
         "List" | "Tpl" => super::elps4::destructure(&t, v),
-        _ => Err("cible de match attendue".into()),
+        _ => Err(juv_rt::terr!("target of match expected", "cible de match attendue")),
     }
 }

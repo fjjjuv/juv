@@ -18,7 +18,7 @@ pub fn params(p: &mut P) -> Result<(Vec<String>, Option<String>), String> {
             star = Some("_va".into());
         } else {
             let T::Id(n) = p.bump() else {
-                return Err("paramètre attendu".into());
+                return Err(juv_rt::terr!("parameter expected", "paramètre attendu"));
             };
             a.push(n);
         }
@@ -53,7 +53,7 @@ pub fn body_end(
     }
     let b = block(p)?;
     if !p.kw("end") {
-        return Err("`end` attendu (function)".into());
+        return Err(juv_rt::terr!("`end` expected (function)", "`end` attendu (function)"));
     }
     p.i += 1;
     Ok((a, st, b))
@@ -61,7 +61,7 @@ pub fn body_end(
 
 /// `function f` / `function t.a.b` / `function t:m` (→ `self`).
 pub fn func_stmt(p: &mut P) -> Result<Vec<Json>, String> {
-    let T::Id(n) = p.bump() else { return Err("nom attendu".into()) };
+    let T::Id(n) = p.bump() else { return Err(juv_rt::terr!("name expected", "nom attendu")) };
     // Segments du chemin : `t.a.b` → [t, a, b] ; `:m` → méthode.
     let mut segs = vec![n];
     let mut meth = false;
@@ -69,13 +69,13 @@ pub fn func_stmt(p: &mut P) -> Result<Vec<Json>, String> {
         if p.at_op(".") {
             p.i += 1;
             let T::Id(n) = p.bump() else {
-                return Err("ident attendu".into());
+                return Err(juv_rt::terr!("ident expected", "ident attendu"));
             };
             segs.push(n);
         } else if p.at_op(":") {
             p.i += 1;
             let T::Id(m) = p.bump() else {
-                return Err("méthode attendue".into());
+                return Err(juv_rt::terr!("method expected", "méthode attendue"));
             };
             segs.push(m);
             meth = true;

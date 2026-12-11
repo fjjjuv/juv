@@ -70,7 +70,7 @@ fn clean_icon_theme(ext_dir_name: &str) {
     let Ok(body) = std::fs::read_to_string(&p) else { return };
     if let Some(out) = strip_theme(&body) {
         let _ = std::fs::write(&p, out);
-        eprintln!("  [{}] {}", crate::lang::t("nettoyé", "cleaned"),
+        eprintln!("  [{}] {}", crate::lang::t("cleaned", "nettoyé"),
                   crate::lang::t(&format!("workbench.iconTheme retiré de {}", p.display()),
                                  &format!("workbench.iconTheme removed from {}", p.display())));
     }
@@ -92,9 +92,9 @@ pub fn ide_remove(ext_dirs: &[PathBuf], ext_prefix: &str) -> i32 {
                     match std::fs::remove_dir_all(&dst) {
                         Ok(()) => {
                             n += 1;
-                            eprintln!("  [{}] {}", crate::lang::t("retiré", "removed"), dst.display());
+                            eprintln!("  [{}] {}", crate::lang::t("removed", "retiré"), dst.display());
                         }
-                        Err(e) => eprintln!("  [{}] {}: {e}", crate::lang::t("erreur", "error"), dst.display()),
+                        Err(e) => eprintln!("  [{}] {}: {e}", crate::lang::t("error", "erreur"), dst.display()),
                     }
                 }
             }

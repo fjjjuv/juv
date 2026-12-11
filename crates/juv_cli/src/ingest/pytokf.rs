@@ -15,12 +15,12 @@ pub fn scan_str(s: &[u8]) -> Result<(T, usize), String> {
         match s[i].to_ascii_lowercase() {
             b'r' => raw = true,
             b'f' => f = true,
-            b'b' => return Err("bytes non supporté".into()),
+            b'b' => return Err(juv_rt::terr!("bytes not supported", "bytes non supporté")),
             _ => {}
         }
         i += 1;
     }
-    let q = *s.get(i).ok_or("chaîne non terminée")?;
+    let q = *s.get(i).ok_or(juv_rt::terr!("string unterminated", "chaîne non terminée"))?;
     let triple = s.get(i + 1) == Some(&q) && s.get(i + 2) == Some(&q);
     let (start, close) = if triple { (i + 3, 3) } else { (i + 1, 1) };
     i = start;
@@ -28,7 +28,7 @@ pub fn scan_str(s: &[u8]) -> Result<(T, usize), String> {
     let mut lit = String::new();
     loop {
         if i >= s.len() {
-            return Err("chaîne non terminée".into());
+            return Err(juv_rt::terr!("string unterminated", "chaîne non terminée"));
         }
         let c = s[i];
         if c == q
@@ -78,7 +78,7 @@ fn fexpr(s: &[u8]) -> Result<(Vec<T>, usize), String> {
     let (mut i, mut depth) = (0usize, 0usize);
     let end = loop {
         match s.get(i) {
-            None => return Err("f-string : `}` manquant".into()),
+            None => return Err(juv_rt::terr!("f-string : `}}` missing", "f-string : `}}` manquant")),
             Some(b'"' | b'\'') => i += scan_str(&s[i..])?.1,
             Some(b'(' | b'[' | b'{') => {
                 depth += 1;
@@ -106,7 +106,7 @@ fn fexpr(s: &[u8]) -> Result<(Vec<T>, usize), String> {
         j += 1;
         loop {
             match s.get(j) {
-                None => return Err("f-string : `}` manquant".into()),
+                None => return Err(juv_rt::terr!("f-string : `}}` missing", "f-string : `}}` manquant")),
                 Some(b'"' | b'\'') => j += scan_str(&s[j..])?.1,
                 Some(b'{') => {
                     d += 1;

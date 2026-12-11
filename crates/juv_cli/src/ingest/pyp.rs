@@ -75,7 +75,7 @@ impl P {
         if self.eat_op(op) {
             Ok(())
         } else {
-            self.err(&format!("`{op}` attendu"))
+            self.err(&juv_rt::terr!("`{op}` expected", "`{op}` attendu"))
         }
     }
 /// `Id(k)` at the head (keyword or name).
@@ -101,7 +101,7 @@ impl P {
                 self.i += 1;
                 Ok(w)
             }
-            _ => self.err("nom attendu"),
+            _ => self.err(&juv_rt::terr!("name expected", "nom attendu")),
         }
     }
     /// Skips `Nl`s (empty logical lines).

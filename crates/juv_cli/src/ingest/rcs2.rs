@@ -11,7 +11,7 @@ use juv_eval::json_parse::Json;
 pub fn if_(p: &mut P) -> Result<Vec<Json>, String> {
     p.i += 1; // `if`
     if p.kw("let") {
-        return Err("`if let` non supporté (v0)".into());
+        return Err(juv_rt::terr!("`if let` not supported (v0)", "`if let` non supporté (v0)"));
     }
     p.nosl += 1;
     let c = super::rce::expr(p)?;
@@ -36,7 +36,7 @@ pub fn if_(p: &mut P) -> Result<Vec<Json>, String> {
 pub fn while_(p: &mut P) -> Result<Vec<Json>, String> {
     p.i += 1;
     if p.kw("let") {
-        return Err("`while let` non supporté (v0)".into());
+        return Err(juv_rt::terr!("`while let` not supported (v0)", "`while let` non supporté (v0)"));
     }
     p.nosl += 1;
     let c = super::rce::expr(p)?;
@@ -62,7 +62,7 @@ pub fn for_(p: &mut P) -> Result<Vec<Json>, String> {
     p.nl();
     let (tg, pre) = for_pat(p)?;
     if !p.kw("in") {
-        return Err(format!("`in` attendu dans `for`, vu {:?}", p.peek()));
+        return Err(juv_rt::terr!("`in` expected in `for`, got {:?}", "`in` attendu dans `for`, vu {:?}", p.peek()));
     }
     p.i += 1;
     p.nosl += 1;
@@ -99,7 +99,7 @@ fn for_pat(p: &mut P) -> Result<(Json, Vec<Json>), String> {
             if let super::jsl::T::Id(n) = p.bump() {
                 ns.push(n);
             } else {
-                return Err("pattern tuple : ident attendu".into());
+                return Err(juv_rt::terr!("pattern tuple : ident expected", "pattern tuple : ident attendu"));
             }
             p.nl();
             if p.at_op(",") {
@@ -122,5 +122,5 @@ fn for_pat(p: &mut P) -> Result<(Json, Vec<Json>), String> {
             .collect();
         return Ok((name(&t), pre));
     }
-    Err(format!("pattern `for` non supporté : {:?}", p.peek()))
+    Err(juv_rt::terr!("pattern `for` not supported : {:?}", "pattern `for` non supporté : {:?}", p.peek()))
 }

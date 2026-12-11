@@ -64,7 +64,7 @@ fn js_clean_errors() {
         "b",
         "foreign \"node:x;rm\": f(a) -> int\n",
     );
-    assert!(e.contains("nom invalide"), "stderr: {e}");
+    assert!(e.contains("invalid name"), "stderr: {e}");
 }
 
 /// e2e imports Juv→wasm : `wasm_imp` enregistre une fonction Juv

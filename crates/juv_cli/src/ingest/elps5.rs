@@ -57,7 +57,7 @@ pub fn fn_(p: &mut P) -> Result<Json, String> {
         p.semi();
     }
     if cs.len() != 1 {
-        return Err("`fn` multi-clauses non supporté (v0)".into());
+        return Err(juv_rt::terr!("`fn` multi-clauses not supported (v0)", "`fn` multi-clauses non supporté (v0)"));
     }
     let (pats, mut body) = cs.pop().unwrap();
     super::elps4::tailify(&mut body);

@@ -23,7 +23,7 @@ pub fn for_(p: &mut P) -> Result<Vec<Json>, String> {
     loop {
         let v = pat(p)?;
         if !p.kw("in") {
-            return Err("`for … in` attendu".into());
+            return Err(juv_rt::terr!("`for … in` expected", "`for … in` attendu"));
         }
         p.i += 1;
         let it = super::jlpe::expr(p, 0)?;

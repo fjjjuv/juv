@@ -18,7 +18,7 @@ pub fn cexpr(p: &mut P) -> Result<Json, String> {
         return Ok(e);
     };
     if super::pyexpr::tag(&e) != "Name" {
-        return Err("assign en expression : cible nom attendue".into());
+        return Err(juv_rt::terr!("assign in expression: name target expected", "assign en expression : cible nom attendue"));
     }
     p.i += 1;
     p.nl();

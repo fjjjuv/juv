@@ -44,7 +44,7 @@ pub fn config_get(key: &str) -> Option<String> {
 
 /// Writes `key = value` preserving the other lines.
 pub fn config_set(key: &str, value: &str) -> Result<PathBuf, String> {
-    let p = config_path().ok_or("HOME introuvable")?;
+    let p = config_path().ok_or(juv_rt::terr!("HOME not found", "HOME introuvable"))?;
     if let Some(d) = p.parent() {
         std::fs::create_dir_all(d).map_err(|e| e.to_string())?;
     }
@@ -102,8 +102,9 @@ fn lang_of(v: &str) -> Option<Lang> {
     }
 }
 
-/// `t("français", "english")` — picks per the detected language.
-pub fn t<'a>(fr: &'a str, en: &'a str) -> &'a str {
+/// `t("english", "français")` — picks per the detected language.
+/// Same (en, fr) order as `juv_rt::lang::t` / `juv_rt::terr!`.
+pub fn t<'a>(en: &'a str, fr: &'a str) -> &'a str {
     if current() == Lang::En {
         en
     } else {

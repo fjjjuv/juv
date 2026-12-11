@@ -22,7 +22,7 @@ pub fn iife(p: &mut P, nm: &str) -> Result<Option<Vec<Json>>, String> {
     let body = super::jsp::suite(p)?;
     p.close(b')')?;
     if !p.at_p(b'(') {
-        return Err("`(...)` : appel IIFE attendu".into());
+        return Err(juv_rt::terr!("`(...)`: IIFE call expected", "`(...)` : appel IIFE attendu"));
     }
     let fn_ = format!("_I_{nm}");
     let mut call_args = vec![];

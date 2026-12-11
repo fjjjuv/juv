@@ -39,7 +39,7 @@ pub fn decl(p: &mut P) -> Result<Vec<Json>, String> {
                 let v = expr(p)?;
                 out.extend(super::jspd2::expand_obj(v, &bs));
             }
-            t => return Err(format!("cible de déclaration attendue, vu {t:?}")),
+            t => return Err(juv_rt::terr!("declaration target expected, got {t:?}", "cible de déclaration attendue, vu {t:?}")),
         }
         p.nl();
         if !p.at_op(",") {
@@ -56,12 +56,12 @@ pub(super) fn pattern_list(p: &mut P) -> Result<Json, String> {
     while !p.at_p(b']') {
         if p.at_op("...") {
             p.i += 1;
-            let T::Id(n) = p.bump() else { return Err("ident attendu".into()) };
+            let T::Id(n) = p.bump() else { return Err(juv_rt::terr!("ident expected", "ident attendu")) };
             elts.push(obj("Star", &[("v", name(&n))]));
         } else if p.at_op(",") {
             elts.push(name("_"));
         } else {
-            let T::Id(n) = p.bump() else { return Err("ident attendu".into()) };
+            let T::Id(n) = p.bump() else { return Err(juv_rt::terr!("ident expected", "ident attendu")) };
             elts.push(name(&n));
         }
         if !p.at_op(",") {

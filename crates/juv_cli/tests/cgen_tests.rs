@@ -104,7 +104,7 @@ fn crystal_deopts_to_interpreter() {
     let (out, err, ok) = run(&d, &["run", "--crystal", "f.juv"]);
     assert!(ok, "la déopt ne doit pas casser le programme : {err}");
     assert_eq!(out.trim(), "yo");
-    assert!(err.contains("déopt") && err.contains("cristal brisé"));
+    assert!(err.contains("deopt") && err.contains("broken crystal"));
     std::fs::remove_dir_all(&d).ok();
 }
 
@@ -302,7 +302,7 @@ fn list_oob_native_errors() {
     std::fs::copy(ok.join("f.gspdb"), d.join("f.gspdb")).unwrap();
     let (_, c_err, c_ok) = run(&d, &["run", "--crystal", "f.juv"]);
     assert!(
-        !c_ok && c_err.contains("hors limites") && c_err.contains("natif"),
+        !c_ok && c_err.contains("out of bounds") && c_err.contains("native"),
         "err: {c_err}"
     );
     std::fs::remove_dir_all(&ok).ok();

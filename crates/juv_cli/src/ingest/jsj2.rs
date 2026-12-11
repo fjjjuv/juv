@@ -41,7 +41,7 @@ impl P {
                 .iter()
                 .any(|o| self.at_op(o))
         {
-            return Err("assignation sur `?.` impossible (comme en JS)".into());
+            return Err(juv_rt::terr!("assignment to `?.` not allowed (as in JS)", "assignation sur `?.` impossible (comme en JS)"));
         }
         let st = if self.at_op("=") {
             self.i += 1;
@@ -144,6 +144,6 @@ pub fn boundary(p: &mut P) -> Result<(), String> {
     if ok {
         Ok(())
     } else {
-        Err(format!("fin de statement attendue, vu {:?}", p.peek()))
+        Err(juv_rt::terr!("end of statement expected, got {:?}", "fin de statement attendue, vu {:?}", p.peek()))
     }
 }

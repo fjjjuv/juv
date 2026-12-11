@@ -48,7 +48,7 @@ pub fn expr(p: &mut P) -> Result<Json, String> {
         || p.at_op(",")
         || p.at_op(";")
     {
-        return Err("range sans borne haute (v0)".into());
+        return Err(juv_rt::terr!("range without upper bound (v0)", "range sans borne haute (v0)"));
     }
     let hi = binary(p, 1)?;
     Ok(range(p, c, hi, inc))
@@ -133,7 +133,7 @@ fn unary(p: &mut P) -> Result<Json, String> {
         return super::rce5::closure(p);
     }
     if p.kw("unsafe") {
-        return Err("bloc `unsafe` en expression (v0)".into());
+        return Err(juv_rt::terr!("`unsafe` block in expression (v0)", "bloc `unsafe` en expression (v0)"));
     }
     let a = super::rce2::atom(p)?;
     super::rce3::postfix(p, a)

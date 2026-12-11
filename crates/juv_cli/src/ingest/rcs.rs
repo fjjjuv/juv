@@ -18,7 +18,7 @@ pub(super) fn block(p: &mut P) -> Result<Vec<Json>, String> {
             return Ok(body);
         }
         if matches!(p.peek(), T::Eof) {
-            return Err("bloc Rust non fermé (`}` manquant)".into());
+            return Err(juv_rt::terr!("unclosed Rust block (`}}` missing)", "bloc Rust non fermé (`}}` manquant)"));
         }
         body.extend(stmt(p)?);
     }
@@ -28,7 +28,7 @@ pub(super) fn block(p: &mut P) -> Result<Vec<Json>, String> {
 pub(super) fn braces(p: &mut P) -> Result<Vec<Json>, String> {
     p.nl();
     if !p.at_p(b'{') {
-        return Err(format!("`{{` attendu, vu {:?}", p.peek()));
+        return Err(juv_rt::terr!("`{{` expected, got {:?}", "`{{` attendu, vu {:?}", p.peek()));
     }
     p.i += 1;
     block(p)
@@ -83,10 +83,10 @@ pub fn stmt(p: &mut P) -> Result<Vec<Json>, String> {
         p.i += 1;
         p.nl();
         if p.at_lt() {
-            return Err("labels de boucle `'a` non supportés (v0)".into());
+            return Err(juv_rt::terr!("loop labels `'a` not supported (v0)", "labels de boucle `'a` non supportés (v0)"));
         }
         if b && !p.at_op(";") && !p.at_p(b'}') {
-            return Err("`break valeur` non supporté (v0)".into());
+            return Err(juv_rt::terr!("`break value` not supported (v0)", "`break valeur` non supporté (v0)"));
         }
         p.semi();
         return Ok(vec![obj(if b { "Break" } else { "Continue" }, &[])]);
@@ -99,7 +99,7 @@ pub fn stmt(p: &mut P) -> Result<Vec<Json>, String> {
     }
     for k in ["yield", "asm", "become"] {
         if p.kw(k) {
-            return Err(format!("`{k}` non supporté (Rust v0)"));
+            return Err(juv_rt::terr!("`{k}` not supported (Rust v0)", "`{k}` non supporté (Rust v0)"));
         }
     }
     super::rce6::expr_stmt(p)

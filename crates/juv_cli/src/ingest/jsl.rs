@@ -61,7 +61,7 @@ fn num(b: &[u8], i: &mut usize) -> Result<T, String> {
         }
         let t = std::str::from_utf8(&b[h..*i]).map_err(|_| "hex")?;
         let v = u128::from_str_radix(&t.replace('_', ""), 16)
-            .map_err(|_| "hex invalide")?;
+            .map_err(|_| juv_rt::terr!("hex invalid", "hex invalide"))?;
         return Ok(T::Num(v as f64));
     }
     while dig(b, *i) {
@@ -84,7 +84,7 @@ fn num(b: &[u8], i: &mut usize) -> Result<T, String> {
     }
     let t = std::str::from_utf8(&b[st..*i]).map_err(|_| "num")?;
     let t = t.replace('_', "");
-    Ok(T::Num(t.parse().map_err(|_| format!("nombre '{t}'"))?))
+    Ok(T::Num(t.parse().map_err(|_| juv_rt::terr!("unreadable number '{t}'", "nombre '{t}'"))?))
 }
 
 pub fn lex(src: &str) -> Result<Vec<T>, String> {
@@ -141,7 +141,7 @@ pub fn lex(src: &str) -> Result<Vec<T>, String> {
             v.push(T::Op(op1(c)));
             i += 1;
         } else {
-            return Err(format!("caractère inattendu '{}'", c as char));
+            return Err(juv_rt::terr!("character unexpected '{}'", "caractère inattendu '{}'", c as char));
         }
     }
     v.push(T::Eof);

@@ -42,7 +42,7 @@ fn block(src: &str) -> Result<&str, String> {
     let start = src
         .find("app")
         .and_then(|i| src[i..].find('{').map(|j| i + j))
-        .ok_or("app.juv: bloc `app { ... }` introuvable")?;
+        .ok_or(juv_rt::terr!("app.juv: block `app {{ ... }}` not found", "app.juv: bloc `app {{ ... }}` introuvable"))?;
     let mut depth = 0i32;
     for (k, c) in src[start..].char_indices() {
         match c {
@@ -56,7 +56,7 @@ fn block(src: &str) -> Result<&str, String> {
             _ => {}
         }
     }
-    Err("app.juv: '}' de fermeture manquant".into())
+    Err(juv_rt::terr!("app.juv: missing closing '}}'", "app.juv: '}}' de fermeture manquant"))
 }
 
 /// `app.juv` → manifest. Named errors, never a panic.
@@ -73,7 +73,7 @@ pub fn parse(src: &str) -> Result<Manifest, String> {
                     "icon" => m.icon = s.clone(),
                     _ => m.ui = s.clone(),
                 },
-                _ => return Err(format!("manifeste: '{k}' attend une chaîne")),
+                _ => return Err(juv_rt::terr!("manifest: '{k}' expects a string", "manifeste: '{k}' attend une chaîne")),
             },
             "perms" => {
                 if let V::L(l) = &v {
@@ -88,14 +88,14 @@ pub fn parse(src: &str) -> Result<Manifest, String> {
                                     });
                                 }
                             }
-                            _ => return Err("manifeste: perms attend chaînes/dicts".into()),
+                            _ => return Err(juv_rt::terr!("manifest: perms expects strings/dicts", "manifeste: perms attend chaînes/dicts")),
                         }
                     }
                 }
             }
             "wired" => m.wired = strs(Some(&v)),
             "lifecycle" => m.lifecycle = strs(Some(&v)),
-            _ => eprintln!("app.juv: clé '{k}' inconnue (ignorée)"),
+            _ => eprintln!("{}", juv_rt::terr!("app.juv: key '{k}' unknown (ignored)", "app.juv: clé '{k}' inconnue (ignorée)")),
         }
     }
     if m.name.is_empty() {

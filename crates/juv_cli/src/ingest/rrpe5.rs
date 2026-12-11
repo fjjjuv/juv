@@ -26,13 +26,13 @@ pub fn seq_of(n: &str, a: Vec<Json>) -> Result<Json, String> {
     let one = || obj("Const", &[("v", jn(1.0))]);
     if n == "seq_len" {
         let [n2] = pos.as_slice() else {
-            return Err("`seq_len(n)` attendu".into());
+            return Err(juv_rt::terr!("`seq_len(n)` expected", "`seq_len(n)` attendu"));
         };
         return Ok(call(name("range"),
             vec![one(), bin(n2.clone(), "Add", one())]));
     }
     let [lo, hi] = pos.as_slice() else {
-        return Err("`seq(a, b[, by])` attendu".into());
+        return Err(juv_rt::terr!("`seq(a, b[, by])` expected", "`seq(a, b[, by])` attendu"));
     };
     let mut args = vec![lo.clone(), bin(hi.clone(), "Add", one())];
     if !matches!(by, Json::Null) {

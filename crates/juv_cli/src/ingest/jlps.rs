@@ -73,7 +73,7 @@ pub(super) fn skip_bal(p: &mut P, o: u8) -> Result<(), String> {
                     return Ok(());
                 }
             }
-            T::Eof => return Err("bloc non fermé".into()),
+            T::Eof => return Err(juv_rt::terr!("unclosed block", "bloc non fermé")),
             _ => {}
         }
     }

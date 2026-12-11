@@ -56,7 +56,7 @@ pub fn dowhile(p: &mut P) -> Result<Json, String> {
     // `do y(); while (x)` — `;` before `while`: lookahead.
     let mut q = p.clone();
     semi(&mut q);
-    if !q.kw("while") { return Err("'while' attendu après 'do'".into()); }
+    if !q.kw("while") { return Err(juv_rt::terr!("'while' expected after 'do'", "'while' attendu après 'do'")); }
     *p = q;
     p.i += 1;
     p.open(b'(')?;
@@ -110,7 +110,7 @@ pub fn for_(p: &mut P) -> Result<Vec<Json>, String> {
         let bs = super::jspd2::pattern_obj(p)?;
         p.nl();
         if !p.kw("of") {
-            return Err("for destructuré : 'of' attendu".into());
+            return Err(juv_rt::terr!("destructuring for: 'of' expected", "for destructuré : 'of' attendu"));
         }
         p.i += 1;
         let it = expr(p)?;
@@ -128,7 +128,7 @@ pub fn for_(p: &mut P) -> Result<Vec<Json>, String> {
         let tg = super::jspd::pattern_list(p)?;
         p.nl();
         if !p.kw("of") {
-            return Err("for destructuré : 'of' attendu".into());
+            return Err(juv_rt::terr!("destructuring for: 'of' expected", "for destructuré : 'of' attendu"));
         }
         p.i += 1;
         let it = expr(p)?;

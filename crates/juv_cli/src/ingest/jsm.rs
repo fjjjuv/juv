@@ -25,7 +25,7 @@ pub(super) fn args2(recv: Json, a: &[Json]) -> Vec<Json> {
     v
 }
 pub(super) fn one(a: &[Json], m: &str) -> Result<Json, String> {
-    a.first().cloned().ok_or_else(|| format!(".{m} attend un arg"))
+    a.first().cloned().ok_or_else(|| juv_rt::terr!(".{m} expects an arg", ".{m} attend un arg"))
 }
 
 /// `o.k` outside a call: `length` → `len`, `this.x`/`self.x` → Attr,

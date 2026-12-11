@@ -61,11 +61,11 @@ pub fn labeled(p: &mut P, lbl: &str) -> Result<Vec<Json>, String> {
 pub fn named(p: &mut P, e: &Json) -> Result<Vec<Json>, String> {
     p.i += 1;
     if tag(e) != "Name" {
-        return Err("label : ident attendu".into());
+        return Err(juv_rt::terr!("label : ident expected", "label : ident attendu"));
     }
     match get(e, "id") {
         Some(Json::Str(s)) => labeled(p, &s.clone()),
-        _ => Err("label : ident attendu".into()),
+        _ => Err(juv_rt::terr!("label : ident expected", "label : ident attendu")),
     }
 }
 
@@ -84,7 +84,7 @@ pub(super) fn suite(p: &mut super::jsj::P)
                 return Ok(v);
             }
             if matches!(p.peek(), super::jsl::T::Eof) {
-                return Err("'}' manquant".into());
+                return Err(juv_rt::terr!("'}}' missing", "'}}' manquant"));
             }
             v.extend(super::jsp::stmt(p)?);
             super::jsj2::boundary(p)?;

@@ -22,7 +22,7 @@ fn setter(tg: &Json, v: Json) -> Result<Json, String> {
     let set = match (tag(tg), s(f, "id")) {
         ("Call", "jget") => "jset",
         ("Call", "lget") => "lset",
-        _ => return Err("cible d'assignation attendue".into()),
+        _ => return Err(juv_rt::terr!("assignment target expected", "cible d'assignation attendue")),
     };
     let a = arr(tg, "a");
     Ok(obj("ExprStmt", &[("v", ncall(set,

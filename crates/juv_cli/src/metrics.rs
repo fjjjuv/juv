@@ -89,7 +89,7 @@ fn snap() -> Option<(u64, u64, u64)> {
 /// `juv metrics <file.juv>` — runs then prints the metrics.
 pub fn metrics(path: Option<&String>) -> i32 {
     let Some(path) = path else {
-        eprintln!("fichier .juv manquant");
+        eprintln!("{}", juv_rt::terr!(".juv file missing", "fichier .juv manquant"));
         return 2;
     };
     let t = Instant::now();

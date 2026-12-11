@@ -78,7 +78,7 @@ pub fn boolop(j: &Json) -> Result<String, String> {
     let or = s(j, "op") == "Or";
     let ps: Result<Vec<String>, String> = arr(j, "vals").iter().map(expr).collect();
     let mut it = ps?.into_iter().rev();
-    let Some(mut acc) = it.next() else { return Err("BoolOp vide".into()) };
+    let Some(mut acc) = it.next() else { return Err(juv_rt::terr!("BoolOp empty", "BoolOp vide")) };
     for v in it {
         // `v`를 조건 자리에 직접 두면 `v`가 if-exp일 때 Juv
         // 파서가 꼬인다 → `not`으로 감싼다 (의미 동일).
