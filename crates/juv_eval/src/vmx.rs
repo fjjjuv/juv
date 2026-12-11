@@ -9,24 +9,6 @@ use crate::vmc::C;
 use juv_gsp::{Graph, NodeId, NodeKind};
 use juv_syntax::UnOp;
 
-/// Fusionne les motifs de `w` instrs (écrit à la DERNIÈRE
-/// position — `Nop` comble, sauts préservés).
-fn fuse(ops: &mut [Instr], w: usize, f: impl Fn(&[Instr]) -> Option<Instr>) {
-    let mut k = 0usize;
-    while k + w <= ops.len() {
-        match f(&ops[k..k + w]) {
-            Some(i) => {
-                for j in k..k + w - 1 {
-                    ops[j] = Instr::Nop;
-                }
-                ops[k + w - 1] = i;
-                k += w;
-            }
-            None => k += 1,
-        }
-    }
-}
-
 impl C {
     pub(crate) fn expr(&mut self, g: &Graph, id: NodeId, home: &Env) -> Option<()> {
         match g.kind(id).clone() {
@@ -123,28 +105,5 @@ impl C {
             _ => self.expr2(g, id, home)?,
         }
         Some(())
-    }
-}
-
-impl C {
-    /// Peephole, 2 passes de `fuse` — la fusion va à la DERNIÈRE
-    /// position du motif (`Nop` comble, sauts préservés).
-    pub(crate) fn peephole(ops: &mut [Instr]) {
-        // `Load/Push/Bin` → SBinK ; `Load/Load/Bin` → SBin2.
-        fuse(ops, 3, |w| match w {
-            [Instr::Load(s), Instr::Push(Value::Int(v)), Instr::Bin(op)] => Some(Instr::SBinK(*s, *v, *op)),
-            [Instr::Load(a), Instr::Load(b), Instr::Bin(op)] => Some(Instr::SBin2(*a, *b, *op)),
-            _ => None,
-        });
-        // `SBin*+JmpIfF` → CmpJ* (cond de boucle en 1 dispatch) ;
-        // `SBin*+Store` → SBin*St (`s += i`, `i += 1`).
-        use Instr as I;
-        fuse(ops, 2, |w| match w {
-            [I::SBin2(a, b, o), I::JmpIfF(t)] => Some(I::CmpJ(*a, *b, *o, *t)),
-            [I::SBinK(a, v, o), I::JmpIfF(t)] => Some(I::CmpJK(*a, *v, *o, *t)),
-            [I::SBin2(a, b, o), I::Store(d)] => Some(I::SBin2St(*a, *b, *o, *d)),
-            [I::SBinK(a, v, o), I::Store(d)] => Some(I::SBinKSt(*a, *v, *o, *d)),
-            _ => None,
-        });
     }
 }

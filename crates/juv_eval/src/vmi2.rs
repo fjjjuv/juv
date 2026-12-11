@@ -83,8 +83,11 @@ pub(crate) fn iter_arm(
         }
         Instr::Next(s, end) | Instr::NextG(s, end) => {
             match iter_next(fr, line)? {
+                // Done : sauter vers `end` SANS dépiler — le `PopIter`
+                // de fin de boucle fait le pop (chemin normal et
+                // `break` convergent dessus ; dépiler ici tuait
+                // l'itérateur externe dans les `for` imbriqués).
                 Nx::Done => {
-                    fr.iters.pop();
                     return Ok(Some(*end as usize));
                 }
                 Nx::V(x) => {

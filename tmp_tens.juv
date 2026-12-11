@@ -1,7 +1,0 @@
-a = n_tensor([100000], 1.5)
-b = n_tensor([100000], 2.5)
-mut acc = 0
-for i in range(20):
-    c = n_mul(a, b)
-    acc = acc + n_sum(c)
-print(acc)

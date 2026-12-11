@@ -69,6 +69,7 @@ mod vmh;
 mod vmi;
 mod vmi2;
 mod vmops;
+mod vmp;
 mod vmt;
 mod vmty;
 mod vmc;

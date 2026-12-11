@@ -69,6 +69,12 @@ pub fn compile(ctx: &Ctx, i: u32, home: &Env) -> Option<Compiled> {
         return None;
     }
     C::peephole(&mut c.ops);
+    if std::env::var("JUV_VMDUMP").is_ok() {
+        eprintln!("== fn {} slots={:?} nslots={}", fd.name, c.slots, c.used);
+        for (i, op) in c.ops.iter().enumerate() {
+            eprintln!("  {i:3} {op:?}");
+        }
+    }
     let n_names = c.names.len();
     Some(Compiled {
         ops: c.ops,

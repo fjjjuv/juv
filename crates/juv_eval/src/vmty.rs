@@ -6,6 +6,7 @@ use crate::value::Value;
 use juv_syntax::BinOp;
 use std::sync::atomic::AtomicU64;
 
+#[derive(Debug)]
 pub enum Instr {
     Push(Value), Load(u16), Store(u16), LoadG(u16), Bin(BinOp),
     SBinK(u16, i64, BinOp), SBin2(u16, u16, BinOp), // peephole vmc
