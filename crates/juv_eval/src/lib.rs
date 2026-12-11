@@ -13,6 +13,7 @@ mod binop;
 mod env;
 mod error;
 mod cgen;
+mod cgen_fin;
 mod cgsha;
 mod deadline;
 pub mod cgen_hot;

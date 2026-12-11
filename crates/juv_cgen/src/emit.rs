@@ -122,5 +122,7 @@ pub fn emit_fn(
     }
     crate::emit_tail::stmts_tail(&mut ctx, *last, &mut w, 1)?;
     w += "}\n";
+    // Auto-récursion → wrapper compteur de profondeur (emit_rec).
+    w = crate::emit_rec::wrap_if_rec(g, name, params, ptys, body, arr, w);
     Some((w, ctx.ret?))
 }

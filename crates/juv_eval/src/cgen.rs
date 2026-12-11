@@ -109,56 +109,7 @@ pub fn crystal_codegen(g: &Graph, root: NodeId, lib_path: &Path) -> usize {
             break;
         }
     }
-    let mut c = String::from(crate::cgen_preamble::PREAMBLE);
-    // Prototypes int64_t universels (récursion mutuelle possible) ;
-    // arité >8 → `f(int64_t* a)` (tableau, voir emit.rs).
-    for n in &alive {
-        if ptys[n].len() > 8 {
-            c += &format!("int64_t {}(int64_t* a);\n", juv_cgen::c_name(n));
-        } else {
-            let ps: Vec<_> = ptys[n].iter().map(|_| "int64_t").collect();
-            c += &format!(
-                "int64_t {}({});\n",
-                juv_cgen::c_name(n),
-                ps.join(",")
-            );
-        }
-    }
-    for (_, src, _) in &emitted {
-        c += src;
-    }
-    // `juv_main` : module entier compilé si tout le top-level
-    // exécutable entre dans le périmètre (déclarations pures
-    // sautées, déclarations à effet de bord → refus).
-    let sigs_final: Sigs = ret
-        .iter()
-        .map(|(n, t)| (n.clone(), (ptys[n].clone(), *t)))
-        .collect();
-    let has_main =
-        juv_cgen::emit_main(g, g.root.unwrap_or(root), &sigs_final)
-        .map(|src| {
-            c += &src;
-        })
-        .is_some();
-    if emitted.is_empty() && !has_main {
-        if dbg {
-            eprintln!("[cg] rien d'émis — fns/top-level hors périmètre");
-        }
-        return 0;
-    }
-    if !crate::cgsha::fresh(lib_path, &c) {
-        if let Err(e) = juv_cgen::build_lib(&c, lib_path) {
-            eprintln!("cristal: compilation C : {e}");
-            return 0;
-        }
-        crate::cgsha::stamp(lib_path, &c);
-    }
-    let mut syms: Vec<(String, String, Vec<Ty>, Ty)> = alive
-        .iter()
-        .map(|n| (n.clone(), juv_cgen::c_name(n), ptys[n].clone(), ret[n]))
-        .collect();
-    if has_main {
-        syms.push(("__main".into(), "juv_main".into(), Vec::new(), Ty::Int));
-    }
-    juv_cgen::load_and_register(lib_path, &syms)
+    crate::cgen_fin::finish_lib(
+        g, root, lib_path, &alive, &emitted, &ptys, &ret, dbg,
+    )
 }

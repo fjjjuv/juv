@@ -20,7 +20,7 @@ pub(crate) const PREAMBLE: &str = concat!(
     "if(isinf(d)){puts(d<0?\"-inf\":\"inf\");return;}",
     "if(d==floor(d)){printf(\"%.1f\\n\",d);return;}",
     "char b[40];int p;",
-    "for(p=1;p<17;p++){snprintf(b,40,\"%.*g\",p,d);",
+    "for(p=1;p<=17;p++){snprintf(b,40,\"%.*g\",p,d);",
     "if(strtod(b,0)==d)break;}",
     "char*e=strchr(b,'e');if(!e){puts(b);return;}",
     "char dg[40];int nd=0,neg=(b[0]=='-');",
@@ -65,6 +65,10 @@ pub(crate) const PREAMBLE: &str = concat!(
     "int64_t n=b[1];for(int64_t i=0;i<n;i++)",
     "if(!strcmp((char*)b[3+i],(char*)x))return 1;return 0;}\n",
     "static int64_t juv_err;\n",
+    // Profondeur d'appels natifs (par thread — pmap sûr) : les fns
+    // auto-récursives passent par un wrapper compteur ; dépassement
+    // → `juv_err=9`, même plafond que l'interpréteur (5000).
+    "static _Thread_local int juv_d;\n",
     // n_* 1-D float : buffers `[err|len|cap|data…]` de doubles —
     // alloués (le programme peut en garder plusieurs vivants).
     "static int64_t juv_nt1(int64_t n,double f){if(n<0)n=0;",

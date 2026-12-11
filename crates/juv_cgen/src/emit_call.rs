@@ -20,14 +20,20 @@ pub(crate) fn call(
     // (comma-expr — assignable sans casser la compilation).
     if n == "print" && args.len() == 1 {
         let (s, t) = expr(ctx, args[0])?;
-        let f = match t {
-            Ty::Int => format!("juv_pint({s})"),
-            Ty::Bool => format!("juv_pbool({s})"),
-            Ty::Float => format!("juv_pflt({s})"),
-            Ty::CStr => format!("juv_pstr((char*)({s}))"),
+        // arg lié UNE fois puis `juv_err` testé : un appel en
+        // erreur n'imprime pas de valeur corrompue (parité interp).
+        let (v, f) = match t {
+            Ty::Int => ("int64_t", "juv_pint"),
+            Ty::Bool => ("int64_t", "juv_pbool"),
+            Ty::Float => ("double", "juv_pflt"),
+            Ty::CStr => ("int64_t", "juv_pstr"),
             _ => return None,
         };
-        return Some((format!("({f}, 0LL)"), Ty::Int));
+        let arg = if t == Ty::CStr { "(char*)__v" } else { "__v" };
+        return Some((
+            format!("({{{v} __v={s};juv_err?0LL:({f}({arg}),0LL);}})"),
+            Ty::Int,
+        ));
     }
     // `n_tensor([d], v)` — dims littéral 1-D + fill Float → buffer
     // f64 alloué. Fill Int produit des Ints en Juv → refus (le

@@ -1,5 +1,49 @@
 # JOURNAL — Juv : détail historique du développement
 
+## Salve « QA + durcissement natif » → v0.1.2 (session perf, suite)
+
+Batterie de tests hostile sur le nouveau cristal : modification
+de script → recompile ; commentaire seul → C identique → dll
+réutilisée (mtime inchangé) ; rafale d'éditions ; doubles runs
+concurrents sur la même dll (le perdant du lock gcc retombe sur
+l'interprété — `ld.exe Permission denied` géré gracieusement) ;
+parité interprété vs `--crystal` sur 20+ programmes (classes,
+import, f-strings, dict/set, lambdas, match, compréhensions,
+générateurs, `pmap`, mixte import+natif).
+
+**Bugs trouvés et corrigés :**
+
+1. **Float `0.1+0.2` natif = `0.3`** au lieu de
+   `0.30000000000000004` — boucle `juv_pflt` était `p<17` alors
+   que le round-trip `%.*g` peut exiger la 17ᵉ décimale → `p<=17`.
+2. **dll corrompue = fallback interprété PERMANENT** — `fresh()`
+   voit le sha identique, saute gcc, `dlopen` échoue → `finish_lib`
+   (`cgen_fin.rs`, extrait de `cgen.rs` pour la règle ≤150 lignes)
+   rebuild une fois si des symboles attendus manquent après un
+   chargement « frais ». Pas de boucle : un rebuild qui laisse
+   les symboles absents rend `got` simplement.
+3. **Récursion native sans limite** — `sumd(6000)` compilé
+   dépassait la limite FR de 5000 (segfault possible bien plus
+   loin) → `emit_rec.rs` : les fns auto-récursives émettent
+   `juvimpl_<name>` + wrapper `juv_<name>` à compteur de
+   profondeur **thread-local** (sûr sous `pmap`) qui pose
+   `juv_err=7` → « récursion trop profonde (max 5000) ».
+4. **Valeur corrompue imprimée avant l'erreur** — `print(sumd(x))`
+   en C évaluait l'arg (erreur posée) puis imprimait le déchet.
+   `print` natif lie l'arg dans un bloc `({...})` puis teste
+   `juv_err` : rien n'est émis en cas d'erreur — parité exacte
+   avec l'interprété (stdout vide, message FR sur stderr, rc=1).
+5. `juv_err` déclaré après les helpers préambule qui l'emploient
+   → remonté (ordre des déclarations C).
+
+**Version 0.1.2** — une ligne `Cargo.toml [workspace.package]`
+(SSOT déjà en place : `.iss` via `/D`, `mk_deb`/`mk_run`/`install.sh`
+par grep, extension IDE par `CARGO_PKG_VERSION`), liens
+README/WIKI/TRACKING synchronisés.
+
+Tests : golden 17/17, cgen_tests 11/11, emit_tests 18/18,
+workspace `cargo test --release` 81 suites 0 échec.
+
 ## Salve « perf — module entier natif + cache dll » (session perf)
 
 Mission : battre Python 3.14 et Node 22 sur chaque bench sans rien

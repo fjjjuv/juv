@@ -37,6 +37,7 @@ mod emit_main;
 mod emit_mut;
 mod emit_rcomp;
 mod emit_rcol;
+mod emit_rec;
 mod emit_ret;
 mod emit_stmt;
 mod emit_tail;

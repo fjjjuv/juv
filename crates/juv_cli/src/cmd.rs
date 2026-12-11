@@ -188,6 +188,7 @@ pub fn run(args: &[String]) -> i32 {
                         4 => "contrat 'ensures' violé",
                         5 => "débordement i64 (neg)",
                         6 => "tenseurs de formes différentes",
+                        9 => "récursion trop profonde (max 5000)",
                         _ => "erreur native",
                     };
                     eprintln!("erreur: {m} (code natif)");

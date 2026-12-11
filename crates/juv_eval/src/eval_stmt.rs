@@ -2104,6 +2104,12 @@ fn frame(
                             line,
                         ));
                     }
+                    9 => {
+                        return Err(EvalError::new(
+                            "récursion trop profonde (max 5000) (code natif)",
+                            line,
+                        ));
+                    }
                     _ => {}
                 }
                 // Write-back : len/data du buffer → liste Juv. Le C a

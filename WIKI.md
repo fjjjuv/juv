@@ -13,11 +13,11 @@ One installer per OS — all on the Releases page:
 
 | OS | Package | How |
 |---|---|---|
-| Windows | `Juv-Setup-0.1.1.exe` | GUI wizard (license → PATH → IDE setup) |
+| Windows | `Juv-Setup-0.1.2.exe` | GUI wizard (license → PATH → IDE setup) |
 | Windows | `juv.exe` | standalone binary, zero install |
-| Linux | `juv-0.1.1-linux-x86_64.tar.gz` / `-aarch64` | `tar -xzf` + `sh install.sh` |
-| Debian/Ubuntu | `juv_0.1.1_amd64.deb` / `_arm64.deb` | `sudo dpkg -i` → `juv` in `/usr/local/bin` |
-| macOS | `juv-0.1.1-macos-universal.tar.gz` + `Juv-0.1.1.pkg` | built by `juv-release.yml` on the macos-14 runner (pkgbuild/lipo — macOS-only tools) |
+| Linux | `juv-0.1.2-linux-x86_64.tar.gz` / `-aarch64` | `tar -xzf` + `sh install.sh` |
+| Debian/Ubuntu | `juv_0.1.2_amd64.deb` / `_arm64.deb` | `sudo dpkg -i` → `juv` in `/usr/local/bin` |
+| macOS | `juv-0.1.2-macos-universal.tar.gz` + `Juv-0.1.2.pkg` | built by `juv-release.yml` on the macos-14 runner (pkgbuild/lipo — macOS-only tools) |
 
 `install.sh` is the universal POSIX installer (Linux+macOS):
 extracts `juv` to `~/.local/bin` and writes PATH into
