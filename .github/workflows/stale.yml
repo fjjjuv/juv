@@ -1,0 +1,34 @@
+name: Stale issues (label-only)
+
+# Hygiène douce : tague `stale` après 60 jours d'inactivité,
+# ne clôture JAMAIS rien automatiquement (days-before-close: -1).
+# Le tri final reste humain — un projet jeune respire.
+
+on:
+  schedule:
+    - cron: "0 6 * * 1" # chaque lundi 6h UTC
+  workflow_dispatch: # bouton "Run workflow" manuel
+
+permissions:
+  issues: write
+  pull-requests: write
+
+jobs:
+  stale:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/stale@v9
+        with:
+          # Issues : tag stale à 60j, JAMAIS de clôture auto
+          days-before-issue-stale: 60
+          days-before-issue-close: -1
+          stale-issue-label: "stale"
+          exempt-issue-labels: "pinned,security,bug"
+          # PRs : même logique — tag only
+          days-before-pr-stale: 60
+          days-before-pr-close: -1
+          stale-pr-label: "stale"
+          exempt-pr-labels: "pinned,security"
+          # Un nouveau commentaire/activity retire le label
+          remove-stale-when-updated: true
+          operations-per-run: 100
