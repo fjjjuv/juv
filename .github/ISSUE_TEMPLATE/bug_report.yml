@@ -10,6 +10,22 @@ body:
         Security issues: **do not** open a public issue — see
         [SECURITY.md](https://github.com/fjjjuv/juv/blob/master/SECURITY.md).
 
+        **Before submitting** — avoid duplicates:
+        [search existing issues](https://github.com/fjjjuv/juv/issues?q=is%3Aissue)
+        and check [TRACKING.md](https://github.com/fjjjuv/juv/blob/master/TRACKING.md)
+        for known limitations.
+
+  - type: dropdown
+    id: searched
+    attributes:
+      label: Did you check for duplicates?
+      description: Search issues + TRACKING.md first — duplicates get closed.
+      options:
+        - "Yes — searched issues and TRACKING.md"
+        - "No — this is new to me"
+    validations:
+      required: true
+
   - type: input
     id: version
     attributes:

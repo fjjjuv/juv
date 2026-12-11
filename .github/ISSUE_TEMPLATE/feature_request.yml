@@ -8,7 +8,19 @@ body:
         Juv aims to be a universal language + toolchain — simple
         syntax, batteries included, causal parallel runtime.
         Before proposing, check [TRACKING.md](https://github.com/fjjjuv/juv/blob/master/TRACKING.md)
-        for what's already planned.
+        for what's already planned, and
+        [search existing issues](https://github.com/fjjjuv/juv/issues?q=is%3Aissue+is%3Aopen)
+        — duplicates get closed.
+
+  - type: dropdown
+    id: searched
+    attributes:
+      label: Did you check for duplicates?
+      options:
+        - "Yes — searched issues and TRACKING.md"
+        - "No — this is new to me"
+    validations:
+      required: true
 
   - type: dropdown
     id: area

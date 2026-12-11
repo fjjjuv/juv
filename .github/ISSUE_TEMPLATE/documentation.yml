@@ -2,6 +2,16 @@ name: 📖 Documentation issue
 description: Wrong, missing, unclear or untranslated docs
 labels: ["documentation"]
 body:
+  - type: dropdown
+    id: searched
+    attributes:
+      label: Did you check for duplicates?
+      options:
+        - "Yes — searched issues"
+        - "No — this is new to me"
+    validations:
+      required: true
+
   - type: input
     id: doc
     attributes:

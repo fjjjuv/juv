@@ -1,8 +1,14 @@
 blank_issues_enabled: true
 contact_links:
-  - name: 🛡️ Security vulnerability
-    url: https://github.com/fjjjuv/juv/blob/master/SECURITY.md
-    about: Report privately — never as a public issue.
+  - name: 🙋 I want to contribute
+    url: https://github.com/fjjjuv/juv/blob/master/CONTRIBUTING.md
+    about: Setup, house rules, what makes a good first PR.
   - name: 💬 Discussions / questions
     url: https://github.com/fjjjuv/juv/discussions
     about: Usage questions, ideas not ready for a feature request.
+  - name: 📖 Documentation
+    url: https://github.com/fjjjuv/juv/tree/master/docs
+    about: Architecture, API reference and guides — read before asking.
+  - name: 🛡️ Security vulnerability
+    url: https://github.com/fjjjuv/juv/blob/master/SECURITY.md
+    about: Report privately — never as a public issue.
