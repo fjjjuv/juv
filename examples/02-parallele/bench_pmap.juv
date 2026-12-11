@@ -1,0 +1,36 @@
+# bench_pmap.juv — le parallélisme causal : `pmap` vs boucle `for`.
+#
+#   juv run examples/02-parallele/bench_pmap.juv
+#
+# Ce que Juv rend naturel ici :
+#   - `pmap(f, liste)` répartit les appels sur le pool de threads
+#     persistant — pas de processus, pas d'import multiprocessing ;
+#   - `now()` rend un float (secondes Unix) → chronométrage direct ;
+#   - le même code sert de bench `seq` (forcer avec `juv run --seq`).
+
+def fib(n):
+    if n < 2: n
+    else: fib(n - 1) + fib(n - 2)
+
+taches = [27, 27, 27, 27, 27, 27, 27, 27]
+
+# 1) Séquentiel — la boucle classique.
+t0 = now()
+mut acc = 0
+for n in taches:
+    acc = acc + fib(n)
+t1 = now()
+print(f"sequentiel : {t1 - t0} s  (somme={acc})")
+
+# 2) pmap — même travail, réparti sur le pool.
+t2 = now()
+rs = pmap(fib, taches)
+t3 = now()
+print(f"pmap       : {t3 - t2} s  (somme={sum(rs)})")
+
+if t3 - t2 > 0:
+    print(f"speedup    : x{int((t1 - t0) / (t3 - t2) * 100) / 100}")
+
+# 3) pfilter — même idée pour filtrer une liste en parallèle.
+grands = pfilter(lambda v: v > 40000, rs)
+print(f"pfilter    : {len(grands)} resultats au-dessus de 40000")

@@ -1,0 +1,42 @@
+# wordcount.juv — un vrai outil CLI : top-N des mots d'un fichier.
+#
+#   juv run examples/03-outil-cli/wordcount.juv -- <fichier> [top]
+#   juv run examples/03-outil-cli/wordcount.juv -- README.md 5
+#
+# Montre : sys_args, read_lines, dict comme compteur, items(),
+# tri insertion — et l'opérateur ternaire `x if c else y`.
+
+def top_n(paires, n):
+    # paires = [[mot, n], ...] → les n meilleures (tri insertion desc).
+    mut tri = []
+    for p in paires:
+        mut i = len(tri)
+        push(tri, p)
+        while i > 0 and tri[i - 1][1] < tri[i][1]:
+            tmp = tri[i - 1]
+            tri[i - 1] = tri[i]
+            tri[i] = tmp
+            i = i - 1
+    tri[:n]
+
+def compte_mots(lignes):
+    mut compte = {}
+    for l in lignes:
+        for m in split(strip(l), " "):
+            mot = lower(m)
+            if len(mot) > 0:
+                compte[mot] = compte[mot] + 1 if mot in compte else 1
+    compte
+
+args = sys_args()
+if len(args) < 1:
+    print("usage : juv run wordcount.juv -- <fichier> [top]")
+else:
+    f = args[0]
+    n = int(args[1]) if len(args) > 1 else 10
+    compte = compte_mots(read_lines(f))
+    print(f"{len(compte)} mots distincts dans {f}")
+    rang = 0
+    for mot, c in top_n(compte.items(), n):
+        rang = rang + 1
+        print(f"{rang}. {mot} — {c}")

@@ -1,0 +1,52 @@
+# pipeline.juv — ETL complet : CSV → agrégation → rapport + CSV.
+#
+#   cd examples/06-data-pipeline
+#   juv run pipeline.juv
+#
+# Lit donnees/ventes.csv, agrège CA par produit et par mois,
+# écrit dist/rapport.txt + dist/par_mois.csv.
+# Montre : csv_read/csv_write, dict d'agrégats, items(), fs.
+
+def parse_date(d):
+    # "2025-01-15" → "2025-01" (clé mois).
+    parts = split(d, "-")
+    parts[0] + "-" + parts[1]
+
+mkdir("dist")
+
+mut par_produit = {}
+mut par_mois = {}
+mut total = 0.0
+mut n = 0
+mut tete = true
+for r in csv_read("donnees/ventes.csv"):
+    if tete:
+        tete = false          # première ligne = en-tête
+        continue
+    # ligne : [date, produit, quantite, prix_unitaire]
+    ca = float(r[2]) * float(r[3])
+    p = r[1]
+    m = parse_date(r[0])
+    par_produit[p] = par_produit[p] + ca if p in par_produit else ca
+    par_mois[m] = par_mois[m] + ca if m in par_mois else ca
+    total = total + ca
+    n = n + 1
+
+# rapport texte
+mut out = ["RAPPORT VENTES", f"{n} lignes — CA total : {total}"]
+push(out, "")
+push(out, "par produit :")
+for p, ca in par_produit.items():
+    push(out, f"  {p} : {ca}")
+push(out, "")
+push(out, "par mois :")
+mut mois_csv = [["mois", "ca"]]
+for m, ca in par_mois.items():
+    push(out, f"  {m} : {ca}")
+    push(mois_csv, [m, str(ca)])
+
+write_file("dist/rapport.txt", join(out, "\n") + "\n")
+csv_write("dist/par_mois.csv", mois_csv)
+for l in out:
+    print(l)
+print("-> dist/rapport.txt, dist/par_mois.csv")

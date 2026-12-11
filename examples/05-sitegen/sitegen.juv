@@ -1,0 +1,40 @@
+# sitegen.juv — générateur de site statique : Markdown → HTML.
+#
+#   cd examples/05-sitegen
+#   juv run sitegen.juv            # contenu/*.md → dist/*.html
+#
+# Un mini-"frontend" complet en Juv : fs (ls/mkdir/read_file/
+# write_file), manipulation de chaînes, gabarit HTML partagé.
+
+def rend_ligne(l):
+    # Markdown minimal : titres + paragraphes.
+    if startswith(l, "## "):
+        "<h2>" + l[3:] + "</h2>"
+    elif startswith(l, "# "):
+        "<h1>" + l[2:] + "</h1>"
+    elif strip(l) == "":
+        ""
+    else:
+        "<p>" + l + "</p>"
+
+def page(titre, corps):
+    ("<!DOCTYPE html><html lang=\"fr\"><head><meta charset=\"utf-8\">" +
+     "<title>" + titre + "</title>" +
+     "<style>body{max-width:700px;margin:2rem auto;" +
+     "font:16px/1.6 system-ui,sans-serif;padding:0 1rem}</style>" +
+     "</head><body>" + join(corps, "\n") +
+     "<hr><p><small>Genere par sitegen.juv</small></p>" +
+     "</body></html>")
+
+mkdir("dist")
+for f in ls(join_path("contenu", "*.md")):
+    src = join_path("contenu", f)          # ls rend les basenames
+    lignes = read_lines(src)
+    mut corps = []
+    for l in lignes:
+        push(corps, rend_ligne(l))
+    nom = replace(f, ".md", ".html")
+    titre = lignes[0][2:] if len(lignes) > 0 and startswith(lignes[0], "# ") else nom
+    write_file(join_path("dist", nom), page(titre, corps))
+    print(f"{src} -> dist/{nom}")
+print("site généré dans dist/")

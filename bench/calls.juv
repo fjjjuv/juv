@@ -1,0 +1,10 @@
+def nop(x):
+    return x
+
+def loop(n):
+    mut s = 0
+    for i in range(n):
+        s = nop(i)
+    return s
+
+print(loop(2000000))

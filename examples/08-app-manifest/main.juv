@@ -1,0 +1,14 @@
+# main.juv — point d'entrée de l'app empaquetée.
+# Dans le paquet, `app.main` désigne CE fichier ; en `juv run`
+# direct, c'est un programme ordinaire.
+
+def banniere(t):
+    mut l = ""
+    mut i = 0
+    while i < len(t) + 4:
+        l = l + "*"
+        i = i + 1
+    join([l, "* " + t + " *", l], "\n")
+
+print(banniere("demo-app v1.0"))
+print("ce script tourne pareil en `juv run` et dans l'exe de `juv build`")

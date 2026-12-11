@@ -1,0 +1,14 @@
+# app.juv — manifeste `app {}` : la porte d'entrée de `juv build`.
+#
+#   juv run examples/08-app-manifest/main.juv    # exécution simple
+#   juv build windows --dir examples/08-app-manifest  # exe autonome
+#
+# Le manifeste décrit l'application ; `juv build <os>` la compile
+# en artefact natif (exe / apk / xapk / ELF / ipa / pkg).
+# Ce fichier n'est PAS exécutable — `juv run` lit main.juv.
+
+app {
+    name = "demo-app"
+    version = "1.0"
+    main = "main.juv"
+}

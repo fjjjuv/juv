@@ -1,5 +1,49 @@
 # JOURNAL — Juv : détail historique du développement
 
+## Salve « 2 bugs VM réels + examples en projets » (post-0.1.3)
+
+### Bug A — peephole : sauts vers une instruction fusionnée (corruption silencieuse)
+
+`vmx.rs` → **`vmp.rs`** : le peephole `SBin*+Store`/`SBin*+JmpIfF`
+fusionnait une fenêtre dont la DERNIÈRE instruction était la
+cible d'un `Jmp`/`JmpIfF`/`Next`. Cas réel (`mini_calc`) :
+`v = v + r if op == "+" else v - r` — le `Jmp` de la branche then
+ciblait le `Store` final ; le peephole transformait
+`[SBin2(1,4,Sub), Store]` en `SBin2St` à cette position → la
+branche then atterrissait sur l'instruction fusionnée et
+recalculait `v - r`. `1+2+3+4` rendait `-8` en VM (interp : 10).
+Fix : collecte des cibles de saut avant les 2 passes, fenêtre
+refusée si une cible tombe dans `k+1..k+w` (le début `k` reste
+permis — glisser via `Nop` = exécuter le motif entier).
+Régression test : `vm_ternary_jump_target_not_fused` (eval_tests).
+Debug ajouté : `JUV_VMDUMP=1` dumpe les `ops` compilés (`vmc.rs`).
+
+### Bug B — `for` imbriqué : itérateur externe tué (vmi2.rs)
+
+`Next` sur `Done` faisait `iters.pop()` ET le `PopIter` en sortie
+de boucle re-dépilait → en `for` imbriqué, l'itérateur EXTERNE
+mourrait → `itérateur manquant` dès le 2ᵉ passage (`for x in f():
+for y in f():` — reproduit `a b` puis crash). Fix : `Next` saute
+vers `end` sans dépiler ; `PopIter` (atteint par les chemins
+normal et break) fait la dépile unique. Vérifié `a b c d`.
+
+### Examples réorganisés en 8 projets documentés
+
+`examples/` → projets numérotés, chacun avec README EN+FR :
+`01-premiers-pas` (5 fichiers déplacés), `02-parallele` (bench
+pmap ×2.5 réel), `03-outil-cli` (wordcount — args après `--`),
+`04-api-client` (http réel, zen de GitHub), `05-sitegen` (md→html),
+`06-data-pipeline` (ETL csv complet), `07-meta-langage`
+(mini_calc — lexer+parseur en Juv), `08-app-manifest` (`app {}`
+= manifeste `juv build`, PAS exécutable — corrigé).
+Purge : `site/` (index.html orphelin) supprimé ; `tmp_*` →
+`bench/` renommés proprement (fib/calls/loop/tens/par + refs
+py/js/rs + READMEs) ; références mises à jour (ci.yml, AGENTS,
+CONTRIBUTING, README×2, index examples).
+⚠ Piège documenté : `mut i` dans une fn remonte la chaîne de
+scopes (`assign` → nonlocal implicite) — un `i` module est
+écrasé par le `mut i` de la fn (wordcount : renommé `rang`).
+
 ## Salve « i18n : anglais par défaut + config persistante » (post-0.1.3)
 
 - **`lang.rs`** : défaut passé de FR → **EN** (langue

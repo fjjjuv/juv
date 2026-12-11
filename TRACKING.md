@@ -17,7 +17,14 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
 
 ## État de session
 
-- **Dernier commit** : **vrais artefacts multi-OS** —
+- **Dernier commit** : **2 bugs VM corrigés + examples en projets** —
+  peephole n'absorbe plus jamais une cible de saut (`Jmp` du
+  ternaire tombait sur `SBin2St` → branche then exécutait le
+  else : `1+2+3+4` → `-8` ; fix `vmp.rs` + test régression) ;
+  `for` imbriqué ne tue plus l'itérateur externe (`Next` vs
+  `PopIter` double-pop). `examples/` = 8 projets documentés
+  EN+FR ; `tmp_*` → `bench/` ; `site/` purgé.
+- **Avant** : **vrais artefacts multi-OS** —
   `juv build android` produit un **`.apk` signé réel**
   (javac→d8→aapt→zipalign→apksigner, v1+v2+v3 vérifié par
   `apksigner verify`; `libjuv.so` aarch64 via NDK clang.exe) ;

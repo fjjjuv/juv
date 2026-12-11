@@ -1,0 +1,71 @@
+# mini_calc.juv — un langage écrit EN Juv : lexer → parser → eval.
+#
+#   juv run examples/07-meta-langage/mini_calc.juv
+#
+# "2 + 3 * (4 - 1)" → 11. Le métier premier d'un méta-langage :
+# écrire des langages. Ici en ~60 lignes lisibles.
+
+# --- lexer : str → liste de tokens ---
+def lex(s):
+    mut toks = []
+    mut i = 0
+    while i < len(s):
+        c = s[i]
+        if c == " ":
+            i = i + 1
+        elif isdigit(c):
+            mut j = i
+            while j < len(s) and (isdigit(s[j]) or s[j] == "."):
+                j = j + 1
+            push(toks, ["num", s[i:j]])
+            i = j
+        elif c in "+-*/()":
+            push(toks, ["op", c])
+            i = i + 1
+        else:
+            raise f"caractère inattendu : {c}"
+    push(toks, ["eof", ""])
+    toks
+
+# --- parser : descente récursive (priorité * > +) ---
+# état partagé [toks, pos] — liste de 2 cases.
+def peek(p):
+    p[0][p[1]]
+
+def avance(p):
+    t = p[0][p[1]]
+    p[1] = p[1] + 1
+    t
+
+def primaire(p):
+    t = avance(p)
+    if t[0] == "num":
+        float(t[1])
+    elif t[1] == "(":
+        v = expr(p)
+        avance(p)                 # consomme ")"
+        v
+    else:
+        raise f"attendu nombre ou ( — reçu {t[1]}"
+
+def terme(p):
+    mut v = primaire(p)
+    while peek(p)[1] == "*" or peek(p)[1] == "/":
+        op = avance(p)[1]
+        r = primaire(p)
+        v = v * r if op == "*" else v / r
+    v
+
+def expr(p):
+    mut v = terme(p)
+    while peek(p)[1] == "+" or peek(p)[1] == "-":
+        op = avance(p)[1]
+        r = terme(p)
+        v = v + r if op == "+" else v - r
+    v
+
+def calcule(s):
+    expr([lex(s), 0])
+
+for e in ["2 + 3 * (4 - 1)", "10 / 4", "1 + 2 + 3 + 4", "(7)"]:
+    print(f"{e} = {calcule(e)}")

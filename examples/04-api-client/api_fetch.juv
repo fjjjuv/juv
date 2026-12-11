@@ -1,0 +1,39 @@
+# api_fetch.juv — client d'API robuste : http_get + retry + timeout
+# + jparse. Fonctionne hors-ligne : l'échec réseau est capturé.
+#
+#   juv run examples/04-api-client/api_fetch.juv
+#
+# Montre : http_get (dict {code, body}), retry, timeout, jparse,
+# try/except — le style "service backend" sans framework.
+
+def get_json(url):
+    # Une tentative : GET + code HTTP + JSON. Lève si non-200.
+    r = http_get(url)
+    code = r["code"]
+    if code != 200:
+        raise f"HTTP {code}"
+    jparse(r["body"])
+
+url = "https://api.github.com/zen"
+
+try:
+    # timeout(ms) borne l'attente ; retry réessaie la fn levée.
+    r = timeout(lambda: http_get(url), 8000)
+    print(f"HTTP {r['code']}")
+    print(f"zen : {r['body']}")
+except e:
+    # Hors-ligne / DNS / pare-feu → message clair, pas de crash.
+    print(f"hors-ligne : {e}")
+
+# Même chose sur une API JSON : l'objet se lit comme un dict.
+try:
+    j = timeout(lambda: get_json(
+        "https://api.github.com/repos/fjjjuv/juv"), 9000)
+    nom = j["full_name"]
+    desc = j["description"]
+    lang = j["language"]
+    open_issues = j["open_issues_count"]
+    print(f"repo : {nom} — {desc}")
+    print(f"langage : {lang} · issues : {open_issues}")
+except e:
+    print(f"api json indisponible : {e}")

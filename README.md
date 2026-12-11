@@ -93,17 +93,22 @@ print("hello, juv")
 
 ## Examples
 
-Runnable demos — `juv run examples/<file>.juv`:
+Eight documented mini-projects — `juv run examples/<dir>/<file>.juv`
+(index + per-project READMEs: [examples/](examples/)):
 
-| File | Shows |
+| Project | Shows |
 |---|---|
-| `hello.juv` | smallest program |
-| `fib.juv` | recursion + implicit return |
-| `calc.juv` | REPL calculator — destructuring `match`, `input()` |
-| `features.juv` | language feature tour |
-| `m1_plus.juv` | runtime features |
+| `01-premiers-pas/` | first steps — `hello`, `fib`, `calc` REPL, `features` tour |
+| `02-parallele/` | `pmap`/`pfilter` real parallel speedup |
+| `03-outil-cli/` | `wordcount` — a real CLI tool |
+| `04-api-client/` | `api_fetch` — HTTP + JSON + retry |
+| `05-sitegen/` | static `.md` → `.html` site generator |
+| `06-data-pipeline/` | CSV ETL — read/aggregate/report/write |
+| `07-meta-langage/` | `mini_calc` — a lexer+parser written in Juv |
+| `08-app-manifest/` | `app {}` → `juv build` native packages |
 
-Full coverage check: `tests/golden/full.juv`.
+Full coverage check: `tests/golden/full.juv`. Cross-language
+speed suite: [bench/](bench/).
 
 ## Under the hood
 
@@ -139,7 +144,7 @@ same GSP — interoperability by construction, not by binding.
 ```bash
 cargo build --release     # target/release/juv(.exe)
 cargo test --workspace    # all tests
-juv run examples/calc.juv # try it
+juv run examples/01-premiers-pas/calc.juv # try it
 juv test tests/golden     # golden e2e
 ```
 

@@ -50,18 +50,18 @@ jobs:
         run: |
           JUV=./target/release/juv
           [ "$RUNNER_OS" = Windows ] && JUV=$JUV.exe
-          $JUV run examples/hello.juv
-          $JUV run examples/fib.juv
-          $JUV run --seq examples/fib.juv
-          $JUV run --vm examples/fib.juv
-          $JUV run examples/features.juv
+          $JUV run examples/01-premiers-pas/hello.juv
+          $JUV run examples/01-premiers-pas/fib.juv
+          $JUV run --seq examples/01-premiers-pas/fib.juv
+          $JUV run --vm examples/01-premiers-pas/fib.juv
+          $JUV run examples/01-premiers-pas/features.juv
 
       - name: trace — moteur causal
         shell: bash
         run: |
           JUV=./target/release/juv
           [ "$RUNNER_OS" = Windows ] && JUV=$JUV.exe
-          $JUV trace examples/fib.juv
+          $JUV trace examples/01-premiers-pas/fib.juv
 
       - name: golden e2e — 17 programmes
         shell: bash

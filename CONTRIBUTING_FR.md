@@ -18,7 +18,7 @@ les règles ci-dessous existent pour que ça reste vrai.
 git clone https://github.com/fjjjuv/juv.git && cd juv
 cargo build            # debug
 cargo test --workspace # tous les tests doivent rester verts
-./target/debug/juv.exe run examples/fib.juv
+./target/debug/juv.exe run examples/01-premiers-pas/fib.juv
 ```
 
 Rust **stable**, `windows-gnu` est la toolchain de référence (un job

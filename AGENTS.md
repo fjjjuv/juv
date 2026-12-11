@@ -26,7 +26,7 @@ cargo="$USERPROFILE/.cargo/bin/cargo.exe"
 "$cargo" build                 # debug
 "$cargo" build --release       # optimisé (benchmarks !)
 "$cargo" test --workspace      # tous les tests
-./target/release/juv.exe run examples/fib.juv
+./target/release/juv.exe run examples/01-premiers-pas/fib.juv
 ./target/release/juv.exe run --seq f.juv   # séquentiel forcé
 ./target/debug/juv.exe test tests/golden   # golden e2e
 ```

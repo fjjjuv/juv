@@ -93,17 +93,22 @@ print("hello, juv")
 
 ## Exemples
 
-Démos exécutables — `juv run examples/<fichier>.juv` :
+Huit mini-projets documentés — `juv run examples/<dossier>/<fichier>.juv`
+(index + README par projet : [examples/](examples/)) :
 
-| Fichier | Montre |
+| Projet | Montre |
 |---|---|
-| `hello.juv` | le plus petit programme |
-| `fib.juv` | récursion + retour implicite |
-| `calc.juv` | calculatrice REPL — `match` destructurant, `input()` |
-| `features.juv` | tour des fonctionnalités du langage |
-| `m1_plus.juv` | fonctionnalités du runtime |
+| `01-premiers-pas/` | premiers pas — `hello`, `fib`, `calc` REPL, tour `features` |
+| `02-parallele/` | `pmap`/`pfilter` — vrai speedup parallèle |
+| `03-outil-cli/` | `wordcount` — un vrai outil CLI |
+| `04-api-client/` | `api_fetch` — HTTP + JSON + retry |
+| `05-sitegen/` | générateur de site statique `.md` → `.html` |
+| `06-data-pipeline/` | ETL CSV — lire/agréger/rapport/écrire |
+| `07-meta-langage/` | `mini_calc` — un lexer+parseur écrit en Juv |
+| `08-app-manifest/` | `app {}` → paquets natifs via `juv build` |
 
-Couverture complète : `tests/golden/full.juv`.
+Couverture complète : `tests/golden/full.juv`. Suite de
+benchmarks multi-langages : [bench/](bench/).
 
 ## Sous le capot
 
@@ -141,7 +146,7 @@ pas par binding.
 ```bash
 cargo build --release     # produit target/release/juv(.exe)
 cargo test --workspace    # tous les tests
-juv run examples/calc.juv # essaie
+juv run examples/01-premiers-pas/calc.juv # essaie
 juv test tests/golden     # golden e2e
 ```
 
