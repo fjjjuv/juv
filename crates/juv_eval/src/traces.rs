@@ -223,7 +223,8 @@ pub fn dump() -> String {
         }
         out.push_str(&format!("{name} — {} sig: {}\n", sigs.len(), sigs.iter().cloned().collect::<Vec<_>>().join(" | ")));
     }
-    out.push_str(&format!(
+    out.push_str(&juv_rt::terr!(
+        "{mono} monomorphic (crystallizable), {poly} polymorphic\n",
         "{mono} monomorphes (cristallisables), {poly} polymorphes\n"
     ));
     let (np, ne) = {
@@ -249,7 +250,8 @@ pub fn dump() -> String {
         .map(|m| m.values().sum::<u64>())
         .unwrap_or(0);
     if nk > 0 {
-        out.push_str(&format!(
+        out.push_str(&juv_rt::terr!(
+            "{:.3} s CPU of evaluations (I-2 learned cost)\n",
             "{:.3} s CPU d'évaluations (coût appris I-2)\n",
             nk as f64 / 1e9
         ));
@@ -301,7 +303,7 @@ pub fn save(path: &std::path::Path) -> Result<(), String> {
 pub fn load_crystal(path: &std::path::Path) -> Result<(), String> {
     let src = std::fs::read_to_string(path).map_err(|e| e.to_string())?;
     if !src.starts_with("JUVTRACE1") {
-        return Err("format .juvtraces inconnu".into());
+        return Err(juv_rt::terr!("unknown .juvtraces format", "format .juvtraces inconnu"));
     }
     let mut m = BTreeMap::new();
     for line in src.lines().skip(1) {
@@ -397,8 +399,8 @@ pub fn check_crystal(name: &str, sig: &str, line: u32) -> Option<String> {
     let sigs = m.get(name)?;
     if sigs.len() == 1 && !sigs.contains(sig) {
         let _ = line;
-        return Some(format!(
-            "cristal brisé — '{name}' attend [{}], reçu [{sig}]",
+        return Some(juv_rt::terr!(
+            "broken crystal — '{name}' expects [{}], got [{sig}]", "cristal brisé — '{name}' attend [{}], reçu [{sig}]",
             sigs.iter().next().cloned().unwrap_or_default()
         ));
     }

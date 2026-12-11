@@ -31,7 +31,7 @@ fn break_in_for() {
 #[test]
 fn break_outside_loop_errors() {
     let e = run("def f():\n    break\nf()\n").unwrap_err();
-    assert!(e.contains("hors boucle"));
+    assert!(e.contains("outside loop"));
 }
 
 #[test]
@@ -80,7 +80,7 @@ fn deep_recursion_caught_not_crashed() {
     // optimisé (C6 TCO) et bouclerait légitimement à l'infini,
     // comme `while true:` — la garde ne s'y applique plus.
     let e = run("def f(n):\n    return 1 + f(n + 1)\nf(0)\n").unwrap_err();
-    assert!(e.contains("récursion"), "erreur: {e}");
+    assert!(e.contains("recursion"), "erreur: {e}");
 }
 
 #[test]

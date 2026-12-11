@@ -17,15 +17,15 @@ pub fn init_expr(r: &mut R, m: &Mod) -> Result<V, String> {
         0x23 => {
             let i = r.u32()? as usize;
             if i < m.gimps.len() {
-                return Err("wasm : init_expr sur global importé".into());
+                return Err(juv_rt::terr!("wasm: init_expr on imported global", "wasm : init_expr sur global importé"));
             }
             m.globs.get(i - m.gimps.len())
-                .ok_or("wasm : init_expr global hors limites")?.1
+                .ok_or(juv_rt::terr!("wasm: global init_expr out of bounds", "wasm : init_expr global hors limites"))?.1
         }
         op => return Err(format!("wasm : init_expr op 0x{op:02x}")),
     };
     if r.u8()? != 0x0b {
-        return Err("wasm : init_expr sans `end`".into());
+        return Err(juv_rt::terr!("wasm: init_expr without `end`", "wasm : init_expr sans `end`"));
     }
     Ok(v)
 }
@@ -33,7 +33,7 @@ pub fn init_expr(r: &mut R, m: &Mod) -> Result<V, String> {
 /// `i32` offset of an active segment (elem/data).
 pub fn off_expr(r: &mut R, m: &Mod) -> Result<u32, String> {
     let V::I32(o) = init_expr(r, m)? else {
-        return Err("wasm : offset non-i32".into());
+        return Err(juv_rt::terr!("wasm: non-i32 offset", "wasm : offset non-i32"));
     };
     Ok(o as u32)
 }

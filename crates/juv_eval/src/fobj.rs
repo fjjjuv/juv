@@ -48,7 +48,7 @@ fn remote(
         "py" => crate::pyworker::call_method(id, name, args, named, line),
         "js" => crate::jsworker::call_method(id, name, args, named, line),
         "ruby" | "php" | "java" | "dotnet" => crate::langworker::call_method(kind, id, name, args, named, line),
-        _ => return Err(EvalError::new(format!("handle '{kind}' inconnu"), line)),
+        _ => return Err(EvalError::new(juv_rt::terr!("unknown handle '{kind}'", "handle '{kind}' inconnu"), line)),
     };
     res.and_then(|j| crate::pyconv::to_value(j, "any", name, line))
 }

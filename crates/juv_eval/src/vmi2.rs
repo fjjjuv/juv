@@ -35,7 +35,7 @@ fn iter_next(fr: &mut Fr, line: u32) -> Result<Nx, EvalError> {
                 Ok(Nx::I(x))
             }
         }
-        None => Err(err("itérateur manquant", line)),
+        None => Err(err(&juv_rt::terr!("missing iterator", "itérateur manquant"), line)),
     }
 }
 
@@ -62,7 +62,7 @@ pub(crate) fn iter_arm(
         Instr::IterRange(k) => {
             let pi = |fr: &mut Fr| match fr.pop() {
                 Value::Int(i) => Ok(i),
-                o => Err(err(format!("range : {} n'est pas int", o.type_name()), line)),
+                o => Err(err(&juv_rt::terr!("range: {} is not int", "range : {} n'est pas int", o.type_name()), line)),
             };
             let (lo, hi, st) = match *k {
                 1 => (0, pi(fr)?, 1),
@@ -77,7 +77,7 @@ pub(crate) fn iter_arm(
                 }
             };
             if st == 0 {
-                return Err(err("range() : pas nul interdit", line));
+                return Err(err(&juv_rt::terr!("range(): zero step not allowed", "range() : pas nul interdit"), line));
             }
             fr.iters.push(IterSt::R(lo, hi, st));
         }
@@ -109,7 +109,7 @@ pub(crate) fn iter_arm(
         Instr::PopIter => {
             fr.iters.pop();
         }
-        _ => return Err(err("instruction iter inconnue", line)),
+        _ => return Err(err(&juv_rt::terr!("unknown iter instruction", "instruction iter inconnue"), line)),
     }
     Ok(None)
 }

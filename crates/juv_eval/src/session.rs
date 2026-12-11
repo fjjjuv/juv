@@ -67,21 +67,21 @@ impl Session {
             let flow = run_block(&ctx, &self.env, stmts)
                 .map_err(|e| {
                     if e.propagate {
-                        return "? hors fonction".to_string();
+                        return juv_rt::terr!("? outside function", "? hors fonction");
                     }
                     e.to_string()
                 })?;
             if self.rt.yields_len() > 0 {
-                return Err("yield hors fonction".into());
+                return Err(juv_rt::terr!("yield outside function", "yield hors fonction"));
             }
             return match flow {
                 Flow::Normal(Value::None) => Ok(None),
                 Flow::Normal(v) => Ok(Some(format!("{v}"))),
                 Flow::Return(_) | Flow::TailCall(_) => {
-                    Err("return hors fonction".into())
+                    Err(juv_rt::terr!("return outside function", "return hors fonction"))
                 }
                 Flow::Break | Flow::Continue => {
-                    Err("break/continue hors boucle".into())
+                    Err(juv_rt::terr!("break/continue outside loop", "break/continue hors boucle"))
                 }
             };
         }

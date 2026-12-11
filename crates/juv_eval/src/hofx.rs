@@ -29,7 +29,7 @@ pub fn call(
 
 fn bad(name: &str, v: &Value, want: &str, line: u32) -> EvalError {
     EvalError::new(
-        format!("{name} attend {want}, pas {}", v.type_name()),
+        juv_rt::terr!("{name} expects {want}, not {}", "{name} attend {want}, pas {}", v.type_name()),
         line,
     )
 }
@@ -90,7 +90,7 @@ fn retry(
         return Err(bad("retry", n, "(f, int[, int])", line));
     };
     let tries = (*n).max(1);
-    let mut last = EvalError::new("retry : aucune tentative", line);
+    let mut last = EvalError::new(juv_rt::terr!("retry: no attempt", "retry : aucune tentative"), line);
     for i in 0..tries {
         match call_fn(ctx, env, f.clone(), vec![Value::Int(i)], line) {
             Ok(v) => return Ok(v),

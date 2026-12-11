@@ -23,7 +23,7 @@ impl P<'_> {
                 let k = self.string()?;
                 self.ws();
                 if self.b.get(self.i) != Some(&b':') {
-                    return Err("JSON : ':' attendu".into());
+                    return Err(juv_rt::terr!("JSON: ':' expected", "JSON : ':' attendu"));
                 }
                 self.i += 1;
                 self.ws();
@@ -38,7 +38,7 @@ impl P<'_> {
                     self.i += 1;
                     return Ok(if is_obj { Json::Obj(m) } else { Json::Arr(xs) });
                 }
-                _ => return Err("JSON : séparateur attendu".into()),
+                _ => return Err(juv_rt::terr!("JSON: separator expected", "JSON : séparateur attendu")),
             }
         }
     }

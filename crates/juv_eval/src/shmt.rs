@@ -115,7 +115,7 @@ pub fn put_t(name: &str, off: i64, v: &Value, line: u32) -> Result<Value, EvalEr
     let need = 3 + dims.len() + data.len();
     let (p, cells) = ptr_of(name, line)?;
     if off < 0 || off as usize + need > cells {
-        return Err(err(format!("shm_put_t : {need} cellules hors {cells}"), line));
+        return Err(err(&juv_rt::terr!("shm_put_t: {need} cells out of {cells}", "shm_put_t : {need} cellules hors {cells}"), line));
     }
     unsafe {
         *cell(p, off as usize) = TM;

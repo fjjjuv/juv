@@ -11,7 +11,7 @@ use super::run::Inst;
 fn ea(vs: &mut Vec<V>, mem: usize, off: u32, n: usize) -> Result<usize, String> {
     let a = pop_i32(vs)? as u32 as usize + off as usize;
     if a + n > mem {
-        return Err("wasm : mémoire hors limites".into());
+        return Err(juv_rt::terr!("wasm: memory out of bounds", "wasm : mémoire hors limites"));
     }
     Ok(a)
 }
@@ -20,7 +20,7 @@ fn ld<const N: usize>(st: &mut Inst, vs: &mut Vec<V>, ma: Ma)
     -> Result<[u8; N], String>
 {
     let mem = st.mems.get(ma.0 as usize)
-        .ok_or("wasm : mémoire inconnue")?;
+        .ok_or(juv_rt::terr!("wasm: unknown memory", "wasm : mémoire inconnue"))?;
     let a = ea(vs, mem.len(), ma.1, N)?;
     Ok(mem[a..a + N].try_into().unwrap())
 }
@@ -30,7 +30,7 @@ fn int_n<const N: usize>(vs: &mut Vec<V>) -> Result<[u8; N], String> {
     let v = match vs.pop() {
         Some(V::I32(i)) => i as i64,
         Some(V::I64(i)) => i,
-        _ => return Err("wasm : entier attendu".into()),
+        _ => return Err(juv_rt::terr!("wasm: integer expected", "wasm : entier attendu")),
     };
     Ok(v.to_le_bytes()[..N].try_into().unwrap())
 }
@@ -39,7 +39,7 @@ fn sto<const N: usize>(st: &mut Inst, vs: &mut Vec<V>, ma: Ma, b: [u8; N])
     -> Result<(), String>
 {
     let mem = st.mems.get_mut(ma.0 as usize)
-        .ok_or("wasm : mémoire inconnue")?;
+        .ok_or(juv_rt::terr!("wasm: unknown memory", "wasm : mémoire inconnue"))?;
     let a = ea(vs, mem.len(), ma.1, N)?;
     mem[a..a + N].copy_from_slice(&b);
     Ok(())
@@ -75,26 +75,26 @@ pub fn mem(st: &mut Inst, op: &Op, vs: &mut Vec<V>) -> Result<(), String> {
     }
     match op {
         Op::I32Store(m) => {
-            let V::I32(v) = vs.pop().ok_or("wasm : i32 attendu")? else {
-                return Err("wasm : i32 attendu".into());
+            let V::I32(v) = vs.pop().ok_or(juv_rt::terr!("wasm: i32 expected", "wasm : i32 attendu"))? else {
+                return Err(juv_rt::terr!("wasm: i32 expected", "wasm : i32 attendu"));
             };
             sto::<4>(st, vs, *m, v.to_le_bytes())?;
         }
         Op::I64Store(m) => {
-            let V::I64(v) = vs.pop().ok_or("wasm : i64 attendu")? else {
-                return Err("wasm : i64 attendu".into());
+            let V::I64(v) = vs.pop().ok_or(juv_rt::terr!("wasm: i64 expected", "wasm : i64 attendu"))? else {
+                return Err(juv_rt::terr!("wasm: i64 expected", "wasm : i64 attendu"));
             };
             sto::<8>(st, vs, *m, v.to_le_bytes())?;
         }
         Op::F32Store(m) => {
-            let V::F32(v) = vs.pop().ok_or("wasm : f32 attendu")? else {
-                return Err("wasm : f32 attendu".into());
+            let V::F32(v) = vs.pop().ok_or(juv_rt::terr!("wasm: f32 expected", "wasm : f32 attendu"))? else {
+                return Err(juv_rt::terr!("wasm: f32 expected", "wasm : f32 attendu"));
             };
             sto::<4>(st, vs, *m, v.to_le_bytes())?;
         }
         Op::F64Store(m) => {
-            let V::F64(v) = vs.pop().ok_or("wasm : f64 attendu")? else {
-                return Err("wasm : f64 attendu".into());
+            let V::F64(v) = vs.pop().ok_or(juv_rt::terr!("wasm: f64 expected", "wasm : f64 attendu"))? else {
+                return Err(juv_rt::terr!("wasm: f64 expected", "wasm : f64 attendu"));
             };
             sto::<8>(st, vs, *m, v.to_le_bytes())?;
         }
@@ -111,13 +111,13 @@ pub fn mem(st: &mut Inst, op: &Op, vs: &mut Vec<V>) -> Result<(), String> {
             sto::<4>(st, vs, *m, b)?;
         }
         Op::MemSize(m) => vs.push(V::I32((st.mems.get(*m as usize)
-            .ok_or("wasm : mémoire inconnue")?.len() >> 16) as i32)),
+            .ok_or(juv_rt::terr!("wasm: unknown memory", "wasm : mémoire inconnue"))?.len() >> 16) as i32)),
         Op::MemGrow(m) => {
             let d = pop_i32(vs)? as u32 as usize;
             let max = st.m.mems.get(*m as usize)
                 .and_then(|mm| mm.1).unwrap_or(1024).min(1024) as usize;
             let mem = st.mems.get_mut(*m as usize)
-                .ok_or("wasm : mémoire inconnue")?;
+                .ok_or(juv_rt::terr!("wasm: unknown memory", "wasm : mémoire inconnue"))?;
             let old = mem.len() >> 16;
             if old + d > max {
                 vs.push(V::I32(-1));

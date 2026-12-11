@@ -23,7 +23,7 @@ pub fn from_json(src: &str) -> Result<Json, String> {
     let v = p.val()?;
     p.ws();
     if p.i != p.b.len() {
-        return Err("JSON : données en trop".into());
+        return Err(juv_rt::terr!("JSON: trailing data", "JSON : données en trop"));
     }
     Ok(v)
 }
@@ -55,7 +55,7 @@ impl P<'_> {
             Some(b'[') => self.coll(b'[', b']'),
             Some(b'{') => self.coll(b'{', b'}'),
             Some(_) => self.num(),
-            None => Err("JSON : fin inattendue".into()),
+            None => Err(juv_rt::terr!("JSON: unexpected end", "JSON : fin inattendue")),
         }
     }
 
@@ -64,7 +64,7 @@ impl P<'_> {
             self.i += s.len();
             Ok(v)
         } else {
-            Err(format!("JSON : littéral invalide (attendu {s})"))
+            Err(juv_rt::terr!("JSON: invalid literal (expected {s})", "JSON : littéral invalide (attendu {s})"))
         }
     }
 
@@ -80,7 +80,7 @@ impl P<'_> {
             .ok()
             .and_then(|s| s.parse::<f64>().ok())
             .map(Json::Num)
-            .ok_or_else(|| "JSON : nombre invalide".to_string())
+            .ok_or_else(|| juv_rt::terr!("JSON: invalid number", "JSON : nombre invalide"))
     }
 
     fn string(&mut self) -> Result<String, String> {
@@ -88,7 +88,7 @@ impl P<'_> {
         let mut s = String::new();
         loop {
             match self.b.get(self.i) {
-                None => return Err("JSON : chaîne non terminée".into()),
+                None => return Err(juv_rt::terr!("JSON: unterminated string", "JSON : chaîne non terminée")),
                 Some(b'"') => {
                     self.i += 1;
                     return Ok(s);
@@ -103,7 +103,7 @@ impl P<'_> {
                                 .ok_or("JSON : \\u tronqué")?;
                             let hex = std::str::from_utf8(h).map_err(|_| "JSON : \\u")?;
                             let c = u16::from_str_radix(hex, 16)
-                                .map_err(|_| "JSON : \\u invalide")?;
+                                .map_err(|_| juv_rt::terr!("JSON: invalid \\u", "JSON : \\u invalide"))?;
                             s.push(char::from_u32(c as u32).unwrap_or('\u{fffd}'));
                             self.i += 4;
                         }
@@ -128,7 +128,7 @@ impl P<'_> {
                 Some(_) => {
                     // UTF-8 multi-octets : avancer d'un char complet
                     let rest = std::str::from_utf8(&self.b[self.i..])
-                        .map_err(|_| "JSON : utf8 invalide")?;
+                        .map_err(|_| juv_rt::terr!("JSON: invalid utf8", "JSON : utf8 invalide"))?;
                     let c = rest.chars().next().unwrap();
                     s.push(c);
                     self.i += c.len_utf8();

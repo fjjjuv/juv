@@ -38,7 +38,7 @@ pub fn init(name: &str, n: i64, line: u32) -> Result<Value, EvalError> {
     let cells = n as usize;
     let size = 64 + 8 * cells;
     let Some((h, p)) = os::map(name, size, true) else {
-        return Err(err(format!("shm_init '{name}' : échec système"), line));
+        return Err(err(&juv_rt::terr!("shm_init '{name}': system failure", "shm_init '{name}' : échec système"), line));
     };
     unsafe { std::ptr::write_bytes(p as *mut u8, 0, size) };
     // Header : magic JSHM, nb cellules (pos 8), refs (pos 16) —
@@ -63,18 +63,18 @@ pub(super) fn ptr_of(name: &str, line: u32) -> Result<(usize, usize), EvalError>
     // the header (64 o), reads the cell count, unmaps, remaps
     // everything — accessing beyond a mapped view = fault.
     let Some((_h1, p1)) = os::map(name, 64, false) else {
-        return Err(err(format!("shm '{name}' : segment absent"), line));
+        return Err(err(&juv_rt::terr!("shm '{name}': missing segment", "shm '{name}' : segment absent"), line));
     };
     let magic = unsafe { *(p1 as *const u32) };
     if magic != 0x4D48534A {
         os::unmap(p1);
-        return Err(err(format!("shm '{name}' : segment invalide"), line));
+        return Err(err(&juv_rt::terr!("shm '{name}': invalid segment", "shm '{name}' : segment invalide"), line));
     }
     let cells = unsafe { *((p1 as usize + 8) as *const u64) } as usize;
     os::unmap(p1);
     os::closeh(_h1);
     let Some((h, p)) = os::map(name, 64 + 8 * cells, false) else {
-        return Err(err(format!("shm '{name}' : remap impossible"), line));
+        return Err(err(&juv_rt::terr!("shm '{name}': remap failed", "shm '{name}' : remap impossible"), line));
     };
     // Successful attach → +1 ref (atomic — shared across OSes).
     unsafe {

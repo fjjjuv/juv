@@ -66,7 +66,7 @@ impl Mod {
 fn types(r: &mut R, m: &mut Mod) -> Result<(), String> {
     for _ in 0..r.u32()? {
         if r.u8()? != 0x60 {
-            return Err("wasm : functype attendu".into());
+            return Err(juv_rt::terr!("wasm: functype expected", "wasm : functype attendu"));
         }
         let np = r.u32()? as usize;
         let ps = r.bytes(np)?.to_vec();
@@ -116,7 +116,7 @@ fn code(r: &mut R, m: &mut Mod) -> Result<(), String> {
 /// Octets `.wasm` → module. Magic + version vérifiés.
 pub fn parse(b: &[u8]) -> Result<Mod, String> {
     if b.len() < 8 || &b[..4] != b"\0asm" || b[4..8] != [1, 0, 0, 0] {
-        return Err("wasm : magic/version invalide".into());
+        return Err(juv_rt::terr!("wasm: invalid magic/version", "wasm : magic/version invalide"));
     }
     let mut m = Mod { tys: vec![], fns: vec![], exps: BTreeMap::new(),
         mems: vec![], globs: vec![], dsegs: vec![],

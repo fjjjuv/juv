@@ -26,7 +26,7 @@ pub fn set_global(path: &str, n: &str, v: &Value, line: u32)
         Value::Float(f) => V::F64(*f),
         _ => {
             return Err(EvalError::new(
-                "wasm_setg : valeur numérique attendue", line))
+                juv_rt::terr!("wasm_setg: numeric value expected", "wasm_setg : valeur numérique attendue"), line))
         }
     };
     let k = (path.to_string(), n.to_string());
@@ -40,7 +40,7 @@ pub fn set_global(path: &str, n: &str, v: &Value, line: u32)
             let Some(i) = st.m.gimps.iter().position(|g| g.1 == n)
             else {
                 return Err(EvalError::new(
-                    format!("wasm_setg : « {n} » non importée"), line));
+                    juv_rt::terr!("wasm_setg: \"{n}\" not imported", "wasm_setg : « {n} » non importée"), line));
             };
             st.globs[i] = g;
         }
@@ -82,7 +82,7 @@ pub fn arg_of(v: &Value, t: u8) -> Result<V, String> {
         (0x7d, Value::Int(i)) => V::F32(*i as f32),
         (0x7c, Value::Float(f)) => V::F64(*f),
         (0x7c, Value::Int(i)) => V::F64(*i as f64),
-        _ => return Err("wasm : arg non numérique".into()),
+        _ => return Err(juv_rt::terr!("wasm: non-numeric arg", "wasm : arg non numérique")),
     })
 }
 
@@ -92,13 +92,13 @@ pub fn mem_read(path: &str, off: i64, len: i64, line: u32)
 {
     with(path, line, |st| {
         let Some(mem) = st.mems.get(0) else {
-            return Err(EvalError::new("wasm_read : mémoire absente", line));
+            return Err(EvalError::new(juv_rt::terr!("wasm_read: missing memory", "wasm_read : mémoire absente"), line));
         };
         let (o, l) = (off as usize, len.max(0) as usize);
         let e = o.checked_add(l)
             .filter(|e| *e <= mem.len())
             .ok_or_else(|| EvalError::new(
-                "wasm_read : plage hors mémoire", line))?;
+                juv_rt::terr!("wasm_read: range out of memory", "wasm_read : plage hors mémoire"), line))?;
         Ok(Value::Str(
             String::from_utf8_lossy(&mem[o..e]).into_owned()))
     })
@@ -112,11 +112,11 @@ pub fn mem_write(path: &str, off: i64, s: &str, line: u32)
         let o = off as usize;
         let Some(mem) = st.mems.get_mut(0) else {
             return Err(EvalError::new(
-                "wasm_write : mémoire absente", line));
+                juv_rt::terr!("wasm_write: missing memory", "wasm_write : mémoire absente"), line));
         };
         if o.checked_add(s.len()).is_none_or(|e| e > mem.len()) {
             return Err(EvalError::new(
-                "wasm_write : plage hors mémoire", line));
+                juv_rt::terr!("wasm_write: range out of memory", "wasm_write : plage hors mémoire"), line));
         }
         mem[o..o + s.len()].copy_from_slice(s.as_bytes());
         Ok(Value::Int(s.len() as i64))

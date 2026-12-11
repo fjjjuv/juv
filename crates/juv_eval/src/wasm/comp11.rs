@@ -16,7 +16,7 @@ pub fn with_args(s: &mut R) -> Result<Vec<(String, u32)>, String> {
     for _ in 0..s.u32()? {
         let n = str_of(s)?;
         if s.u8()? != 0x12 {
-            return Err("instantiatearg ≠ instance".into());
+            return Err(juv_rt::terr!("instantiatearg != instance", "instantiatearg ≠ instance"));
         }
         a.push((n, s.u32()?));
     }
@@ -32,7 +32,7 @@ pub fn core_insts(c: &mut Comp, s: &mut R) -> Result<(), String> {
                 let Some(m) =
                     c.mods.get_mut(mi).and_then(Option::take)
                 else {
-                    return Err(format!("moduleidx {mi} hors bornes"));
+                    return Err(juv_rt::terr!("moduleidx {mi} out of bounds", "moduleidx {mi} hors bornes"));
                 };
                 let (ln, gv) = super::comp6::with_map(c, &m, &a)?;
                 let label = format!("comp#{}", c.cinsts.len());
@@ -68,7 +68,7 @@ pub fn comp_insts(c: &mut Comp, s: &mut R) -> Result<(), String> {
                 }
                 let prov = super::comp6::resolve_prov(c, &prov)?;
                 let Some(b) = c.comps.get(ci) else {
-                    return Err(format!("componentidx {ci} hors bornes"));
+                    return Err(juv_rt::terr!("componentidx {ci} out of bounds", "componentidx {ci} hors bornes"));
                 };
                 let nested = super::comp2::parse_prov(b, &prov)?;
                 c.cinsts.push(CInst::Nested(std::sync::Arc::new(nested)));

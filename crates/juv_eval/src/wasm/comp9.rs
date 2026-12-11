@@ -16,11 +16,11 @@ use crate::value::Value;
 pub fn call_func(c: &Comp, fi: u32, a: &[Value]) -> Result<Json, String> {
     let Some(CFunc::Lift { cf, o, ps, rs }) = c.funcs.get(fi as usize)
     else {
-        return Err("composant : func hôte non appelable".into());
+        return Err(juv_rt::terr!("component: host func not callable", "composant : func hôte non appelable"));
     };
     if ps.len() != a.len() {
-        return Err(format!(
-            "composant : func attend {} args (reçu {})",
+        return Err(juv_rt::terr!(
+            "component: func expects {} args (got {})", "composant : func attend {} args (reçu {})",
             ps.len(),
             a.len()
         ));
@@ -28,7 +28,7 @@ pub fn call_func(c: &Comp, fi: u32, a: &[Value]) -> Result<Json, String> {
     if o.enc != 0 {
         return Err("canon : string-encoding ≠ utf8".into());
     }
-    let rc = wlink::get(cf.0).ok_or("composant : instance morte")?;
+    let rc = wlink::get(cf.0).ok_or(juv_rt::terr!("component: dead instance", "composant : instance morte"))?;
     let mut st = rc
         .try_lock()
         .map_err(|_| "composant : réentrance inter-instances")?;
@@ -37,7 +37,7 @@ pub fn call_func(c: &Comp, fi: u32, a: &[Value]) -> Result<Json, String> {
         lower(&mut st, cf.0, *ct, v, o, &mut vs)?;
     }
     if vs.len() > 16 {
-        return Err("canon : params aplatis > 16 (mémoire)".into());
+        return Err(juv_rt::terr!("canon: flattened params > 16 (memory)", "canon : params aplatis > 16 (mémoire)"));
     }
     let out = wlink::call_named(&mut st, &cf.1, vs, 0)?;
     let j = super::comp10::lift(&mut st, *rs, &out, o)?;
@@ -92,7 +92,7 @@ fn lower(
         }
         CT::Str => lower_str(st, selfpool, v, o, vs)?,
         CT::Ty(_) => {
-            return Err("canon : composite (list/record…) hors v0".into())
+            return Err(juv_rt::terr!("canon: composite (list/record…) out of v0", "canon : composite (list/record…) hors v0"))
         }
     }
     Ok(())
@@ -107,13 +107,13 @@ fn lower_str(
     o: &CanonOpts,
     vs: &mut Vec<V>,
 ) -> Result<(), String> {
-    let mi = o.mem.ok_or("canon : string sans (memory)")? as usize;
+    let mi = o.mem.ok_or(juv_rt::terr!("canon: string without (memory)", "canon : string sans (memory)"))? as usize;
     let (rp, rn) = o
         .realloc
         .clone()
-        .ok_or("canon : string sans (realloc)")?;
+        .ok_or(juv_rt::terr!("canon: string without (realloc)", "canon : string sans (realloc)"))?;
     if rp != selfpool {
-        return Err("canon : realloc hors instance (cross)".into());
+        return Err(juv_rt::terr!("canon: realloc out of instance (cross)", "canon : realloc hors instance (cross)"));
     }
     let s = match v {
         Value::Str(s) => s.to_string(),
@@ -130,12 +130,12 @@ fn lower_str(
     ];
     let out = wlink::call_named(st, &rn, args, 0)?;
     let Some(&V::I32(ptr)) = out.first() else {
-        return Err("canon : realloc sans retour i32".into());
+        return Err(juv_rt::terr!("canon: realloc without i32 return", "canon : realloc sans retour i32"));
     };
-    let mem = st.mems.get_mut(mi).ok_or("canon : mémoire absente")?;
+    let mem = st.mems.get_mut(mi).ok_or(juv_rt::terr!("canon: missing memory", "canon : mémoire absente"))?;
     let (p, e) = (ptr as usize, ptr as usize + b.len());
     if e > mem.len() {
-        return Err("canon : realloc hors mémoire".into());
+        return Err(juv_rt::terr!("canon: realloc out of memory", "canon : realloc hors mémoire"));
     }
     mem[p..e].copy_from_slice(b);
     vs.push(V::I32(ptr));

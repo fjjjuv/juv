@@ -51,7 +51,7 @@ pub(crate) fn finish_lib(
         .is_some();
     if emitted.is_empty() && !has_main {
         if dbg {
-            eprintln!("[cg] rien d'émis — fns/top-level hors périmètre");
+            eprintln!("{}", juv_rt::terr!("[cg] nothing emitted — fns/top-level out of scope", "[cg] rien d'émis — fns/top-level hors périmètre"));
         }
         return 0;
     }

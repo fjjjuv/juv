@@ -54,7 +54,7 @@ pub fn watch(g: &Graph) {
             &gen_path(&libp, gen),
         );
         if n > 0 {
-            eprintln!("[recristal à chaud → {n} fn compilées en C]");
+            eprintln!("{}", juv_rt::terr!("[hot recrystal → {n} fns compiled to C]", "[recristal à chaud → {n} fn compilées en C]"));
         }
     }
 }

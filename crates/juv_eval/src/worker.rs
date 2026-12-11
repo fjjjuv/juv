@@ -130,9 +130,9 @@ fn parse_resp(
     line: u32,
 ) -> Result<Json, EvalError> {
     let j = from_json(txt)
-        .map_err(|m| EvalError::new(format!("{name} : réponse invalide ({m})"), line))?;
+        .map_err(|m| EvalError::new(juv_rt::terr!("{name}: invalid response ({m})", "{name} : réponse invalide ({m})"), line))?;
     let Json::Obj(o) = j else {
-        return Err(EvalError::new(format!("{name} : réponse non-objet"), line));
+        return Err(EvalError::new(juv_rt::terr!("{name}: non-object response", "{name} : réponse non-objet"), line));
     };
     match (o.get("ok"), o.get("h")) {
         (Some(Json::Bool(true)), Some(Json::Num(h))) => {
@@ -142,7 +142,7 @@ fn parse_resp(
         _ => {
             let e = match o.get("e") {
                 Some(Json::Str(s)) => s.clone(),
-                _ => "erreur inconnue".to_string(),
+                _ => juv_rt::terr!("unknown error", "erreur inconnue"),
             };
             Err(EvalError::new(format!("foreign {label} {name} : {e}"), line))
         }

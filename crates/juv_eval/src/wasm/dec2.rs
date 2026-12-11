@@ -71,7 +71,7 @@ pub fn op(r: &mut R, op: u8) -> Result<Op, String> {
         0xd1 => Op::RefIsNull,
         0xd2 => Op::RefFunc(r.u32()?),
         0xfc => tab(r)?,
-        _ => return Err(format!("wasm : opcode 0x{op:02x} non supporté")),
+        _ => return Err(juv_rt::terr!("wasm: opcode 0x{op:02x} not supported", "wasm : opcode 0x{op:02x} non supporté")),
     })
 }
 
@@ -82,7 +82,7 @@ pub fn tryt(r: &mut R) -> Result<Vec<(u8, u32, u32)>, String> {
     for _ in 0..r.u32()? {
         let k = r.u8()?;
         if k == 1 || k == 3 {
-            return Err("wasm : catch_ref non supporté".into());
+            return Err(juv_rt::terr!("wasm: catch_ref not supported", "wasm : catch_ref non supporté"));
         }
         let tg = if k == 0 { r.u32()? } else { 0 };
         cs.push((k, tg, r.u32()?));
@@ -123,6 +123,6 @@ pub fn tab(r: &mut R) -> Result<Op, String> {
         0x09 => Op::DataDrop(r.u32()?),
         0x0a => Op::MemCopy(r.u32()?, r.u32()?),
         0x0b => Op::MemFill(r.u32()?),
-        s => return Err(format!("wasm : op 0xfc {s} non supporté")),
+        s => return Err(juv_rt::terr!("wasm: op 0xfc {s} not supported", "wasm : op 0xfc {s} non supporté")),
     })
 }

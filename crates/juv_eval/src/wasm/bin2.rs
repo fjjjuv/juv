@@ -15,7 +15,7 @@ pub fn lim(r: &mut R) -> Result<(u32, Option<u32>), String> {
 pub fn tables(r: &mut R, m: &mut Mod) -> Result<(), String> {
     for _ in 0..r.u32()? {
         if r.u8()? != 0x70 {
-            return Err("wasm : table non-funcref".into());
+            return Err(juv_rt::terr!("wasm: non-funcref table", "wasm : table non-funcref"));
         }
         (m.tab_min, m.tab_max) = lim(r)?;
     }
@@ -63,7 +63,7 @@ pub fn imports(r: &mut R, m: &mut Mod) -> Result<(), String> {
             0 => m.fimps.push((md, nm, r.u32()?)),
             1 => {
                 if r.u8()? != 0x70 {
-                    return Err("wasm : table non-funcref".into());
+                    return Err(juv_rt::terr!("wasm: non-funcref table", "wasm : table non-funcref"));
                 }
                 let (mn, mx) = lim(r)?;
                 if m.tab_min == 0 {
@@ -75,7 +75,7 @@ pub fn imports(r: &mut R, m: &mut Mod) -> Result<(), String> {
                 let (t, mu) = (r.u8()?, r.u8()?);
                 m.gimps.push((md, nm, t, mu == 1));
             }
-            _ => return Err("wasm : kind d'import inconnu".into()),
+            _ => return Err(juv_rt::terr!("wasm: unknown import kind", "wasm : kind d'import inconnu")),
         }
     }
     Ok(())

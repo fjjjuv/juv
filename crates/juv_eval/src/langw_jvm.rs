@@ -13,7 +13,7 @@ use std::process::Command;
 /// then launches it in source mode: no `javac` required.
 pub fn spawn_java() -> Result<Worker, EvalError> {
     crate::langworker::exe(&["java"]).ok_or_else(|| {
-        EvalError::new("foreign java : runtime introuvable", 0)
+        EvalError::new(juv_rt::terr!("foreign java: runtime not found", "foreign java : runtime introuvable"), 0)
     })?;
     let dir = std::env::temp_dir().join("juv_worker");
     std::fs::create_dir_all(&dir)

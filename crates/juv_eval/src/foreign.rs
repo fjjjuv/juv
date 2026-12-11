@@ -51,8 +51,8 @@ pub fn run_foreign(
     }
     let rt = juv_cgen::parse_foreign_ret(ret.as_deref()).ok_or_else(|| {
         EvalError::new(
-            format!(
-                "foreign : type de retour inconnu {:?} (int/float/bool/str/none/struct déclaré)",
+            juv_rt::terr!(
+                "foreign: unknown return type {:?} (int/float/bool/str/none/declared struct)", "foreign : type de retour inconnu {:?} (int/float/bool/str/none/struct déclaré)",
                 ret.as_deref().unwrap_or("?")
             ),
             line,
@@ -61,11 +61,11 @@ pub fn run_foreign(
     let decl = [(name.to_string(), params.len(), rt)];
     match juv_cgen::register_foreign(Path::new(lib), &decl) {
         Err(()) => Err(EvalError::new(
-            format!("foreign : bibliothèque introuvable « {lib} »"),
+            juv_rt::terr!("foreign: library not found \"{lib}\"", "foreign : bibliothèque introuvable « {lib} »"),
             line,
         )),
         Ok(miss) if !miss.is_empty() => Err(EvalError::new(
-            format!("foreign : symbole « {} » absent de « {lib} »", miss[0]),
+            juv_rt::terr!("foreign: symbol \"{}\" missing from \"{lib}\"", "foreign : symbole « {} » absent de « {lib} »", miss[0]),
             line,
         )),
         Ok(_) => {
@@ -98,8 +98,8 @@ pub fn run_foreign_struct(
             "str" => juv_cgen::Ty::CStr,
             other => {
                 return Err(EvalError::new(
-                    format!(
-                        "struct {name} : type de champ inconnu {other:?} (int/float/bool/str)"
+                    juv_rt::terr!(
+                        "struct {name}: unknown field type {other:?} (int/float/bool/str)", "struct {name} : type de champ inconnu {other:?} (int/float/bool/str)"
                     ),
                     line,
                 ))

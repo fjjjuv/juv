@@ -13,7 +13,7 @@ const MAX_MEM: usize = 64 << 20;
 /// data actifs appliqués, globales initiales copiées.
 pub fn inst(path: &str) -> Result<Inst, EvalError> {
     let b = std::fs::read(path)
-        .map_err(|_| EvalError::new(format!("wasm : « {path} » illisible"), 0))?;
+        .map_err(|_| EvalError::new(juv_rt::terr!("wasm: \"{path}\" unreadable", "wasm : « {path} » illisible"), 0))?;
     let m = super::bin::parse(&b).map_err(|e| EvalError::new(e, 0))?;
     inst_mod(m, path)
 }
@@ -36,7 +36,7 @@ pub fn inst_link(
     let mut mems = Vec::with_capacity(m.mems.len());
     for &(mn, _) in &m.mems {
         if (mn as usize) << 16 > MAX_MEM {
-            return Err(EvalError::new("wasm : mémoire min > 64 Mio", 0));
+            return Err(EvalError::new(juv_rt::terr!("wasm: memory min > 64 MiB", "wasm : mémoire min > 64 Mio"), 0));
         }
         mems.push(vec![0u8; (mn as usize) << 16]);
     }
@@ -44,11 +44,11 @@ pub fn inst_link(
     for (off, seg) in &m.dsegs {
         if let Some((mi, off)) = off {
             let Some(mem) = mems.get_mut(*mi as usize) else {
-                return Err(EvalError::new("wasm : data mémoire inconnue", 0));
+                return Err(EvalError::new(juv_rt::terr!("wasm: data unknown memory", "wasm : data mémoire inconnue"), 0));
             };
             let (o, e) = (*off as usize, *off as usize + seg.len());
             if e > mem.len() {
-                return Err(EvalError::new("wasm : segment data hors mémoire", 0));
+                return Err(EvalError::new(juv_rt::terr!("wasm: data segment out of memory", "wasm : segment data hors mémoire"), 0));
             }
             mem[o..e].copy_from_slice(seg);
         }
@@ -60,7 +60,7 @@ pub fn inst_link(
         if let Some(off) = off {
             let (o, e) = (*off as usize, *off as usize + fs.len());
             if e > tab.len() {
-                return Err(EvalError::new("wasm : segment elem hors table", 0));
+                return Err(EvalError::new(juv_rt::terr!("wasm: elem segment out of table", "wasm : segment elem hors table"), 0));
             }
             tab[o..e].copy_from_slice(fs);
         }

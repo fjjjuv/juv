@@ -32,7 +32,7 @@ pub fn set_imp(path: &str, name: &str, f: &Value, line: u32)
     if !matches!(f, Value::Func(_) | Value::Closure(_)
         | Value::Builtin(_))
     {
-        return Err(EvalError::new("wasm_imp : fonction attendue", line));
+        return Err(EvalError::new(juv_rt::terr!("wasm_imp: function expected", "wasm_imp : fonction attendue"), line));
     }
     IMPS.get_or_init(|| Mutex::new(BTreeMap::new()))
         .lock().unwrap()
@@ -69,7 +69,7 @@ pub fn call(st: &Inst, _md: &str, nm: &str, a: &[V], rt: u8)
     let Some(f) = f else { return Ok(None) };
     let (c, e) = CALLER.with(|c| c.get());
     if c == 0 {
-        return Err("wasm_imp : appel hors contexte Juv".into());
+        return Err(juv_rt::terr!("wasm_imp: call outside Juv context", "wasm_imp : appel hors contexte Juv"));
     }
     // SAFETY: `enter` set valid `&`s of the caller; wasm
     // execution is synchronous — they live the whole call.

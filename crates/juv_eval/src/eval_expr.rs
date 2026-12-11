@@ -45,7 +45,7 @@ fn eval_inner(ctx: &Ctx, env: &Env, id: NodeId) -> Result<Value, EvalError> {
         NodeKind::Ident(name) => env
             .get(name) // locals + parent chain (params first!)
             .or_else(|| ctx.resolve.get(name).cloned()) // builtins/fns pré-liées
-            .ok_or_else(|| EvalError::new(format!("nom inconnu '{name}'"), node.line)),
+            .ok_or_else(|| EvalError::new(juv_rt::terr!("unknown name '{name}'", "nom inconnu '{name}'"), node.line)),
         NodeKind::List(items) => {
             let mut out = Vec::with_capacity(items.len());
             for i in items {
@@ -63,7 +63,7 @@ fn eval_inner(ctx: &Ctx, env: &Env, id: NodeId) -> Result<Value, EvalError> {
                         }
                         v => {
                             return Err(EvalError::new(
-                                format!("* éclaté attend une liste/set, trouvé {}", v.type_name()),
+                                juv_rt::terr!("* splat expects a list/set, got {}", "* éclaté attend une liste/set, trouvé {}", v.type_name()),
                                 node.line,
                             ))
                         }
@@ -164,7 +164,7 @@ fn eval_inner(ctx: &Ctx, env: &Env, id: NodeId) -> Result<Value, EvalError> {
             });
             Ok(Value::Closure(i))
         }
-        _ => Err(err("nœud non évaluable en expression", node.line)),
+        _ => Err(err(&juv_rt::terr!("node not evaluable as expression", "nœud non évaluable en expression"), node.line)),
     }
 }
 
@@ -180,16 +180,16 @@ pub(crate) fn attr_val(
             .rt
             .env_of(i)
             .and_then(|m| m.get(name))
-            .ok_or_else(|| err(&format!("module sans membre '{name}'"), line)),
+            .ok_or_else(|| err(&juv_rt::terr!("module has no member '{name}'", "module sans membre '{name}'"), line)),
         Value::Object(i) => crate::eval_class::obj_member(ctx, i, name, line),
         Value::Class(i) => ctx
             .rt
             .class_env(i)
             .and_then(|c| c.get_local(name))
-            .ok_or_else(|| err(&format!("classe sans membre '{name}'"), line)),
+            .ok_or_else(|| err(&juv_rt::terr!("class has no member '{name}'", "classe sans membre '{name}'"), line)),
         other => crate::fobj::attr_get(&other, name, line).unwrap_or_else(|| {
             Err(err(
-                &format!("attribut sur non-module ({})", other.type_name()),
+                &juv_rt::terr!("attribute on non-module ({})", "attribut sur non-module ({})", other.type_name()),
                 line,
             ))
         }),
@@ -326,12 +326,12 @@ pub(crate) fn index_val(
             .unwrap()
             .get(&k)
             .cloned()
-            .ok_or_else(|| err(&format!("clé '{k}' absente"), line));
+            .ok_or_else(|| err(&juv_rt::terr!("key '{k}' not found", "clé '{k}' absente"), line));
     }
     let i = match idx {
         Value::Int(i) => i,
         other => {
-            return Err(err(&format!("index doit être int, pas {}", other.type_name()), line))
+            return Err(err(&juv_rt::terr!("index must be int, not {}", "index doit être int, pas {}", other.type_name()), line))
         }
     };
     match target {
@@ -340,7 +340,7 @@ pub(crate) fn index_val(
             let n = items.len() as i64;
             let j = if i < 0 { i + n } else { i };
             if j < 0 || j >= n {
-                return Err(err(&format!("index {i} hors limites (len {n})"), line));
+                return Err(err(&juv_rt::terr!("index {i} out of bounds (len {n})", "index {i} hors limites (len {n})"), line));
             }
             Ok(items[j as usize].clone())
         }
@@ -349,11 +349,11 @@ pub(crate) fn index_val(
             let n = chars.len() as i64;
             let j = if i < 0 { i + n } else { i };
             if j < 0 || j >= n {
-                return Err(err(&format!("index {i} hors limites"), line));
+                return Err(err(&juv_rt::terr!("index {i} out of bounds", "index {i} hors limites"), line));
             }
             Ok(Value::Str(chars[j as usize].to_string()))
         }
-        other => Err(err(&format!("{} non indexable", other.type_name()), line)),
+        other => Err(err(&juv_rt::terr!("{} not indexable", "{} non indexable", other.type_name()), line)),
     }
 }
 
@@ -370,7 +370,7 @@ fn eval_call(
     if let NodeKind::Ident(n) = ctx.g.kind(func) {
         if n == "__walrus" && args.len() == 2 {
             let NodeKind::Str(name) = ctx.g.kind(args[0]) else {
-                return Err(err("__walrus : nom attendu", line));
+                return Err(err(&juv_rt::terr!("__walrus: name expected", "__walrus : nom attendu"), line));
             };
             let v = eval_expr(ctx, env, args[1])?;
             env.set(&name.clone(), v.clone());
@@ -409,14 +409,14 @@ fn eval_args(
                 let v = eval_expr(ctx, env, *e)?;
                 let Value::Dict(d) = v else {
                     return Err(EvalError::new(
-                        format!("** attend un dict, reçu {}", v.type_name()),
+                        juv_rt::terr!("** expects a dict, got {}", "** attend un dict, reçu {}", v.type_name()),
                         ctx.g.get(*e).line,
                     ));
                 };
                 for (k, item) in d.lock().unwrap().iter() {
                     let juv_rt::RtKey::Str(s) = k else {
                         return Err(EvalError::new(
-                            "** : clés du dict non-string",
+                            juv_rt::terr!("**: non-string dict keys", "** : clés du dict non-string"),
                             ctx.g.get(*e).line,
                         ));
                     };
@@ -459,7 +459,7 @@ pub(crate) fn method_val(
             .rt
             .env_of(i)
             .and_then(|m| m.get(name))
-            .ok_or_else(|| err(&format!("module sans membre '{name}'"), line))?;
+            .ok_or_else(|| err(&juv_rt::terr!("module has no member '{name}'", "module sans membre '{name}'"), line))?;
         return crate::eval_stmt::call_fn_named(ctx, env, f, vals, named, line);
     }
     if let Value::Object(i) = o {
@@ -472,7 +472,7 @@ pub(crate) fn method_val(
         // `C.m(self, args)` — méthode NON liée (idiome "super" :
         // `Animal.init(self, x)` in `Dog.init`)
         let f = crate::eval_class::class_member(ctx, i, name).ok_or_else(|| {
-            err(&format!("classe sans méthode '{name}'"), line)
+            err(&juv_rt::terr!("class has no method '{name}'", "classe sans méthode '{name}'"), line)
         })?;
         return crate::eval_stmt::call_fn_named(ctx, env, f, vals, named, line);
     }
@@ -480,7 +480,7 @@ pub(crate) fn method_val(
         return r; // remote handle → worker call (kwargs included)
     }
     if !named.is_empty() {
-        return Err(err(&format!("kwargs sur la méthode-desucrée '{name}'"), line));
+        return Err(err(&juv_rt::terr!("kwargs on desugared method '{name}'", "kwargs sur la méthode-desucrée '{name}'"), line));
     }
     // Sucre méthode : `xs.push(1)` → `push(xs, 1)`
     let mut all = Vec::with_capacity(vals.len() + 1);
@@ -491,7 +491,7 @@ pub(crate) fn method_val(
         .get(name)
         .cloned()
         .or_else(|| env.get(name))
-        .ok_or_else(|| err(&format!("méthode/fonction '{name}' inconnue"), line))?;
+        .ok_or_else(|| err(&juv_rt::terr!("unknown method/function '{name}'", "méthode/fonction '{name}' inconnue"), line))?;
     call_fn(ctx, env, f, all, line)
 }
 
@@ -502,7 +502,7 @@ fn neg(v: Value, line: u32) -> Result<Value, EvalError> {
             .map(Value::Int)
             .ok_or_else(|| err("débordement i64 (neg)", line)),
         Value::Float(f) => Ok(Value::Float(-f)),
-        other => Err(err(&format!("-{t} impossible", t = other.type_name()), line)),
+        other => Err(err(&juv_rt::terr!("-{t} not possible", "-{t} impossible", t = other.type_name()), line)),
     }
 }
 

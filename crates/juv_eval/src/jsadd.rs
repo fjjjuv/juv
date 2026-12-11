@@ -13,7 +13,7 @@ use juv_syntax::BinOp;
 /// `jadd(l, r)` — concat JS ou `+` numérique coercé.
 pub fn js_add(args: &[Value], line: u32) -> Result<Value, EvalError> {
     let [l, r] = args else {
-        return Err(EvalError::new("jadd attend 2 args", line));
+        return Err(EvalError::new(juv_rt::terr!("jadd expects 2 args", "jadd attend 2 args"), line));
     };
     let txt = |v: &Value| {
         matches!(v, Value::Str(_) | Value::List(_) | Value::Dict(_))
@@ -58,7 +58,7 @@ fn jtxt(v: &Value) -> String {
 pub fn js_typeof(env: &Env, args: &[Value], line: u32)
     -> Result<Value, EvalError> {
     let Some(Value::Str(n)) = args.first() else {
-        return Err(EvalError::new("jtypeof attend (\"nom\")", line));
+        return Err(EvalError::new(juv_rt::terr!("jtypeof expects (\"name\")", "jtypeof attend (\"nom\")"), line));
     };
     match env.get(n) {
         Some(v) => juv_rt::call_builtin("jstype", &[v])

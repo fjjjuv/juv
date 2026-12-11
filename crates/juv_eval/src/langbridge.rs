@@ -39,7 +39,7 @@ pub fn register_lang(
     };
     if !ok(name) || (!module.is_empty() && !ok(module)) {
         return Err(EvalError::new(
-            format!("foreign {lang} : nom invalide « {module} »/« {name} »"),
+            juv_rt::terr!("foreign {lang}: invalid name \"{module}\"/\"{name}\"", "foreign {lang} : nom invalide « {module} »/« {name} »"),
             line,
         ));
     }
@@ -49,7 +49,7 @@ pub fn register_lang(
         "int" | "float" | "bool" | "str" | "none" | "list" | "any"
     ) {
         return Err(EvalError::new(
-            format!("foreign {lang} : retour inconnu « {rt} »"),
+            juv_rt::terr!("foreign {lang}: unknown return \"{rt}\"", "foreign {lang} : retour inconnu « {rt} »"),
             line,
         ));
     }
@@ -72,7 +72,7 @@ pub fn call_lang(
     Some((|| {
         if args.len() != arity {
             return Err(EvalError::new(
-                format!("{name} : attendu {arity} args, reçu {}", args.len()),
+                juv_rt::terr!("{name}: expected {arity} args, got {}", "{name} : attendu {arity} args, reçu {}", args.len()),
                 line,
             ));
         }

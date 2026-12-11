@@ -89,7 +89,7 @@ fn match_first_wins() {
 #[test]
 fn match_exhaustive_error() {
     let e = run("match 9:\n  case 1: 1").unwrap_err();
-    assert!(e.contains("non exhaustif"), "{e}");
+    assert!(e.contains("non-exhaustive"), "{e}");
 }
 
 #[test]

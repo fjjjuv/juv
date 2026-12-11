@@ -57,8 +57,8 @@ pub fn apply_binop(op: BinOp, l: Value, r: Value, line: u32) -> Result<Value, Ev
         (BinOp::Gt, Str(a), Str(b)) => Ok(Bool(a > b)),
         (BinOp::Ge, Str(a), Str(b)) => Ok(Bool(a >= b)),
         (op, a, b) => Err(EvalError::new(
-            format!(
-                "opérateur {op:?} invalide entre {ta} et {tb}",
+            juv_rt::terr!(
+                "invalid operator {op:?} between {ta} and {tb}", "opérateur {op:?} invalide entre {ta} et {tb}",
                 ta = a.type_name(),
                 tb = b.type_name()
             ),
@@ -77,7 +77,7 @@ pub(crate) fn int_op(op: BinOp, a: i64, b: i64, line: u32) -> Result<Value, Eval
         BinOp::Mul => Int(a.checked_mul(b).ok_or_else(|| ovf("mul"))?),
         BinOp::Div => {
             if b == 0 {
-                return Err(EvalError::new("division par zéro", line));
+                return Err(EvalError::new(juv_rt::terr!("division by zero", "division par zéro"), line));
             }
             match a.checked_div(b) {
                 Some(_) => Float(a as f64 / b as f64),
@@ -86,7 +86,7 @@ pub(crate) fn int_op(op: BinOp, a: i64, b: i64, line: u32) -> Result<Value, Eval
         }
         BinOp::Mod => {
             if b == 0 {
-                return Err(EvalError::new("modulo par zéro", line));
+                return Err(EvalError::new(juv_rt::terr!("modulo by zero", "modulo par zéro"), line));
             }
             Int(a.checked_rem(b).ok_or_else(|| ovf("mod"))?)
         }
@@ -99,7 +99,7 @@ pub(crate) fn int_op(op: BinOp, a: i64, b: i64, line: u32) -> Result<Value, Eval
         }
         BinOp::FloorDiv => {
             if b == 0 {
-                return Err(EvalError::new("division par zéro", line));
+                return Err(EvalError::new(juv_rt::terr!("division by zero", "division par zéro"), line));
             }
             // Division plancher (sémantique Python) : -7//2 = -4.
             let q = a.checked_div(b).ok_or_else(|| ovf("//"))?;
@@ -126,7 +126,7 @@ pub(crate) fn float_op(op: BinOp, a: f64, b: f64, line: u32) -> Result<Value, Ev
         BinOp::Mul => Float(a * b),
         BinOp::Div => {
             if b == 0.0 {
-                return Err(EvalError::new("division par zéro", line));
+                return Err(EvalError::new(juv_rt::terr!("division by zero", "division par zéro"), line));
             }
             Float(a / b)
         }
@@ -134,7 +134,7 @@ pub(crate) fn float_op(op: BinOp, a: f64, b: f64, line: u32) -> Result<Value, Ev
         BinOp::Pow => Float(a.powf(b)),
         BinOp::FloorDiv => {
             if b == 0.0 {
-                return Err(EvalError::new("division par zéro", line));
+                return Err(EvalError::new(juv_rt::terr!("division by zero", "division par zéro"), line));
             }
             Float((a / b).floor())
         }
@@ -165,7 +165,7 @@ fn contains(x: &Value, c: &Value, line: u32) -> Result<Value, EvalError> {
         Str(s) => match x {
             Str(sub) => Ok(Bool(s.contains(sub.as_str()))),
             other => Err(EvalError::new(
-                format!("'in str' exige une str, pas {}", other.type_name()),
+                juv_rt::terr!("'in str' requires a str, not {}", "'in str' exige une str, pas {}", other.type_name()),
                 line,
             )),
         },
@@ -181,7 +181,7 @@ fn contains(x: &Value, c: &Value, line: u32) -> Result<Value, EvalError> {
             Ok(Bool(s.lock().unwrap().contains(&k)))
         }
         other => Err(EvalError::new(
-            format!("'in' sur non-conteneur ({})", other.type_name()),
+            juv_rt::terr!("'in' on non-container ({})", "'in' sur non-conteneur ({})", other.type_name()),
             line,
         )),
     }

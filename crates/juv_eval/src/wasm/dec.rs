@@ -50,7 +50,7 @@ fn btype(r: &mut R) -> Result<usize, String> {
     Ok(match r.i64()? {
         -64 => 0,
         -4..=-1 => 1,
-        _ => return Err("wasm : blocktype fonction non supporté".into()),
+        _ => return Err(juv_rt::terr!("wasm: func blocktype not supported", "wasm : blocktype fonction non supporté")),
     })
 }
 
@@ -75,10 +75,10 @@ pub fn ops(r: &mut R) -> Result<Vec<Op>, String> {
             }
             0x05 => {
                 let Some(&(i, _)) = open.last() else {
-                    return Err("wasm : `else` hors bloc".into());
+                    return Err(juv_rt::terr!("wasm: `else` outside block", "wasm : `else` hors bloc"));
                 };
                 if !matches!(&out[i], Op::If { .. }) {
-                    return Err("wasm : `else` sans `if`".into());
+                    return Err(juv_rt::terr!("wasm: `else` without `if`", "wasm : `else` sans `if`"));
                 }
                 let mi = out.len();
                 out.push(Op::Else { end: usize::MAX });
@@ -92,7 +92,7 @@ pub fn ops(r: &mut R) -> Result<Vec<Op>, String> {
                 let Some((i, em)) = open.pop() else {
                     out.push(Op::End);
                     if !r.done() {
-                        return Err("wasm : code après `end` final".into());
+                        return Err(juv_rt::terr!("wasm: code after final `end`", "wasm : code après `end` final"));
                     }
                     return Ok(out);
                 };

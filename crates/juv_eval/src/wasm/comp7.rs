@@ -29,8 +29,10 @@ fn import_prov(c: &mut Comp, n: &str, et: u8, p: Prov)
         (0x04, Prov::Comp(b)) => c.comps.push(b),
         (0x03, Prov::Type(t)) => c.tys.push(t),
         _ => {
-            return Err(format!(
-                "import «{n}» : fourniture incompatible (sort {et})"))
+            return Err(juv_rt::terr!(
+                "import \"{n}\": incompatible supply (sort {et})",
+                "import «{n}» : fourniture incompatible (sort {et})"
+            ));
         }
     }
     Ok(())
@@ -46,6 +48,6 @@ fn import_dead(c: &mut Comp, n: &str, et: u8) -> Result<(), String> {
         0x05 => c.cinsts.push(CInst::Inline(Default::default())),
         _ => {}
     }
-    c.note(&format!("import «{n}» sort {et} non fourni"));
+    c.note(&juv_rt::terr!("import \"{n}\" sort {et} not provided", "import «{n}» sort {et} non fourni"));
     Ok(())
 }

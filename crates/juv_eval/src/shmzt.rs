@@ -17,24 +17,24 @@ fn header(name: &str, off: i64, line: u32)
 {
     let (p, cells) = ptr_of(name, line)?;
     if off < 0 || off as usize + 3 > cells {
-        return Err(err(format!("shm_tptr : index {off} hors {cells}"), line));
+        return Err(err(&juv_rt::terr!("shm_tptr: index {off} out of {cells}", "shm_tptr : index {off} hors {cells}"), line));
     }
     let o = off as usize;
     let (tm, dt, nd) = unsafe {
         (*cell(p, o), *cell(p, o + 1), *cell(p, o + 2))
     };
     if tm != TM {
-        return Err(err("shm_tptr : pas un bloc typé ('TM' absent)", line));
+        return Err(err(&juv_rt::terr!("shm_tptr: not a typed block (missing 'TM')", "shm_tptr : pas un bloc typé ('TM' absent)"), line));
     }
     if !(dt == 1 || dt == 2) || nd < 0 || o + 3 + nd as usize > cells {
-        return Err(err("shm_tptr : en-tête corrompu", line));
+        return Err(err(&juv_rt::terr!("shm_tptr: corrupted header", "shm_tptr : en-tête corrompu"), line));
     }
     let dims_total: i64 = (0..nd)
         .map(|k| unsafe { *cell(p, o + 3 + k as usize) })
         .product();
     let base = o + 3 + nd as usize;
     if dims_total < 0 || base + dims_total as usize > cells {
-        return Err(err("shm_tptr : données hors segment", line));
+        return Err(err(&juv_rt::terr!("shm_tptr: data out of segment", "shm_tptr : données hors segment"), line));
     }
     Ok((p, cells, dt, base, nd))
 }

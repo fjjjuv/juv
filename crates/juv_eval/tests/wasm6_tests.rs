@@ -56,7 +56,7 @@ fn try_table_throw() {
     // `throw` sans try → erreur propre « non rattrapée »
     let e = wasm::call(ps, "fails", &[Value::Int(0)], false)
         .unwrap_err();
-    assert!(format!("{e:?}").contains("non rattrapée"), "{e:?}");
+    assert!(format!("{e:?}").contains("uncaught"), "{e:?}");
 }
 
 /// Deux mémoires : mem0 "WXYZ"@0 (data flag 0), mem1 "ABCD"@0

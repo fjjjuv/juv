@@ -79,9 +79,9 @@ pub(super) fn interp(
     match crate::eval_stmt::run_stmt(ctx, env, id) {
         Ok(F::Normal(_)) => Ok(()),
         Ok(F::Return(_)) | Ok(F::TailCall(_)) => {
-            Err(err("return hors fonction", line))
+            Err(err(&juv_rt::terr!("return outside function", "return hors fonction"), line))
         }
-        Ok(_) => Err(err("break/continue hors boucle", line)),
+        Ok(_) => Err(err(&juv_rt::terr!("break/continue outside loop", "break/continue hors boucle"), line)),
         Err(e) => Err(e),
     }
 }
@@ -135,7 +135,7 @@ pub(super) fn loadg(
     let nm = &c.names[i];
     let g0 = vgen();
     let x = cenv.get(nm).or_else(|| ctx.resolve.get(nm).cloned())
-        .ok_or_else(|| err(format!("nom inconnu '{nm}'"), line))?;
+        .ok_or_else(|| err(&juv_rt::terr!("unknown name '{nm}'", "nom inconnu '{nm}'"), line))?;
     // Arms the cache under `home` only; `g0` re-read BEFORE the
     // lookup → a concurrent write invalidates outright.
     if cenv.same_env(&c.home) {

@@ -72,7 +72,7 @@ pub fn capable(
     }
     if impls.is_empty() {
         return Err(EvalError::new(
-            format!("capable '{cap}' : aucune implémentation disponible"),
+            juv_rt::terr!("capable '{cap}': no implementation available", "capable '{cap}' : aucune implémentation disponible"),
             line,
         ));
     }

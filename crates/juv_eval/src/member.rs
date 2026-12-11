@@ -31,12 +31,12 @@ pub fn obj_member(
     let (class, fields) = ctx
         .rt
         .object(obj_idx)
-        .ok_or_else(|| EvalError::new("objet inconnu", line))?;
+        .ok_or_else(|| EvalError::new(juv_rt::terr!("unknown object", "objet inconnu"), line))?;
     if let Some(v) = fields.get_local(name) {
         return Ok(v);
     }
     class_member(ctx, class, name)
-        .ok_or_else(|| EvalError::new(format!("objet sans membre '{name}'"), line))
+        .ok_or_else(|| EvalError::new(juv_rt::terr!("object has no member '{name}'", "objet sans membre '{name}'"), line))
 }
 
 /// `obj.m(args)` → `class.m(obj, args)` (kwargs possible).
@@ -52,7 +52,7 @@ pub fn call_method_named(
     let (class, _) = ctx
         .rt
         .object(obj_idx)
-        .ok_or_else(|| EvalError::new("objet inconnu", line))?;
+        .ok_or_else(|| EvalError::new(juv_rt::terr!("unknown object", "objet inconnu"), line))?;
     let f = class_member(ctx, class, name).ok_or_else(|| {
         EvalError::new(format!("méthode '{name}' inconnue"), line)
     })?;
@@ -73,7 +73,7 @@ pub fn set_field(
     let (_, fields) = ctx
         .rt
         .object(obj_idx)
-        .ok_or_else(|| EvalError::new("objet inconnu", line))?;
+        .ok_or_else(|| EvalError::new(juv_rt::terr!("unknown object", "objet inconnu"), line))?;
     fields.set(name, v);
     Ok(())
 }

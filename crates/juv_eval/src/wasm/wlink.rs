@@ -50,7 +50,7 @@ pub fn glob_val(ix: u32, gidx: u32) -> Option<V> {
 pub fn call_export(ix: u32, nm: &str, args: Vec<V>, depth: u32)
     -> Result<Vec<V>, String>
 {
-    let rc = get(ix).ok_or("wasm : lien vers instance absente")?;
+    let rc = get(ix).ok_or(juv_rt::terr!("wasm: link to missing instance", "wasm : lien vers instance absente"))?;
     let mut st = rc
         .try_lock()
         .map_err(|_| "wasm : réentrance inter-instances")?;
@@ -63,10 +63,10 @@ pub fn call_named(st: &mut Inst, nm: &str, args: Vec<V>, depth: u32)
     -> Result<Vec<V>, String>
 {
     let Some(&(k, g)) = st.m.exps.get(nm) else {
-        return Err(format!("wasm : export « {nm} » absent"));
+        return Err(juv_rt::terr!("wasm: missing export \"{nm}\"", "wasm : export « {nm} » absent"));
     };
     if k != 0 {
-        return Err(format!("wasm : export « {nm} » n'est pas une fonction"));
+        return Err(juv_rt::terr!("wasm: export \"{nm}\" is not a function", "wasm : export « {nm} » n'est pas une fonction"));
     }
     match st.m.local(g as usize) {
         Some(l) => super::run::exec(st, l, args, depth + 1),

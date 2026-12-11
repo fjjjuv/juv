@@ -26,7 +26,7 @@ pub fn js_prop(
     }
     let (Some(v), Some(k)) = (args.first(), args.get(1)) else {
         return Err(EvalError::new(
-            format!("{name}(objet, clé, ..) attendu"),
+            juv_rt::terr!("{name}(object, key, ..) expected", "{name}(objet, clé, ..) attendu"),
             line,
         ));
     };
@@ -37,7 +37,7 @@ pub fn js_prop(
             let (class, f) = ctx
                 .rt
                 .object(*o)
-                .ok_or_else(|| EvalError::new("objet inconnu", line))?;
+                .ok_or_else(|| EvalError::new(juv_rt::terr!("unknown object", "objet inconnu"), line))?;
             let key = match k {
                 Value::Str(s) => s.clone(),
                 other => format!("{other}"),
@@ -143,7 +143,7 @@ pub fn js_prop(
         }),
         // `null.x`/`undefined[i]` JS → TypeError (try/catch).
         Value::None => Err(EvalError::new(
-            format!("propriété `{k}` sur none"), line)),
+            juv_rt::terr!("property `{k}` on none", "propriété `{k}` sur none"), line)),
         _ => Ok(def),
     }
 }

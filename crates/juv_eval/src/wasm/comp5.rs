@@ -33,7 +33,7 @@ fn deftype(s: &mut R) -> Result<CTy, String> {
             Ok(CTy::Other)
         }
         0x41 | 0x42 => {
-            Err("type component/instance : sec 7 limitée aux functypes"
+            Err(juv_rt::terr!("type component/instance: sec 7 limited to functypes", "type component/instance : sec 7 limitée aux functypes")
                 .into())
         }
         b => Err(format!("composant : deftype {b:#x}")),
@@ -52,7 +52,7 @@ fn functype(s: &mut R) -> Result<CTy, String> {
         0x00 => Some(super::comp12::valtype(s)?),
         0x01 => {
             if s.u8()? != 0x00 {
-                return Err("resultlist : byte attendu".into());
+                return Err(juv_rt::terr!("resultlist: byte expected", "resultlist : byte attendu"));
             }
             None
         }

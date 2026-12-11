@@ -9,7 +9,7 @@ pub fn sat(s: u32, vs: &mut Vec<V>) -> Result<(), String> {
     let f = match vs.pop() {
         Some(V::F32(x)) => x as f64,
         Some(V::F64(x)) => x,
-        _ => return Err("wasm : trunc_sat flottant attendu".into()),
+        _ => return Err(juv_rt::terr!("wasm: float trunc_sat expected", "wasm : trunc_sat flottant attendu")),
     };
     let (w64, lo, hi): (bool, i128, i128) = match s {
         0 | 2 => (false, i32::MIN.into(), i32::MAX.into()),

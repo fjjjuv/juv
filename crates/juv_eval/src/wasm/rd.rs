@@ -38,7 +38,7 @@ impl<'a> R<'a> {
             }
             s += 7;
             if s > 35 {
-                return Err("wasm : leb u32 invalide".into());
+                return Err(juv_rt::terr!("wasm: invalid leb u32", "wasm : leb u32 invalide"));
             }
         }
     }
@@ -56,7 +56,7 @@ impl<'a> R<'a> {
                 return Ok(v);
             }
             if s > 70 {
-                return Err("wasm : leb i64 invalide".into());
+                return Err(juv_rt::terr!("wasm: invalid leb i64", "wasm : leb i64 invalide"));
             }
         }
     }
@@ -86,7 +86,7 @@ impl<'a> R<'a> {
     pub fn name(&mut self) -> Result<String, String> {
         let n = self.u32()? as usize;
         let b = self.bytes(n)?;
-        String::from_utf8(b.to_vec()).map_err(|_| "wasm : nom non utf-8".into())
+        String::from_utf8(b.to_vec()).map_err(|_| juv_rt::terr!("wasm: non-utf-8 name", "wasm : nom non utf-8"))
     }
     /// Section: `id u32size payload` → payload slice.
     pub fn section(&mut self) -> Result<(u8, &'a [u8]), String> {

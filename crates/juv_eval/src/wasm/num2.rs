@@ -8,7 +8,12 @@ macro_rules! pi {
     ($vs:ident, $T:ident) => {
         match $vs.pop() {
             Some(V::$T(i)) => i,
-            _ => return Err(concat!("wasm : ", stringify!($T), " attendu").into()),
+            _ => {
+                return Err(juv_rt::lang::t(
+                    concat!("wasm: ", stringify!($T), " expected"),
+                    concat!("wasm : ", stringify!($T), " attendu"),
+                ).into());
+            }
         }
     };
 }
@@ -83,7 +88,7 @@ pub fn f64op(op: u8, vs: &mut Vec<V>) -> Result<V, String> {
 /// `f` → bounded int, NaN/infinite/out-of-bounds = trap.
 fn trunc_f(f: f64, lo: f64, hi: f64) -> Result<i64, String> {
     if f.is_nan() || f.is_infinite() || f < lo || f > hi {
-        return Err("wasm : troncature hors bornes".into());
+        return Err(juv_rt::terr!("wasm: truncation out of bounds", "wasm : troncature hors bornes"));
     }
     Ok(f.trunc() as i64)
 }

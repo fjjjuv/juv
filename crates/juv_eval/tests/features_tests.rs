@@ -24,7 +24,7 @@ fn index_on_string() {
 
 #[test]
 fn index_out_of_bounds_errors() {
-    assert!(run("xs = [1]\nprint(xs[5])\n").unwrap_err().contains("hors limites"));
+    assert!(run("xs = [1]\nprint(xs[5])\n").unwrap_err().contains("out of bounds"));
 }
 
 #[test]

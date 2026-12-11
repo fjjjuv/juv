@@ -36,7 +36,7 @@ pub fn exec(st: &mut Inst, fidx: usize, args: Vec<V>, depth: u32)
     -> Result<Vec<V>, String>
 {
     if depth > 512 {
-        return Err("wasm : profondeur d'appel > 512".into());
+        return Err(juv_rt::terr!("wasm: call depth > 512", "wasm : profondeur d'appel > 512"));
     }
     let f = &st.m.fns[fidx];
     let nres = st.m.tys[f.ty as usize].1.len();
@@ -106,7 +106,7 @@ pub fn exec(st: &mut Inst, fidx: usize, args: Vec<V>, depth: u32)
                 let i = super::ops::pop_i32(&mut vs)? as usize;
                 let g = *st.tab.get(i)
                     .filter(|g| **g != u32::MAX)
-                    .ok_or("wasm : call_indirect nul/OOB")?;
+                    .ok_or(juv_rt::terr!("wasm: call_indirect null/OOB", "wasm : call_indirect nul/OOB"))?;
                 if st.m.fn_ty(g as usize) != *ty {
                     return Err("wasm : call_indirect signature".into());
                 }
@@ -130,7 +130,7 @@ pub fn exec(st: &mut Inst, fidx: usize, args: Vec<V>, depth: u32)
         pc += 1;
     }
     if vs.len() < nres {
-        return Err("wasm : pile courte en retour".into());
+        return Err(juv_rt::terr!("wasm: short stack on return", "wasm : pile courte en retour"));
     }
     Ok(vs.split_off(vs.len() - nres))
 }

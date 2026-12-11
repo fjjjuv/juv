@@ -29,14 +29,14 @@ pub(super) fn scan(
             if d == dims.len() {
                 dims.push(l.len());
             } else if dims[d] != l.len() {
-                return Err(err("shm_put_t : liste non rectangulaire", line));
+                return Err(err(&juv_rt::terr!("shm_put_t: non-rectangular list", "shm_put_t : liste non rectangulaire"), line));
             }
             for x in l.iter() {
                 scan(x, dims, d + 1, dt, line)?;
             }
             Ok(())
         }
-        _ => Err(err("shm_put_t : tenseur rectangulaire attendu", line)),
+        _ => Err(err(&juv_rt::terr!("shm_put_t: rectangular tensor expected", "shm_put_t : tenseur rectangulaire attendu"), line)),
     }
 }
 
@@ -63,24 +63,24 @@ pub(super) fn fill(v: &Value, d: usize, nd: usize, dt: i64, data: &mut Vec<i64>)
 pub fn get_t(name: &str, off: i64, line: u32) -> Result<Value, EvalError> {
     let (p, cells) = ptr_of(name, line)?;
     if off < 0 || off as usize + 3 > cells {
-        return Err(err(format!("shm_get_t : index {off} hors {cells}"), line));
+        return Err(err(&juv_rt::terr!("shm_get_t: index {off} out of {cells}", "shm_get_t : index {off} hors {cells}"), line));
     }
     let o = off as usize;
     let (tm, dt, nd) = unsafe {
         (*cell(p, o), *cell(p, o + 1), *cell(p, o + 2))
     };
     if tm != TM {
-        return Err(err("shm_get_t : pas un bloc typé ('TM' absent)", line));
+        return Err(err(&juv_rt::terr!("shm_get_t: not a typed block (missing 'TM')", "shm_get_t : pas un bloc typé ('TM' absent)"), line));
     }
     if !(dt == 1 || dt == 2) || nd < 0 || o + 3 + nd as usize > cells {
-        return Err(err("shm_get_t : en-tête corrompu", line));
+        return Err(err(&juv_rt::terr!("shm_get_t: corrupted header", "shm_get_t : en-tête corrompu"), line));
     }
     let dims: Vec<usize> = (0..nd as usize)
         .map(|k| unsafe { *cell(p, o + 3 + k) } as usize)
         .collect();
     let total: usize = dims.iter().product();
     if o + 3 + dims.len() + total > cells {
-        return Err(err("shm_get_t : données hors segment", line));
+        return Err(err(&juv_rt::terr!("shm_get_t: data out of segment", "shm_get_t : données hors segment"), line));
     }
     let base = o + 3 + dims.len();
     let mut it = (0..total).map(|k| unsafe { *cell(p, base + k) });

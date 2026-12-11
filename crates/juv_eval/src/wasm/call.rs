@@ -37,13 +37,13 @@ pub fn call_st(st: &mut Inst, f: &str, a: &[Value], wstr: bool)
     -> Result<Json, EvalError>
 {
     let Some(&(0, idx)) = st.m.exps.get(f) else {
-        return Err(EvalError::new(format!("wasm : export « {f} » absent"), 0));
+        return Err(EvalError::new(juv_rt::terr!("wasm: missing export \"{f}\"", "wasm : export « {f} » absent"), 0));
     };
     let ty = st.m.fn_ty(idx as usize);
     let (ps, _) = st.m.tys[ty as usize].clone();
     if ps.len() != a.len() {
         return Err(EvalError::new(
-            format!("wasm : « {f} » attend {} args", ps.len()), 0));
+            juv_rt::terr!("wasm: \"{f}\" expects {} args", "wasm : « {f} » attend {} args", ps.len()), 0));
     }
     let args = ps.iter().zip(a).map(|(t, v)| super::run3::arg_of(v, *t))
         .collect::<Result<Vec<_>, _>>().map_err(|e| EvalError::new(e, 0))?;
@@ -54,16 +54,16 @@ pub fn call_st(st: &mut Inst, f: &str, a: &[Value], wstr: bool)
     .map_err(|e| EvalError::new(e, 0))?;
     if wstr {
         let Some(V::I32(p)) = out.first() else {
-            return Err(EvalError::new("wasm : -> str attend un i32 ptr", 0));
+            return Err(EvalError::new(juv_rt::terr!("wasm: -> str expects an i32 ptr", "wasm : -> str attend un i32 ptr"), 0));
         };
         let p = *p as usize;
         let mem = st.mems.get(0).ok_or(
-            EvalError::new("wasm : mémoire absente", 0))?;
+            EvalError::new(juv_rt::terr!("wasm: missing memory", "wasm : mémoire absente"), 0))?;
         if p >= mem.len() {
-            return Err(EvalError::new("wasm : pointeur hors mémoire", 0));
+            return Err(EvalError::new(juv_rt::terr!("wasm: pointer out of memory", "wasm : pointeur hors mémoire"), 0));
         }
         let e = p + mem[p..].iter().position(|b| *b == 0).ok_or(
-            EvalError::new("wasm : chaîne sans NUL (mémoire)", 0))?;
+            EvalError::new(juv_rt::terr!("wasm: string without NUL (memory)", "wasm : chaîne sans NUL (mémoire)"), 0))?;
         return Ok(Json::Str(
             String::from_utf8_lossy(&mem[p..e]).into_owned()));
     }

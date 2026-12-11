@@ -8,7 +8,7 @@ use super::run::Inst;
 pub fn pop_i32(vs: &mut Vec<V>) -> Result<i32, String> {
     match vs.pop() {
         Some(V::I32(i)) => Ok(i),
-        _ => Err("wasm : i32 attendu".into()),
+        _ => Err(juv_rt::terr!("wasm: i32 expected", "wasm : i32 attendu")),
     }
 }
 
@@ -18,10 +18,10 @@ pub fn step(st: &mut Inst, op: &Op, vs: &mut Vec<V>, loc: &mut Vec<V>)
 {
     match op {
         Op::LGet(i) => vs.push(loc[*i as usize]),
-        Op::LSet(i) => loc[*i as usize] = vs.pop().ok_or("wasm : pile vide")?,
-        Op::LTee(i) => loc[*i as usize] = *vs.last().ok_or("wasm : pile vide")?,
+        Op::LSet(i) => loc[*i as usize] = vs.pop().ok_or(juv_rt::terr!("wasm: empty stack", "wasm : pile vide"))?,
+        Op::LTee(i) => loc[*i as usize] = *vs.last().ok_or(juv_rt::terr!("wasm: empty stack", "wasm : pile vide"))?,
         Op::GGet(i) => vs.push(st.globs[*i as usize]),
-        Op::GSet(i) => st.globs[*i as usize] = vs.pop().ok_or("wasm : pile vide")?,
+        Op::GSet(i) => st.globs[*i as usize] = vs.pop().ok_or(juv_rt::terr!("wasm: empty stack", "wasm : pile vide"))?,
         Op::I32C(v) => vs.push(V::I32(*v)),
         Op::I64C(v) => vs.push(V::I64(*v)),
         Op::F32C(v) => vs.push(V::F32(*v)),
@@ -31,8 +31,8 @@ pub fn step(st: &mut Inst, op: &Op, vs: &mut Vec<V>, loc: &mut Vec<V>)
         }
         Op::Sel => {
             let c = pop_i32(vs)?;
-            let b = vs.pop().ok_or("wasm : pile vide")?;
-            let a = vs.pop().ok_or("wasm : pile vide")?;
+            let b = vs.pop().ok_or(juv_rt::terr!("wasm: empty stack", "wasm : pile vide"))?;
+            let a = vs.pop().ok_or(juv_rt::terr!("wasm: empty stack", "wasm : pile vide"))?;
             vs.push(if c != 0 { a } else { b });
         }
         Op::I32(_) | Op::I64(_) | Op::F32(_) | Op::F64(_) => {

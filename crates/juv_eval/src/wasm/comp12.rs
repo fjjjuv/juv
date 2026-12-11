@@ -9,7 +9,7 @@ use super::comp0::str_of;
 /// `defvaltype` is in `comp12` (150 rule).
 pub fn valtype(s: &mut R) -> Result<CT, String> {
     if s.i >= s.b.len() {
-        return Err("valtype : fin de section".into());
+        return Err(juv_rt::terr!("valtype: end of section", "valtype : fin de section"));
     }
     let b = s.b[s.i];
     if b < 0x63 || b >= 0x80 {
@@ -55,7 +55,7 @@ pub fn defvaltype(s: &mut R, b: u8) -> Result<(), String> {
                     valtype(s)?;
                 }
                 if s.u8()? != 0x00 {
-                    return Err("variant : case byte attendu".into());
+                    return Err(juv_rt::terr!("variant: case byte expected", "variant : case byte attendu"));
                 }
             }
         }

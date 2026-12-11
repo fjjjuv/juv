@@ -68,7 +68,7 @@ fn hof(
             let mut it2 = items.into_iter();
             let mut acc = it2
                 .next()
-                .ok_or_else(|| EvalError::new("reduce sur itérable vide", line))?;
+                .ok_or_else(|| EvalError::new(juv_rt::terr!("reduce on empty iterable", "reduce sur itérable vide"), line))?;
             for v in it2 {
                 acc = call_fn(ctx, env, f.clone(), vec![acc, v], line)?;
             }

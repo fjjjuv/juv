@@ -32,13 +32,13 @@ pub fn marshal_struct(
         .collect();
     if keys.len() != it.len() {
         return Err(EvalError::new(
-            format!("{name} : dict non passable en FFI (clés str requises)"),
+            juv_rt::terr!("{name}: dict not FFI-passable (str keys required)", "{name} : dict non passable en FFI (clés str requises)"),
             line,
         ));
     }
     let Some((sn, fs)) = juv_cgen::struct_for_keys(&keys) else {
         return Err(EvalError::new(
-            format!("{name} : aucun struct déclaré pour les champs {keys:?}"),
+            juv_rt::terr!("{name}: no struct declared for fields {keys:?}", "{name} : aucun struct déclaré pour les champs {keys:?}"),
             line,
         ));
     };
@@ -57,15 +57,15 @@ pub fn marshal_struct(
                 }
                 Err(_) => {
                     return Err(EvalError::new(
-                        format!("{name} : champ {f}.{sn} avec NUL interne"),
+                        juv_rt::terr!("{name}: field {f}.{sn} with interior NUL", "{name} : champ {f}.{sn} avec NUL interne"),
                         line,
                     ))
                 }
             },
             _ => {
                 return Err(EvalError::new(
-                    format!(
-                        "{name} : champ {f}.{sn} — type {} non passable",
+                    juv_rt::terr!(
+                        "{name}: field {f}.{sn} — type {} not passable", "{name} : champ {f}.{sn} — type {} non passable",
                         v.type_name()
                     ),
                     line,
@@ -86,7 +86,7 @@ pub fn decode_struct(
 ) -> Result<Value, EvalError> {
     let Some(fs) = juv_cgen::struct_fields(sn) else {
         return Err(EvalError::new(
-            format!("struct « {sn} » non déclaré"),
+            juv_rt::terr!("struct \"{sn}\" not declared", "struct « {sn} » non déclaré"),
             line,
         ));
     };

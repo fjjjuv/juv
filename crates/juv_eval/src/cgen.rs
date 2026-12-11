@@ -67,8 +67,12 @@ pub fn crystal_codegen(g: &Graph, root: NodeId, lib_path: &Path) -> usize {
                 ptys.insert(f.name.clone(), t);
             } else if f.static_ {
                 eprintln!(
-                    "[@static] '{}' : pas de signature monomorphe tracée",
-                    f.name
+                    "{}",
+                    juv_rt::terr!(
+                        "[@static] '{}': no traced monomorphic signature",
+                        "[@static] '{}' : pas de signature monomorphe tracée",
+                        f.name
+                    )
                 );
             }
         }

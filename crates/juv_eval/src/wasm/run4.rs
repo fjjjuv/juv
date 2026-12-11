@@ -18,7 +18,7 @@ pub struct Ctl {
 pub fn br(ctl: &mut Vec<Ctl>, vs: &mut Vec<V>, l: u32) -> Result<usize, String> {
     let n = ctl.len();
     if l as usize >= n {
-        return Err("wasm : br hors labels".into());
+        return Err(juv_rt::terr!("wasm: br outside labels", "wasm : br hors labels"));
     }
     let (lo, st, end, res, keep) = {
         let c = &ctl[n - 1 - l as usize];
@@ -46,7 +46,7 @@ pub fn throw(st: &Inst, ctl: &mut Vec<Ctl>, vs: &mut Vec<V>, t: u32)
     let ty = st.m.tags[t as usize] as usize;
     let (ps, _) = st.m.tys[ty].clone();
     if vs.len() < ps.len() {
-        return Err("wasm : pile courte (throw)".into());
+        return Err(juv_rt::terr!("wasm: short stack (throw)", "wasm : pile courte (throw)"));
     }
     let pay: Vec<V> = vs.split_off(vs.len() - ps.len());
     let n = ctl.len();
@@ -59,5 +59,5 @@ pub fn throw(st: &Inst, ctl: &mut Vec<Ctl>, vs: &mut Vec<V>, t: u32)
             return br(ctl, vs, (n - 1 - k) as u32 + l);
         }
     }
-    Err("wasm : exception non rattrapée".into())
+    Err(juv_rt::terr!("wasm: uncaught exception", "wasm : exception non rattrapée"))
 }

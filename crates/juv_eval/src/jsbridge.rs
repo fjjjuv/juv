@@ -44,7 +44,7 @@ pub fn register_js(
     };
     if !ok(module) || !ok(name) {
         return Err(EvalError::new(
-            format!("foreign node : nom invalide « {module} »/« {name} »"),
+            juv_rt::terr!("foreign node: invalid name \"{module}\"/\"{name}\"", "foreign node : nom invalide « {module} »/« {name} »"),
             line,
         ));
     }
@@ -54,8 +54,8 @@ pub fn register_js(
         "int" | "float" | "bool" | "str" | "none" | "list" | "any"
     ) {
         return Err(EvalError::new(
-            format!(
-                "foreign node : retour inconnu « {rt} » (int/float/bool/str/none/list/any)"
+            juv_rt::terr!(
+                "foreign node: unknown return \"{rt}\" (int/float/bool/str/none/list/any)", "foreign node : retour inconnu « {rt} » (int/float/bool/str/none/list/any)"
             ),
             line,
         ));
@@ -78,13 +78,13 @@ pub fn register_wasm(
 ) -> Result<(), EvalError> {
     if !path.ends_with(".wasm") || !std::path::Path::new(path).is_file() {
         return Err(EvalError::new(
-            format!("foreign wasm : fichier « {path} » introuvable"),
+            juv_rt::terr!("foreign wasm: file \"{path}\" not found", "foreign wasm : fichier « {path} » introuvable"),
             line,
         ));
     }
     if name.is_empty() || !name.chars().all(|c| c.is_alphanumeric() || c == '_') {
         return Err(EvalError::new(
-            format!("foreign wasm : export invalide « {name} »"),
+            juv_rt::terr!("foreign wasm: invalid export \"{name}\"", "foreign wasm : export invalide « {name} »"),
             line,
         ));
     }
@@ -94,7 +94,7 @@ pub fn register_wasm(
         "int" | "float" | "bool" | "str" | "none" | "any"
     ) {
         return Err(EvalError::new(
-            format!("foreign wasm : retour inconnu « {rt} » (int/float/bool/str/none/any)"),
+            juv_rt::terr!("foreign wasm: unknown return \"{rt}\" (int/float/bool/str/none/any)", "foreign wasm : retour inconnu « {rt} » (int/float/bool/str/none/any)"),
             line,
         ));
     }
@@ -121,7 +121,7 @@ pub fn call_js(
     Some((|| {
         if args.len() != arity {
             return Err(EvalError::new(
-                format!("{name} : attendu {arity} args, reçu {}", args.len()),
+                juv_rt::terr!("{name}: expected {arity} args, got {}", "{name} : attendu {arity} args, reçu {}", args.len()),
                 line,
             ));
         }

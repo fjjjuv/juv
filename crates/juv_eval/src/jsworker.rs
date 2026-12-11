@@ -50,7 +50,7 @@ catch(e){console.log(JSON.stringify({ok:false,e:e.name+': '+e.message}))}});"#;
 
 fn spawn() -> Result<Worker, EvalError> {
     let exe = js_exe()
-        .ok_or_else(|| EvalError::new("foreign node : runtime `node` introuvable", 0))?;
+        .ok_or_else(|| EvalError::new(juv_rt::terr!("foreign node: `node` runtime not found", "foreign node : runtime `node` introuvable"), 0))?;
     Worker::spawn({
         let mut c = Command::new(exe);
         c.args(["-e", JSSCRIPT]);
@@ -70,7 +70,7 @@ pub fn call(m: &str, f: &str, a: &[Value], line: u32) -> Result<Json, EvalError>
 }
 
 /// T2 — export wasm `path.f(args)` → `Json` brut. Args = nombres
-/// JSON (i64 > 2^53 perd en précision — limite du pont v0).
+/// JSON (i64 > 2^53 loses precision — v0 bridge limit).
 /// `wstr`: `-> str` = i32 pointer to NUL-terminated string in
 /// the instance's memory — **house host only** (Node has no
 /// memory access: failure → direct error).
@@ -88,7 +88,7 @@ pub fn call_wasm(
         Err(e) => {
             if wstr || js_exe().is_none() {
                 return Err(EvalError::new(
-                    format!("{} (node introuvable)", e.msg),
+                    juv_rt::terr!("{} (node not found)", "{} (node introuvable)", e.msg),
                     line,
                 ));
             }
@@ -103,7 +103,7 @@ pub fn call_wasm(
     roundtrip(&W, spawn, &r, f, "js", "wasm", line)
 }
 
-/// `O[id].name` → `Json` brut (propriété, chemins pointés OK).
+/// `O[id].name` → raw `Json` (property, dotted paths OK).
 pub fn get_prop(id: i64, name: &str, line: u32) -> Result<Json, EvalError> {
     let r = format!("{{\"h\":{id},\"g\":{}}}", json_str(name));
     roundtrip(&W, spawn, &r, name, "js", "node", line)

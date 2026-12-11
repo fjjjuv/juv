@@ -8,7 +8,7 @@ use super::run::Inst;
 
 /// `mems[i]` or error.
 fn mat(mems: &mut [Vec<u8>], i: u32) -> Result<&mut Vec<u8>, String> {
-    mems.get_mut(i as usize).ok_or("wasm : mémoire inconnue".into())
+    mems.get_mut(i as usize).ok_or(juv_rt::terr!("wasm: unknown memory", "wasm : mémoire inconnue"))
 }
 
 /// Executes a bulk-memory op — `op` is `MemInit`/`DataDrop`/
@@ -23,19 +23,19 @@ pub fn bulk(st: &mut Inst, op: &Op, vs: &mut Vec<V>)
             let d = pop_i32(vs)? as usize;
             let seg = st.pdata.get(*e as usize)
                 .and_then(|p| p.as_ref())
-                .ok_or("wasm : data segment libéré/invalide")?;
+                .ok_or(juv_rt::terr!("wasm: data segment dropped/invalid", "wasm : data segment libéré/invalide"))?;
             if s.checked_add(n).is_none_or(|e| e > seg.len()) {
-                return Err("wasm : memory.init hors limites".into());
+                return Err(juv_rt::terr!("wasm: memory.init out of bounds", "wasm : memory.init hors limites"));
             }
             let mem = mat(&mut st.mems, *mi)?;
             if d.checked_add(n).is_none_or(|e| e > mem.len()) {
-                return Err("wasm : memory.init hors limites".into());
+                return Err(juv_rt::terr!("wasm: memory.init out of bounds", "wasm : memory.init hors limites"));
             }
             mem[d..d + n].copy_from_slice(&seg[s..s + n]);
         }
         Op::DataDrop(e) => {
             *st.pdata.get_mut(*e as usize)
-                .ok_or("wasm : data.drop index invalide")? = None;
+                .ok_or(juv_rt::terr!("wasm: invalid data.drop index", "wasm : data.drop index invalide"))? = None;
         }
         Op::MemCopy(dm, sm) => {
             let n = pop_i32(vs)? as usize;
@@ -47,19 +47,19 @@ pub fn bulk(st: &mut Inst, op: &Op, vs: &mut Vec<V>)
                 if s.checked_add(n).is_none_or(|e| e > mem.len())
                     || d.checked_add(n).is_none_or(|e| e > mem.len())
                 {
-                    return Err("wasm : memory.copy hors limites".into());
+                    return Err(juv_rt::terr!("wasm: memory.copy out of bounds", "wasm : memory.copy hors limites"));
                 }
                 mem.copy_within(s..s + n, d);
             } else {
                 let src = st.mems.get(sm as usize)
-                    .ok_or("wasm : mémoire inconnue")?;
+                    .ok_or(juv_rt::terr!("wasm: unknown memory", "wasm : mémoire inconnue"))?;
                 if s.checked_add(n).is_none_or(|e| e > src.len()) {
-                    return Err("wasm : memory.copy hors limites".into());
+                    return Err(juv_rt::terr!("wasm: memory.copy out of bounds", "wasm : memory.copy hors limites"));
                 }
                 let tmp = src[s..s + n].to_vec();
                 let dst = mat(&mut st.mems, dm)?;
                 if d.checked_add(n).is_none_or(|e| e > dst.len()) {
-                    return Err("wasm : memory.copy hors limites".into());
+                    return Err(juv_rt::terr!("wasm: memory.copy out of bounds", "wasm : memory.copy hors limites"));
                 }
                 dst[d..d + n].copy_from_slice(&tmp);
             }
@@ -70,7 +70,7 @@ pub fn bulk(st: &mut Inst, op: &Op, vs: &mut Vec<V>)
             let d = pop_i32(vs)? as usize;
             let mem = mat(&mut st.mems, *mi)?;
             if d.checked_add(n).is_none_or(|e| e > mem.len()) {
-                return Err("wasm : memory.fill hors limites".into());
+                return Err(juv_rt::terr!("wasm: memory.fill out of bounds", "wasm : memory.fill hors limites"));
             }
             mem[d..d + n].fill(v);
         }

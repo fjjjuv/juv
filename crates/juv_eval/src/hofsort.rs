@@ -46,7 +46,7 @@ pub fn sorted_named(
             "reverse" => rev = v.truthy(),
             _ => {
                 return Err(EvalError::new(
-                    format!("sorted : kwarg inconnu '{n}'"),
+                    juv_rt::terr!("sorted: unknown kwarg '{n}'", "sorted : kwarg inconnu '{n}'"),
                     line,
                 ));
             }
@@ -54,7 +54,7 @@ pub fn sorted_named(
     }
     let [it] = args else {
         return Err(EvalError::new(
-            "sorted attend 1 arg positionnel + kwargs key/reverse",
+            juv_rt::terr!("sorted expects 1 positional arg + key/reverse kwargs", "sorted attend 1 arg positionnel + kwargs key/reverse"),
             line,
         ));
     };
@@ -70,7 +70,7 @@ pub fn sorted_named(
                 line,
             )?;
             let Value::List(l) = v else {
-                return Err(EvalError::new("sorted : résultat inattendu", line));
+                return Err(EvalError::new(juv_rt::terr!("sorted: unexpected result", "sorted : résultat inattendu"), line));
             };
             let out = l.lock().unwrap().clone();
             out

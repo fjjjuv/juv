@@ -9,31 +9,31 @@ use crate::value::Value;
 /// `Json` → `Value` by the function's declared `-> ty`.
 pub fn to_value(j: Json, ret: &str, name: &str, line: u32) -> Result<Value, EvalError> {
     let err = |w: &str| {
-        EvalError::new(format!("{name} : retour Python {w}, attendu {ret}"), line)
+        EvalError::new(juv_rt::terr!("{name}: Python returned {w}, expected {ret}", "{name} : retour Python {w}, attendu {ret}"), line)
     };
     Ok(match ret {
         "int" => match j {
             Json::Num(n) if n.fract() == 0.0 => Value::Int(n as i64),
             Json::Bool(b) => Value::Int(b as i64),
-            _ => return Err(err("non-entier")),
+            _ => return Err(err(&juv_rt::terr!("non-integer", "non-entier"))),
         },
         "float" => match j {
             Json::Num(n) => Value::Float(n),
             Json::Bool(b) => Value::Float(b as u8 as f64),
-            _ => return Err(err("non-numérique")),
+            _ => return Err(err(&juv_rt::terr!("non-numeric", "non-numérique"))),
         },
         "bool" => match j {
             Json::Bool(b) => Value::Bool(b),
-            _ => return Err(err("non-booléen")),
+            _ => return Err(err(&juv_rt::terr!("non-boolean", "non-booléen"))),
         },
         "str" => match j {
             Json::Str(s) => Value::Str(s),
-            _ => return Err(err("non-chaîne")),
+            _ => return Err(err(&juv_rt::terr!("non-string", "non-chaîne"))),
         },
         "none" => Value::None,
         "list" => match j {
             Json::Arr(xs) => Value::list(xs.into_iter().map(auto).collect()),
-            _ => return Err(err("non-liste")),
+            _ => return Err(err(&juv_rt::terr!("non-list", "non-liste"))),
         },
         // `any`: shape dictated by the data itself
         _ => auto(j),

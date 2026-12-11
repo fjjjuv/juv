@@ -25,7 +25,7 @@ pub fn put_blk(
     let (p, cells) = ptr_of(name, line)?;
     if off < 0 || off as usize + 1 + xs.len() > cells {
         return Err(err(
-            format!("shm_put bloc : {} ints hors {cells}", xs.len()),
+            juv_rt::terr!("shm_put block: {} ints out of {cells}", "shm_put bloc : {} ints hors {cells}", xs.len()),
             line,
         ));
     }
@@ -33,7 +33,7 @@ pub fn put_blk(
         *((p + 64 + 8 * off as usize) as *mut i64) = xs.len() as i64;
         for (k, v) in xs.iter().enumerate() {
             let Value::Int(i) = v else {
-                return Err(err("shm_put bloc : list<int> attendu", line));
+                return Err(err(&juv_rt::terr!("shm_put block: list<int> expected", "shm_put bloc : list<int> attendu"), line));
             };
             *((p + 64 + 8 * (off as usize + 1 + k)) as *mut i64) = *i;
         }
@@ -47,7 +47,7 @@ pub fn put_blk(
 pub fn get_blk(name: &str, off: i64, line: u32) -> Result<Value, EvalError> {
     let (p, cells) = ptr_of(name, line)?;
     if off < 0 || off as usize >= cells {
-        return Err(err(format!("shm_getlist : index {off} hors {cells}"), line));
+        return Err(err(&juv_rt::terr!("shm_getlist: index {off} out of {cells}", "shm_getlist : index {off} hors {cells}"), line));
     }
     let n = unsafe { *((p + 64 + 8 * off as usize) as *const i64) };
     if n < 0 || off as usize + 1 + n as usize > cells {
@@ -67,7 +67,7 @@ pub fn get_blk(name: &str, off: i64, line: u32) -> Result<Value, EvalError> {
 pub fn put(name: &str, i: i64, v: i64, line: u32) -> Result<Value, EvalError> {
     let (p, cells) = ptr_of(name, line)?;
     if i < 0 || i as usize >= cells {
-        return Err(err(format!("shm_put : index {i} hors {cells}"), line));
+        return Err(err(&juv_rt::terr!("shm_put: index {i} out of {cells}", "shm_put : index {i} hors {cells}"), line));
     }
     unsafe { *((p + 64 + 8 * i as usize) as *mut i64) = v };
     Ok(Value::None)
@@ -77,7 +77,7 @@ pub fn put(name: &str, i: i64, v: i64, line: u32) -> Result<Value, EvalError> {
 pub fn get(name: &str, i: i64, line: u32) -> Result<Value, EvalError> {
     let (p, cells) = ptr_of(name, line)?;
     if i < 0 || i as usize >= cells {
-        return Err(err(format!("shm_get : index {i} hors {cells}"), line));
+        return Err(err(&juv_rt::terr!("shm_get: index {i} out of {cells}", "shm_get : index {i} hors {cells}"), line));
     }
     Ok(Value::Int(unsafe {
         *((p + 64 + 8 * i as usize) as *const i64)
@@ -90,7 +90,7 @@ pub fn get(name: &str, i: i64, line: u32) -> Result<Value, EvalError> {
 /// Returns the number of remaining attachments.
 pub fn close(name: &str, line: u32) -> Result<Value, EvalError> {
     let Some((h, p, _c)) = table().remove(name) else {
-        return Err(err(format!("shm_close '{name}' : non attaché"), line));
+        return Err(err(&juv_rt::terr!("shm_close '{name}': not attached", "shm_close '{name}' : non attaché"), line));
     };
     crate::shmt::drop_pid(p);
     let left = refcnt(p).fetch_sub(1, Ordering::Relaxed) - 1;
@@ -109,14 +109,14 @@ pub fn refs(name: &str, line: u32) -> Result<Value, EvalError> {
         return Ok(Value::Int(refcnt(p).load(Ordering::Relaxed) as i64));
     }
     let Some((_h, p1)) = os::map(name, 64, false) else {
-        return Err(err(format!("shm '{name}' : segment absent"), line));
+        return Err(err(&juv_rt::terr!("shm '{name}': missing segment", "shm '{name}' : segment absent"), line));
     };
     let ok = unsafe { *(p1 as *const u32) } == 0x4D48534A;
     let r = if ok { unsafe { *((p1 + 16) as *const i64) } } else { -1 };
     os::unmap(p1);
     os::closeh(_h);
     if !ok {
-        return Err(err(format!("shm '{name}' : segment invalide"), line));
+        return Err(err(&juv_rt::terr!("shm '{name}': invalid segment", "shm '{name}' : segment invalide"), line));
     }
     Ok(Value::Int(r))
 }
@@ -129,7 +129,7 @@ pub fn free(name: &str, line: u32) -> Result<Value, EvalError> {
     // Probe first: absent → error; Windows: after the local
     // close the object may die — the probe must come first.
     let Some((_h, p1)) = os::map(name, 64, false) else {
-        return Err(err(format!("shm_free '{name}' : segment absent"), line));
+        return Err(err(&juv_rt::terr!("shm_free '{name}': missing segment", "shm_free '{name}' : segment absent"), line));
     };
     os::unmap(p1);
     os::closeh(_h);

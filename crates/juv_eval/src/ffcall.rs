@@ -36,7 +36,7 @@ pub fn call_foreign(
     };
     if args.len() != arity {
         return Some(Err(EvalError::new(
-            format!("{name} : attendu {arity} args, reçu {}", args.len()),
+            juv_rt::terr!("{name}: expected {arity} args, got {}", "{name} : attendu {arity} args, reçu {}", args.len()),
             line,
         )));
     }
@@ -59,7 +59,7 @@ pub fn call_foreign(
                 }
                 Err(_) => {
                     return Some(Err(EvalError::new(
-                        format!("{name} : string avec NUL interne"),
+                        juv_rt::terr!("{name}: string with interior NUL", "{name} : string avec NUL interne"),
                         line,
                     )))
                 }
@@ -72,7 +72,7 @@ pub fn call_foreign(
                 );
                 if !it.is_empty() && !all_i && !all_f {
                     return Some(Err(EvalError::new(
-                        format!("{name} : liste non homogène (int/float requis)"),
+                        juv_rt::terr!("{name}: non-homogeneous list (int/float required)", "{name} : liste non homogène (int/float requis)"),
                         line,
                     )));
                 }
@@ -114,7 +114,7 @@ pub fn call_foreign(
             }
             other => {
                 return Some(Err(EvalError::new(
-                    format!("{} : type {} non passable en FFI", name, other.type_name()),
+                    juv_rt::terr!("{}: type {} not FFI-passable", "{} : type {} non passable en FFI", name, other.type_name()),
                     line,
                 )))
             }

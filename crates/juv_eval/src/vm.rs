@@ -89,7 +89,7 @@ pub(crate) fn run_at(
                 crate::vmt::Ck::Push(c2, fe, fpos) => {
                     if !frames.fits(depth) {
                         return Err(err(
-                            format!("récursion trop profonde (max {MAXD})"),
+                            juv_rt::terr!("recursion too deep (max {MAXD})", "récursion trop profonde (max {MAXD})"),
                             line,
                         ));
                     }

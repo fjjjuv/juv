@@ -1,4 +1,4 @@
-//! Pont Python (M7) — `foreign "python:module": f(args) -> ty`.
+//! Python bridge (M7) — `foreign "python:module": f(args) -> ty`.
 //!
 //! Registry of `python:` declarations + routing to `pyworker`
 //! (process `python -u` persistant, protocole lignes-JSON).
@@ -42,7 +42,7 @@ pub fn register_py(
     };
     if !ok(module) || !ok(name) {
         return Err(EvalError::new(
-            format!("foreign python : nom invalide « {module} »/« {name} »"),
+            juv_rt::terr!("foreign python: invalid name \"{module}\"/\"{name}\"", "foreign python : nom invalide « {module} »/« {name} »"),
             line,
         ));
     }
@@ -52,8 +52,8 @@ pub fn register_py(
         "int" | "float" | "bool" | "str" | "none" | "list" | "any"
     ) {
         return Err(EvalError::new(
-            format!(
-                "foreign python : retour inconnu « {rt} » (int/float/bool/str/none/list/any)"
+            juv_rt::terr!(
+                "foreign python: unknown return \"{rt}\" (int/float/bool/str/none/list/any)", "foreign python : retour inconnu « {rt} » (int/float/bool/str/none/list/any)"
             ),
             line,
         ));
@@ -71,7 +71,7 @@ pub fn call_py(name: &str, args: &[Value], line: u32) -> Option<Result<Value, Ev
     Some((|| {
         if args.len() != arity {
             return Err(EvalError::new(
-                format!("{name} : attendu {arity} args, reçu {}", args.len()),
+                juv_rt::terr!("{name}: expected {arity} args, got {}", "{name} : attendu {arity} args, reçu {}", args.len()),
                 line,
             ));
         }

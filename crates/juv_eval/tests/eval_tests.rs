@@ -70,25 +70,25 @@ fn seq_block_runs() {
 
 #[test]
 fn unknown_name_errors() {
-    let e = run("print(inconnu)\n").unwrap_err();
-    assert!(e.contains("inconnu"));
+    let e = run("print(zzz_unknown)\n").unwrap_err();
+    assert!(e.contains("unknown"));
 }
 
 #[test]
 fn division_by_zero_errors() {
-    assert!(run("x = 1 / 0\n").unwrap_err().contains("zéro"));
+    assert!(run("x = 1 / 0\n").unwrap_err().contains("zero"));
 }
 
 #[test]
 fn wrong_arg_count_errors() {
     let e = run("def f(a): return a\nf(1, 2)\n").unwrap_err();
     // Format M1.9 : intervalle requis..max (défauts possibles)
-    assert!(e.contains("attend 1..1 args"));
+    assert!(e.contains("expects 1..1 args"));
 }
 
 #[test]
 fn type_error_on_add_int_str() {
-    assert!(run("x = 1 + \"a\"\n").unwrap_err().contains("invalide"));
+    assert!(run("x = 1 + \"a\"\n").unwrap_err().contains("invalid"));
 }
 
 #[test]
@@ -152,7 +152,7 @@ fn tco_deep_self_recursion() {
 fn non_tail_recursion_still_guarded() {
     let e = run("def f(n):\n    if n == 0:\n        return 0\n    return 1 + f(n - 1)\nf(20000)\n")
         .unwrap_err();
-    assert!(e.contains("profonde"));
+    assert!(e.contains("recursion too deep"));
 }
 
 /// M6 — contrats `requires:`/`ensures:` + état persistant `state:`.

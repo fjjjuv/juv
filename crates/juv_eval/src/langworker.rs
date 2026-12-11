@@ -56,7 +56,7 @@ fn spawn(lang: &str) -> Result<Worker, EvalError> {
         _ => (vec!["php", "php.exe"], "-r", crate::langw_scripts::PHPSCRIPT),
     };
     let x = exe(&names).ok_or_else(|| {
-        EvalError::new(format!("foreign {lang} : runtime introuvable"), 0)
+        EvalError::new(juv_rt::terr!("foreign {lang}: runtime not found", "foreign {lang} : runtime introuvable"), 0)
     })?;
     Worker::spawn({
         let mut c = Command::new(x);

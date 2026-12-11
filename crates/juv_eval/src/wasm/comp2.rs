@@ -29,7 +29,7 @@ pub fn ccall(path: &str, f: &str, a: &[Value], wstr: bool)
     match c.exports.get(f) {
         Some(ExVal::Core((ii, cn))) => {
             let rc = super::wlink::get(*ii).ok_or_else(|| {
-                EvalError::new("composant : instance morte", 0)
+                EvalError::new(juv_rt::terr!("component: dead instance", "composant : instance morte"), 0)
             })?;
             let mut st = rc.lock().unwrap();
             super::call::call_st(&mut st, cn, a, wstr)
@@ -40,7 +40,7 @@ pub fn ccall(path: &str, f: &str, a: &[Value], wstr: bool)
             let ns =
                 c.exports.keys().cloned().collect::<Vec<_>>().join(", ");
             Err(EvalError::new(
-                format!("composant : export « {f} » absent (vus : {ns})"),
+                juv_rt::terr!("component: missing export \"{f}\" (seen: {ns})", "composant : export « {f} » absent (vus : {ns})"),
                 0,
             ))
         }
@@ -51,7 +51,7 @@ pub fn ccall(path: &str, f: &str, a: &[Value], wstr: bool)
 /// montées + espaces d'index remplis.
 pub fn parse(path: &str) -> Result<Comp, EvalError> {
     let b = std::fs::read(path)
-        .map_err(|_| EvalError::new(format!("wasm : « {path} » illisible"), 0))?;
+        .map_err(|_| EvalError::new(juv_rt::terr!("wasm: \"{path}\" unreadable", "wasm : « {path} » illisible"), 0))?;
     parse_bytes(&b).map_err(|e| EvalError::new(e, 0))
 }
 
@@ -66,7 +66,7 @@ pub fn parse_prov(
     provided: &BTreeMap<String, Prov>,
 ) -> Result<Comp, String> {
     if b.len() < 8 || b[..4] != [0x00, 0x61, 0x73, 0x6d] {
-        return Err("composant : magic absent".into());
+        return Err(juv_rt::terr!("component: missing magic", "composant : magic absent"));
     }
     if b[4..8] != [0x0d, 0x00, 0x01, 0x00] {
         return Err("composant : layer ≠ composant".into());
@@ -91,7 +91,7 @@ fn section(c: &mut Comp, id: u8, s: &mut R) -> Result<(), String> {
         0 => {} // custom — ignoré
         1 => c.mods.push(Some(super::bin::parse(s.b)?)),
         2 => super::comp11::core_insts(c, s)?,
-        3 => c.note("core types (sec 3) hors v0"),
+        3 => c.note(&juv_rt::terr!("core types (sec 3) out of v0", "core types (sec 3) hors v0")),
         4 => c.comps.push(s.b.to_vec()), // nested: instantiated on demand
         5 => super::comp11::comp_insts(c, s)?,
         6 => super::comp3::aliases(c, s)?,
@@ -100,7 +100,7 @@ fn section(c: &mut Comp, id: u8, s: &mut R) -> Result<(), String> {
         9 => super::comp4::start(c, s)?,
         10 => super::comp7::imports(c, s)?,
         11 => super::comp8::exports(c, s)?,
-        12 => c.note("value (sec 12) hors v0"),
+        12 => c.note(&juv_rt::terr!("value (sec 12) out of v0", "value (sec 12) hors v0")),
         _ => c.note(&format!("section inconnue {id}")),
     }
     Ok(())

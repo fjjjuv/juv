@@ -16,8 +16,8 @@ pub fn exports(c: &mut Comp, s: &mut R) -> Result<(), String> {
             Some(v) => {
                 c.exports.insert(n, v);
             }
-            None => c.note(&format!(
-                "export «{n}» sort {so}/{cs} non résolu")),
+            None => c.note(&juv_rt::terr!(
+                "export \"{n}\" sort {so}/{cs} unresolved", "export «{n}» sort {so}/{cs} non résolu")),
         }
     }
     Ok(())
@@ -64,7 +64,7 @@ pub(super) fn externtype(r: &mut R) -> Result<(u8, u32), String> {
     Ok(match r.u8()? {
         0x00 => {
             if r.u8()? != 0x11 {
-                return Err("externtype core ≠ module".into());
+                return Err(juv_rt::terr!("externtype core != module", "externtype core ≠ module"));
             }
             (0x00, r.u32()?)
         }

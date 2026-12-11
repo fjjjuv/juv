@@ -47,7 +47,13 @@ impl EvalError {
 
 impl std::fmt::Display for EvalError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "ligne {}: {}", self.line, self.msg)
+        write!(
+            f,
+            "{} {}: {}",
+            juv_rt::lang::t("line", "ligne"),
+            self.line,
+            self.msg
+        )
     }
 }
 

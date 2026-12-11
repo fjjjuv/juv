@@ -22,7 +22,7 @@ pub(crate) fn eval_slice(
     let hi = opt_int(ctx, env, hi, line)?;
     let step = opt_int(ctx, env, step, line)?.unwrap_or(1);
     if step == 0 {
-        return Err(err("pas de slice nul", line));
+        return Err(err(&juv_rt::terr!("zero step not allowed", "pas de slice nul"), line));
     }
     match target {
         Value::List(l) => {
@@ -40,7 +40,7 @@ pub(crate) fn eval_slice(
             ))
         }
         other => Err(err(
-            &format!("{} non découpable", other.type_name()),
+            &juv_rt::terr!("{} not sliceable", "{} non découpable", other.type_name()),
             line,
         )),
     }
@@ -57,7 +57,7 @@ fn opt_int(
         Some(i) => match eval_expr(ctx, env, i)? {
             Value::Int(v) => Ok(Some(v)),
             other => Err(err(
-                &format!("borne de slice doit être int, pas {}", other.type_name()),
+                &juv_rt::terr!("slice bound must be int, not {}", "borne de slice doit être int, pas {}", other.type_name()),
                 line,
             )),
         },
@@ -92,7 +92,7 @@ pub(crate) fn slice_indices(n: i64, lo: Option<i64>, hi: Option<i64>, step: i64)
             a += n;
         }
         a = a.clamp(-1, n - 1);
-        // hi omis → -1 sentinelle ("inclure l'index 0") ; hi explicite
+        // hi omis → -1 sentinelle (juv_rt::terr!("include index 0", "inclure l'index 0")) ; hi explicite
         // normalizes like a real index (`l[5:-1:-1]` → empty).
         let b = match hi {
             None => -1,

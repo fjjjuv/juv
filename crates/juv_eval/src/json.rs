@@ -18,7 +18,7 @@ fn write_json(v: &Value, out: &mut String) -> Result<(), String> {
         Value::Bool(b) => out.push_str(if *b { "true" } else { "false" }),
         Value::Float(f) => {
             if !f.is_finite() {
-                return Err("float non fini non sérialisable".into());
+                return Err(juv_rt::terr!("non-finite float not serializable", "float non fini non sérialisable"));
             }
             // Rust `{:?}` produces `1.5`, `1.0`… — valid JSON number.
             out.push_str(&format!("{f:?}"));
@@ -49,7 +49,7 @@ fn write_json(v: &Value, out: &mut String) -> Result<(), String> {
             out.push('}');
         }
         other => {
-            return Err(format!("type {} non passable en JSON", other.type_name()))
+            return Err(juv_rt::terr!("type {} not JSON-passable", "type {} non passable en JSON", other.type_name()))
         }
     }
     Ok(())

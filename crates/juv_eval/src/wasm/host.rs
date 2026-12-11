@@ -17,7 +17,7 @@ pub fn call(st: &mut Inst, md: &str, nm: &str, a: &[V], rt: u8)
     }
     match super::imps::call(st, md, nm, a, rt) {
         Ok(Some(v)) => Ok(v),
-        Ok(None) => Err(format!("wasm : import hôte inconnu « {md}.{nm} »")),
+        Ok(None) => Err(juv_rt::terr!("wasm: unknown host import \"{md}.{nm}\"", "wasm : import hôte inconnu « {md}.{nm} »")),
         Err(e) => Err(e),
     }
 }

@@ -40,7 +40,7 @@ fn question_runs_finally() {
 #[test]
 fn question_toplevel_errors() {
     let e = Session::new().eval_source("x = none?\n").unwrap_err();
-    assert!(e.contains("hors fonction"));
+    assert!(e.contains("outside function"));
 }
 
 #[test]

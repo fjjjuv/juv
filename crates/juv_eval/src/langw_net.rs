@@ -31,7 +31,7 @@ fn csc() -> Option<String> {
 
 pub fn spawn_net() -> Result<Worker, EvalError> {
     let c = csc().ok_or_else(|| {
-        EvalError::new("foreign dotnet : runtime introuvable", 0)
+        EvalError::new(juv_rt::terr!("foreign dotnet: runtime not found", "foreign dotnet : runtime introuvable"), 0)
     })?;
     let dir = std::env::temp_dir().join("juv_worker");
     std::fs::create_dir_all(&dir)

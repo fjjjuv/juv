@@ -17,7 +17,7 @@ pub(super) fn str_of(r: &mut R) -> Result<String, String> {
 pub(super) fn extername(r: &mut R) -> Result<String, String> {
     let tag = r.u8()?;
     if tag > 2 {
-        return Err("composant : nameattributes inconnu".into());
+        return Err(juv_rt::terr!("component: unknown nameattributes", "composant : nameattributes inconnu"));
     }
     let s = str_of(r)?;
     if tag == 2 {
@@ -61,13 +61,13 @@ pub(super) fn sort(r: &mut R) -> Result<(u8, u8), String> {
     if s == 0x00 {
         let cs = r.u8()?;
         if cs > 0x12 {
-            return Err("composant : core sort inconnu".into());
+            return Err(juv_rt::terr!("component: unknown core sort", "composant : core sort inconnu"));
         }
         Ok((0, cs))
     } else if s <= 0x05 {
         Ok((s, 0xff))
     } else {
-        Err("composant : sort inconnu".into())
+        Err(juv_rt::terr!("component: unknown sort", "composant : sort inconnu"))
     }
 }
 

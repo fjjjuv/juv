@@ -9,7 +9,12 @@ macro_rules! pi {
     ($vs:ident, $T:ident) => {
         match $vs.pop() {
             Some(V::$T(i)) => i,
-            _ => return Err(concat!("wasm : ", stringify!($T), " attendu").into()),
+            _ => {
+                return Err(juv_rt::lang::t(
+                    concat!("wasm: ", stringify!($T), " expected"),
+                    concat!("wasm : ", stringify!($T), " attendu"),
+                ).into());
+            }
         }
     };
 }
@@ -91,10 +96,10 @@ fn i64a(op: u8, vs: &mut Vec<V>) -> Result<V, String> {
 fn div32(vs: &mut Vec<V>, signed: bool) -> Result<i32, String> {
     let (b, a) = (pi!(vs, I32), pi!(vs, I32));
     if b == 0 {
-        return Err("wasm : division par zéro".into());
+        return Err(juv_rt::terr!("wasm: division by zero", "wasm : division par zéro"));
     }
     if signed && a == i32::MIN && b == -1 {
-        return Err("wasm : débordement division".into());
+        return Err(juv_rt::terr!("wasm: division overflow", "wasm : débordement division"));
     }
     Ok(if signed { a.wrapping_div(b) } else { (a as u32 / b as u32) as i32 })
 }
@@ -102,7 +107,7 @@ fn div32(vs: &mut Vec<V>, signed: bool) -> Result<i32, String> {
 fn rem32(vs: &mut Vec<V>, signed: bool) -> Result<i32, String> {
     let (b, a) = (pi!(vs, I32), pi!(vs, I32));
     if b == 0 {
-        return Err("wasm : division par zéro".into());
+        return Err(juv_rt::terr!("wasm: division by zero", "wasm : division par zéro"));
     }
     Ok(if signed { a.wrapping_rem(b) } else { (a as u32 % b as u32) as i32 })
 }
@@ -110,10 +115,10 @@ fn rem32(vs: &mut Vec<V>, signed: bool) -> Result<i32, String> {
 fn div64(vs: &mut Vec<V>, signed: bool) -> Result<i64, String> {
     let (b, a) = (pi!(vs, I64), pi!(vs, I64));
     if b == 0 {
-        return Err("wasm : division par zéro".into());
+        return Err(juv_rt::terr!("wasm: division by zero", "wasm : division par zéro"));
     }
     if signed && a == i64::MIN && b == -1 {
-        return Err("wasm : débordement division".into());
+        return Err(juv_rt::terr!("wasm: division overflow", "wasm : débordement division"));
     }
     Ok(if signed { a.wrapping_div(b) } else { (a as u64 / b as u64) as i64 })
 }
@@ -121,7 +126,7 @@ fn div64(vs: &mut Vec<V>, signed: bool) -> Result<i64, String> {
 fn rem64(vs: &mut Vec<V>, signed: bool) -> Result<i64, String> {
     let (b, a) = (pi!(vs, I64), pi!(vs, I64));
     if b == 0 {
-        return Err("wasm : division par zéro".into());
+        return Err(juv_rt::terr!("wasm: division by zero", "wasm : division par zéro"));
     }
     Ok(if signed { a.wrapping_rem(b) } else { (a as u64 % b as u64) as i64 })
 }

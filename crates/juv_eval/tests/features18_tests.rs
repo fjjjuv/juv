@@ -118,7 +118,7 @@ fn except_internal_error_binds_message() {
     // erreur interne (pas de payload) → binding = message
     assert_eq!(
         evals("try:\n  x = 1 / 0\nexcept e:\n  e"),
-        "division par zéro"
+        "division by zero"
     );
 }
 

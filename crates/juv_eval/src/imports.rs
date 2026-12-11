@@ -26,7 +26,7 @@ pub fn build_module_env(
     let env = Env::root();
     register_fn_values(&env, ctx.g, &[]); // builtins visible in the module
     let NodeKind::Module(stmts) = ctx.g.kind(root) else {
-        return Err(EvalError::new("import : racine invalide", line));
+        return Err(EvalError::new(juv_rt::terr!("import: invalid root", "import : racine invalide"), line));
     };
     for &s in stmts {
         if let NodeKind::FnDef { name, .. } = ctx.g.kind(s) {
@@ -56,13 +56,13 @@ pub fn eval_from_import(
     line: u32,
 ) -> Result<(), EvalError> {
     let root = ctx.rt.roots.get(path).copied().ok_or_else(|| {
-        EvalError::new(format!("module '{path}' non résolu à la pré-passe"), line)
+        EvalError::new(juv_rt::terr!("module '{path}' unresolved at pre-pass", "module '{path}' non résolu à la pré-passe"), line)
     })?;
     let idx = build_module_env(ctx, root, line)?;
     let menv = ctx.rt.env_of(idx).unwrap();
     for n in names {
         let v = menv.get(n).ok_or_else(|| {
-            EvalError::new(format!("'{path}' sans membre '{n}'"), line)
+            EvalError::new(juv_rt::terr!("'{path}' has no member '{n}'", "'{path}' sans membre '{n}'"), line)
         })?;
         env.set(n, v);
     }
@@ -79,7 +79,7 @@ pub fn eval_import(
 ) -> Result<(), EvalError> {
     let name = bind_name(path, alias);
     let root = ctx.rt.roots.get(path).copied().ok_or_else(|| {
-        EvalError::new(format!("module '{path}' non résolu à la pré-passe"), line)
+        EvalError::new(juv_rt::terr!("module '{path}' unresolved at pre-pass", "module '{path}' non résolu à la pré-passe"), line)
     })?;
     let idx = build_module_env(ctx, root, line)?;
     env.set(&name, Value::Module(idx));

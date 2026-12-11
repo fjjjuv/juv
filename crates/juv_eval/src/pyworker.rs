@@ -29,9 +29,9 @@ fn py_exe() -> Option<String> {
 }
 
 const PYSCRIPT: &str = r#"import sys,json,mmap,struct,types
-# juvshm — même segment nommé que le shm Juv (mmap tagname =
-# CreateFileMappingW ; POSIX : /dev/shm/<nom>) → zéro-copie
-# inter-langage réel entre le worker Python et le processus Juv.
+# juvshm — same named segment as the Juv shm (mmap tagname =
+# CreateFileMappingW; POSIX: /dev/shm/<name>) → real zero-copy
+# across languages between the Python worker and the Juv process.
 _S={}
 def _op(n):
     if n in _S:return _S[n]
@@ -44,15 +44,15 @@ def _op(n):
         c=struct.unpack_from("<Q",os.pread(fd,8,8))[0]
         m=mmap.mmap(fd,64+8*c);os.close(fd)
     if struct.unpack_from("<I",m,0)[0]!=0x4D48534A:
-        raise RuntimeError("segment '"+n+"' invalide")
+        raise RuntimeError("invalid segment '"+n+"'")
     _S[n]=(m,c);return m,c
 def shm_get(n,i):
     m,c=_op(n)
-    if i<0 or i>=c:raise IndexError("shm_get hors limites")
+    if i<0 or i>=c:raise IndexError("shm_get out of bounds")
     return struct.unpack_from("<q",m,64+8*i)[0]
 def shm_put(n,i,v):
     m,c=_op(n)
-    if i<0 or i>=c:raise IndexError("shm_put hors limites")
+    if i<0 or i>=c:raise IndexError("shm_put out of bounds")
     struct.pack_into("<q",m,64+8*i,int(v))
 _j=types.ModuleType("juvshm");_j.shm_get=shm_get;_j.shm_put=shm_put
 sys.modules["juvshm"]=_j
@@ -87,7 +87,7 @@ for line in sys.stdin:
 fn spawn() -> Result<Worker, EvalError> {
     let exe = py_exe().ok_or_else(|| {
         EvalError::new(
-            "foreign python : interpréteur `python`/`python3` introuvable",
+            juv_rt::terr!("foreign python: `python`/`python3` interpreter not found", "foreign python : interpréteur `python`/`python3` introuvable"),
             0,
         )
     })?;

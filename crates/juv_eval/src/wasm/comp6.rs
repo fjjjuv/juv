@@ -78,28 +78,30 @@ pub fn resolve_prov(
                 .get(i)
                 .cloned()
                 .map(Prov::Func)
-                .ok_or("with : func hors bornes")?,
+                .ok_or(juv_rt::terr!("with: func out of bounds", "with : func hors bornes"))?,
             (0x05, _) => c
                 .cinsts
                 .get(i)
                 .cloned()
                 .map(Prov::Inst)
-                .ok_or("with : instance hors bornes")?,
+                .ok_or(juv_rt::terr!("with: instance out of bounds", "with : instance hors bornes"))?,
             (0x04, _) => c
                 .comps
                 .get(i)
                 .cloned()
                 .map(Prov::Comp)
-                .ok_or("with : composant hors bornes")?,
+                .ok_or(juv_rt::terr!("with: component out of bounds", "with : composant hors bornes"))?,
             (0x03, _) => c
                 .tys
                 .get(i)
                 .cloned()
                 .map(Prov::Type)
-                .ok_or("with : type hors bornes")?,
+                .ok_or(juv_rt::terr!("with: type out of bounds", "with : type hors bornes"))?,
             _ => {
-                return Err(format!(
-                    "with «{n}» : sort {so}/{cs} non fournissable"))
+                return Err(juv_rt::terr!(
+                    "with \"{n}\": sort {so}/{cs} not providable",
+                    "with «{n}» : sort {so}/{cs} non fournissable"
+                ));
             }
         };
         out.insert(n.clone(), v);
@@ -125,7 +127,7 @@ pub fn with_map(
             Some(ExVal::Core((p, _))) => {
                 ln.insert((md.clone(), nm.clone()), p);
             }
-            _ => return Err(format!("with : « {md}.{nm} » fn non fournie")),
+            _ => return Err(juv_rt::terr!("with: \"{md}.{nm}\" fn not provided", "with : « {md}.{nm} » fn non fournie")),
         }
     }
     for (md, nm, _t, _mu) in &m.gimps {
@@ -133,11 +135,11 @@ pub fn with_map(
         match c.inst_global_ref(ii, nm) {
             Some((p, g)) => {
                 let Some(v) = super::wlink::glob_val(p, g) else {
-                    return Err("with : globale hors bornes".into());
+                    return Err(juv_rt::terr!("with: global out of bounds", "with : globale hors bornes"));
                 };
                 gv.insert((md.clone(), nm.clone()), v);
             }
-            _ => return Err(format!("with : « {md}.{nm} » global non fournie")),
+            _ => return Err(juv_rt::terr!("with: \"{md}.{nm}\" global not provided", "with : « {md}.{nm} » global non fournie")),
         }
     }
     Ok((ln, gv))

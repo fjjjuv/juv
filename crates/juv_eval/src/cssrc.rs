@@ -25,7 +25,7 @@ static Type T(string n){Type t=Type.GetType(n);if(t!=null)return t;
  foreach(Assembly a in AppDomain.CurrentDomain.GetAssemblies()){t=a.GetType(n);if(t!=null)return t;}
  foreach(string f in Directory.GetFiles(".","*.dll"))
   try{t=Assembly.LoadFrom(Path.GetFullPath(f)).GetType(n);if(t!=null)return t;}catch{}
- throw new Exception("type "+n+" introuvable");}
+ throw new Exception("type "+n+" not found");}
 static object Call(object tgt,Type cl,string f,List<object> a) {
  MethodInfo best=null;int bs=-1;
  foreach(MethodInfo m in cl.GetMethods()){

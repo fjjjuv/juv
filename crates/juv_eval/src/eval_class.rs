@@ -34,7 +34,7 @@ pub fn eval_class(
             Value::Class(i) => Some(i),
             other => {
                 return Err(EvalError::new(
-                    format!("base non-classe : {}", other.type_name()),
+                    juv_rt::terr!("non-class base: {}", "base non-classe : {}", other.type_name()),
                     line,
                 ))
             }
@@ -108,7 +108,7 @@ pub fn instantiate(
     } else if !args.is_empty() || !named.is_empty() {
         let n = ctx.rt.class_name(class_idx).unwrap_or_default();
         return Err(EvalError::new(
-            format!("'{n}' sans init n'attend pas d'arguments"),
+            juv_rt::terr!("'{n}' without init takes no arguments", "'{n}' sans init n'attend pas d'arguments"),
             line,
         ));
     }

@@ -18,7 +18,7 @@ pub(super) fn unary(op: &Instr, fr: &mut Fr, line: u32) -> Result<(), crate::err
                 Value::Float(f) => Value::Float(-f),
                 o => {
                     return Err(err(
-                        format!("-'x' impossible sur {}", o.type_name()),
+                        juv_rt::terr!("-'x' not possible on {}", "-'x' impossible sur {}", o.type_name()),
                         line,
                     ))
                 }
@@ -37,7 +37,7 @@ pub(super) fn unary(op: &Instr, fr: &mut Fr, line: u32) -> Result<(), crate::err
             let x = fr.v.last().cloned().unwrap_or(Value::None);
             fr.push(x);
         }
-        _ => return Err(err("instruction unaire inconnue", line)),
+        _ => return Err(err(&juv_rt::terr!("unknown unary instruction", "instruction unaire inconnue"), line)),
     }
     Ok(())
 }
@@ -67,7 +67,7 @@ pub(super) fn fused(
             let r = crate::nump::slot_bin_i(*o, fr, *a, *k, line)?;
             fr.set(*d, r);
         }
-        _ => return Err(err("instruction fusionnée inconnue", line)),
+        _ => return Err(err(&juv_rt::terr!("unknown fused instruction", "instruction fusionnée inconnue"), line)),
     }
     Ok(None)
 }

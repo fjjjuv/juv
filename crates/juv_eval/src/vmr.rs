@@ -71,12 +71,12 @@ pub(super) fn misc(
         }
         Instr::ToItems(n) => {
             let Value::List(l) = fr.pop() else {
-                return Err(err("dépaquetage sur non-liste", line));
+                return Err(err(&juv_rt::terr!("unpacking non-list", "dépaquetage sur non-liste"), line));
             };
             let items = l.lock().unwrap();
             if items.len() != *n as usize {
                 return Err(err(
-                    format!("dépaquetage : {} vars pour {} éléments", n, items.len()),
+                    juv_rt::terr!("unpacking: {} vars for {} elements", "dépaquetage : {} vars pour {} éléments", n, items.len()),
                     line,
                 ));
             }
@@ -130,7 +130,7 @@ pub(super) fn misc(
             }
             fr.push(Value::Str(s));
         }
-        _ => return Err(err("instruction VM inconnue", line)),
+        _ => return Err(err(&juv_rt::terr!("unknown VM instruction", "instruction VM inconnue"), line)),
     }
     Ok(None)
 }

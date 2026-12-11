@@ -156,20 +156,20 @@ pub(crate) fn run_module_body(
         }
         .map_err(|e| {
             // `x?` sentinel reaching top-level: no enclosing
-            if e.propagate { EvalError::new("? hors fonction", e.line) } else { e }
+            if e.propagate { EvalError::new(juv_rt::terr!("? outside function", "? hors fonction"), e.line) } else { e }
         })?;
         match fl {
             Flow::Normal(_) => {}
             Flow::Return(_) | Flow::TailCall(_) => {
-                return Err(EvalError::new("return hors fonction", 0))
+                return Err(EvalError::new(juv_rt::terr!("return outside function", "return hors fonction"), 0))
             }
             Flow::Break | Flow::Continue => {
-                return Err(EvalError::new("break/continue hors boucle", 0))
+                return Err(EvalError::new(juv_rt::terr!("break/continue outside loop", "break/continue hors boucle"), 0))
             }
         }
     }
     if ctx.rt.yields_len() > 0 {
-        return Err(EvalError::new("yield hors fonction", 0));
+        return Err(EvalError::new(juv_rt::terr!("yield outside function", "yield hors fonction"), 0));
     }
     Ok(())
 }
@@ -426,7 +426,7 @@ pub(crate) fn run_stmt(ctx: &Ctx, env: &Env, id: NodeId) -> Result<Flow, EvalErr
         // call_func extracts them before running the normal body.
         NodeKind::Requires(_) | NodeKind::Ensures(_) | NodeKind::State(_) => {
             Err(EvalError::new(
-                "requires/ensures/state : en tête d'un def uniquement",
+                juv_rt::terr!("requires/ensures/state: only at the head of a def", "requires/ensures/state : en tête d'un def uniquement"),
                 node.line,
             ))
         }
@@ -501,7 +501,7 @@ pub(crate) fn run_stmt(ctx: &Ctx, env: &Env, id: NodeId) -> Result<Flow, EvalErr
             }
             Ok(Flow::Normal(Value::None))
         }
-        _ => Err(EvalError::new("nœud non exécutable en statement", node.line)),
+        _ => Err(EvalError::new(juv_rt::terr!("node not executable as statement", "nœud non exécutable en statement"), node.line)),
     }
 }
 
@@ -553,7 +553,7 @@ fn run_match(
         return run_block(ctx, &scope, body);
     }
     Err(EvalError::new(
-        format!("match non exhaustif : {v}"),
+        juv_rt::terr!("non-exhaustive match: {v}", "match non exhaustif : {v}"),
         line,
     ))
 }
@@ -693,7 +693,7 @@ fn run_for(
     // `x = range(n)` stays a list (semantics unchanged elsewhere).
     if let Some((start, stop, step)) = range_call(ctx, env, iter)? {
         if step == 0 {
-            return Err(EvalError::new("range: step nul", line));
+            return Err(EvalError::new(juv_rt::terr!("range: zero step", "range: step nul"), line));
         }
         let mut broke = false;
         let mut i = start;
@@ -800,14 +800,14 @@ pub(crate) fn iter_items(
         Value::Set(s) => {
             if want_pairs {
                 return Err(EvalError::new(
-                    "dépaquetage sur set (non ordonné par paires)",
+                    juv_rt::terr!("unpacking a set (not pair-ordered)", "dépaquetage sur set (non ordonné par paires)"),
                     line,
                 ));
             }
             Ok(s.lock().unwrap().iter().map(|k| k.to_value()).collect())
         }
         other => Err(EvalError::new(
-            format!("itération sur non-itérable ({})", other.type_name()),
+            juv_rt::terr!("iteration on non-iterable ({})", "itération sur non-itérable ({})", other.type_name()),
             line,
         )),
     }
@@ -840,8 +840,8 @@ pub(crate) fn bind_vars(
             let items = l.lock().unwrap();
             if items.len() != vars.len() {
                 return Err(EvalError::new(
-                    format!(
-                        "dépaquetage : {} vars pour {} éléments",
+                    juv_rt::terr!(
+                        "unpacking: {} vars for {} elements", "dépaquetage : {} vars pour {} éléments",
                         vars.len(),
                         items.len()
                     ),
@@ -854,7 +854,7 @@ pub(crate) fn bind_vars(
             Ok(())
         }
         other => Err(EvalError::new(
-            format!("dépaquetage sur non-liste ({})", other.type_name()),
+            juv_rt::terr!("unpacking non-list ({})", "dépaquetage sur non-liste ({})", other.type_name()),
             line,
         )),
     }
@@ -896,7 +896,7 @@ impl DepthGuard {
             if v > MAX_DEPTH {
                 d.set(v - 1);
                 Err(EvalError::new(
-                    format!("récursion trop profonde (max {MAX_DEPTH})"),
+                    juv_rt::terr!("recursion too deep (max {MAX_DEPTH})", "récursion trop profonde (max {MAX_DEPTH})"),
                     line,
                 ))
             } else {
@@ -1014,7 +1014,7 @@ fn try_except(
                         ),
                         _ => {
                             return Err(EvalError::new(
-                                "except attend une classe (ou un nom de variable)",
+                                juv_rt::terr!("except expects a class (or variable name)", "except attend une classe (ou un nom de variable)"),
                                 line,
                             ))
                         }
@@ -1109,7 +1109,7 @@ pub(crate) fn attr_set(
             Ok(Value::None)
         }
         other => Err(EvalError::new(
-            format!("{}.x = ... : non-objet", other.type_name()),
+            juv_rt::terr!("{}.x = ...: non-object", "{}.x = ... : non-objet", other.type_name()),
             line,
         )),
     }
@@ -1139,7 +1139,7 @@ pub(crate) fn index_set(
                 Value::Int(i) => i,
                 other => {
                     return Err(EvalError::new(
-                        format!("index doit être int, pas {}", other.type_name()),
+                        juv_rt::terr!("index must be int, not {}", "index doit être int, pas {}", other.type_name()),
                         line,
                     ))
                 }
@@ -1148,13 +1148,13 @@ pub(crate) fn index_set(
             let n = items.len() as i64;
             let j = if i < 0 { i + n } else { i };
             if j < 0 || j >= n {
-                return Err(EvalError::new(format!("index {i} hors limites (len {n})"), line));
+                return Err(EvalError::new(juv_rt::terr!("index {i} out of bounds (len {n})", "index {i} hors limites (len {n})"), line));
             }
             items[j as usize] = v;
             Ok(Value::None)
         }
         other => Err(EvalError::new(
-            format!("{} non assignable par index", other.type_name()),
+            juv_rt::terr!("{} not index-assignable", "{} non assignable par index", other.type_name()),
             line,
         )),
     }
@@ -1202,7 +1202,7 @@ pub(crate) fn call_fn_named(
         )
     {
         return Err(EvalError::new(
-            format!("kwargs sur {}", f.type_name()),
+            juv_rt::terr!("kwargs on {}", "kwargs sur {}", f.type_name()),
             line,
         ));
     }
@@ -1224,7 +1224,7 @@ pub(crate) fn call_fn_named(
                     (args.first(), args.get(1), args.get(2))
                 else {
                     return Err(EvalError::new(
-                        "capable(cap, arité, [specs]) attendu",
+                        juv_rt::terr!("capable(cap, arity, [specs]) expected", "capable(cap, arité, [specs]) attendu"),
                         line,
                     ));
                 };
@@ -1240,7 +1240,7 @@ pub(crate) fn call_fn_named(
             {
                 let Some(Value::Str(n)) = args.first() else {
                     return Err(EvalError::new(
-                        format!("{name}(\"nom\", ..) attendu"),
+                        juv_rt::terr!("{name}(\"name\", ..) expected", "{name}(\"nom\", ..) attendu"),
                         line,
                     ));
                 };
@@ -1259,7 +1259,7 @@ pub(crate) fn call_fn_named(
                             crate::shmblk::put_blk(n, i, &xs, line)
                         }
                         _ => Err(EvalError::new(
-                            "shm_put(nom, i, int|list<int>) attendu",
+                            juv_rt::terr!("shm_put(name, i, int|list<int>) expected", "shm_put(nom, i, int|list<int>) attendu"),
                             line,
                         )),
                     },
@@ -1267,7 +1267,7 @@ pub(crate) fn call_fn_named(
                     "shm_put_t" => match args.get(2) {
                         Some(v) => crate::shmt::put_t(n, i, v, line),
                         _ => Err(EvalError::new(
-                            "shm_put_t(nom, off, tenseur) attendu",
+                            juv_rt::terr!("shm_put_t(name, off, tensor) expected", "shm_put_t(nom, off, tenseur) attendu"),
                             line,
                         )),
                     },
@@ -1288,7 +1288,7 @@ pub(crate) fn call_fn_named(
             {
                 let Some(Value::Str(p)) = args.first() else {
                     return Err(EvalError::new(
-                        format!("{name}(\"f.wasm\", off, ..) attendu"),
+                        juv_rt::terr!("{name}(\"f.wasm\", off, ..) expected", "{name}(\"f.wasm\", off, ..) attendu"),
                         line,
                     ));
                 };
@@ -1306,7 +1306,7 @@ pub(crate) fn call_fn_named(
                     ("wasm_setg", Some(v)) => {
                         let Some(Value::Str(n)) = args.get(1) else {
                             return Err(EvalError::new(
-                                "wasm_setg(\"f.wasm\", \"nom\", v) attendu",
+                                juv_rt::terr!("wasm_setg(\"f.wasm\", \"name\", v) expected", "wasm_setg(\"f.wasm\", \"nom\", v) attendu"),
                                 line,
                             ));
                         };
@@ -1315,15 +1315,14 @@ pub(crate) fn call_fn_named(
                     ("wasm_imp", Some(f)) => {
                         let Some(Value::Str(n)) = args.get(1) else {
                             return Err(EvalError::new(
-                                "wasm_imp(\"f.wasm\", \"nom\", f) attendu",
+                                juv_rt::terr!("wasm_imp(\"f.wasm\", \"name\", f) expected", "wasm_imp(\"f.wasm\", \"nom\", f) attendu"),
                                 line,
                             ));
                         };
                         crate::wasm::set_imp(p, n, f, line)
                     }
                     _ => Err(EvalError::new(
-                        format!(
-                            "{name}(\"f.wasm\", off, len|str) attendu"),
+                        juv_rt::terr!("{name}(\"f.wasm\", off, len|str) expected", "{name}(\"f.wasm\", off, len|str) attendu"),
                         line,
                     )),
                 };
@@ -1333,7 +1332,7 @@ pub(crate) fn call_fn_named(
             if name == "refondre" {
                 let Some(Value::Str(n)) = args.first() else {
                     return Err(EvalError::new(
-                        "refondre(\"nom\") attendu",
+                        juv_rt::terr!("refondre(\"name\") expected", "refondre(\"nom\") attendu"),
                         line,
                     ));
                 };
@@ -1354,14 +1353,14 @@ pub(crate) fn call_fn_named(
                         (args.first(), args.get(1))
                     else {
                         return Err(EvalError::new(
-                            format!("{name}(objet, \"nom\", ..) attendu"),
+                            juv_rt::terr!("{name}(object, \"name\", ..) expected", "{name}(objet, \"nom\", ..) attendu"),
                             line,
                         ));
                     };
                     let (class, fields) = ctx
                         .rt
                         .object(*o)
-                        .ok_or_else(|| EvalError::new("objet inconnu", line))?;
+                        .ok_or_else(|| EvalError::new(juv_rt::terr!("unknown object", "objet inconnu"), line))?;
                     match name {
                         "hasattr" => {
                             return Ok(Value::Bool(
@@ -1374,7 +1373,7 @@ pub(crate) fn call_fn_named(
                         }
                         "setattr" => {
                             let v = args.get(2).cloned().ok_or_else(|| {
-                                EvalError::new("setattr attend 3 args", line)
+                                EvalError::new(juv_rt::terr!("setattr expects 3 args", "setattr attend 3 args"), line)
                             })?;
                             fields.set(n, v);
                             return Ok(Value::None);
@@ -1394,7 +1393,7 @@ pub(crate) fn call_fn_named(
                         }
                         (_, Value::Class(_)) => Ok(Value::Bool(false)),
                         _ => Err(EvalError::new(
-                            "isinstance(obj, Classe) attendu",
+                            juv_rt::terr!("isinstance(obj, Class) expected", "isinstance(obj, Classe) attendu"),
                             line,
                         )),
                     };
@@ -1424,7 +1423,7 @@ pub(crate) fn call_fn_named(
                                     Value::Str(v.clone())
                                 } else {
                                     return Err(EvalError::new(
-                                        "str attend 1 arg",
+                                        juv_rt::terr!("str expects 1 arg", "str attend 1 arg"),
                                         line,
                                     ));
                                 }
@@ -1465,10 +1464,10 @@ pub(crate) fn call_fn_named(
                     //  — dict cache on the
                     // debug-repr args key (see hofx).
                     let Some(inner) = cap.get("__memo_f") else {
-                        return Err(EvalError::new("memoize sans fn", line));
+                        return Err(EvalError::new(juv_rt::terr!("memoize without fn", "memoize sans fn"), line));
                     };
                     let Some(Value::Dict(cache)) = cap.get("__memo_c") else {
-                        return Err(EvalError::new("memoize sans cache", line));
+                        return Err(EvalError::new(juv_rt::terr!("memoize without cache", "memoize sans cache"), line));
                     };
                     let key = format!("{args:?}");
                     if let Some(v) = cache.lock().unwrap().get(&crate::value::memo_key(&key)) {
@@ -1480,12 +1479,12 @@ pub(crate) fn call_fn_named(
                 }
                 crate::closures::ClosureBody::Lambda(body) => {
                     if !named.is_empty() {
-                        return Err(EvalError::new("kwargs sur lambda", line));
+                        return Err(EvalError::new(juv_rt::terr!("kwargs on lambda", "kwargs sur lambda"), line));
                     }
                     if args.len() != params.len() {
                         return Err(EvalError::new(
-                            format!(
-                                "lambda attend {} args, reçu {}",
+                            juv_rt::terr!(
+                                "lambda expects {} args, got {}", "lambda attend {} args, reçu {}",
                                 params.len(),
                                 args.len()
                             ),
@@ -1522,10 +1521,10 @@ pub(crate) fn call_fn_named(
             &Value::Dict(d), "__call__", &args, &named, line,
         ) {
             Some(r) => r,
-            None => Err(EvalError::new("dict non appelable", line)),
+            None => Err(EvalError::new(juv_rt::terr!("dict not callable", "dict non appelable"), line)),
         },
         other => Err(EvalError::new(
-            format!("{} non appelable", other.type_name()),
+            juv_rt::terr!("{} not callable", "{} non appelable", other.type_name()),
             line,
         )),
     }
@@ -1793,7 +1792,7 @@ fn frame(
     // (the fn becomes polymorphic — future re-crystallization).
     if let Some(m) = crate::traces::check_crystal(&fd.name, &sig, line) {
         crate::traces::note_deopt(&fd.name, &sig);
-        eprintln!("[déopt] {m}");
+        eprintln!("[deopt] {m}");
     }
     // E2: crystallized fn compiled to C — native call if args
     // match the signature (Int value, Bool 0/1, Float bit-pattern,
@@ -1842,7 +1841,7 @@ fn frame(
                                 let Ok(c) =
                                     std::ffi::CString::new(s.as_str())
                                 else {
-                                    return false; // NUL interne → déopt
+                                    return false; // internal NUL → deopt
                                 };
                                 cstrs.push(c);
                                 bits.push(
@@ -2058,9 +2057,9 @@ fn frame(
                                 | juv_cgen::Ty::DSI
                                 | juv_cgen::Ty::DSF
                         ) {
-                            "clé absente (code natif)"
+                            juv_rt::terr!("missing key (native code)", "clé absente (code natif)")
                         } else {
-                            "index hors limites (code natif)"
+                            juv_rt::terr!("index out of bounds (native code)", "index hors limites (code natif)")
                         };
                         return Err(EvalError::new(m, line));
                     }
@@ -2082,8 +2081,8 @@ fn frame(
                     0 => {}
                     3 => {
                         return Err(EvalError::new(
-                            format!(
-                                "contrat 'requires' violé dans '{}' (code natif)",
+                            juv_rt::terr!(
+                                "'requires' contract violated in '{}' (native code)", "contrat 'requires' violé dans '{}' (code natif)",
                                 fd.name
                             ),
                             line,
@@ -2091,8 +2090,8 @@ fn frame(
                     }
                     4 => {
                         return Err(EvalError::new(
-                            format!(
-                                "contrat 'ensures' violé dans '{}' (code natif)",
+                            juv_rt::terr!(
+                                "'ensures' contract violated in '{}' (native code)", "contrat 'ensures' violé dans '{}' (code natif)",
                                 fd.name
                             ),
                             line,
@@ -2106,7 +2105,7 @@ fn frame(
                     }
                     9 => {
                         return Err(EvalError::new(
-                            "récursion trop profonde (max 5000) (code natif)",
+                            juv_rt::terr!("recursion too deep (max 5000) (native code)", "récursion trop profonde (max 5000) (code natif)"),
                             line,
                         ));
                     }
@@ -2254,7 +2253,7 @@ fn frame(
                             unsafe { (*b, *b.add(1), *b.add(2)) };
                         if err != 0 {
                             return Err(EvalError::new(
-                                "index hors limites (code natif)",
+                                juv_rt::terr!("index out of bounds (native code)", "index hors limites (code natif)"),
                                 line,
                             ));
                         }
@@ -2291,7 +2290,7 @@ fn frame(
                             unsafe { (*b, *b.add(1), *b.add(2)) };
                         if err != 0 {
                             return Err(EvalError::new(
-                                "clé absente (code natif)",
+                                juv_rt::terr!("missing key (native code)", "clé absente (code natif)"),
                                 line,
                             ));
                         }
@@ -2352,7 +2351,7 @@ fn frame(
                             unsafe { (*b, *b.add(1), *b.add(2)) };
                         if err != 0 {
                             return Err(EvalError::new(
-                                "index hors limites (code natif)",
+                                juv_rt::terr!("index out of bounds (native code)", "index hors limites (code natif)"),
                                 line,
                             ));
                         }
@@ -2447,8 +2446,8 @@ fn frame(
                 .unwrap_or(fd.params.len());
             let arity_err = |got: usize| {
                 EvalError::new(
-                    format!(
-                        "'{}' attend {}..{} args, reçu {}",
+                    juv_rt::terr!(
+                        "'{}' expects {}..{} args, got {}", "'{}' attend {}..{} args, reçu {}",
                         fd.name,
                         n_req,
                         fd.params.len(),
@@ -2476,7 +2475,7 @@ fn frame(
                 match fd.params.iter().position(|p| p == n) {
                     Some(idx) if bound[idx] => {
                         return Err(EvalError::new(
-                            format!("'{n}' déjà passé à '{}'", fd.name),
+                            juv_rt::terr!("'{n}' already passed to '{}'", "'{n}' déjà passé à '{}'", fd.name),
                             line,
                         ));
                     }
@@ -2489,7 +2488,7 @@ fn frame(
                     }
                     None => {
                         return Err(EvalError::new(
-                            format!("paramètre '{n}' inconnu de '{}'", fd.name),
+                            juv_rt::terr!("unknown parameter '{n}' of '{}'", "paramètre '{n}' inconnu de '{}'", fd.name),
                             line,
                         ));
                     }
@@ -2539,7 +2538,7 @@ fn frame(
                     match run_stmt(ctx, &scope, *s)? {
                         Flow::Normal(v) if !v.truthy() => {
                             return Err(EvalError::new(
-                                format!("contrat 'requires' violé dans '{}'", fd.name),
+                                juv_rt::terr!("'requires' contract violated in '{}'", "contrat 'requires' violé dans '{}'", fd.name),
                                 line,
                             ));
                         }
@@ -2548,7 +2547,7 @@ fn frame(
                         Flow::Return(v) => return Ok(Step::Done(v)),
                         _ => {
                             return Err(EvalError::new(
-                                "break/continue dans un contrat",
+                                juv_rt::terr!("break/continue inside a contract", "break/continue dans un contrat"),
                                 line,
                             ))
                         }
@@ -2589,8 +2588,8 @@ fn frame(
                                         match run_stmt(ctx, &scope, *s)? {
                                             Flow::Normal(v2) if !v2.truthy() => {
                                                 return Err(EvalError::new(
-                                                    format!(
-                                                        "contrat 'ensures' violé dans '{}'",
+                                                    juv_rt::terr!(
+                                                        "'ensures' contract violated in '{}'", "contrat 'ensures' violé dans '{}'",
                                                         fd.name
                                                     ),
                                                     line,
@@ -2599,7 +2598,7 @@ fn frame(
                                             Flow::Normal(_) => {}
                                             _ => {
                                                 return Err(EvalError::new(
-                                                    "break/continue dans un contrat",
+                                                    juv_rt::terr!("break/continue inside a contract", "break/continue dans un contrat"),
                                                     line,
                                                 ))
                                             }
@@ -2611,7 +2610,7 @@ fn frame(
                         }
                         Flow::Break | Flow::Continue | Flow::TailCall(_) => {
                             Err(EvalError::new(
-                                "break/continue hors boucle",
+                                juv_rt::terr!("break/continue outside loop", "break/continue hors boucle"),
                                 line,
                             ))
                         }
@@ -2633,7 +2632,7 @@ pub(crate) fn display_value(
         let (class, _) = ctx
             .rt
             .object(*i)
-            .ok_or_else(|| EvalError::new("objet inconnu", line))?;
+            .ok_or_else(|| EvalError::new(juv_rt::terr!("unknown object", "objet inconnu"), line))?;
         if let Some(f) = crate::eval_class::class_member(ctx, class, "str") {
             let r = call_fn(ctx, env, f, vec![v.clone()], line)?;
             return Ok(match r {
@@ -2651,7 +2650,7 @@ fn one_arg(name: &str, args: &[Value], line: u32) -> Result<Value, EvalError> {
     match args {
         [v] => Ok(v.clone()),
         _ => Err(EvalError::new(
-            format!("{name} attend 1 arg, reçu {}", args.len()),
+            juv_rt::terr!("{name} expects 1 arg, got {}", "{name} attend 1 arg, reçu {}", args.len()),
             line,
         )),
     }
@@ -2665,7 +2664,7 @@ fn two_args(
     match args {
         [a, b] => Ok((a.clone(), b.clone())),
         _ => Err(EvalError::new(
-            format!("{name} attend 2 args, reçu {}", args.len()),
+            juv_rt::terr!("{name} expects 2 args, got {}", "{name} attend 2 args, reçu {}", args.len()),
             line,
         )),
     }

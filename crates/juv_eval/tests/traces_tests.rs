@@ -26,7 +26,7 @@ fn traces_end_to_end() {
     run_src("def f(x):\n    return x\nf(1)\nf(2)");
     let d = juv_eval::dump_traces();
     assert!(d.contains("f — 1 sig: int"), "dump: {d}");
-    assert!(d.contains("1 monomorphes"));
+    assert!(d.contains("1 monomorphic"));
 
     // Polymorphe → non cristallisable tel quel
     run_src("def p(x):\n    return x\np(1)\np(\"a\")");

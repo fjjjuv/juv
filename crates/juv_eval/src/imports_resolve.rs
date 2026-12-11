@@ -65,10 +65,10 @@ fn resolve_file(
         return Ok(root); // already imported (cycle or dup)
     }
     let src = std::fs::read_to_string(&canon).map_err(|e| {
-        EvalError::new(format!("import '{rel}' illisible : {e}"), line)
+        EvalError::new(juv_rt::terr!("import '{rel}' unreadable: {e}", "import '{rel}' illisible : {e}"), line)
     })?;
     let module = juv_syntax::parse_source(&src)
-        .map_err(|e| EvalError::new(format!("import '{rel}' : {e}"), line))?;
+        .map_err(|e| EvalError::new(juv_rt::terr!("import '{rel}': {e}", "import '{rel}' : {e}"), line))?;
     // Mark BEFORE recursion → breaks cycles (a ↔ b)
     let placeholder = g.intern(NodeKind::Module(vec![]), line);
     roots.insert(key.clone(), placeholder);
