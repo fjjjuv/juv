@@ -17,7 +17,7 @@ pub fn test(dir: Option<&String>) -> i32 {
     let exe = std::env::current_exe().unwrap_or_else(|_| PathBuf::from("juv"));
     let (mut ok, mut ko) = (0u32, 0u32);
     let Ok(entries) = std::fs::read_dir(&dir) else {
-        eprintln!("dossier introuvable: {}", dir.display());
+        eprintln!("{}: {}", crate::lang::t("dossier introuvable", "directory not found"), dir.display());
         return 2;
     };
     for entry in entries.flatten() {
@@ -28,7 +28,7 @@ pub fn test(dir: Option<&String>) -> i32 {
         let name = path.display().to_string();
         let exp_path = path.with_extension("expected");
         let Ok(expected) = std::fs::read_to_string(&exp_path) else {
-            eprintln!("SKIP {name} (pas de .expected)");
+            eprintln!("SKIP {name} {}", crate::lang::t("(pas de .expected)", "(no .expected)"));
             continue;
         };
         let out = Command::new(&exe).arg("trace").arg(&path).output();
@@ -47,7 +47,7 @@ pub fn test(dir: Option<&String>) -> i32 {
             ko += 1;
         }
     }
-    println!("{ok} passés, {ko} échoués");
+    println!("{}", crate::lang::t(&format!("{ok} passés, {ko} échoués"), &format!("{ok} passed, {ko} failed")));
     if ko == 0 { 0 } else { 1 }
 }
 

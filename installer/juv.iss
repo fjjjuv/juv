@@ -37,13 +37,33 @@ RestartApplications=no
 Name: "french";  MessagesFile: "compiler:Languages\French.isl"
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
+[CustomMessages]
+french.GroupTasks=Integration :
+english.GroupTasks=Integration:
+french.TaskPath=Ajouter Juv au PATH utilisateur
+english.TaskPath=Add Juv to the user PATH
+french.TaskIde=Icone + coloration .juv dans les IDE detectes (juv ide)
+english.TaskIde=Icon + .juv syntax highlighting in detected IDEs (juv ide)
+french.TaskAssoc=Associer les .juv a Juv (double-clic = executer)
+english.TaskAssoc=Associate .juv files with Juv (double-click = run)
+french.RunIde=Configurer les IDE detectes (icone + coloration .juv)
+english.RunIde=Configure detected IDEs (icon + .juv highlighting)
+french.IconDoc=Documentation Juv (FR)
+english.IconDoc=Juv Documentation (FR)
+french.IconWiki=Juv Wiki (EN)
+english.IconWiki=Juv Wiki (EN)
+french.IconTry=Essayer Juv (hello.juv)
+english.IconTry=Try Juv (hello.juv)
+french.IconUninst=Desinstaller Juv
+english.IconUninst=Uninstall Juv
+
 [Tasks]
-Name: "addpath";  Description: "Ajouter Juv au PATH utilisateur"; \
-      GroupDescription: "Integration :"; Flags: checkedonce
-Name: "idesetup"; Description: "Icone + coloration .juv dans les IDE detectes (juv ide)"; \
-      GroupDescription: "Integration :"; Flags: checkedonce
-Name: "fileassoc"; Description: "Associer les .juv a Juv (double-clic = executer)"; \
-      GroupDescription: "Integration :"
+Name: "addpath";  Description: "{cm:TaskPath}"; \
+      GroupDescription: "{cm:GroupTasks}"; Flags: checkedonce
+Name: "idesetup"; Description: "{cm:TaskIde}"; \
+      GroupDescription: "{cm:GroupTasks}"; Flags: checkedonce
+Name: "fileassoc"; Description: "{cm:TaskAssoc}"; \
+      GroupDescription: "{cm:GroupTasks}"
 
 [Files]
 Source: "..\target\release\juv.exe"; DestDir: "{app}"; Flags: ignoreversion
@@ -56,12 +76,12 @@ Source: "..\editors\vscode\icons\juv-icon.svg"; DestDir: "{app}"; Flags: ignorev
 Source: "..\examples\*.juv"; DestDir: "{app}\examples"; Flags: ignoreversion
 
 [Icons]
-Name: "{group}\Documentation Juv (FR)"; Filename: "{app}\LISEZMOI.md"
-Name: "{group}\Juv Wiki (EN)";        Filename: "{app}\WIKI.md"
-Name: "{group}\Essayer Juv (hello.juv)"; Filename: "{cmd}"; \
+Name: "{group}\{cm:IconDoc}";  Filename: "{app}\LISEZMOI.md"
+Name: "{group}\{cm:IconWiki}"; Filename: "{app}\WIKI.md"
+Name: "{group}\{cm:IconTry}";  Filename: "{cmd}"; \
   Parameters: "/c ""{app}\juv.exe"" run ""{app}\examples\hello.juv"" & pause"; \
   IconFilename: "{app}\juv.exe"
-Name: "{group}\Desinstaller Juv";     Filename: "{uninstallexe}"
+Name: "{group}\{cm:IconUninst}"; Filename: "{uninstallexe}"
 
 [Registry]
 ; Association .juv -> juv.exe — seulement si la tache est cochee.
@@ -76,7 +96,7 @@ Root: HKCU; Subkey: "Software\Classes\Juv.File\shell\open\command"; \
 
 [Run]
 Filename: "{app}\juv.exe"; Parameters: "ide"; \
-  Description: "Configurer les IDE detectes (icone + coloration .juv)"; \
+  Description: "{cm:RunIde}"; \
   Flags: postinstall nowait skipifsilent; Tasks: idesetup
 
 [UninstallRun]

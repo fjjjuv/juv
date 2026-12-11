@@ -70,7 +70,9 @@ fn clean_icon_theme(ext_dir_name: &str) {
     let Ok(body) = std::fs::read_to_string(&p) else { return };
     if let Some(out) = strip_theme(&body) {
         let _ = std::fs::write(&p, out);
-        eprintln!("  [nettoyé] workbench.iconTheme retiré de {}", p.display());
+        eprintln!("  [{}] {}", crate::lang::t("nettoyé", "cleaned"),
+                  crate::lang::t(&format!("workbench.iconTheme retiré de {}", p.display()),
+                                 &format!("workbench.iconTheme removed from {}", p.display())));
     }
 }
 
@@ -90,9 +92,9 @@ pub fn ide_remove(ext_dirs: &[PathBuf], ext_prefix: &str) -> i32 {
                     match std::fs::remove_dir_all(&dst) {
                         Ok(()) => {
                             n += 1;
-                            eprintln!("  [retiré] {}", dst.display());
+                            eprintln!("  [{}] {}", crate::lang::t("retiré", "removed"), dst.display());
                         }
-                        Err(e) => eprintln!("  [erreur] {}: {e}", dst.display()),
+                        Err(e) => eprintln!("  [{}] {}: {e}", crate::lang::t("erreur", "error"), dst.display()),
                     }
                 }
             }
@@ -105,6 +107,8 @@ pub fn ide_remove(ext_dirs: &[PathBuf], ext_prefix: &str) -> i32 {
             clean_icon_theme(name);
         }
     }
-    eprintln!("Extension Juv retirée de {n} IDE(s).");
+    eprintln!("{}", crate::lang::t(
+        &format!("Extension Juv retirée de {n} IDE(s)."),
+        &format!("Juv extension removed from {n} IDE(s).")));
     0
 }

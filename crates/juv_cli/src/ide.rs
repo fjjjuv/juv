@@ -111,8 +111,11 @@ fn install_into(ext_root: &Path) -> Result<PathBuf, String> {
 pub fn ide(args: &[String]) -> i32 {
     let roots = detect();
     if roots.is_empty() {
-        eprintln!("ide: aucun IDE de la famille VS Code détecté \
-                   (~/.vscode, ~/.windsurf, ~/.devin, ~/.cursor…)");
+        eprintln!("{}", crate::lang::t(
+            "ide: aucun IDE de la famille VS Code détecté \
+             (~/.vscode, ~/.windsurf, ~/.devin, ~/.cursor…)",
+            "ide: no VS Code-family IDE detected \
+             (~/.vscode, ~/.windsurf, ~/.devin, ~/.cursor…)"));
         return 1;
     }
     if args.iter().any(|a| a == "--remove") {
@@ -123,16 +126,24 @@ pub fn ide(args: &[String]) -> i32 {
         match install_into(r) {
             Ok(dst) => {
                 n += 1;
-                eprintln!("  [installé] {}", dst.display());
+                eprintln!("  [{}] {}", crate::lang::t("installé", "installed"), dst.display());
             }
-            Err(e) => eprintln!("  [erreur] {}: {e}", r.display()),
+            Err(e) => eprintln!("  [{}] {}: {e}", crate::lang::t("erreur", "error"), r.display()),
         }
     }
-    eprintln!(
-        "Support Juv installé dans {n} IDE(s) — icône .juv + coloration, \
-         sans toucher aux réglages globaux.\n\
-         \x20 Il ne reste qu'à recharger : Ctrl+Shift+P → \
-         Developer: Reload Window."
-    );
+    if crate::lang::en() {
+        eprintln!(
+            "Juv support installed in {n} IDE(s) — .juv icon + highlighting, \
+             global settings untouched.\n\
+             \x20 Just reload: Ctrl+Shift+P → Developer: Reload Window."
+        );
+    } else {
+        eprintln!(
+            "Support Juv installé dans {n} IDE(s) — icône .juv + coloration, \
+             sans toucher aux réglages globaux.\n\
+             \x20 Il ne reste qu'à recharger : Ctrl+Shift+P → \
+             Developer: Reload Window."
+        );
+    }
     0
 }

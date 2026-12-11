@@ -29,14 +29,32 @@ externe, règle dure** : std uniquement.
 
 - **≤ ~150 lignes par fichier source** — on scinde en sous-module
   plutôt que de faire grossir.
-- **Messages d'erreur en français**, commentaires en français quand
-  ils expliquent le *pourquoi*.
+- **Messages d'erreur en français** par défaut, commentaires en
+  français quand ils expliquent le *pourquoi*.
 - Nouvelle feature = **test unitaire + golden e2e**
   (`juv test tests/golden`) + une ligne dans `TRACKING.md`
   (détail dans `JOURNAL.md` pour les grosses salves).
 - Docs : le fichier anglais est canonique + miroir `_FR` synchronisé
   (liens croisés en tête des deux).
 - `cargo build` + `cargo test` doivent rester verts.
+
+## Traductions bienvenues
+
+Juv parle français d'abord, anglais sur demande — toute aide pour
+élargir est la bienvenue :
+
+- **CLI** : `JUV_LANG=en` bascule les bannières/messages de statut.
+  La machinerie est `crates/juv_cli/src/lang.rs` (`t("fr", "en")`) —
+  couvrir plus de commandes/messages est une excellente première
+  PR. Les messages d'erreur restent français par défaut (les tests
+  golden en dépendent).
+- **Installeur** (Inno `installer/juv.iss`) : les chaînes vivent
+  dans `[CustomMessages]` (`french.*`/`english.*`) — ajouter une
+  langue = ajouter `Language.MessagesFile` + les lignes `malangue.Key=`.
+- **Docs** : chaque `.md` canonique a un miroir `_FR` — les autres
+  locales suivront le même suffixe `_XX`.
+
+Une langue absente ? Ouvre une issue — ou mieux, une PR.
 
 ## Pull requests
 

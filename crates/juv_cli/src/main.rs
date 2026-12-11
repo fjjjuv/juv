@@ -29,6 +29,7 @@ mod ingest;
 mod jsdk;
 mod jsdki;
 mod jsdkj;
+mod lang;
 mod metrics;
 mod pkg;
 mod zipw;
@@ -81,7 +82,7 @@ fn main() {
             0
         }
         Some(other) => {
-            eprintln!("commande inconnue '{other}'");
+            eprintln!("{} '{other}'", lang::t("commande inconnue", "unknown command"));
             print_usage();
             2
         }
@@ -90,6 +91,34 @@ fn main() {
 }
 
 fn print_usage() {
+    if lang::en() {
+        eprintln!(
+            "juv — causal meta-language\n\
+             \n\
+             usage:\n\
+             \x20 juv run   [--seq|--par=N|--vm] <file.juv>   run\n\
+             \x20 juv graph <file.juv>                    print the semantic graph\n\
+             \x20 juv opt   <file.juv>                    print the optimized graph\n\
+             \x20 juv trace [--text|--vm] <file.juv>      run + traces → .gspdb (JUVG2, --text=JUVG1, --vm=VM)\n\
+             \x20 juv lex   <file.juv>                    print tokens\n\
+             \x20 juv poly  <file.juv>                   polyhedral IR: nests + deps (M8)\n\
+             \x20 juv bytecode <file.juv>                op listing (VM ahead)\n\
+             \x20 juv germe <file.juv>                   writes <file>.juvgerm (I-7)\n\
+             \x20 juv eclore <file.juvgerm>              hatch: drops the .gspdb → per-CPU crystal\n\
+             \x20 juv metrics <file.juv>                 run + peak RSS/cpu\n\
+             \x20 juv ingest [--run] <f.py>              lowers Python to .juv (X1)\n\
+             \x20 juv test  [dir]                         run golden tests\n\
+             \x20 juv build <os>                          installable app (exe/apk/xapk/ELF/ipa)\n\
+             \x20 juv ide                                 install .juv highlighting + icon in IDEs\n\
+             \x20 juv version | --version | -v            print version\n\
+             \x20 juv update [--apply]                    check (+ apply) latest version\n\
+             \x20 juv upgrade                             = update --apply\n\
+             \x20 juv repl                                interactive loop\n\
+             \n\
+             lang: JUV_LANG=en|fr (default: français)\n"
+        );
+        return;
+    }
     eprintln!(
         "juv — méta-langage causal\n\
          \n\
