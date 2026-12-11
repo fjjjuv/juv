@@ -79,6 +79,22 @@ fn detect() -> Vec<PathBuf> {
 
 fn install_into(ext_root: &Path) -> Result<PathBuf, String> {
     let dst = ext_root.join(ext_dir());
+    // Une seule extension Juv par IDE : purge les versions
+    // antérieures (préfixe commun, ≠ cible) — sinon deux `.juv`
+    // concurrents restent enregistrés après une mise à jour.
+    if let Ok(rd) = std::fs::read_dir(ext_root) {
+        for e in rd.flatten() {
+            let p = e.path();
+            if p != dst
+                && p.is_dir()
+                && e.file_name()
+                    .to_str()
+                    .is_some_and(|s| s.starts_with(EXT_PREFIX))
+            {
+                let _ = std::fs::remove_dir_all(&p);
+            }
+        }
+    }
     let pkg = pkg_json();
     for (rel, data) in FILES {
         let p = dst.join(rel);

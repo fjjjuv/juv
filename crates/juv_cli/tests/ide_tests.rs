@@ -76,6 +76,25 @@ fn ide_remove_keeps_other_theme() {
 }
 
 #[test]
+fn ide_install_purges_older_versions() {
+    let (tmp, _sp) = fake_env("{\n  \"editor.fontSize\": 14\n}");
+    let old = tmp.join("home/.vscode/extensions/fjjjuv.juv-language-0.1.0");
+    assert!(run_ide(&tmp, false));
+    assert!(!old.exists(), "ancienne version non purgée");
+    let exts = std::fs::read_dir(tmp.join("home/.vscode/extensions"))
+        .unwrap()
+        .filter_map(|e| e.ok())
+        .filter(|e| {
+            e.file_name()
+                .to_str()
+                .is_some_and(|s| s.starts_with("fjjjuv.juv-language-"))
+        })
+        .count();
+    assert_eq!(exts, 1, "une seule extension Juv attendue");
+    let _ = std::fs::remove_dir_all(&tmp);
+}
+
+#[test]
 fn ide_remove_cleans_last_entry() {
     let (tmp, sp) = fake_env(
         "{\n  \"editor.fontSize\": 14,\n  \"workbench.iconTheme\": \"juv-icons\"\n}",
