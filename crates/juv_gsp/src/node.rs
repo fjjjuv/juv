@@ -1,18 +1,18 @@
-//! Nœuds du GSP. Un NodeId = index dans le store ; deux nœuds
-//! structurellement identiques partagent le même NodeId (hash-consing).
+//! GSP nodes. A NodeId = index into the store; two structurally
+//! identical nodes share the same NodeId (hash-consing).
 
-/// Identifiant de nœud = position dans le store du graphe.
+/// Node identifier = position in the graph store.
 pub type NodeId = u32;
 
-/// Un nœud sémantique du programme.
+/// A semantic node of the program.
 ///
-/// Tous les enfants sont des NodeId : le graphe est un DAG plat dans un
-/// Vec, ce qui le rend compact, cache-friendly et sérialisable.
+/// All children are NodeIds: the graph is a flat DAG in a Vec,
+/// making it compact, cache-friendly and serializable.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum NodeKind {
     // ---- Expressions ----
     Int(i64),
-    Float(u64),     // f64 en bits (Eq+Hash exigés)
+    Float(u64),     // f64 as bits (Eq+Hash required)
     Str(String),
     Bool(bool),
     NoneLit,
@@ -21,120 +21,120 @@ pub enum NodeKind {
     Binary { op: u8, lhs: NodeId, rhs: NodeId },
     Unary { op: u8, operand: NodeId },
     List(Vec<NodeId>),
-    /// `l[i]` — indexation
+    /// `l[i]` — indexing
     Index { obj: NodeId, index: NodeId },
-    /// `l[a:b:pas]` — découpe (bornes optionnelles)
+    /// `l[a:b:step]` — slicing (optional bounds)
     Slice {
         obj: NodeId,
         lo: Option<NodeId>,
         hi: Option<NodeId>,
         step: Option<NodeId>,
     },
-    /// `f"..."` — parties : nœuds Str (lit) ou expressions
+    /// `f"..."` — parts: Str (lit) nodes or expressions
     FStr(Vec<NodeId>),
-    /// `{k: v}` — littéral dict : paires (clé, valeur)
+    /// `{k: v}` — dict literal: (key, value) pairs
     Dict(Vec<(NodeId, NodeId)>),
-    /// `{e, ...}` — littéral set
+    /// `{e, ...}` — set literal
     Set(Vec<NodeId>),
-    /// `{e for vars in it if c}` — compréhension set
+    /// `{e for vars in it if c}` — set comprehension
     SComp { expr: NodeId, vars: Vec<String>, iter: NodeId, cond: Option<NodeId> },
-    /// `[e for vars in it if c]` — compréhension de liste
+    /// `[e for vars in it if c]` — list comprehension
     LComp { expr: NodeId, vars: Vec<String>, iter: NodeId, cond: Option<NodeId> },
-    /// `{k: v for vars in it if c}` — compréhension de dict
+    /// `{k: v for vars in it if c}` — dict comprehension
     DComp { k: NodeId, v: NodeId, vars: Vec<String>, iter: NodeId, cond: Option<NodeId> },
-    /// `a if c else b` — ternaire
+    /// `a if c else b` — ternary
     Ternary { cond: NodeId, then: NodeId, else_: NodeId },
-    /// `a < b < c` — chaîne : first + (op, rhs)* ; le milieu n'est évalué
-    /// qu'une fois (sémantique Python, pas de double éval).
+    /// `a < b < c` — chain: first + (op, rhs)*; the middle is
+    /// evaluated only once (Python semantics, no double eval).
     CmpChain { first: NodeId, ops: Vec<(u8, NodeId)> },
-    /// `lambda params: expr` — closure (corps = une expression)
+    /// `lambda params: expr` — closure (body = one expression)
     Lambda { params: Vec<String>, body: NodeId },
-    /// `e.name` — accès membre (module)
+    /// `e.name` — member access (module)
     Attr { obj: NodeId, name: String },
-    /// `e.name(args)` — membre appelé (module) ou sucre méthode
+    /// `e.name(args)` — member called (module) or method sugar
     MethodCall { obj: NodeId, name: String, args: Vec<NodeId> },
-    /// `e?` — si e == none : retour anticipé `none` de la fonction
-    /// (propagation d'option, ~`?` de Rust) ; sinon valeur de e.
+    /// `e?` — if e == none: early `none` return from the function
+    /// (option propagation, ~Rust `?`); else e's value.
     Propagate(NodeId),
-    /// `yield e` — produit une valeur vers le générateur appelant.
+    /// `yield e` — produces a value to the calling generator.
     Yield(NodeId),
-    /// `*l` en position d'argument — éclate l'itérable en args
+    /// `*l` in argument position — spreads the iterable into args
     Spread(NodeId),
-    /// `x = e` en position d'argument — argument nommé
+    /// `x = e` in argument position — named argument
     Kwarg { name: String, value: NodeId },
-    /// `**d` en position d'argument — éclate un dict en kwargs
+    /// `**d` in argument position — spreads a dict into kwargs
     KwSpread(NodeId),
 
     // ---- Statements ----
-    /// `def f(p, q=def):` — defaults : 1:1 avec params (None = requis)
+    /// `def f(p, q=def):` — defaults: 1:1 with params (None = required)
     FnDef { name: String, params: Vec<String>, defaults: Vec<Option<NodeId>>, star: Option<String>, kw: Option<String>, decorators: Vec<NodeId>, body: Vec<NodeId> },
-    /// `global a, b` — déclare des noms écrits au scope module
+    /// `global a, b` — declares names written at module scope
     Global(Vec<String>),
-    /// `with expr [as name]:` — enter()/exit(err) sur la valeur
+    /// `with expr [as name]:` — enter()/exit(err) on the value
     With { expr: NodeId, name: Option<String>, body: Vec<NodeId> },
     Return(NodeId),
     Assign { name: String, mutable: bool, value: NodeId },
-    /// `l[i] = v` — mutation d'élément indexé
+    /// `l[i] = v` — indexed element mutation
     IndexAssign { target: NodeId, index: NodeId, value: NodeId },
-    /// arms = liste de nœuds `Arm` ; else_ = corps optionnel
+    /// arms = list of `Arm` nodes; else_ = optional body
     If { arms: Vec<NodeId>, else_: Vec<NodeId> },
-    /// Un bras `if cond: body` (ou elif).
+    /// One `if cond: body` arm (or elif).
     Arm { cond: NodeId, body: Vec<NodeId> },
-    /// `match subject:` — arms = nœuds `MatchArm`.
+    /// `match subject:` — arms = `MatchArm` nodes.
     Match { subject: NodeId, arms: Vec<NodeId> },
-    /// `case pat [if guard]: body` — pat est un expr (Ident `_` =
-    /// joker, autre Ident = capture, List = déstructuration).
+    /// `case pat [if guard]: body` — pat is an expr (Ident `_` =
+    /// wildcard, other Ident = capture, List = destructuring).
     MatchArm { pat: NodeId, guard: Option<NodeId>, body: Vec<NodeId> },
-    /// `while c:` (`else_` exécuté si pas de break)
+    /// `while c:` (`else_` executed if no break)
     While { cond: NodeId, body: Vec<NodeId>, else_: Vec<NodeId> },
-    /// `for vars in it:` (else_ idem — sémantique Python)
+    /// `for vars in it:` (same else_ — Python semantics)
     For { vars: Vec<String>, iter: NodeId, body: Vec<NodeId>, else_: Vec<NodeId> },
-    /// `a, b = v` — dépaquetage d'une liste
+    /// `a, b = v` — list unpacking
     Unpack { names: Vec<String>, value: NodeId },
-    /// `a = b = v` — assignation chaînée
+    /// `a = b = v` — chained assignment
     MultiAssign { names: Vec<String>, mutable: bool, value: NodeId },
-    /// Bloc `seq:` — exécution strictement séquentielle
+    /// `seq:` block — strictly sequential execution
     Seq { body: Vec<NodeId> },
     ExprStmt(NodeId),
     /// `assert cond` / `assert cond, msg`
     Assert { cond: NodeId, msg: Option<NodeId> },
     Break,
     Continue,
-    /// `pass` — statement vide
+    /// `pass` — empty statement
     Pass,
     /// `try: body except...: handler finally: always` — excepts =
-    /// nœuds `Xcp`, vide = try/finally pur.
+    /// `Xcp` nodes, empty = pure try/finally.
     Try {
         body: Vec<NodeId>,
         excepts: Vec<NodeId>,
         finally_: Vec<NodeId>,
     },
-    /// `except [ty] [as name]: body` — ty absent = catch-all ; un
-    /// ident non-classe = binding catch-all (compat M1).
+    /// `except [ty] [as name]: body` — absent ty = catch-all; a
+    /// non-class ident = catch-all binding (M1 compat).
     Xcp {
         ty: Option<NodeId>,
         name: Option<String>,
         body: Vec<NodeId>,
     },
-    /// `raise expr` — lève une erreur (valeur → message)
+    /// `raise expr` — raises an error (value → message)
     Raise(NodeId),
-    /// `import "lib.juv" [as nom]` — le fichier a été abaissé dans ce
-    /// graphe par la pré-passe ; l'évaluation lie un module.
+    /// `import "lib.juv" [as name]` — the file was lowered into
+    /// this graph by the pre-pass; evaluation binds a module.
     Import { path: String, alias: Option<String> },
-    /// `from "lib.juv" import a, b` — lie des membres du module
+    /// `from "lib.juv" import a, b` — binds module members
     FromImport { path: String, names: Vec<String> },
-    /// `class C [(Base)]:` bloc — corps exécuté dans un env dédié =
-    /// méthodes + attributs de classe. Produit une `Value::Class`.
+    /// `class C [(Base)]:` block — body executed in a dedicated env =
+    /// methods + class attributes. Produces a `Value::Class`.
     Class { name: String, base: Option<NodeId>, decorators: Vec<NodeId>, body: Vec<NodeId> },
-    /// `obj.x = v` — écrit un champ d'objet
+    /// `obj.x = v` — writes an object field
     AttrAssign { obj: NodeId, name: String, value: NodeId },
 
-    /// Racine d'un module.
+    /// Root of a module.
     Module(Vec<NodeId>),
 
-    /// `foreign "lib": name(params) [-> ty]` — symbole FFI (B8) :
-    /// lie `name` à une fonction native de `lib` ; `ret` = annotation
-    /// de retour (`int`/`float`/`bool`/`str`/`none`).
+    /// `foreign "lib": name(params) [-> ty]` — FFI symbol (B8):
+    /// binds `name` to a native function of `lib`; `ret` = return
+    /// annotation (`int`/`float`/`bool`/`str`/`none`).
     Foreign {
         lib: String,
         name: String,
@@ -142,17 +142,17 @@ pub enum NodeKind {
         ret: Option<String>,
     },
 
-    /// `requires:` bloc dans un def — préconditions (M6) évaluées
-    /// après liaison des params ; falsy = violation de contrat.
-    /// Variantes en fin d'enum — jamais renuméroter (compat .gspdb).
+    /// `requires:` block inside a def — preconditions (M6) evaluated
+    /// after params are bound; falsy = contract violation.
+    /// Variants at the end of the enum — never renumber (.gspdb compat).
     Requires(Vec<NodeId>),
-    /// `ensures:` bloc — postconditions ; `result` lié au retour.
+    /// `ensures:` block — postconditions; `result` bound to the return.
     Ensures(Vec<NodeId>),
-    /// `state:` bloc — liaisons persistantes entre appels (env par
-    /// fn, initialisé au premier appel).
+    /// `state:` block — bindings persisting across calls (per-fn
+    /// env, initialized on first call).
     State(Vec<NodeId>),
-    /// `foreign "lib": struct Name(f: ty, …)` — layout de struct C
-    /// (FFI pointeur `i64*` ; champs = (nom, ty) en ordre déclaré).
+    /// `foreign "lib": struct Name(f: ty, …)` — C struct layout
+    /// (`i64*` pointer FFI; fields = (name, ty) in declared order).
     ForeignStruct {
         lib: String,
         name: String,
@@ -160,7 +160,7 @@ pub enum NodeKind {
     },
 }
 
-/// Un nœud avec métadonnées (span source, futur : traces, preuves).
+/// A node with metadata (source span, future: traces, proofs).
 #[derive(Debug, Clone)]
 pub struct Node {
     pub kind: NodeKind,

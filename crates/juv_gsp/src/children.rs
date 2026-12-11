@@ -1,14 +1,14 @@
-//! Remappage structurel des enfants d'un nœud — brique de la
-//! réécriture (`rewrite.rs`) : `map_children` applique `f` à chaque
-//! NodeId enfant et reconstruit le NodeKind.
+//! Structural remapping of a node's children — building block of
+//! rewriting (`rewrite.rs`): `map_children` applies `f` to each
+//! child NodeId and rebuilds the NodeKind.
 
 use crate::node::{NodeId, NodeKind};
 
-/// Remplace chaque NodeId enfant par `f(enfant)`.
+/// Replaces each child NodeId with `f(child)`.
 pub fn map_children(kind: &NodeKind, f: &mut impl FnMut(NodeId) -> NodeId) -> NodeKind {
     use NodeKind::*;
-    // Macros locales : chaque closure n'existe que le temps d'un map —
-    // les emprunts de `f` sont séquentiels (pas simultanés).
+    // Local macros: each closure only lives for one map —
+    // borrows of `f` are sequential (not simultaneous).
     macro_rules! mv {
         ($xs:expr) => {
             $xs.iter().map(|&x| f(x)).collect()
@@ -20,7 +20,7 @@ pub fn map_children(kind: &NodeKind, f: &mut impl FnMut(NodeId) -> NodeId) -> No
         };
     }
     match kind {
-        // feuilles
+        // leaves
         Int(_) | Float(_) | Str(_) | Bool(_) | NoneLit | Ident(_)
         | Break | Continue | Pass | Import { .. } | FromImport { .. }
         | Foreign { .. } | ForeignStruct { .. } => kind.clone(),

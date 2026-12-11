@@ -1,12 +1,12 @@
-//! Passe `fold` : règles locales (`simplify`), `If` à bras
-//! constants et pliage arithmétique littéral (extraits de
-//! `rewrite.rs` — règle ≤150 lignes).
+//! `fold` pass: local rules (`simplify`), constant-arm `If`s and
+//! literal arithmetic folding (extracted from `rewrite.rs` —
+//! ≤150 lines rule).
 
 use crate::node::{NodeId, NodeKind};
 use crate::graph::Graph;
 
-/// Règles locales sur un nœud déjà remappé. Peut interner de nouveaux
-/// nœuds (littéraux produits par le pliage).
+/// Local rules on an already remapped node. May intern new
+/// nodes (literals produced by folding).
 pub(super) fn simplify(kind: NodeKind, g: &mut Graph) -> NodeKind {
     use NodeKind::*;
     match kind {
@@ -21,19 +21,19 @@ pub(super) fn simplify(kind: NodeKind, g: &mut Graph) -> NodeKind {
             _ => Unary { op: 1, operand },
         },
         Binary { op, lhs, rhs } => fold_binary(g, op, lhs, rhs),
-        // `x if true else y` → x — le nœud DEVIENT la branche (internée)
+        // `x if true else y` → x — the node BECOMES the branch (interned)
         Ternary { cond, then, else_ } => match g.kind(cond) {
             Bool(true) => g.kind(then).clone(),
             Bool(false) => g.kind(else_).clone(),
             _ => Ternary { cond, then, else_ },
         },
-        // `if cond: ...` — bras false supprimés, true absorbe le reste
+        // `if cond: ...` — false arms removed, true absorbs the rest
         If { arms, else_ } => simplify_if(arms, else_, g),
-        // `while false:` → corps jamais exécuté → pass
+        // `while false:` → body never executed → pass
         While { cond, body: _, else_ } if matches!(g.kind(cond), Bool(false)) => {
             if else_.is_empty() { Pass } else { Seq { body: else_ } }
         }
-        // `for x in []` → rien (else éventuel)
+        // `for x in []` → nothing (possible else)
         For { iter, else_, .. } if matches!(g.kind(iter), List(xs) if xs.is_empty()) => {
             if else_.is_empty() { Pass } else { Seq { body: else_ } }
         }
@@ -41,19 +41,19 @@ pub(super) fn simplify(kind: NodeKind, g: &mut Graph) -> NodeKind {
     }
 }
 
-/// `If` avec bras de conditions constantes :
-/// `if false` → bras mort supprimé ; premier `if/elif true` absorbe la
-/// fin de la chaîne (devient le else_ — ou le corps si i==0).
+/// `If` with constant-condition arms:
+/// `if false` → dead arm removed; first `if/elif true` absorbs the
+/// rest of the chain (becomes the else_ — or the body if i==0).
 pub(super) fn simplify_if(arms: Vec<NodeId>, mut else_: Vec<NodeId>, g: &mut Graph) -> NodeKind {
     use NodeKind::*;
     let mut kept = Vec::new();
     for a in &arms {
         if let Arm { cond, body } = g.kind(*a).clone() {
             match g.kind(cond) {
-                Bool(false) => continue, // bras mort
+                Bool(false) => continue, // dead arm
                 Bool(true) => {
-                    // `elif true:` absorbe la fin de chaîne (et les
-                    // bras suivants sont morts) — non poussé dans kept
+                    // `elif true:` absorbs the end of the chain (and
+                    // following arms are dead) — not pushed to kept
                     else_ = body;
                     break;
                 }
@@ -69,7 +69,7 @@ pub(super) fn simplify_if(arms: Vec<NodeId>, mut else_: Vec<NodeId>, g: &mut Gra
     }
 }
 
-/// Pliage arithmétique/comparaison sur littéraux.
+/// Arithmetic/comparison folding over literals.
 pub(super) fn fold_binary(g: &Graph, op: u8, lhs: NodeId, rhs: NodeId) -> NodeKind {
     use NodeKind::*;
     // op : 0=+ 1=- 2=* 3=/ 4=% 5= 6=≠ 7< 8> 9≤ 10≥ 13=** 14=//
@@ -102,7 +102,7 @@ pub(super) fn fold_binary(g: &Graph, op: u8, lhs: NodeId, rhs: NodeId) -> NodeKi
             return Bool(c);
         }
     }
-    // "a" + "b" → concat littérale (petite seulement)
+    // "a" + "b" → literal concat (small only)
     if op == 0 {
         if let (Str(a), Str(b)) = (lk, rk) {
             if a.len() + b.len() <= 256 {

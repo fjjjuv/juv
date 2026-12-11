@@ -1,22 +1,22 @@
-//! IR polyédrique (M8 — fondation GPU/T4) : extraction de nids
-//! de boucles `for v in range(...)` à bornes **affines** depuis le
-//! GSP, références tableau `A[subs]` et vecteurs de distance
-//! (dépendances) pour la légalité de tuilage/parallélisation.
+//! Polyhedral IR (M8 — GPU/T4 foundation): extraction of `for v in
+//! range(...)` loop nests with **affine** bounds from the GSP,
+//! `A[subs]` array references and distance vectors (dependences)
+//! for tiling/parallelization legality.
 //!
-//! Le domaine d'itération d'un nid = produit cartésien des bornes
-//! affines ; les non-affines sont rapportés (nid « partiel »).
+//! A nest's iteration domain = cartesian product of the affine
+//! bounds; non-affine ones are reported ("partial" nest).
 
 use crate::graph::Graph;
 use crate::node::{NodeId, NodeKind};
 
-/// Expression affine `c + Σ cᵢ·xᵢ` (termes triés par nom).
+/// Affine expression `c + Σ cᵢ·xᵢ` (terms sorted by name).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Affine {
     pub c: i64,
     pub t: Vec<(String, i64)>,
 }
 
-/// Borne affine d'une boucle : `lo <= v < hi`, pas `step`.
+/// Affine loop bound: `lo <= v < hi`, step `step`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Bound {
     pub lo: Affine,
@@ -24,7 +24,7 @@ pub struct Bound {
     pub step: i64,
 }
 
-/// Référence mémoire `A[s1][s2]…` — indices affines si connus.
+/// Memory reference `A[s1][s2]…` — affine subscripts when known.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Ref {
     pub arr: String,
@@ -32,36 +32,36 @@ pub struct Ref {
     pub write: bool,
 }
 
-/// Nid de boucles : bornes + refs du corps propre (les nids
-/// enfants portent leurs propres refs).
+/// Loop nest: bounds + refs of the own body (child nests carry
+/// their own refs).
 #[derive(Debug, Clone)]
 pub struct Nest {
     pub var: String,
-    /// None = itérateur non `range` affine → nid non-polyédrique.
+    /// None = non-affine `range` iterator → non-polyhedral nest.
     pub bound: Option<Bound>,
     pub refs: Vec<Ref>,
     pub inner: Vec<Nest>,
 }
 
-/// Dépendance : distance constante entre deux refs du même
-/// tableau — `W[s]` puis `R[s+d]` (ou l'inverse selon `kind`).
+/// Dependence: constant distance between two refs of the same
+/// array — `W[s]` then `R[s+d]` (or the reverse per `kind`).
 #[derive(Debug, Clone)]
 pub struct Dep {
     pub arr: String,
     /// "R→W" (flow), "W→R" (anti), "W→W" (output).
     pub kind: &'static str,
-    /// Vecteur de distance, `None` = non constante (conservateur).
+    /// Distance vector, `None` = non-constant (conservative).
     pub dist: Option<Vec<i64>>,
 }
 
-/// Analyse un graphe : nids polyédriques + dépendances.
+/// Analyzes a graph: polyhedral nests + dependences.
 pub fn analyze(g: &Graph, root: NodeId) -> (Vec<Nest>, Vec<Dep>) {
     let mut nests = Vec::new();
     let mut vars = Vec::new();
     walk(g, root, &mut |g, s, v| {
         if let Some(n) = nest_of(g, s, v) {
             nests.push(n);
-            false // le corps du nid est déjà traité
+            false // the nest's body is already handled
         } else {
             true
         }
@@ -70,8 +70,8 @@ pub fn analyze(g: &Graph, root: NodeId) -> (Vec<Nest>, Vec<Dep>) {
     (nests, deps)
 }
 
-/// Visite récursive des nœuds ; `enter` rend false → ne descend
-/// pas dans les enfants (les `For` coupent le nid parent).
+/// Recursive node visit; `enter` returning false → does not
+/// descend into children (`For`s cut the parent nest).
 fn walk(
     g: &Graph,
     i: NodeId,
@@ -92,8 +92,8 @@ fn nest_of(g: &Graph, s: NodeId, vars: &mut Vec<String>) -> Option<Nest> {
         return None;
     };
     let var = vs.first().cloned()?;
-    // Bornes avant push : `for i in range(i)` — le `i` de la
-    // borne = variable englobante, pas la bouclée.
+    // Bounds before push: `for i in range(i)` — the bound's `i` is
+    // the enclosing variable, not the loop one.
     let bound = if vs.len() == 1 {
         crate::poly2::range_bound(g, *iter, vars)
     } else {
@@ -108,9 +108,9 @@ fn nest_of(g: &Graph, s: NodeId, vars: &mut Vec<String>) -> Option<Nest> {
     Some(nest)
 }
 
-/// Corps d'un nid : nids imbriqués + refs. Les `Index`/`IndexAssign`
-/// descendent dans leurs **indices** seulement — la chaîne `obj`
-/// fait partie de la même ref (sinon `A[i][j]` compterait `A[i]`).
+/// Nest body: nested nests + refs. `Index`/`IndexAssign` descend
+/// into their **subscripts** only — the `obj` chain is part of the
+/// same ref (otherwise `A[i][j]` would also count `A[i]`).
 fn body_walk(g: &Graph, s: NodeId, vars: &mut Vec<String>, nest: &mut Nest) {
     if let Some(n) = nest_of(g, s, vars) {
         nest.inner.push(n);
@@ -120,8 +120,8 @@ fn body_walk(g: &Graph, s: NodeId, vars: &mut Vec<String>, nest: &mut Nest) {
     match g.kind(s) {
         Index { .. } => {
             crate::poly2::ref_of(g, s, vars).map(|r| nest.refs.push(r));
-            // Chaque indice de la chaîne, une fois (`A[B[i]][j]`
-            // descend dans B[i] — pas dans l'ident A).
+            // Each subscript of the chain, once (`A[B[i]][j]`
+            // descends into B[i] — not into the ident A).
             let mut o = s;
             while let Index { obj, index } = g.kind(o) {
                 body_walk(g, *index, vars, nest);

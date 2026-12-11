@@ -1,8 +1,8 @@
-//! Encodeur JUVG1 texte : NodeKind → ligne `TAG|champs`.
+//! JUVG1 text encoder: NodeKind → `TAG|fields` line.
 use super::codec::{esc, ids};
 use crate::node::{NodeId, NodeKind};
 
-/// Option<NodeId> → "~" si absent (borne de slice omise).
+/// Option<NodeId> → "~" when absent (omitted slice bound).
 fn oid(o: Option<NodeId>) -> String {
     o.map(|i| i.to_string()).unwrap_or_else(|| "~".into())
 }

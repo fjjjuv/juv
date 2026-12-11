@@ -1,26 +1,26 @@
-//! Réécriture du GSP — première pierre des e-classes (D5) :
-//! `optimize(g)` reconstruit le graphe en appliquant des règles
-//! **sûres** bottom-up (les enfants sont déjà simplifiés).
+//! GSP rewriting — first building block of e-classes (D5):
+//! `optimize(g)` rebuilds the graph applying **safe** rules
+//! bottom-up (children already simplified).
 //!
-//! ⚠️ Juv est dynamiquement typé : `x + 0 → x` serait FAUX (`"a" + 0`
-//! est une erreur runtime ; `l * 1` ≠ `l` en identité). On ne plie que
-//! les opérandes **littéraux** et les conditions constantes — mêmes
-//! valeurs, mêmes types, mêmes effets : sémantique strictement égale.
+//! ⚠️ Juv is dynamically typed: `x + 0 → x` would be FALSE (`"a" + 0`
+//! is a runtime error; `l * 1` ≠ `l` in identity). We only fold
+//! **literal** operands and constant conditions — same values, same
+//! types, same effects: strictly equal semantics.
 
 use crate::children::map_children;
 use crate::graph::Graph;
 use crate::node::NodeId;
 
-/// Reconstruit le graphe : pliage constant + croissance des
-/// équivalences (I-2) + saturation d'égalité → extraction
-/// canonique guidée par le coût appris.
+/// Rebuilds the graph: constant folding + equivalence growth
+/// (I-2) + equality saturation → canonical extraction guided by
+/// learned cost.
 pub fn optimize(g: &Graph) -> Graph {
     explore(g).0
 }
 
-/// `optimize` complet + artefacts pour le worker en tâche de fond
-/// (I-2) : graphe exploré, correspondance **composée** ancien→
-/// nouvel id (pour traduire `costs`), nombre de classes (report).
+/// Full `optimize` + artifacts for the background worker (I-2):
+/// explored graph, **composed** old→new id map (to translate
+/// `costs`), class count (report).
 pub fn explore(g: &Graph) -> (Graph, Vec<u32>, usize) {
     let (folded, mf) = fold_map(g);
     let mut ec = crate::egraph::EClasses::saturate(&folded);
@@ -33,10 +33,10 @@ pub fn explore(g: &Graph) -> (Graph, Vec<u32>, usize) {
     (og, map, n)
 }
 
-/// I-2 — après `join` du worker : transplante les métadonnées
-/// runtime (traces/preuves/erreurs/fenêtres) du graphe évalué
-/// dans le graphe exploré, en traduisant `costs` par la map.
-/// À appeler juste avant la persistance `.gspdb`.
+/// I-2 — after the worker's `join`: transplants runtime metadata
+/// (traces/proofs/errors/windows) from the evaluated graph into
+/// the explored one, translating `costs` through the map.
+/// Call right before `.gspdb` persistence.
 pub fn merge_explored(g: &mut Graph, pg: &mut Graph, xmap: &[u32]) {
     pg.traces = std::mem::take(&mut g.traces);
     pg.proofs = std::mem::take(&mut g.proofs);
@@ -50,12 +50,12 @@ pub fn merge_explored(g: &mut Graph, pg: &mut Graph, xmap: &[u32]) {
     }
 }
 
-/// Passe 1 : pliage bottom-up des littéraux et conditions constantes.
+/// Pass 1: bottom-up folding of literals and constant conditions.
 pub fn fold(g: &Graph) -> Graph {
     fold_map(g).0
 }
 
-/// `fold` + correspondance ancien→nouvel id (composition I-2).
+/// `fold` + old→new id map (I-2 composition).
 pub fn fold_map(g: &Graph) -> (Graph, Vec<u32>) {
     let mut out = Graph::new();
     let mut map = vec![0u32; g.len()];
@@ -68,4 +68,3 @@ pub fn fold_map(g: &Graph) -> (Graph, Vec<u32>) {
     out.root = g.root.map(|r| map[r as usize]);
     (out, map)
 }
-

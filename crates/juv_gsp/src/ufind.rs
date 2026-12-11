@@ -1,10 +1,10 @@
-//! Union-find sur les NodeId d'un graphe — cœur des e-classes (M3).
-//! Représentant = plus petit id de la classe (canonique et stable).
-//! `size` = taille par représentant — D6 : refus de fusion > MAX_CLASS.
+//! Union-find over a graph's NodeIds — e-class core (M3).
+//! Representative = smallest id of the class (canonical, stable).
+//! `size` = per-representative size — D6: refuse merge > MAX_CLASS.
 
 use crate::node::NodeId;
 
-/// Taille maximale d'une e-class — borne mémoire/temps (D6).
+/// Maximum e-class size — memory/time bound (D6).
 pub const MAX_CLASS: u32 = 4096;
 
 pub struct UFind {
@@ -20,7 +20,7 @@ impl UFind {
         }
     }
 
-    /// Représentant de la classe de `i` (compression de chemin).
+    /// Representative of `i`'s class (path compression).
     pub fn find(&mut self, i: NodeId) -> NodeId {
         let mut r = i;
         while self.parent[r as usize] != r {
@@ -35,8 +35,8 @@ impl UFind {
         r
     }
 
-    /// Fusionne ; représentant = min des ids. D6 : refuse si la classe
-    /// fusionnée dépasserait MAX_CLASS.
+    /// Merges; representative = min of the ids. D6: refuses if the
+    /// merged class would exceed MAX_CLASS.
     pub fn union(&mut self, a: NodeId, b: NodeId) -> bool {
         let (ra, rb) = (self.find(a), self.find(b));
         let sz = self.size[ra as usize] + self.size[rb as usize];
@@ -49,7 +49,7 @@ impl UFind {
         true
     }
 
-    /// Nombre de classes distinctes.
+    /// Number of distinct classes.
     pub fn n_classes(&mut self) -> usize {
         (0..self.parent.len() as u32)
             .filter(|&i| self.find(i) == i)

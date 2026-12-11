@@ -1,18 +1,18 @@
-//! Décodeur JUVG2 : octets → Graph (tags = ordre enum, cf. binenc).
+//! JUVG2 decoder: bytes → Graph (tags = enum order, cf. binenc).
 
 use super::binio::R;
 use crate::node::NodeKind;
 use crate::Graph;
 use std::io::Read;
 
-/// Charge un graphe JUVG2 (traces incluses) depuis un reader.
+/// Loads a JUVG2 graph (traces included) from a reader.
 pub fn load_bin(r: &mut impl Read) -> std::io::Result<Graph> {
     let mut buf = Vec::new();
     r.read_to_end(&mut buf)?;
     if buf.len() < 5 || &buf[..5] != b"JUVG2" {
         return Err(std::io::Error::new(
             std::io::ErrorKind::InvalidData,
-            "pas un fichier JUVG2",
+            "not a JUVG2 file",
         ));
     }
     let mut s = R::new(&buf[5..]);
@@ -20,7 +20,7 @@ pub fn load_bin(r: &mut impl Read) -> std::io::Result<Graph> {
     let n = s.u64le();
     for _ in 0..n {
         if s.bad {
-            break; // count corrompu → stop (sinon boucle infinie)
+            break; // corrupt count → stop (avoids infinite loop)
         }
         let line = s.u32le();
         g.intern(decode_kind(&mut s), line);
@@ -37,8 +37,8 @@ pub fn load_bin(r: &mut impl Read) -> std::io::Result<Graph> {
             g.traces.entry(name.clone()).or_default().insert(s.str());
         }
     }
-    // Preuves I-6 puis erreurs causales M6 — sections optionnelles :
-    // un `.gspdb` écrit avant I-6 s'arrête après les traces (eof).
+    // I-6 proofs then M6 causal errors — optional sections:
+    // a `.gspdb` written before I-6 stops after the traces (eof).
     if !s.eof() && !s.bad {
         for _ in 0..s.u64le() {
             if s.bad {
@@ -60,7 +60,7 @@ pub fn load_bin(r: &mut impl Read) -> std::io::Result<Graph> {
             *g.errs.entry((f, sg, k)).or_insert(0) += s.u64le();
         }
     }
-    // Coûts appris I-2 — section optionnelle.
+    // I-2 learned costs — optional section.
     if !s.eof() && !s.bad {
         for _ in 0..s.u64le() {
             if s.bad {
@@ -70,7 +70,7 @@ pub fn load_bin(r: &mut impl Read) -> std::io::Result<Graph> {
             *g.costs.entry(i).or_insert(0) += s.u64le();
         }
     }
-    // Coûts PPS I-4 — section optionnelle finale.
+    // I-4 PPS costs — optional trailing section.
     if !s.eof() && !s.bad {
         for _ in 0..s.u64le() {
             if s.bad {
@@ -84,7 +84,7 @@ pub fn load_bin(r: &mut impl Read) -> std::io::Result<Graph> {
             e.1 += n;
         }
     }
-    // Fenêtres de preuves I-2 — section optionnelle finale.
+    // I-2 proof windows — optional trailing section.
     if !s.eof() && !s.bad {
         for _ in 0..s.u64le() {
             if s.bad {
@@ -100,7 +100,7 @@ pub fn load_bin(r: &mut impl Read) -> std::io::Result<Graph> {
     if s.bad {
         return Err(std::io::Error::new(
             std::io::ErrorKind::InvalidData,
-            "gspdb tronqué/corrompu",
+            "truncated/corrupt gspdb",
         ));
     }
     Ok(g)

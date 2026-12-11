@@ -1,13 +1,13 @@
-//! Helpers d'encodage/décodage partagés du format JUVG1.
+//! Shared encode/decode helpers for the JUVG1 format.
 
 use crate::node::NodeId;
 
-/// Échappe `\`, `|`, `\n` pour le format texte.
+/// Escapes `\`, `|`, `\n` for the text format.
 pub fn esc(s: &str) -> String {
     s.replace('\\', "\\\\").replace('|', "\\|").replace('\n', "\\n")
 }
 
-/// Inverse de `esc`.
+/// Inverse of `esc`.
 pub fn unesc(s: &str) -> String {
     let mut out = String::new();
     let mut it = s.chars();
@@ -31,7 +31,7 @@ pub fn ids(v: &[NodeId]) -> String {
     v.iter().map(|i| i.to_string()).collect::<Vec<_>>().join(",")
 }
 
-/// "1,2,3" → `Vec<NodeId>` (tolérant : ignore les non-nombres).
+/// "1,2,3" → `Vec<NodeId>` (tolerant: skips non-numbers).
 pub fn unids(s: &str) -> Vec<NodeId> {
     if s.is_empty() {
         return Vec::new();

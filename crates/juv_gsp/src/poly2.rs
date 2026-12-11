@@ -1,19 +1,19 @@
-//! Helpers de l'IR polyédrique (M8) : expressions affines,
-//! bornes `range`, extraction des refs `A[i]` et vecteurs de
-//! distance — extraits de `poly.rs`.
+//! Polyhedral IR helpers (M8): affine expressions, `range`
+//! bounds, `A[i]` ref extraction and distance vectors — extracted
+//! from `poly.rs`.
 
 use crate::graph::Graph;
 use crate::node::{NodeId, NodeKind};
 use crate::poly::{Affine, Bound, Ref};
 
-/// `c + Σ cᵢ·xᵢ` — termes triés, coeff nuls éliminés.
+/// `c + Σ cᵢ·xᵢ` — sorted terms, zero coeffs dropped.
 pub fn aff(c: i64, t: Vec<(String, i64)>) -> Affine {
     let mut t: Vec<_> = t.into_iter().filter(|&(_, k)| k != 0).collect();
     t.sort();
     Affine { c, t }
 }
 
-/// `a + b` (b peut être nié via `s` = ±1).
+/// `a + b` (b can be negated via `s` = ±1).
 pub fn add(a: &Affine, b: &Affine, s: i64) -> Affine {
     let mut t = a.t.clone();
     for (n, k) in &b.t {
@@ -25,13 +25,13 @@ pub fn add(a: &Affine, b: &Affine, s: i64) -> Affine {
     aff(a.c + s * b.c, t)
 }
 
-/// `k * a` (a doit rester affine → k constant).
+/// `k * a` (a must stay affine → k constant).
 pub fn scale(a: &Affine, k: i64) -> Affine {
     aff(a.c * k, a.t.iter().map(|(n, c)| (n.clone(), c * k)).collect())
 }
 
-/// Expression → affine. `None` = non affine (appel, `*` de deux
-/// non-constantes, etc.) — signalé « partiel » en amont.
+/// Expression → affine. `None` = non-affine (call, `*` of two
+/// non-constants, etc.) — reported "partial" upstream.
 pub fn affine(g: &Graph, i: NodeId, vars: &[String]) -> Option<Affine> {
     use NodeKind::*;
     match g.kind(i) {
@@ -58,10 +58,10 @@ pub fn affine(g: &Graph, i: NodeId, vars: &[String]) -> Option<Affine> {
     }
 }
 
-/// `range(a, b, s)` → borne affine ; 1 arg = `[0, a)`, 2 = `[a, b)`.
-/// `step` doit être un `Int` (sinon nid non-polyédrique).
-/// `vars` = variables des boucles englobantes (bornes affines
-/// en i, j, … + paramètres symboliques).
+/// `range(a, b, s)` → affine bound; 1 arg = `[0, a)`, 2 = `[a, b)`.
+/// `step` must be an `Int` (else non-polyhedral nest).
+/// `vars` = variables of enclosing loops (affine bounds
+/// in i, j, … + symbolic parameters).
 pub fn range_bound(g: &Graph, iter: NodeId, vars: &[String]) -> Option<Bound> {
     let NodeKind::Call { func, args } = g.kind(iter) else { return None };
     if !matches!(g.kind(*func), NodeKind::Ident(n) if n == "range") {
@@ -87,8 +87,8 @@ pub fn range_bound(g: &Graph, iter: NodeId, vars: &[String]) -> Option<Bound> {
     Some(Bound { lo, hi: affine(g, hi, vars)?, step })
 }
 
-/// `A[i]` lu / `A[i] = v` écrit → `Ref` (chaîne `A[i][j]` aplatie
-/// en `subs = [i, j]`). `None` = pas une référence tableau.
+/// Read `A[i]` / written `A[i] = v` → `Ref` (an `A[i][j]` chain
+/// flattened into `subs = [i, j]`). `None` = not an array ref.
 pub fn ref_of(g: &Graph, s: NodeId, vars: &[String]) -> Option<Ref> {
     use NodeKind::*;
     let (mut obj, first, write) = match g.kind(s) {
@@ -97,7 +97,7 @@ pub fn ref_of(g: &Graph, s: NodeId, vars: &[String]) -> Option<Ref> {
         _ => return None,
     };
     let mut subs = vec![first];
-    // Remonte la chaîne `Index` : `A[i][j]` → subs [i, j].
+    // Walks the `Index` chain: `A[i][j]` → subs [i, j].
     while let Index { obj: o, index } = g.kind(obj) {
         subs.push(Some(*index));
         obj = *o;
@@ -110,4 +110,3 @@ pub fn ref_of(g: &Graph, s: NodeId, vars: &[String]) -> Option<Ref> {
         write,
     })
 }
-

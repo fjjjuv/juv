@@ -1,18 +1,18 @@
-//! Décodage du format JUVG1 : texte → Graph.
+//! JUVG1 format decoding: text → Graph.
 
 use super::codec::{unesc, unids};
 use crate::node::NodeKind;
 use crate::Graph;
 use std::io::BufRead;
 
-/// Recharge un graphe sauvegardé par `save`.
+/// Reloads a graph saved by `save`.
 pub fn load(r: &mut impl BufRead) -> std::io::Result<Graph> {
     let mut g = Graph::new();
     let mut first = String::new();
     if r.read_line(&mut first)? == 0 || first.trim() != "JUVG1" {
         return Err(std::io::Error::new(
             std::io::ErrorKind::InvalidData,
-            "pas un fichier JUVG1",
+            "not a JUVG1 file",
         ));
     }
     for line in r.lines() {
@@ -20,7 +20,7 @@ pub fn load(r: &mut impl BufRead) -> std::io::Result<Graph> {
         if line.trim().is_empty() {
             continue;
         }
-        // Records de traces (M4) : `TRC|fn|sig` — métadonnées du graphe
+        // Trace records (M4): `TRC|fn|sig` — graph metadata
         if let Some(rest) = line.strip_prefix("TRC|") {
             let mut it = rest.splitn(2, '|');
             let name = unesc(it.next().unwrap_or(""));
@@ -28,7 +28,7 @@ pub fn load(r: &mut impl BufRead) -> std::io::Result<Graph> {
             g.traces.entry(name).or_default().insert(sig);
             continue;
         }
-        // Preuves (I-6) : `PRF|fn|sig|n` — appels réussis comptés.
+        // Proofs (I-6): `PRF|fn|sig|n` — successful calls counted.
         if let Some(rest) = line.strip_prefix("PRF|") {
             let mut it = rest.splitn(3, '|');
             let f = unesc(it.next().unwrap_or(""));
@@ -37,8 +37,8 @@ pub fn load(r: &mut impl BufRead) -> std::io::Result<Graph> {
             *g.proofs.entry((f, s)).or_insert(0) += n;
             continue;
         }
-        // Fenêtres de preuves (I-2) : `PRW|fn|sig|n|masque` — les
-        // événements récents décalent les anciens à la merge.
+        // Proof windows (I-2): `PRW|fn|sig|n|mask` — recent
+        // events evict old ones on merge.
         if let Some(rest) = line.strip_prefix("PRW|") {
             let mut it = rest.splitn(4, '|');
             let f = unesc(it.next().unwrap_or(""));
@@ -48,7 +48,7 @@ pub fn load(r: &mut impl BufRead) -> std::io::Result<Graph> {
             g.pwins.insert((f, s), (n, m));
             continue;
         }
-        // Erreurs causales (M6) : `ERR|fn|sig|genre|n`.
+        // Causal errors (M6): `ERR|fn|sig|kind|n`.
         if let Some(rest) = line.strip_prefix("ERR|") {
             let mut it = rest.splitn(4, '|');
             let f = unesc(it.next().unwrap_or(""));
@@ -58,7 +58,7 @@ pub fn load(r: &mut impl BufRead) -> std::io::Result<Graph> {
             *g.errs.entry((f, s, k)).or_insert(0) += n;
             continue;
         }
-        // Coûts appris (I-2) : `CST|nodeid|n` — évals par nœud.
+        // Learned costs (I-2): `CST|nodeid|n` — evals per node.
         if let Some(rest) = line.strip_prefix("CST|") {
             let mut it = rest.splitn(2, '|');
             let i: u32 = it.next().unwrap_or("0").parse().unwrap_or(0);
@@ -66,7 +66,7 @@ pub fn load(r: &mut impl BufRead) -> std::io::Result<Graph> {
             *g.costs.entry(i).or_insert(0) += n;
             continue;
         }
-        // Coûts PPS (I-4) : `CPC|impl|ns|n` — appels mesurés.
+        // PPS costs (I-4): `CPC|impl|ns|n` — measured calls.
         if let Some(rest) = line.strip_prefix("CPC|") {
             let mut it = rest.splitn(3, '|');
             let imp = unesc(it.next().unwrap_or(""));
@@ -78,14 +78,14 @@ pub fn load(r: &mut impl BufRead) -> std::io::Result<Graph> {
             continue;
         }
         let mut parts = line.splitn(3, '|');
-        parts.next(); // id implicite = ordre
+        parts.next(); // implicit id = order
         let node_line: u32 = parts.next().unwrap_or("0").parse().unwrap_or(0);
         g.intern(decode_kind(parts.next().unwrap_or("")), node_line);
     }
     Ok(g)
 }
 
-/// "~" → None, sinon u32 (borne de slice).
+/// "~" → None, else u32 (slice bound).
 fn onum(s: &str) -> Option<u32> {
     if s == "~" {
         None
@@ -97,7 +97,7 @@ fn onum(s: &str) -> Option<u32> {
 fn decode_kind(s: &str) -> NodeKind {
     use NodeKind::*;
     let f: Vec<&str> = s.split('|').collect();
-    // num → u32 (NodeId), num64 → i64 (valeurs signées/flottantes)
+    // num → u32 (NodeId), num64 → i64 (signed/float values)
     let num = |i: usize| -> u32 { f.get(i).and_then(|x| x.parse().ok()).unwrap_or(0) };
     let num64 = |i: usize| -> i64 { f.get(i).and_then(|x| x.parse().ok()).unwrap_or(0) };
     let fld = |i: usize| f.get(i).copied().unwrap_or("");
@@ -288,6 +288,6 @@ fn decode_kind(s: &str) -> NodeKind {
                 .filter(|x| !x.is_empty()).map(unesc).collect(),
             ret: if fld(4) == "~" { None } else { Some(unesc(fld(4))) },
         },
-        other => panic!("tag inconnu '{other}'"),
+        other => panic!("unknown tag '{other}'"),
     }
 }

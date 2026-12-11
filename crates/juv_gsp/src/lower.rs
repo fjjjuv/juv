@@ -1,12 +1,12 @@
-//! Lowering : AST (juv_syntax) → GSP (juv_gsp).
+//! Lowering: AST (juv_syntax) → GSP (juv_gsp).
 //!
-//! C'est ici que le texte devient graphe : chaque expression est
-//! internée, donc dédupliquée structurellement dès la construction.
+//! This is where text becomes graph: every expression is interned,
+//! so structurally deduplicated right at construction.
 
 use crate::{Graph, NodeId, NodeKind};
 use juv_syntax::{BinOp, Expr, ExprKind, Module, Stmt, StmtKind, UnOp};
 
-/// Convertit un module AST en GSP. Retourne la racine.
+/// Converts an AST module into a GSP. Returns the root.
 pub fn lower_module(g: &mut Graph, m: &Module) -> NodeId {
     let stmts: Vec<NodeId> = m.stmts.iter().map(|s| lower_stmt(g, s)).collect();
     let id = g.intern(NodeKind::Module(stmts), 0);
@@ -167,7 +167,7 @@ fn block(g: &mut Graph, stmts: &[Stmt]) -> Vec<NodeId> {
 
 fn lower_expr(g: &mut Graph, e: &Expr) -> NodeId {
     if let ExprKind::Try(inner) = &e.kind {
-        // `e?` — propagation de none (retour anticipé de la fonction)
+        // `e?` — none propagation (early return from the function)
         let id = lower_expr(g, inner);
         return g.intern(NodeKind::Propagate(id), e.span.line);
     }

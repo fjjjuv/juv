@@ -1,11 +1,11 @@
-//! Primitives JUVG2 — format binaire compact, zéro dépendance.
+//! JUVG2 primitives — compact binary format, zero dependencies.
 //!
-//! - `u8`/`u32le`/`u64le`/`i64le` : taille fixe little-endian
-//! - `vu` : varint LEB128 (ids, longueurs — compacts sur petits graphes)
+//! - `u8`/`u32le`/`u64le`/`i64le` : fixed-size little-endian
+//! - `vu` : LEB128 varint (ids, lengths — compact on small graphs)
 //! - `oid` : varint (0 = absent, n+1 = `Some(n)`)
-//! - `str` : varint len + UTF-8 brut ; `ids`/`strs` : varint count + items
-//! `R` tolère la troncation : flag `bad`, valeurs par défaut — `load_bin`
-//! vérifie à la fin (un `.gspdb` corrompu → Err propre, jamais panic).
+//! - `str` : varint len + raw UTF-8 ; `ids`/`strs` : varint count + items
+//! `R` tolerates truncation: `bad` flag, default values — `load_bin`
+//! checks at the end (a corrupt `.gspdb` → clean Err, never panic).
 
 use crate::node::NodeId;
 
@@ -30,7 +30,7 @@ impl W {
         self.buf.extend(v.to_le_bytes());
     }
 
-    /// Varint LEB128.
+    /// LEB128 varint.
     pub fn vu(&mut self, mut v: u64) {
         loop {
             let b = (v & 0x7f) as u8;
@@ -85,9 +85,9 @@ impl R<'_> {
     pub fn new(buf: &[u8]) -> R<'_> {
         R { buf, pos: 0, bad: false }
     }
-    /// Fin de flux — sections optionnelles ajoutées en fin de
-    /// fichier (preuves/erreurs) sont ignorées par les vieux
-    /// décodeurs et lues seulement si présentes ici.
+    /// End of stream — optional sections appended at the end of
+    /// file (proofs/errors) are ignored by old decoders and read
+    /// only when present here.
     pub fn eof(&self) -> bool {
         self.pos >= self.buf.len()
     }

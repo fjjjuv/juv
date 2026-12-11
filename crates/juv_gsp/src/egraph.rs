@@ -1,34 +1,34 @@
-//! E-classes — M3 v0 : union-find (`UFind`) + fermeture de congruence.
+//! E-classes — M3 v0: union-find (`UFind`) + congruence closure.
 //!
-//! Deux nœuds sont dans la même e-class s'ils dénotent la même valeur.
-//! `saturate` boucle jusqu'à point fixe ; `rebuild` extrait le graphe
-//! canonique (chaque enfant remplacé par le représentant de sa classe).
+//! Two nodes are in the same e-class if they denote the same value.
+//! `saturate` loops until fixpoint; `rebuild` extracts the canonical
+//! graph (each child replaced by its class representative).
 //!
-//! ⚠️ Prudence `rewrite` : Juv est dynamiquement typé → symétrie sur
-//! opérandes **purs** seulement ; `a + b ≡ b + a` est FAUX ("a"+"b"
-//! ≠ "b"+"a") — jamais appliqué.
+//! ⚠️ `rewrite` caution: Juv is dynamically typed → symmetry on
+//! **pure** operands only; `a + b ≡ b + a` is FALSE ("a"+"b"
+//! ≠ "b"+"a") — never applied.
 //!
-//! Budget D6 : itérations de point fixe et récursion de signature
-//! plafonnées (graphes adversariaux) ; MAX_CLASS dans `ufind`.
+//! D6 budget: fixpoint iterations and signature recursion are
+//! capped (adversarial graphs); MAX_CLASS in `ufind`.
 
 use crate::graph::Graph;
 use crate::node::{NodeId, NodeKind};
 use crate::ufind::UFind;
 use std::collections::HashMap;
 
-/// Bornes D6 : convergence du point fixe (atteint en quelques tours
-/// en pratique) + profondeur de récursion `-(-x)` des signatures.
+/// D6 bounds: fixpoint convergence (reached in a few rounds in
+/// practice) + `-(-x)` recursion depth of signatures.
 const MAX_ITERS: usize = 64;
 pub(super) const MAX_SIG_DEPTH: u32 = 64;
 
-/// E-classes d'un graphe : saturées par congruence, extraites canoniques.
+/// E-classes of a graph: congruence-saturated, canonically extracted.
 pub struct EClasses {
     uf: UFind,
 }
 
 impl EClasses {
-    /// Saturate : signatures canoniques jusqu'à point fixe — deux nœuds
-    /// de même signature → union.
+    /// Saturate: canonical signatures until fixpoint — two nodes
+    /// with the same signature → union.
     pub fn saturate(g: &Graph) -> Self {
         let mut ec = Self { uf: UFind::new(g.len()) };
         for _ in 0..MAX_ITERS {
@@ -52,12 +52,12 @@ impl EClasses {
         ec
     }
 
-    /// Représentant de la classe de `i`.
+    /// Representative of `i`'s class.
     pub fn find(&mut self, i: NodeId) -> NodeId {
         self.uf.find(i)
     }
 
-    /// Nombre de classes distinctes.
+    /// Number of distinct classes.
     pub fn n_classes(&mut self) -> usize {
         self.uf.n_classes()
     }

@@ -1,14 +1,14 @@
-//! Helpers d'extraction — extraits de `egraph.rs` (règle
-//! ≤150 lignes/fichier) : score membre croisé coût×preuves,
-//! pureté d'opérande pour les réécritures.
+//! Extraction helpers — extracted from `egraph.rs` (≤150
+//! lines/file rule): member score crossing cost×proofs, operand
+//! purity for rewrites.
 
 use crate::graph::Graph;
 use crate::node::{NodeId, NodeKind};
 
-/// Score d'un membre pour l'extraction : coût brûlé mesuré,
-/// croisé avec les preuves I-6 quand le membre est un `Call`
-/// — `coût × (1+PRF) / (1+ERR)` : une cible prouvée prime sur
-/// une forme équivalente dont la cible échoue en traces.
+/// Member score for extraction: measured burned cost, crossed
+/// with I-6 proofs when the member is a `Call` —
+/// `cost × (1+PRF) / (1+ERR)`: a proven target beats an equivalent
+/// form whose target fails in traces.
 pub(super) fn score(g: &Graph, i: u32) -> u64 {
     let c = g.costs.get(&i).copied().unwrap_or(0);
     let NodeKind::Call { func, .. } = g.kind(i) else {
@@ -18,9 +18,9 @@ pub(super) fn score(g: &Graph, i: u32) -> u64 {
         return c;
     };
     let (mut prf, mut err, mut win) = (0u64, 0u64, false);
-    // Fenêtre glissante (I-2) : les 64 derniers appels bornent la
-    // preuve — un historique énorme ne fige pas le score, une
-    // cible qui se met à échouer bascule en ≤64 appels.
+    // Sliding window (I-2): the last 64 calls bound the proof — a
+    // huge history does not freeze the score, a target that starts
+    // failing flips in ≤64 calls.
     for ((name, _), (n, m)) in &g.pwins {
         if name == f {
             let filled = (*n).min(64);
@@ -45,8 +45,8 @@ pub(super) fn score(g: &Graph, i: u32) -> u64 {
     ((c as u128 * (1 + prf as u128)) / (1 + err as u128)) as u64
 }
 
-/// Opérande pure : littéral ou ident (pas d'effet de bord connu —
-/// Call/MethodCall/Index exclus).
+/// Pure operand: literal or ident (no known side effect —
+/// Call/MethodCall/Index excluded).
 pub(super) fn pure(g: &Graph, id: NodeId) -> bool {
     use NodeKind::*;
     matches!(
@@ -67,8 +67,8 @@ mod t {
     #[test]
     fn proofs_boost_errs_penalize() {
         let mut g = Graph::new();
-        let a = call(&mut g, "ok_f"); // prouvée
-        let b = call(&mut g, "bad_f"); // fautive
+        let a = call(&mut g, "ok_f"); // proven
+        let b = call(&mut g, "bad_f"); // failing
         let x = g.intern(NodeKind::Int(1), 1);
         for i in [a, b, x] {
             g.costs.insert(i, 100);
@@ -76,7 +76,7 @@ mod t {
         g.proofs.insert(("ok_f".into(), "int".into()), 9);
         g.errs
             .insert(("bad_f".into(), "int".into(), "neg".into()), 4);
-        // non-Call : coût nu ; Call prouvée : ×10 ; Call fautive : ÷5
+        // non-Call: bare cost; proven Call: ×10; failing Call: ÷5
         assert_eq!(score(&g, x), 100);
         assert_eq!(score(&g, a), 1000);
         assert_eq!(score(&g, b), 20);
@@ -90,14 +90,14 @@ mod t {
         for i in [a, b] {
             g.costs.insert(i, 100);
         }
-        // a_f : masse historique de preuves MAIS fenêtre = 4 récents
-        // moitié faux → (1+2)/(1+2) = 1 → score = coût nu.
+        // a_f: big historical proof mass BUT window = 4 recent
+        // half wrong → (1+2)/(1+2) = 1 → score = bare cost.
         g.proofs.insert(("a_f".into(), "int".into()), 9000);
         g.pwins.insert(("a_f".into(), "int".into()), (4, 0b1010));
-        // b_f : pas de fenêtre → compteurs à vie (comportement
-        // d'origine) : ×10.
+        // b_f: no window → lifetime counters (original
+        // behavior): ×10.
         g.proofs.insert(("b_f".into(), "int".into()), 9);
-        assert_eq!(score(&g, a), 100); // fenêtre : 2 ok / 2 err
-        assert_eq!(score(&g, b), 1000); // à vie : 9 ok / 0 err
+        assert_eq!(score(&g, a), 100); // window: 2 ok / 2 err
+        assert_eq!(score(&g, b), 1000); // lifetime: 9 ok / 0 err
     }
 }

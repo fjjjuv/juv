@@ -1,13 +1,13 @@
-//! juv_gsp — Graphe Sémantique Persistant.
+//! juv_gsp — Persistent Semantic Graph.
 //!
-//! Cœur de l'invention I-1 : le programme n'est pas un AST jetable mais
-//! un DAG **hash-consé** : chaque sous-expression identique n'existe
-//! qu'une fois, identifiée par son contenu (content-addressed).
+//! Core of invention I-1: the program is not a throwaway AST but a
+//! **hash-consed** DAG: each identical sub-expression exists only
+//! once, identified by its content (content-addressed).
 //!
-//! Conséquences directes :
-//! - déduplication structurelle gratuite (mémoire faible : objectif 8 Go),
-//! - cache de compilation/incrémentalité parfaite à terme,
-//! - le graphe mémorise traces et preuves entre sessions (jalon M1+).
+//! Direct consequences:
+//! - free structural dedup (low memory: 8 GB goal),
+//! - compilation cache / perfect incrementality eventually,
+//! - the graph remembers traces and proofs across sessions (M1+).
 
 pub mod children;
 pub mod egraph;

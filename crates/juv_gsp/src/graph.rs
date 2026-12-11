@@ -1,45 +1,46 @@
-//! Le store du GSP : DAG hash-consé.
+//! The GSP store: hash-consed DAG.
 //!
-//! `intern()` déduplique : si un nœud identique existe, on retourne son
-//! NodeId. Résultat : `fib(n-1)` n'existe qu'une fois même s'il apparaît
-//! 10 fois dans le source — mémoire minimale, égalité structurelle = O(1).
+//! `intern()` deduplicates: if an identical node exists, its
+//! NodeId is returned. Result: `fib(n-1)` exists only once even if
+//! it appears 10 times in the source — minimal memory, structural
+//! equality = O(1).
 
 use crate::node::{Node, NodeId, NodeKind};
 use std::collections::HashMap;
 
-/// Graphe sémantique : table de nœuds + index de déduplication.
+/// Semantic graph: node table + dedup index.
 #[derive(Debug, Default, Clone)]
 pub struct Graph {
     nodes: Vec<Node>,
-    /// hash du kind → NodeId (content-addressing)
+    /// kind hash → NodeId (content-addressing)
     index: HashMap<NodeKind, NodeId>,
-    /// racine du module courant
+    /// root of the current module
     pub root: Option<NodeId>,
-    /// Traces d'exécution persistées avec le graphe (M4) :
-    /// fn → signatures observées. Alimente la cristallisation.
+    /// Execution traces persisted with the graph (M4):
+    /// fn → observed signatures. Feeds crystallization.
     pub traces: std::collections::BTreeMap<
         String,
         std::collections::BTreeSet<String>,
     >,
-    /// Preuves accumulées (I-6) : (fn, sig) → nb d'appels réussis.
-    /// Chaque exécution tracée qui termine un appel renforce la
-    /// preuve « cette signature tient » — tester = typer.
+    /// Accumulated proofs (I-6): (fn, sig) → successful call count.
+    /// Every traced execution that completes a call strengthens
+    /// the proof "this signature holds" — testing = typing.
     pub proofs: std::collections::BTreeMap<(String, String), u64>,
-    /// Erreurs comme données causales (M6) : (fn, sig, genre)
-    /// → nb d'occurrences. Une erreur observée est une arête du
-    /// graphe, pas juste un message : elle survit entre sessions.
+    /// Errors as causal data (M6): (fn, sig, kind)
+    /// → occurrence count. An observed error is a graph edge,
+    /// not just a message: it survives across sessions.
     pub errs: std::collections::BTreeMap<(String, String, String), u64>,
-    /// Coût appris (I-2) : NodeId → nb d'évaluations observées sous
-    /// `juv trace`. L'extraction des e-classes préfère le membre le
-    /// plus « chaud » = la forme que le programme a vraiment exercée.
+    /// Learned cost (I-2): NodeId → observed evaluation count under
+    /// `juv trace`. E-class extraction prefers the "hottest"
+    /// member = the form the program actually exercised.
     pub costs: std::collections::BTreeMap<NodeId, u64>,
-    /// Coûts PPS mesurés (I-4) : impl liée → (ns cumulés, nb appels).
-    /// La sélection `capable` repart informée entre runs — les
-    /// sondes round-robin ne recommencent pas à chaque process.
+    /// Measured PPS costs (I-4): bound impl → (cumulative ns, call
+    /// count). `capable` selection restarts informed across runs —
+    /// round-robin probes do not restart each process.
     pub capcosts: std::collections::BTreeMap<String, (u64, u64)>,
-    /// Fenêtre glissante des preuves (I-2) : (fn, sig) →
-    /// (nb d'événements, masque des 64 derniers — bit=1 succès).
-    /// `escore` la préfère aux compteurs à vie quand elle existe.
+    /// Sliding proof window (I-2): (fn, sig) →
+    /// (event count, mask of the last 64 — bit=1 success).
+    /// `escore` prefers it over lifetime counters when it exists.
     pub pwins: std::collections::BTreeMap<(String, String), (u64, u64)>,
 }
 
@@ -48,8 +49,8 @@ impl Graph {
         Self::default()
     }
 
-    /// Insère un nœud ou retourne l'id du nœud identique existant.
-    /// NB : le span n'entre pas dans la déduplication (sémantique pure).
+    /// Inserts a node or returns the id of the existing identical
+    /// node. NB: the span does not enter dedup (pure semantics).
     pub fn intern(&mut self, kind: NodeKind, line: u32) -> NodeId {
         if let Some(&id) = self.index.get(&kind) {
             return id;
@@ -60,7 +61,7 @@ impl Graph {
         id
     }
 
-    /// Accès à un nœud.
+    /// Node access.
     pub fn get(&self, id: NodeId) -> &Node {
         &self.nodes[id as usize]
     }
@@ -69,7 +70,7 @@ impl Graph {
         &self.nodes[id as usize].kind
     }
 
-    /// Nombre de nœuds distincts — la métrique "mémoire" du GSP.
+    /// Number of distinct nodes — the GSP's "memory" metric.
     pub fn len(&self) -> usize {
         self.nodes.len()
     }
@@ -78,8 +79,8 @@ impl Graph {
         self.nodes.is_empty()
     }
 
-    /// Taux de déduplication : 1.0 = aucun doublon éliminé.
-    /// >1 = le graphe a compressé le programme.
+    /// Dedup ratio: 1.0 = no duplicates removed.
+    /// >1 = the graph compressed the program.
     pub fn dedup_ratio(&self, inserted: usize) -> f64 {
         if self.nodes.is_empty() {
             1.0
@@ -88,9 +89,9 @@ impl Graph {
         }
     }
 
-    /// Anneaux de preuves : `src` (plus récent) concaténé APRÈS les
-    /// événements déjà gardés — le masque garde les 64 derniers
-    /// dans l'ordre (les nouveaux chassent les anciens).
+    /// Proof rings: `src` (newest) concatenated AFTER the events
+    /// already kept — the mask keeps the last 64 in order
+    /// (new events evict old ones).
     pub fn merge_pwin(
         &mut self,
         src: &std::collections::BTreeMap<(String, String), (u64, u64)>,
@@ -107,7 +108,7 @@ impl Graph {
         }
     }
 
-    /// Dump texte du graphe (debug / `juv graph`).
+    /// Text dump of the graph (debug / `juv graph`).
     pub fn dump(&self) -> String {
         let mut s = String::new();
         for (i, n) in self.nodes.iter().enumerate() {

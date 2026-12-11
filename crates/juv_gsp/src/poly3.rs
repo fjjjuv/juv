@@ -1,12 +1,12 @@
-//! Dépendances + rapport de l'IR polyédrique (M8) — extraits
-//! de `poly.rs`/`poly2.rs` (≤150).
+//! Dependencies + report of the polyhedral IR (M8) — extracted
+//! from `poly.rs`/`poly2.rs` (≤150).
 
 use crate::poly::{Affine, Dep, Nest};
 
-/// Dépendances d'un ensemble de nids (récursif dans `inner`).
-/// Une dép existe entre une écriture et toute autre ref sur le
-/// même tableau ; `dist` = `subs_autre − subs_écriture` quand il
-/// est constant (vecteur de distance polyédrique).
+/// Dependencies of a set of nests (recursive into `inner`).
+/// A dep exists between a write and any other ref on the
+/// same array; `dist` = `subs_other − subs_write` when it
+/// is constant (polyhedral distance vector).
 pub fn deps_of(nests: &[Nest]) -> Vec<Dep> {
     let mut out = Vec::new();
     fn go(n: &Nest, out: &mut Vec<Dep>) {
@@ -20,7 +20,7 @@ pub fn deps_of(nests: &[Nest]) -> Vec<Dep> {
                     (true, true) => "W→W",
                     (true, false) => "W→R",
                     (false, true) => "R→W",
-                    _ => continue, // R→R : pas de dépendance
+                    _ => continue, // R→R: no dependence
                 };
                 out.push(Dep {
                     arr: w.arr.clone(),
@@ -39,8 +39,8 @@ pub fn deps_of(nests: &[Nest]) -> Vec<Dep> {
     out
 }
 
-/// `b − a` par dimension, constant seulement si les termes
-/// affines s'annulent (même combinaison linéaire des variables).
+/// `b − a` per dimension, constant only if the affine terms
+/// cancel out (same linear combination of variables).
 fn dist(a: &[Option<Affine>], b: &[Option<Affine>]) -> Option<Vec<i64>> {
     a.iter()
         .zip(b)
@@ -51,12 +51,12 @@ fn dist(a: &[Option<Affine>], b: &[Option<Affine>]) -> Option<Vec<i64>> {
         .collect()
 }
 
-/// Rendu texte : `juv poly <file>`.
+/// Text rendering: `juv poly <file>`.
 pub fn report(nests: &[Nest], deps: &[Dep]) -> String {
     let mut s = String::new();
     let poly = count(nests, true);
     s.push_str(&format!(
-        "{} nids ({} polyédriques), {} dépendances\n",
+        "{} nests ({} polyhedral), {} dependencies\n",
         count(nests, false),
         poly,
         deps.len()
@@ -91,7 +91,7 @@ fn show(n: &Nest, d: usize, s: &mut String) {
             fmt(&b.hi),
             b.step
         )),
-        None => s.push_str(&format!("{pad}for {} — non polyédrique\n", n.var)),
+        None => s.push_str(&format!("{pad}for {} — non-polyhedral\n", n.var)),
     }
     for r in &n.refs {
         let w = if r.write { "W" } else { "R" };
@@ -107,7 +107,7 @@ fn show(n: &Nest, d: usize, s: &mut String) {
     }
 }
 
-/// `c + a*i + b*j` lisible.
+/// `c + a*i + b*j` readable.
 pub fn fmt(a: &Affine) -> String {
     let mut s = String::new();
     if a.c != 0 || a.t.is_empty() {

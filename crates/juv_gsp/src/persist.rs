@@ -1,9 +1,9 @@
-//! Persistance du GSP sur disque — format texte échappé, zéro dépendance.
+//! GSP persistence on disk — escaped text format, zero deps.
 //!
-//! Chaque ligne : `id | line | TAG | champs`.
-//! NodeIds : `,`-séparés ; strings : `\n` → `\\n`, `|` → `\\|`, `\\` → `\\\\`.
-//! C'est la pierre angulaire de la "compilation incrémentale totale" :
-//! le graphe survit entre les sessions (REPL save/load, cache futur).
+//! Each line: `id | line | TAG | fields`.
+//! NodeIds: `,`-separated; strings: `\n` → `\\n`, `|` → `\\|`, `\\` → `\\\\`.
+//! This is the cornerstone of "total incremental compilation":
+//! the graph survives across sessions (REPL save/load, future cache).
 
 mod bindec;
 mod binenc;
@@ -22,8 +22,8 @@ use codec::esc;
 use encode::encode;
 use std::io::Write;
 
-/// Sauvegarde le graphe dans un writer (par ordre de NodeId).
-/// Les traces d'exécution (M4) suivent en records `TRC|fn|sig`.
+/// Saves the graph to a writer (in NodeId order).
+/// Execution traces (M4) follow as `TRC|fn|sig` records.
 pub fn save(g: &Graph, w: &mut impl Write) -> std::io::Result<()> {
     writeln!(w, "JUVG1")?;
     for i in 0..g.len() {
@@ -38,8 +38,8 @@ pub fn save(g: &Graph, w: &mut impl Write) -> std::io::Result<()> {
     for ((f, s), n) in &g.proofs {
         writeln!(w, "PRF|{}|{}|{}", esc(f), esc(s), n)?;
     }
-    // Fenêtres de preuves (I-2) : `PRW|fn|sig|n|masque` — les 64
-    // derniers appels (bit=1 succès) bornés par fenêtre glissante.
+    // Proof windows (I-2): `PRW|fn|sig|n|mask` — the last 64
+    // calls (bit=1 success) bounded by a sliding window.
     for ((f, s), (n, m)) in &g.pwins {
         writeln!(w, "PRW|{}|{}|{}|{}", esc(f), esc(s), n, m)?;
     }
@@ -55,10 +55,9 @@ pub fn save(g: &Graph, w: &mut impl Write) -> std::io::Result<()> {
     Ok(())
 }
 
-/// Sérialise un graphe en string (debug/tests).
+/// Serializes a graph to a string (debug/tests).
 pub fn to_string(g: &Graph) -> String {
     let mut buf = Vec::new();
     save(g, &mut buf).unwrap();
     String::from_utf8(buf).unwrap_or_default()
 }
-

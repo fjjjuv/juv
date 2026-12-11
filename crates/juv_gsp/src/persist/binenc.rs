@@ -1,15 +1,15 @@
-//! Encodeur JUVG2 : Graph → octets.
+//! JUVG2 encoder: Graph → bytes.
 //!
-//! Layout : `"JUVG2"` | u64le nb_nœuds | nœuds (u32le line, u8 tag,
-//! champs) | u64le nb_traces | par fn : str, u64le, sigs.
-//! Les tags u8 suivent l'ordre de l'enum NodeKind — JAMAIS renuméroter.
+//! Layout: `"JUVG2"` | u64le node_count | nodes (u32le line, u8 tag,
+//! fields) | u64le trace_count | per fn: str, u64le, sigs.
+//! The u8 tags follow the NodeKind enum order — NEVER renumber.
 
 use super::binio::W;
 use crate::node::NodeKind;
 use crate::Graph;
 use std::io::Write;
 
-/// Sérialise le graphe + traces en JUVG2 binaire.
+/// Serializes the graph + traces into JUVG2 binary.
 pub fn save_bin(g: &Graph, w: &mut impl Write) -> std::io::Result<()> {
     let mut out = W::new();
     out.buf.extend(b"JUVG2");
@@ -27,7 +27,7 @@ pub fn save_bin(g: &Graph, w: &mut impl Write) -> std::io::Result<()> {
             out.str(s);
         }
     }
-    // Sections finales (I-6/M6) — vieux décodeurs : tronqués = absents.
+    // Trailing sections (I-6/M6) — old decoders: truncated = absent.
     out.u64le(g.proofs.len() as u64);
     for ((f, s), n) in &g.proofs {
         out.str(f);
@@ -46,14 +46,14 @@ pub fn save_bin(g: &Graph, w: &mut impl Write) -> std::io::Result<()> {
         out.vu(*i as u64);
         out.u64le(*n);
     }
-    // Coûts PPS I-4 — section optionnelle finale.
+    // I-4 PPS costs — optional trailing section.
     out.u64le(g.capcosts.len() as u64);
     for (imp, (ns, n)) in &g.capcosts {
         out.str(imp);
         out.u64le(*ns);
         out.u64le(*n);
     }
-    // Fenêtres de preuves I-2 — section optionnelle finale.
+    // I-2 proof windows — optional trailing section.
     out.u64le(g.pwins.len() as u64);
     for ((f, s), (n, m)) in &g.pwins {
         out.str(f);
@@ -64,7 +64,7 @@ pub fn save_bin(g: &Graph, w: &mut impl Write) -> std::io::Result<()> {
     w.write_all(&out.buf)
 }
 
-/// Sérialise en Vec<u8> (tests).
+/// Serializes into a Vec<u8> (tests).
 pub fn to_bytes(g: &Graph) -> Vec<u8> {
     let mut buf = Vec::new();
     save_bin(g, &mut buf).unwrap();
