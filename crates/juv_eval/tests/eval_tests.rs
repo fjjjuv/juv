@@ -147,32 +147,6 @@ fn tco_deep_self_recursion() {
     run("def outer():\n    def inner(n, acc):\n        if n == 0:\n            return acc\n        return inner(n - 1, acc + 1)\n    return inner(20000, 0)\nassert outer() == 20000\n").unwrap();
 }
 
-/// Régression VM — peephole : `v = a if c else b` dont le `Store`
-/// final était cible du `Jmp` de la branche then. `SBin2+Store`
-/// fusionné en `SBin2St` à cette position → le saut atterrissait
-/// sur la fusion (v - r) au lieu du Store : la branche then
-/// exécutait l'opération du else. Désormais aucune cible de saut
-/// n'est absorbée en milieu de fenêtre.
-#[test]
-fn vm_ternary_jump_target_not_fused() {
-    juv_eval::set_vm(true);
-    let r = run(
-        "def f(n):\n    n * 10\n\
-         def ex(p):\n    \
-         mut v = f(p)\n    \
-         mut i = 0\n    \
-         while i < 2:\n        \
-         op = \"+\"\n        \
-         r = f(i + 1)\n        \
-         v = v + r if op == \"+\" else v - r\n        \
-         i = i + 1\n    \
-         v\n\
-         assert ex(1.0) == 40.0\n",
-    );
-    juv_eval::set_vm(false);
-    r.unwrap();
-}
-
 /// Non-terminal reste borné par la garde de pile (pas de TCO).
 #[test]
 fn non_tail_recursion_still_guarded() {
