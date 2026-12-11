@@ -15,8 +15,10 @@ recalculait `v - r`. `1+2+3+4` rendait `-8` en VM (interp : 10).
 Fix : collecte des cibles de saut avant les 2 passes, fenêtre
 refusée si une cible tombe dans `k+1..k+w` (le début `k` reste
 permis — glisser via `Nop` = exécuter le motif entier).
-Régression test : `vm_ternary_jump_target_not_fused` (eval_tests).
-Debug ajouté : `JUV_VMDUMP=1` dumpe les `ops` compilés (`vmc.rs`).
+Régression : `vm_tests.rs` (juv_cli — processus `juv run` isolé ;
+un test inline `set_vm(true)` cassait les tests parallèles —
+flag global). Debug ajouté : `JUV_VMDUMP=1` dumpe les `ops`
+compilés (`vmc.rs`).
 
 ### Bug B — `for` imbriqué : itérateur externe tué (vmi2.rs)
 
