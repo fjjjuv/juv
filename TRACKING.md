@@ -83,6 +83,11 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   artifact). SDK Android + NDK auto-installés sous `~/.juvsdk`.
   Seule étape externe restante : identité Apple réelle (cert .p12
   via secrets) pour distribution hors sideload.
+- **Distribution v0.1.4 — installateurs tous OS livrés** :
+  `Juv-Setup-0.1.4.exe` (tâches cochées par défaut forcées, exemples
+  récursifs) + `juv.exe` nu ; Linux `tar.gz`/`run`/`.deb` x86_64 +
+  aarch64 (ELF musl statiques) ; `install.sh` ; macOS via
+  `juv-release.yml`. Gist `latest.json` → 0.1.4. Release : 9 assets.
 - **Distribution v0.1.3 — installateurs tous OS livrés** :
   `Juv-Setup-0.1.3.exe` (Inno GUI : licence, PATH coché, `juv ide`,
   assoc `.juv` optionnelle, désinstall propre) + `juv.exe` nu ;

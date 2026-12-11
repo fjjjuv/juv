@@ -1,5 +1,14 @@
 # JOURNAL — Juv : détail historique du développement
 
+## Release v0.1.4 (post-salves VM + examples)
+
+Tag `v0.1.4` → release GitHub créée (9 assets : Setup.exe, juv.exe,
+run×2, tar.gz×2, deb×2, install.sh) ; gist `latest.json` → 0.1.4 ;
+machine réinstallée (juv 0.1.4 + ext 0.1.4 ×3 IDE) ; CI `release-packages`
+déclenchée pour macOS. Fix Inno : `[Files]` sur `examples\*` en
+`recursesubdirs` (la réorg en projets avait vidé la racine `*.juv` →
+compile abort) + icône « Essayer » → `01-premiers-pas\hello.juv`.
+
 ## Salve « 2 bugs VM réels + examples en projets » (post-0.1.3)
 
 ### Bug A — peephole : sauts vers une instruction fusionnée (corruption silencieuse)
