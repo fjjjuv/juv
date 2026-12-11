@@ -1,0 +1,40 @@
+name: 📖 Documentation issue
+description: Wrong, missing, unclear or untranslated docs
+labels: ["documentation"]
+body:
+  - type: input
+    id: doc
+    attributes:
+      label: Document concerned
+      description: File path (e.g. `docs/api/builtins.md`) or page
+      placeholder: "docs/architecture/02-causal.md"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind of issue
+      options:
+        - Wrong information
+        - Missing documentation
+        - Unclear / could be improved
+        - Translation missing (`_FR` mirror or EN canonical)
+        - Outdated (describes removed behavior)
+    validations:
+      required: true
+
+  - type: textarea
+    id: detail
+    attributes:
+      label: Details
+      description: What's wrong or missing — quote the exact text
+        when reporting an error.
+    validations:
+      required: true
+
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: Suggested fix (optional)
+      description: Proposed wording, structure or content.

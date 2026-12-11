@@ -1,0 +1,65 @@
+name: 💡 Feature request
+description: Propose a language feature, builtin, tool or improvement
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Juv aims to be a universal language + toolchain — simple
+        syntax, batteries included, causal parallel runtime.
+        Before proposing, check [TRACKING.md](https://github.com/fjjjuv/juv/blob/master/TRACKING.md)
+        for what's already planned.
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Language syntax / semantics
+        - Builtin function
+        - Runtime (parallelism, causal model)
+        - CLI tool (`juv run/graph/opt/trace/build/…`)
+        - Codegen / native compilation
+        - Interop (`foreign`, ingest, wasm)
+        - Packaging (`juv build` targets)
+        - IDE / editor support
+        - Documentation
+        - Performance
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What can't you do today, or what is painful?
+        Concrete example beats abstract wish.
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Sketch of syntax/API/behavior. Pseudocode or a
+        `.juv` snippet is ideal — show the *usage*, not the impl.
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Other ways to solve it, and why they fall short.
+
+  - type: dropdown
+    id: breaking
+    attributes:
+      label: Would this break existing code?
+      options:
+        - No — purely additive
+        - Possibly — needs a migration path
+        - Yes — a breaking change (justify it)
+    validations:
+      required: true

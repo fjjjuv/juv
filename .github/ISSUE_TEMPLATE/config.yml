@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: 🛡️ Security vulnerability
+    url: https://github.com/fjjjuv/juv/blob/master/SECURITY.md
+    about: Report privately — never as a public issue.
+  - name: 💬 Discussions / questions
+    url: https://github.com/fjjjuv/juv/discussions
+    about: Usage questions, ideas not ready for a feature request.
