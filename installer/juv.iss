@@ -73,13 +73,13 @@ Source: "..\README.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\WIKI_FR.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\WIKI.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\editors\vscode\icons\juv-icon.svg"; DestDir: "{app}"; Flags: ignoreversion
-Source: "..\examples\*.juv"; DestDir: "{app}\examples"; Flags: ignoreversion
+Source: "..\examples\*"; DestDir: "{app}\examples"; Flags: ignoreversion recursesubdirs
 
 [Icons]
 Name: "{group}\{cm:IconDoc}";  Filename: "{app}\LISEZMOI.md"
 Name: "{group}\{cm:IconWiki}"; Filename: "{app}\WIKI.md"
 Name: "{group}\{cm:IconTry}";  Filename: "{cmd}"; \
-  Parameters: "/c ""{app}\juv.exe"" run ""{app}\examples\hello.juv"" & pause"; \
+  Parameters: "/c ""{app}\juv.exe"" run ""{app}\examples\01-premiers-pas\hello.juv"" & pause"; \
   IconFilename: "{app}\juv.exe"
 Name: "{group}\{cm:IconUninst}"; Filename: "{uninstallexe}"
 
