@@ -1,5 +1,26 @@
 # JOURNAL — Juv : détail historique du développement
 
+## Salve « i18n universelle EN/FR » (post-0.1.3)
+
+- **`crates/juv_cli/src/lang.rs`** : détection `JUV_LANG` →
+  `LANG`/`LC_ALL`/`LC_MESSAGES` (`en*`→EN), défaut **français** —
+  les messages d'erreur historiques et les golden tests restent
+  intacts (`17 passés` FR / `17 passed` EN, tous verts).
+- `t("fr", "en")` appliqué aux surfaces visibles : usage complet
+  (EN traduit ligne à ligne), `commande inconnue`, bannières
+  `[cristal →]`/`[crystal →]`, `erreur:`/`error:`, `[juv: f en/in]`,
+  trace (`explore`, `graph+traces`, `not saved`), `juv test`
+  (`passés/échoués` → `passed/failed`), `juv ide` (+ `--remove`).
+- **Inno** : `installer/juv.iss` bilingue complet — tâches, groupe,
+  description [Run], noms des icônes passés en `[CustomMessages]`
+  `french.*`/`english.*` (l'assistant choisit déjà sa langue au
+  démarrage) + **tâches toujours cochées** (`CurPageChanged`
+  force-check : Inno restaurait l'état décoché des installs
+  précédentes).
+- **Docs** : section « Translations welcome / bienvenues » dans
+  CONTRIBUTING{,_FR} — appel explicite à contributions (CLI,
+  installeur, docs `_XX`).
+
 ## Salve « juvimpl directs + -O3 march=native + arène n_* » (post-0.1.3)
 
 Re-mesure de zéro (machine bruyante, écarts ±50% d'un run à l'autre —
