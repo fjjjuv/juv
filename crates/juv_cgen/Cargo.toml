@@ -7,6 +7,7 @@ description = "Codegen C (E2/H4) : fns int-monomorphes → C natif, zéro dépen
 
 [dependencies]
 juv_gsp = { path = "../juv_gsp" }
+juv_rt = { path = "../juv_rt" }
 
 [dev-dependencies]
 juv_syntax = { path = "../juv_syntax" }

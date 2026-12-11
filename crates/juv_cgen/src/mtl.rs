@@ -85,13 +85,13 @@ pub struct Mt {
 pub fn probe_d() -> Result<Mt, String> {
     let objc = sysdl::open(Path::new("/usr/lib/libobjc.A.dylib"));
     if objc.is_null() {
-        return Err("libobjc absente (hors macOS)".into());
+        return Err(juv_rt::terr!("libobjc missing (non-macOS)", "libobjc absente (hors macOS)"));
     }
     let h = sysdl::open(Path::new(
         "/System/Library/Frameworks/Metal.framework/Metal",
     ));
     if h.is_null() {
-        return Err("Metal.framework absent".into());
+        return Err(juv_rt::terr!("Metal.framework missing", "Metal.framework absent"));
     }
     let m = |n| sysdl::sym(objc, n);
     let (gc, sn, msg, pp, po) = (
@@ -113,18 +113,18 @@ pub fn probe_d() -> Result<Mt, String> {
     };
     let cd = sysdl::sym(h, "MTLCreateSystemDefaultDevice");
     if cd.is_null() {
-        return Err("MTLCreateSystemDefaultDevice absent".into());
+        return Err(juv_rt::terr!("MTLCreateSystemDefaultDevice missing", "MTLCreateSystemDefaultDevice absent"));
     }
     unsafe {
         let create: unsafe extern "C" fn() -> usize =
             std::mem::transmute(cd);
         let dev = create();
         if dev == 0 {
-            return Err("aucun GPU Metal par défaut".into());
+            return Err(juv_rt::terr!("no default Metal GPU", "aucun GPU Metal par défaut"));
         }
         let queue = o.s0(dev, o.sel("newCommandQueue"));
         if queue == 0 {
-            return Err("command queue absente".into());
+            return Err(juv_rt::terr!("no command queue", "command queue absente"));
         }
         let nso = o.s0(dev, o.sel("name"));
         let name = if nso != 0 {

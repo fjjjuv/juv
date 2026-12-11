@@ -31,7 +31,7 @@ pub fn emit_main(g: &Graph, root: NodeId, sigs: &Sigs) -> Option<String> {
     let dbg = std::env::var_os("JUV_DEBUG_MAIN").is_some();
     let NodeKind::Module(top) = g.kind(root) else {
         if dbg {
-            eprintln!("[main] root kind={:?} (pas Module)", g.kind(root));
+            eprintln!("{}", juv_rt::terr!("[main] root kind={:?} (not Module)", "[main] root kind={:?} (pas Module)", g.kind(root)));
         }
         return None;
     };
@@ -66,7 +66,7 @@ pub fn emit_main(g: &Graph, root: NodeId, sigs: &Sigs) -> Option<String> {
     for s in &exec {
         if stmts(&mut ctx, *s, &mut w, 1).is_none() {
             if dbg {
-                eprintln!("[main] stmt hors périmètre : {:?}", ctx.g.kind(*s));
+                eprintln!("{}", juv_rt::terr!("[main] stmt out of scope: {:?}", "[main] stmt hors périmètre : {:?}", ctx.g.kind(*s)));
             }
             return None;
         }

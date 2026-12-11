@@ -42,7 +42,7 @@ pub fn probe_d() -> Result<Cld, String> {
             return probe_h(cl);
         }
     }
-    Err(format!("lib/exports : aucune de {cands:?}"))
+    Err(juv_rt::terr!("lib/exports: none of {cands:?}", "lib/exports : aucune de {cands:?}"))
 }
 
 /// `None` = no OpenCL (the following pillars will try).
@@ -74,13 +74,13 @@ fn probe_h(cl: Cl) -> Result<Cld, String> {
     unsafe {
         let (mut pf, mut np) = (0usize, 0u32);
         if (cl.plats)(1, &mut pf, &mut np) != 0 || np == 0 {
-            return Err("plateforme absente".into());
+            return Err(juv_rt::terr!("no platform", "plateforme absente"));
         }
         let (mut dev, mut nd) = (0usize, 0u32);
         if (cl.devs)(pf, CL_DEVICE_TYPE_GPU, 1, &mut dev, &mut nd) != 0
             || nd == 0
         {
-            return Err("device GPU absent".into());
+            return Err(juv_rt::terr!("no GPU device", "device GPU absent"));
         }
         let info = |pn| -> String {
             let mut sz = 0usize;

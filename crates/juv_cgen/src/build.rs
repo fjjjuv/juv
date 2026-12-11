@@ -9,7 +9,7 @@ use std::process::Command;
 /// Compiles `c_src` into `.dll`/`.so` at `lib_path`. Clean error otherwise.
 pub fn build_lib(c_src: &str, lib_path: &Path) -> Result<(), String> {
     let cc = find_cc()
-        .ok_or_else(|| "aucun compilateur C (cc/gcc/clang) sur le PATH".to_string())?;
+        .ok_or_else(|| juv_rt::terr!("no C compiler (cc/gcc/clang) on PATH", "aucun compilateur C (cc/gcc/clang) sur le PATH"))?;
     let src_path = lib_path.with_extension("c");
     std::fs::write(&src_path, c_src).map_err(|e| e.to_string())?;
     // -O3 -march=native: vectorizes the n_* loops on the local

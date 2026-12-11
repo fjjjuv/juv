@@ -56,7 +56,7 @@ fn ptx_for(ver: &str, tgt: &str) -> String {
 pub fn probe() -> String {
     let mut log = String::new();
     let Some(c) = cu::probe() else {
-        return "nvcuda absent ou device/contexte indisponible".into();
+        return juv_rt::terr!("nvcuda missing or device/context unavailable", "nvcuda absent ou device/contexte indisponible");
     };
     log.push_str(&format!(
         "device={} cc={}.{}\n",
@@ -87,7 +87,7 @@ pub fn probe() -> String {
         }
     }
     let Some(m) = picked else {
-        log.push_str("— aucune ISA acceptée");
+        log.push_str(&juv_rt::terr!("— no accepted ISA", "— aucune ISA acceptée"));
         return log;
     };
     unsafe {

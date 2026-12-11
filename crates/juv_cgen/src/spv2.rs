@@ -121,7 +121,7 @@ mod tests {
             }
             i += wc;
         }
-        assert_eq!(i, w.len(), "fin exacte du flux");
+        assert_eq!(i, w.len(), "exact end of stream");
         // %30 entry, %45, %50, %55, %60, %65, %70 = 7 labels.
         assert_eq!(labels, [30, 45, 50, 55, 60, 65, 70]);
         assert_eq!(merges, 2); // SelectionMerge + LoopMerge

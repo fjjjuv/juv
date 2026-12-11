@@ -30,7 +30,7 @@ fn allowed() -> &'static Option<Vec<&'static str>> {
             match NAMES.iter().copied().find(|n| *n == s) {
                 Some(n) if !picked.contains(&n) => picked.push(n),
                 Some(_) => {}
-                None => eprintln!("JUV_GPU : backend inconnu '{s}' ({NAMES:?} ou off)"),
+                None => eprintln!("{}", juv_rt::terr!("JUV_GPU: unknown backend '{s}' ({NAMES:?} or off)", "JUV_GPU : backend inconnu '{s}' ({NAMES:?} ou off)")),
             }
         }
         if picked.is_empty() {

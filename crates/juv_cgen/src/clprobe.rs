@@ -67,7 +67,7 @@ pub fn probe() -> String {
         let g = [3usize];
         let r = (d.cl.ndr)(d.queue, k, 1, std::ptr::null(), g.as_ptr(), std::ptr::null(), 0, std::ptr::null(), std::ptr::null_mut());
         let s = (d.cl.finish)(d.queue);
-        log.push_str(&format!("ndr={r} fin={s} "));
+        log.push_str(&juv_rt::terr!("ndr={r} end={s} ", "ndr={r} fin={s} "));
         let mut out = [0f32; 3];
         (d.cl.rbuf)(d.queue, po, 1, 0, 12, out.as_mut_ptr() as *mut c_void, 0, std::ptr::null(), std::ptr::null_mut());
         log.push_str(&format!("out={:?}", out));

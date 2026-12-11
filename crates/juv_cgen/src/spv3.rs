@@ -102,7 +102,7 @@ mod tests {
             }
             i += wc;
         }
-        assert_eq!(i, w.len(), "fin exacte du flux");
+        assert_eq!(i, w.len(), "exact end of stream");
         assert_eq!(labels, [30, 45, 70]);
         assert_eq!(merges, 1); // SelectionMerge alone (no loop)
         assert_eq!(sels, 2); // safe index + neutral
