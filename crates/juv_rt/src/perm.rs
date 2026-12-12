@@ -1,6 +1,6 @@
-//! Permissions unifiées + périphériques filaires (M9.3) —
+//! Unified permissions + wired peripherals (M9.3) —
 //! `has_permission`/`ask_permission` per-OS router, `wired_*`
-//! (série/USB : `\\.\COMn` Windows, `/dev/tty*` Unix).
+//! (serial/USB: `\\.\COMn` Windows, `/dev/tty*` Unix).
 
 use crate::RtValue;
 use std::collections::BTreeMap;
@@ -27,13 +27,13 @@ fn grant(n: &str) -> bool {
     FREE.contains(&n)
 }
 
-/// Table de handles filaires (fichiers os : COMx, /dev/tty*).
+/// Wired handle table (os files: COMx, /dev/tty*).
 fn wires() -> &'static Mutex<Vec<Option<std::fs::File>>> {
     static W: OnceLock<Mutex<Vec<Option<std::fs::File>>>> = OnceLock::new();
     W.get_or_init(|| Mutex::new(Vec::new()))
 }
 
-/// `COM3` → `\\.\COM3` ; `/dev/ttyUSB0`, `\\.\COM10` passent tels quels.
+/// `COM3` → `\\.\COM3`; `/dev/ttyUSB0`, `\\.\COM10` pass through.
 fn dev_path(p: &str) -> String {
     if cfg!(windows) && !p.starts_with(r"\\.\") && !p.starts_with('/')
         && p.chars().take(3).eq("COM".chars())
@@ -56,7 +56,7 @@ pub fn call_perm(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
     match name {
         "has_permission" => match args {
             [RtValue::Str(n)] if known(n) => Ok(RtValue::Bool(grant(n))),
-            [RtValue::Str(n)] => Err(format!("permission inconnue '{n}'")),
+            [RtValue::Str(n)] => Err(crate::terr!("unknown permission '{n}'", "permission inconnue '{n}'")),
             [v] => Err(crate::terr!("has_permission expects str, not {}", "has_permission attend str, pas {}", v.type_name())),
             _ => Err(crate::terr!("has_permission expects 1 arg", "has_permission attend 1 arg")),
         },
@@ -64,7 +64,7 @@ pub fn call_perm(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
             // On desktop nothing to ask: immediate and
             // honest answer (mobile: the generated launcher calls the OS API).
             [RtValue::Str(n)] if known(n) => Ok(RtValue::Bool(grant(n))),
-            [RtValue::Str(n)] => Err(format!("permission inconnue '{n}'")),
+            [RtValue::Str(n)] => Err(crate::terr!("unknown permission '{n}'", "permission inconnue '{n}'")),
             [v] => Err(crate::terr!("ask_permission expects str, not {}", "ask_permission attend str, pas {}", v.type_name())),
             _ => Err(crate::terr!("ask_permission expects 1 arg", "ask_permission attend 1 arg")),
         },
@@ -88,7 +88,7 @@ pub fn call_perm(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
                 let h = handle(args, name)?;
                 let mut w = wires().lock().unwrap();
                 let Some(Some(f)) = w.get_mut(h) else {
-                    return Err(format!("wired_write: handle {h} fermé"));
+                    return Err(crate::terr!("wired_write: handle {h} closed", "wired_write: handle {h} fermé"));
                 };
                 f.write_all(s.as_bytes())
                     .and_then(|_| f.flush())
@@ -106,7 +106,7 @@ pub fn call_perm(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
             };
             let mut w = wires().lock().unwrap();
             let Some(Some(f)) = w.get_mut(h) else {
-                return Err(format!("wired_read: handle {h} fermé"));
+                return Err(crate::terr!("wired_read: handle {h} closed", "wired_read: handle {h} fermé"));
             };
             let mut buf = vec![0u8; n];
             match f.read(&mut buf) {
@@ -136,7 +136,7 @@ pub fn call_perm(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
 pub fn perm_table() -> BTreeMap<&'static str, &'static str> {
     let mut m = BTreeMap::new();
     for n in FREE.iter().chain(GATED) {
-        m.insert(*n, if FREE.contains(n) { "libre" } else { "gatee" });
+        m.insert(*n, if FREE.contains(n) { "free" } else { "gated" });
     }
     m
 }

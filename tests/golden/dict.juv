@@ -1,12 +1,12 @@
-# dict.juv — le type dict : littéral, accès, itération triée.
+# dict.juv — the dict type: literal, access, sorted iteration.
 
-mut d = {"nom": "juv", "age": 1}
+mut d = {"name": "juv", "age": 1}
 d["age"] = 2
 d["lang"] = "fr"
 print(d)
-print(d["nom"])
+print(d["name"])
 print(len(d))
-print("nom" in d, "zzz" in d)
+print("name" in d, "zzz" in d)
 print(d.keys())
 print(d.items())
 print(d.get("absent", "?"))
@@ -21,7 +21,7 @@ d.del("lang")
 print(d.keys())
 
 assert len(d) == 2
-assert "age" in d, "age devrait exister"
+assert "age" in d, "age should exist"
 
 print("ab" * 3)
 print([0] * 3)

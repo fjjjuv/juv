@@ -1,10 +1,10 @@
-# full.juv — test général : exerce tout le langage en un fichier.
-# Couvre : valeurs, opérateurs, strings, listes, dicts, sets,
-# contrôle, fonctions, lambdas, match, classes, erreurs,
-# fichiers, JSON, CSV, DX (fs/pmap/retry/memoize/cmd/perms).
-# Sortie strictement déterministe → golden test.
+# full.juv — general test: exercises the whole language in one file.
+# Covers: values, operators, strings, lists, dicts, sets,
+# control, functions, lambdas, match, classes, errors,
+# files, JSON, CSV, DX (fs/pmap/retry/memoize/cmd/perms).
+# Strictly deterministic output → golden test.
 
-# --- valeurs & opérateurs ---
+# --- values & operators ---
 a = 7 * 6
 print("arith:", a, a / 2, a % 5, a ** 2)
 print("cmp:", 3 < 5, 3 == 3, "x" != "y")
@@ -38,7 +38,7 @@ print("get:", d.get("absent", "?"), "| del:", d.del("z"), len(d))
 st = {1, 2, 3}
 print("set:", 2 in st, len(st), len(union(st, {4})), len(inter(st, {2, 9})))
 
-# --- contrôle ---
+# --- control ---
 for x in [1, 2, 3]:
     if x == 2:
         continue
@@ -62,7 +62,7 @@ def grade(n):
         case _: "petit"
 print("match:", grade(0), grade(42), grade(5))
 
-# --- fonctions, lambdas, retour implicite ---
+# --- functions, lambdas, implicit return ---
 def add(x, y):
     x + y
 def fact(n):
@@ -86,7 +86,7 @@ print("class:", p.norm2())
 p.x = 6
 print("class2:", p.norm2())
 
-# --- erreurs ---
+# --- errors ---
 def risky(x):
     if x < 0:
         raise f"neg: {x}"
@@ -115,7 +115,7 @@ print("csv:", len(csv_read(join_path(tdir, "t.csv"))))
 rm(tdir)
 print("rm:", exists(tdir))
 
-# --- DX.2 : pmap/pfilter/retry/memoize/timeout ---
+# --- DX.2: pmap/pfilter/retry/memoize/timeout ---
 print("pmap:", pmap(lambda v: v * v, [1, 2, 3]))
 print("pfilter:", pfilter(lambda v: v % 2 == 0, range(6)))
 calls = [0]
@@ -140,7 +140,7 @@ print("date:", len(date()) > 8, "| env:", len(sys_args()) >= 0)
 j = jparse("{\"a\": [1, 2], \"b\": \"x\"}")
 print("json:", j["a"][1], "ok" in jstr({"ok": true}))
 
-# --- permissions (routeur desktop) ---
+# --- permissions (desktop router) ---
 print("perms:", has_permission("stockage"), has_permission("camera"))
 
 print("FULL OK")

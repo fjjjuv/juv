@@ -1,4 +1,4 @@
-# Retour implicite : le corps vaut sa dernière expression.
+# Implicit return: the body is worth its last expression.
 def fib(n):
     if n < 2: n
     else: fib(n - 1) + fib(n - 2)
@@ -19,7 +19,7 @@ print(fib(10))
 print(square(9))
 print(nested())
 
-# return explicite reste prioritaire et court-circuite
+# explicit return takes priority and short-circuits
 def both():
     return "explicit"
     99

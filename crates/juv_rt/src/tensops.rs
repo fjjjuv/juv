@@ -19,7 +19,7 @@ pub fn ew(a: &RtValue, b: &RtValue, mul: bool) -> Result<RtValue, String> {
             }
             let (ga, gb) = (la.lock().unwrap(), lb.lock().unwrap());
             if ga.len() != gb.len() {
-                return Err("tenseurs de formes différentes".into());
+                return Err(crate::terr!("tensors with different shapes", "tenseurs de formes différentes"));
             }
             let v: Result<Vec<_>, _> =
                 ga.iter().zip(gb.iter()).map(|(x, y)| ew(x, y, mul)).collect();
@@ -75,10 +75,10 @@ pub fn dot(a: &RtValue, b: &RtValue) -> Result<RtValue, String> {
     let (sa, sb) = (tx::shape(a), tx::shape(b));
     if sa.len() == 1 && sb.len() == 1 {
         let (Some(x), Some(y)) = (tx::num_vec(a), tx::num_vec(b)) else {
-            return Err("n_dot : vecteurs numériques attendus".into());
+            return Err(crate::terr!("n_dot: numeric vectors expected", "n_dot : vecteurs numériques attendus"));
         };
         if x.len() != y.len() {
-            return Err("n_dot : tailles différentes".into());
+            return Err(crate::terr!("n_dot: different sizes", "n_dot : tailles différentes"));
         }
         return Ok(RtValue::Float(x.iter().zip(y.iter()).map(|(p, q)| p * q).sum()));
     }
@@ -87,7 +87,7 @@ pub fn dot(a: &RtValue, b: &RtValue) -> Result<RtValue, String> {
             unreachable!()
         };
         if sa[1] != sb[0] {
-            return Err("n_dot : dimensions incompatibles".into());
+            return Err(crate::terr!("n_dot: incompatible dimensions", "n_dot : dimensions incompatibles"));
         }
         let (rs, cs) = (rows.lock().unwrap(), cols.lock().unwrap());
         let mut out = Vec::new();

@@ -1,4 +1,4 @@
-# M1.7 : compréhensions, ternaire, is, pass, chaînes, at
+# M1.7: comprehensions, ternary, is, pass, strings, at
 xs = [x * x for x in range(5)]
 print(xs)
 print([x for x in range(8) if x % 3 == 0])

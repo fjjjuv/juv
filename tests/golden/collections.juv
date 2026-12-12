@@ -10,7 +10,7 @@ for c in "ab#c":
 print(s)
 
 n = 7
-print(f"n vaut {n} et n*2 = {n * 2}")
+print(f"n = {n} and n*2 = {n * 2}")
 
 def somme(a, b, c):
     return a + b + c

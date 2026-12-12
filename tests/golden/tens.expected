@@ -1,5 +1,5 @@
 [[1.0, 2.0], [10.0, 12.0]]
 32.0
-dims n_dot : dimensions incompatibles
-tailles n_dot : tailles différentes
+dims n_dot: incompatible dimensions
+sizes n_dot: different sizes
 [[19.0, 22.0], [43.0, 50.0]]

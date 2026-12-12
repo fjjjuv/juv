@@ -1,4 +1,4 @@
-# ops.juv — opérateurs M1.5 : slices, in, **, //, +=, dépaquetage.
+# ops.juv — M1.5 operators: slices, in, **, //, +=, unpacking.
 
 mut l = [10, 20, 30, 40, 50]
 print(l[1:3])

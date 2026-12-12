@@ -1,4 +1,4 @@
-# M1.9 : try/except/finally, else de boucle, défauts, tuples
+# M1.9: try/except/finally, loop else, defaults, tuples
 def risky(x):
     if x < 0:
         raise f"negatif: {x}"
