@@ -83,6 +83,17 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   artifact). SDK Android + NDK auto-installés sous `~/.juvsdk`.
   Seule étape externe restante : identité Apple réelle (cert .p12
   via secrets) pour distribution hors sideload.
+- **i18n — sources & messages EN (v0.1.5)** : tous les commentaires
+  de code (~519 fichiers, 8 crates), erreurs runtime et docs en
+  anglais. Macro `juv_rt::terr!(en, fr)` → EN par défaut, FR via
+  `JUV_LANG`/`juv lang fr`/config. Docs canoniques EN + miroirs
+  `*_FR.md`. Noms d'API publics (`stockage`, `camera`…) inchangés.
+  Tests : assertions EN, workspace vert, golden 17/17.
+- **Distribution v0.1.5 — release i18n** : `Juv-Setup-0.1.5.exe`,
+  `juv.exe`, Linux musl x86_64/aarch64 (tar.gz/run/deb), `install.sh`,
+  macOS via CI tag — 9 assets, gist `latest.json` → 0.1.5.
+  Fix découvert au build : `httpc.rs` (cfg unix) `terr!` String vs
+  `&'static str` OnceLock + strings cfg-gated oubliées.
 - **Distribution v0.1.4 — installateurs tous OS livrés** :
   `Juv-Setup-0.1.4.exe` (tâches cochées par défaut forcées, exemples
   récursifs) + `juv.exe` nu ; Linux `tar.gz`/`run`/`.deb` x86_64 +

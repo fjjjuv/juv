@@ -2223,3 +2223,29 @@ machine) — la perf cristal se lit dans la phase `eval`.
   download/<asset>` par OS + lien global releases.
 - **Assets v0.1.0 re-uploadés** (9) : tout contient bouton Run +
   fixes dlopen/shm/pkg. GitHub write API de retour (500 résolu).
+
+## Salve i18n → v0.1.5 — tout en anglais
+
+- **Commentaires** : ~519 fichiers traduits EN (8 crates, commits
+  par crate) via manifests `.i18n/*.json` + `apply.py` (remplacement
+  par n° de ligne, préservation indentation). Tests verts à chaque.
+- **Erreurs runtime** : nouveau `crates/juv_rt/src/lang.rs` +
+  macro `terr!(en, fr[, args])` (EN par défaut ; FR si `JUV_LANG=fr`,
+  `juv lang fr` ou config). ~700 sites strings en dur convertis dans
+  `juv_rt`/`juv_eval`/`juv_cgen`/`juv_cli` via `strapply.py` +
+  `autotrans.py` + revue manuelle. `lang.rs` cli : `t(en, fr)`
+  unifié (était inversé). `#[cold]` sink dans `terr!` pour garder
+  les frames d'éval sous la limite stack des tests.
+- **Cas spéciaux** : strings cfg-gated unix (`httpc`, `bipa`,
+  `jsdkj`, `shmos/shmt`) ratées par les scans Windows — trouvées
+  au cross-build musl ; `OnceLock<Result<C,&'static str>>` →
+  `String` pour `terr!`. Noms d'API publics (permissions
+  `stockage`/`camera`/`reseau`…) gardés FR — surface publique.
+- **Tests** : ~644 lignes FR (commentaires + asserts/panics)
+  traduites ; golden `.juv`/`.expected` EN (17/17) ; classes de
+  test `MonErr→MyErr` etc. Workspace `cargo test` : 82 suites vertes.
+- **Docs** : canoniques EN pour `api/builtins.md`, `architecture/
+  00-04`, `tmad/SPEC.md` ; FR déplacé en `*_FR.md` + liens INDEX.
+- **Release 0.1.5** : `sh installer/release.sh` — 9 assets +
+  gist + réinstall locale. Binaire vérifié : `n_dot` mismatch →
+  « different sizes » / JUV_LANG=fr → « tailles différentes ».
