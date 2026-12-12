@@ -14,11 +14,11 @@ Un installateur par OS — tous dans Releases :
 
 | OS | Paquet | Comment |
 |---|---|---|
-| Windows | `Juv-Setup-0.1.4.exe` | assistant GUI (licence → PATH → IDE) |
+| Windows | `Juv-Setup-0.1.5.exe` | assistant GUI (licence → PATH → IDE) |
 | Windows | `juv.exe` | binaire autonome, zéro install |
-| Linux | `juv-0.1.4-linux-x86_64.tar.gz` / `-aarch64` | `tar -xzf` + `sh install.sh` |
-| Debian/Ubuntu | `juv_0.1.4_amd64.deb` / `_arm64.deb` | `sudo dpkg -i` → `juv` dans `/usr/local/bin` |
-| macOS | `juv-0.1.4-macos-universal.tar.gz` + `Juv-0.1.4.pkg` | produits par `juv-release.yml` sur runner macos-14 (pkgbuild/lipo = outils macOS) |
+| Linux | `juv-0.1.5-linux-x86_64.tar.gz` / `-aarch64` | `tar -xzf` + `sh install.sh` |
+| Debian/Ubuntu | `juv_0.1.5_amd64.deb` / `_arm64.deb` | `sudo dpkg -i` → `juv` dans `/usr/local/bin` |
+| macOS | `juv-0.1.5-macos-universal.tar.gz` + `Juv-0.1.5.pkg` | produits par `juv-release.yml` sur runner macos-14 (pkgbuild/lipo = outils macOS) |
 
 `install.sh` = installateur POSIX universel (Linux+macOS) : pose
 `juv` dans `~/.local/bin` et écrit le PATH dans `.profile`/`.bashrc`/
