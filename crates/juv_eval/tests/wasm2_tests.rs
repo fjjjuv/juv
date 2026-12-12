@@ -1,6 +1,6 @@
-//! Host Wasm maison (T2) — imports hôtes : `_start` WASI-lite
-/// appelant `wasi_snapshot_preview1.fd_write` (iovecs mémoire →
-/// stdout) — la chaîne d'import tient sans Node.
+//! Homegrown Wasm host (T2) — host imports: WASI-lite `_start`
+/// calling `wasi_snapshot_preview1.fd_write` (memory iovecs →
+/// stdout) — the import chain holds without Node.
 
 use juv_eval::wasm;
 
@@ -23,8 +23,8 @@ fn dir(tag: &str) -> std::path::PathBuf {
     d
 }
 
-/// Module `_start` : importe `fd_write`, mémoire 1 page, iovec
-/// [ptr=8,len=6]@0 + "hello\n"@8, corps `fd_write(1,0,1,20); drop`.
+/// `_start` module: imports `fd_write`, 1-page memory, iovec
+/// [ptr=8,len=6]@0 + "hello\n"@8, body `fd_write(1,0,1,20); drop`.
 fn wasi_wasm() -> Vec<u8> {
     let mut m = H.to_vec();
     m.extend(sec(1, b"\x02\x60\x00\x00\x60\x04\x7f\x7f\x7f\x7f\x01\x7f"));
@@ -67,7 +67,7 @@ fn str_wasm() -> Vec<u8> {
 
 #[test]
 fn exposed_mem_read_write() {
-    // mémoire exposée : écriture Juv visible par l'appel suivant.
+    // exposed memory: Juv write visible to the next call.
     let d = dir("mem");
     let p = d.join("s.wasm");
     std::fs::write(&p, str_wasm()).unwrap();
@@ -78,7 +78,7 @@ fn exposed_mem_read_write() {
     let j = wasm::call(&ps, "gs", &[], true).unwrap();
     assert!(matches!(&j, juv_eval::json_parse::Json::Str(s) if s == "yooooo"));
     assert!(wasm::mem_read(&ps, 8, 999999, 0).is_err());
-    assert!(wasm::mem_write(&ps, 65530, "trop long", 0).is_err());
+    assert!(wasm::mem_write(&ps, 65530, "too long", 0).is_err());
 }
 
 /// Table funcref [add10, mul2, disp] + `disp(i,x)` =
@@ -114,7 +114,7 @@ fn call_indirect_table() {
     // index 2 = `disp` : ty (i32,i32)->i32 ≠ (i32)->i32 → signature
     assert!(wasm::call(ps, "disp",
         &[juv_eval::Value::Int(2), juv_eval::Value::Int(5)], false).is_err());
-    // index 3 : hors table → erreur propre
+    // index 3: out of table → clean error
     assert!(wasm::call(ps, "disp",
         &[juv_eval::Value::Int(3), juv_eval::Value::Int(5)], false).is_err());
 }

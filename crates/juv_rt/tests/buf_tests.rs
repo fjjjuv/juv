@@ -21,7 +21,7 @@ fn write(p: &std::path::Path, items: Vec<RtValue>) {
 fn read(p: &std::path::Path) -> Vec<RtValue> {
     match call_builtin("buf_read", &[s(p)]).unwrap() {
         RtValue::List(l) => l.lock().unwrap().clone(),
-        _ => panic!("buf_read doit rendre une list"),
+        _ => panic!("buf_read must return a list"),
     }
 }
 
@@ -43,12 +43,12 @@ fn int_roundtrip_and_layout() {
     );
     match call_builtin("buf_info", &[s(&f)]).unwrap() {
         RtValue::Str(t) => assert_eq!(t, "TMAD1 i64[3]"),
-        _ => panic!("buf_info doit rendre str"),
+        _ => panic!("buf_info must return str"),
     }
     std::fs::remove_dir_all(&d).ok();
 }
 
-/// Float + liste vide + hétérogène refusée + mauvais arg.
+/// Float + empty list + heterogeneous refused + bad arg.
 #[test]
 fn float_empty_hetero_errors() {
     let d = dir("b");
@@ -63,7 +63,7 @@ fn float_empty_hetero_errors() {
         RtValue::Str(t) => assert_eq!(t, "TMAD1 f64[2]"),
         _ => panic!(),
     }
-    write(&f, vec![]); // vide : dtype i64, 0 élément
+    write(&f, vec![]); // empty: dtype i64, 0 elements
     assert_eq!(read(&f).len(), 0);
     let e = call_builtin(
         "buf_write",
@@ -75,26 +75,26 @@ fn float_empty_hetero_errors() {
     std::fs::remove_dir_all(&d).ok();
 }
 
-/// Rejets : magic absent, dtype inconnu, données tronquées.
+/// Rejects: missing magic, unknown dtype, truncated data.
 #[test]
 fn corrupt_buffers_rejected() {
     let d = dir("c");
     let f = d.join("x.tmad");
     std::fs::write(&f, b"pas tmad du tout").unwrap();
     assert!(call_builtin("buf_read", &[s(&f)]).is_err());
-    let mut b = b"TMAD1\x09\x01\x00".to_vec(); // dtype 9 inconnu
+    let mut b = b"TMAD1\x09\x01\x00".to_vec(); // dtype 9 unknown
     b.extend_from_slice(&1u64.to_le_bytes());
     b.extend_from_slice(&0i64.to_le_bytes());
     std::fs::write(&f, &b).unwrap();
     assert!(call_builtin("buf_read", &[s(&f)]).unwrap_err().contains("dtype"));
-    let mut b = b"TMAD1\x01\x01\x00".to_vec(); // dit 1 élément, 0 donné
+    let mut b = b"TMAD1\x01\x01\x00".to_vec(); // says 1 element, 0 given
     b.extend_from_slice(&1u64.to_le_bytes());
     std::fs::write(&f, &b).unwrap();
     assert!(call_builtin("buf_read", &[s(&f)]).unwrap_err().contains("truncated"));
     std::fs::remove_dir_all(&d).ok();
 }
 
-/// Stress : 200k éléments int, round-trip exact + valeurs vérifiées
+/// Stress: 200k int elements, exact round-trip + checked values
 /// en plusieurs positions (pas seulement la taille).
 #[test]
 fn stress_large_buffer() {

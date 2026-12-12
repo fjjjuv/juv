@@ -1,16 +1,16 @@
-//! Tests d'évaluation : on exécute et on capture via une fonction
-//! `check` : on réutilise `print` ? Non — on évalue et on inspecte
-//! l'env via un programme qui lève en cas d'échec.
+//! Evaluation tests: we run and capture via a `check`
+//! function: reuse `print`? No — we evaluate and inspect
+//! the env via a program that raises on failure.
 //!
-//! Stratégie : `assert_eq`-like via `fail` builtin ? Plus simple :
-//! on teste via des programmes qui terminent sans erreur, et les
-//! erreurs attendues sont vérifiées par EvalError.
+//! Strategy: `assert_eq`-like via `fail` builtin? Simpler:
+//! test via programs that finish without error, and the
+//! expected errors are checked via EvalError.
 
 use juv_eval::run_module;
 use juv_gsp::{lower_module, Graph};
 use juv_syntax::parse_source;
 
-/// Exécute un source Juv, retourne Ok/Err.
+/// Runs a Juv source, returns Ok/Err.
 fn run(src: &str) -> Result<(), String> {
     let m = parse_source(src).map_err(|e| e.to_string())?;
     let mut g = Graph::new();
@@ -39,10 +39,10 @@ fn while_loop_with_mut() {
     run("mut i = 0\nwhile i < 5:\n    i = i + 1\nprint(i)\n").unwrap();
 }
 
-/// Régression env::assign : `m = v` dans un bloc imbriqué ≥2 niveaux
-/// (`if` dans `for`, `while` dans `if`…) doit atteindre la variable
-/// externe — l'ancien code ne testait que le parent immédiat et
-/// avalait l'affectation dans une ombre locale perdue au bloc.
+/// env::assign regression: `m = v` in a block nested ≥2 levels
+/// (`if` in `for`, `while` in `if`…) must reach the variable
+/// deep — the old code only tested the immediate parent and
+/// swallowed the assignment into a local shadow lost at block end.
 #[test]
 fn assign_through_nested_scopes() {
     run("def smax(xs):\n    mut m = xs[0]\n    for x in xs:\n        if x > m:\n            m = x\n    return m\nassert smax([3, 9, 1, 7]) == 9\n").unwrap();
@@ -82,7 +82,7 @@ fn division_by_zero_errors() {
 #[test]
 fn wrong_arg_count_errors() {
     let e = run("def f(a): return a\nf(1, 2)\n").unwrap_err();
-    // Format M1.9 : intervalle requis..max (défauts possibles)
+    // M1.9 format: required..max interval (defaults possible)
     assert!(e.contains("expects 1..1 args"));
 }
 
@@ -96,8 +96,8 @@ fn builtins_work() {
     run("print(len([1,2,3]), abs(-2), str(9), int(4.7), type(1))\n").unwrap();
 }
 
-/// T4 — `n_sum` (réduction multi-pass GPU si device ; palier CPU
-/// sinon) : Int si tout entier, Float sinon, erreur sur non-num.
+/// T4 — `n_sum` (multi-pass GPU reduction if device; CPU tier
+/// otherwise): Int if all-integer, Float otherwise, error on non-num.
 #[test]
 fn tensor_n_sum() {
     run("rassert(n_sum([[1,2],[3,4]]) == 10, \"sum int\")\n\
@@ -108,13 +108,13 @@ fn tensor_n_sum() {
         .unwrap();
     match run("print(n_sum([\"x\"]))\n") {
         Err(_) => {}
-        Ok(()) => panic!("n_sum non-numérique doit échouer"),
+        Ok(()) => panic!("n_sum non-numeric must fail"),
     }
 }
 
-/// T4c — opt-in f32 : arrondi `f64→f32→f64` par case (parité
-/// GPU/CPU documentée) ; T4b — `n_*_async` + `n_await` : jeton
-/// Int puis valeur (palier CPU = calcul immédiat).
+/// T4c — opt-in f32: `f64→f32→f64` rounding per cell (documented
+/// GPU/CPU parity); T4b — `n_*_async` + `n_await`: Int token
+/// then value (CPU tier = immediate compute).
 #[test]
 fn tensor_f32_and_async() {
     // 0.1+0.3 : f64 ≈ 0.4, f32 = 0.4000000059604645 (bits exacts).
@@ -130,24 +130,24 @@ fn tensor_f32_and_async() {
         .unwrap();
     for bad in ["print(n_await(999))", "print(n_await(n_add_async([1],[1]))\nprint(n_await(0))"] {
         if run(bad).is_ok() {
-            panic!("{bad} doit échouer (jeton inconnu/consommé)");
+            panic!("{bad} must fail (unknown/consumed token)");
         }
     }
 }
 
-/// C6 — TCO : `return f(args)` vers la fn courante reboucle sans
-/// empiler (garde à 5000). 20000 > 5000 → seul le trampoline passe.
+/// C6 — TCO: `return f(args)` to the current fn loops without
+/// pushing (guard at 5000). 20000 > 5000 → only the trampoline passes.
 #[test]
 fn tco_deep_self_recursion() {
     run("def loop(n, acc):\n    if n == 0:\n        return acc\n    return loop(n - 1, acc + n)\nassert loop(20000, 0) == 200010000\n").unwrap();
-    // terminal dans while / for / try-finally aussi
+    // terminal in while / for / try-finally too
     run("def w(n):\n    while n > 0:\n        return w(n - 1)\n    return 7\nassert w(20000) == 7\n").unwrap();
     run("def t(n):\n    try:\n        if n == 0:\n            return 3\n        return t(n - 1)\n    finally:\n        pass\nassert t(20000) == 3\n").unwrap();
-    // def imbriqué (closure BoundFn) : même trampoline
+    // nested def (BoundFn closure): same trampoline
     run("def outer():\n    def inner(n, acc):\n        if n == 0:\n            return acc\n        return inner(n - 1, acc + 1)\n    return inner(20000, 0)\nassert outer() == 20000\n").unwrap();
 }
 
-/// Non-terminal reste borné par la garde de pile (pas de TCO).
+/// Non-terminal stays bounded by the stack guard (no TCO).
 #[test]
 fn non_tail_recursion_still_guarded() {
     let e = run("def f(n):\n    if n == 0:\n        return 0\n    return 1 + f(n - 1)\nf(20000)\n")
@@ -155,24 +155,24 @@ fn non_tail_recursion_still_guarded() {
     assert!(e.contains("recursion too deep"));
 }
 
-/// M6 — contrats `requires:`/`ensures:` + état persistant `state:`.
+/// M6 — `requires:`/`ensures:` contracts + persistent `state:`.
 #[test]
 fn contracts_and_state() {
-    // requires vérifié sur les args à l'entrée, chaque appel
+    // requires checked on args at entry, every call
     run("def d(a, b):\n    requires: b != 0\n    return a / b\nassert d(10, 2) == 5.0\n").unwrap();
     let e = run("def d(a, b):\n    requires: b != 0\n    return a / b\nd(1, 0)\n").unwrap_err();
-    assert!(e.contains("requires") && e.contains("d"), "erreur: {e}");
-    // ensures avec `result` lié au retour
+    assert!(e.contains("requires") && e.contains("d"), "error: {e}");
+    // ensures with `result` bound to the return
     run("def p(x):\n    ensures: result > 0\n    return x\nassert p(3) == 3\n").unwrap();
     let e = run("def p(x):\n    ensures: result > 0\n    return x\np(-1)\n").unwrap_err();
-    assert!(e.contains("ensures") && e.contains("p"), "erreur: {e}");
+    assert!(e.contains("ensures") && e.contains("p"), "error: {e}");
     // forme bloc multi-lignes
     run("def f(x):\n    requires:\n        x > 0\n        x < 10\n    return x\nassert f(5) == 5\n").unwrap();
-    // hors def → erreur propre
+    // outside def → clean error
     assert!(run("requires: true\n").unwrap_err().contains("def"));
-    // state : liaisons persistantes entre appels
+    // state: bindings persisted between calls
     run("def c():\n    state:\n        n = 0\n    n = n + 1\n    return n\nassert c() == 1\nassert c() == 2\nassert c() == 3\n").unwrap();
-    // state + mutation de liste partagée
+    // state + shared list mutation
     run("def acc(x):\n    state:\n        total = 0\n    total = total + x\n    return total\nassert acc(10) == 10\nassert acc(5) == 15\n").unwrap();
     // requires voit les params + state
     run("def take():\n    state:\n        left = 2\n    requires: left > 0\n    left = left - 1\n    return left\nassert take() == 1\nassert take() == 0\n").unwrap();

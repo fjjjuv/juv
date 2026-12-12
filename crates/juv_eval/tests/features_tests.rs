@@ -1,5 +1,5 @@
 //! Tests des features v2 : index, mutation de listes, f-strings,
-//! appels multi-lignes, flags de parallélisme.
+//! multi-line calls, parallelism flags.
 
 use juv_eval::{run_module, set_par_budget};
 use juv_gsp::{lower_module, Graph};

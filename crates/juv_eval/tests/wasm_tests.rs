@@ -1,6 +1,6 @@
 //! Host Wasm maison (T2) — `wasm::call` direct : fixtures .wasm
-//! assemblées octet par octet (type/func/mem/export/code/data).
-//! Couvre : i32 arith, récursion (call+if), mémoire+data, erreurs.
+//! assembled byte by byte (type/func/mem/export/code/data).
+//! Covers: i32 arith, recursion (call+if), memory+data, errors.
 
 use juv_eval::wasm;
 use juv_eval::Value;
@@ -42,7 +42,7 @@ fn add_wasm() -> Vec<u8> {
     m
 }
 
-/// `(i32)->i32` `fib` récursif : n<2 ? n : fib(n-1)+fib(n-2).
+/// `(i32)->i32` recursive `fib`: n<2 ? n : fib(n-1)+fib(n-2).
 fn fib_wasm() -> Vec<u8> {
     let mut m = H.to_vec();
     m.extend(sec(1, b"\x01\x60\x01\x7f\x01\x7f"));
@@ -59,8 +59,8 @@ fn fib_wasm() -> Vec<u8> {
     m
 }
 
-/// `(i32)->i32` `ld` : mémoire 1 page, data `[01 02 03 04]`@0,
-/// corps `i32.load(local0)`.
+/// `(i32)->i32` `ld`: 1-page memory, data `[01 02 03 04]`@0,
+/// body `i32.load(local0)`.
 fn mem_wasm() -> Vec<u8> {
     let mut m = H.to_vec();
     m.extend(sec(1, b"\x01\x60\x01\x7f\x01\x7f"));
@@ -81,7 +81,7 @@ fn mem_wasm() -> Vec<u8> {
 fn call(path: &std::path::Path, f: &str, a: &[Value]) -> f64 {
     let j = wasm::call(path.to_str().unwrap(), f, a, false).unwrap();
     let juv_eval::json_parse::Json::Num(n) = j else {
-        panic!("résultat non numérique : {j:?}");
+        panic!("non-numeric result: {j:?}");
     };
     n
 }
@@ -98,27 +98,27 @@ fn house_add_fib_mem() {
     assert_eq!(call(&add, "add", &[i(-5), i(5)]), 0.0);
     assert_eq!(call(&fib, "fib", &[i(15)]), 610.0);
     assert_eq!(call(&mem, "ld", &[i(0)]), 67305985.0); // 0x04030201
-    // export absent + fichier pourri → erreurs propres
+    // missing export + corrupt file → clean errors
     assert!(wasm::call(add.to_str().unwrap(), "nope", &[], false).is_err());
     let bad = d.join("bad.wasm");
     std::fs::write(&bad, b"\0asm\x01\0\0\0\xff").unwrap();
     assert!(wasm::call(bad.to_str().unwrap(), "x", &[], false).is_err());
-    // arg non numérique / arité fausse → refus propre
+    // non-numeric arg / wrong arity → clean refusal
     assert!(wasm::call(add.to_str().unwrap(), "add",
         &[RtValue::Str("s".into()), i(1)], false).is_err());
     assert!(wasm::call(add.to_str().unwrap(), "add", &[i(1)], false).is_err());
-    // `wstr` : i32 = pointeur NUL-terminé dans la mémoire
+    // `wstr`: i32 = NUL-terminated pointer into memory
     let sp = d.join("s.wasm");
     std::fs::write(&sp, str_wasm()).unwrap();
     let j = wasm::call(sp.to_str().unwrap(), "gs", &[], true).unwrap();
     assert!(matches!(&j, juv_eval::json_parse::Json::Str(s) if s == "salut"));
-    // `add` en wstr : résultat i32 lu comme ptr OOB → erreur propre
+    // `add` as wstr: i32 result read as OOB ptr → clean error
     assert!(wasm::call(add.to_str().unwrap(), "add",
         &[i(70000), i(0)], true).is_err());
 }
 
 /// `()->i32` `gs` : i32.const 8 ; data[8] = "salut\0" — `-> str`
-/// lit le pointeur NUL-terminé dans la mémoire de l'instance.
+/// reads the NUL-terminated pointer in the instance memory.
 fn str_wasm() -> Vec<u8> {
     let mut m = H.to_vec();
     m.extend(sec(1, b"\x01\x60\x00\x01\x7f"));

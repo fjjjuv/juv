@@ -1,6 +1,6 @@
 //! Host Wasm maison (T2) — elems passifs + ops de table :
-//! `table.init` peuple la table à l'exécution, `table.set` +
-//! `ref.func` écrivent une référence, `call_indirect` la suit.
+//! `table.init` populates the table at run time, `table.set` +
+//! `ref.func` write a reference, `call_indirect` follows it.
 
 use juv_eval::wasm;
 use juv_eval::Value;
@@ -22,10 +22,10 @@ fn i(n: i64) -> Value {
 }
 
 /// f0=add10, f1=boot : `table.init seg0` en tab[0] puis
-/// `tab[1] = ref.func f0` via `table.set`, retourne `table.get 1`
+/// `tab[1] = ref.func f0` via `table.set`, returns `table.get 1`
 /// (= 0). f2=disp(i,x) = `call_indirect` tab[i](x). Un seul
 /// elem PASSIF [f0] — la table part vide tant que boot n'a pas
-/// tourné.
+/// ran.
 fn ptab_wasm() -> Vec<u8> {
     let mut m = H.to_vec();
     m.extend(sec(1,
@@ -82,7 +82,7 @@ fn bulk_memory_ops() {
     // init passif + copy [16]→[24] : load8_u(24) = 'X' = 88
     let j = wasm::call(ps, "prep", &[], false).unwrap();
     assert!(matches!(j, juv_eval::json_parse::Json::Num(n) if n == 88.0));
-    // data.drop 0 → memory.init re-tenté = erreur propre
+    // data.drop 0 → retried memory.init = clean error
     wasm::call(ps, "drop", &[], false).unwrap();
     assert!(wasm::call(ps, "prep", &[], false).is_err());
 }
@@ -100,7 +100,7 @@ fn passive_elem_table_init() {
     // boot : table.init + table.set(ref.func) → table.get 1 = 0
     let j = wasm::call(ps, "boot", &[], false).unwrap();
     assert!(matches!(j, juv_eval::json_parse::Json::Num(n) if n == 0.0));
-    // après : tab[0] (init passif) et tab[1] (ref.func) = add10
+    // after: tab[0] (passive init) and tab[1] (ref.func) = add10
     for idx in [0, 1] {
         let j = wasm::call(ps, "disp", &[i(idx), i(5)], false).unwrap();
         assert!(matches!(j, juv_eval::json_parse::Json::Num(n)
@@ -109,7 +109,7 @@ fn passive_elem_table_init() {
 }
 
 /// Module qui IMPORTE sa table (`env.__indirect_function_table`,
-/// patron Emscripten) : l'hôte alloue, l'elem actif la peuple,
+/// Emscripten pattern): the host allocates, the active elem fills it,
 /// `call_indirect` dispatch. fns : 0=add10, 1=mul2, 2=disp(x,i).
 #[test]
 fn imported_table() {

@@ -1,5 +1,5 @@
-//! X1-JS v3 — `delete` (membre → `del(o,k) is none` booléen ;
-//! index littéral → `a[i] = none`, trou JS ; `delete x` → false),
+//! X1-JS v3 — `delete` (member → `del(o,k) is none` boolean;
+//! literal index → `a[i] = none`, JS hole; `delete x` → false),
 //! refus d'assignation sur `?.` (comme node), `Object.assign`
 //! valeur-correcte (`(t if update(t, s) is none else t)`),
 //! `export * from 'm'` → `import … as _im`.
@@ -17,7 +17,7 @@ fn dir(tag: &str) -> std::path::PathBuf {
     d
 }
 
-/// `ingest t.js` → contenu de `t.juv` (ou stderr si échec).
+/// `ingest t.js` → contents of `t.juv` (or stderr on failure).
 fn ingest(dir: &std::path::Path, src: &str) -> (i32, String, std::path::PathBuf) {
     let f = dir.join("t.js");
     std::fs::write(&f, src).unwrap();
@@ -34,7 +34,7 @@ fn ingest(dir: &std::path::Path, src: &str) -> (i32, String, std::path::PathBuf)
     (o.status.code().unwrap_or(-1), body, j)
 }
 
-/// `delete` : membre → `del` booléen, index → trou `none`,
+/// `delete`: member → `del` boolean, index → `none` hole,
 /// `delete x` → `false` (non-strict).
 #[test]
 fn js_v3_delete() {
@@ -49,56 +49,56 @@ fn js_v3_delete() {
          let x = 0\n\
          console.log(delete x)\n",
     );
-    assert_eq!(code, 0, "ingest échoue : {out}");
+    assert_eq!(code, 0, "ingest failed: {out}");
     for want in [
         "jdel(o, \"a\") is none",
         "jdel(arr, 0) is none",
         "print(false)",
     ] {
-        assert!(out.contains(want), "manque `{want}` dans :\n{out}");
+        assert!(out.contains(want), "missing `{want}` in:\n{out}");
     }
     let r = Command::new(juv()).args(["run", j.to_str().unwrap()]).output().unwrap();
     assert!(r.status.success(), "run : {}", String::from_utf8_lossy(&r.stderr));
     assert_eq!(
         String::from_utf8_lossy(&r.stdout),
         "true false {}\n3 none\nfalse\n",
-        "sortie inattendue"
+        "unexpected output"
     );
 }
 
-/// Gabarits `${}` : chaînes/imbriqués dans `${}` (bug `skip_str`
-/// — le `}` après quote était sauté), multiligne → `\n` rééchappé,
-/// quotes `f"`/`f'` alternées par profondeur.
+/// `${}` templates: strings/nested in `${}` (`skip_str` bug
+/// — the `}` after a quote was skipped), multiline → `\n` re-escaped,
+/// `f"`/`f'` quotes alternated by depth.
 #[test]
 fn js_v3_tpl() {
     let d = dir("tpl");
     let (code, out, j) = ingest(
         &d,
-        "const n = \"monde\"\n\
+        "const n = \"world\"\n\
          const x = 5\n\
-         console.log(`salut ${n}, ${x + 1} !`)\n\
-         console.log(`imbriqué ${`in-${x}`} fin`)\n\
-         const m = `multi\nligne ${x}`\n\
+         console.log(`hi ${n}, ${x + 1} !`)\n\
+         console.log(`nested ${`in-${x}`} end`)\n\
+         const m = `multi\nline ${x}`\n\
          console.log(m)\n",
     );
-    assert_eq!(code, 0, "ingest échoue : {out}");
-    assert!(out.contains("f'in-{x}'"), "gabarit imbriqué attendu dans :\n{out}");
+    assert_eq!(code, 0, "ingest failed: {out}");
+    assert!(out.contains("f'in-{x}'"), "nested template expected in:\n{out}");
     let r = Command::new(juv()).args(["run", j.to_str().unwrap()]).output().unwrap();
     assert!(r.status.success(), "run : {}", String::from_utf8_lossy(&r.stderr));
     assert_eq!(
         String::from_utf8_lossy(&r.stdout),
-        "salut monde, 6 !\nimbriqué in-5 fin\nmulti\nligne 5\n",
-        "sortie inattendue"
+        "hi world, 6 !\nnested in-5 end\nmulti\nline 5\n",
+        "unexpected output"
     );
 }
 
-/// `o?.k = v` → refus à l'ingest (SyntaxError chez node).
+/// `o?.k = v` → refused at ingest (SyntaxError in node).
 #[test]
 fn js_v3_opt_assign_refus() {
     let d = dir("opta");
     for src in ["o?.k = 5", "o?.k += 1", "o?.k++"] {
         let (code, out, _) = ingest(&d, src);
-        assert_eq!(code, 2, "devrait refuser `{src}` → {out}");
+        assert_eq!(code, 2, "should refuse `{src}` → {out}");
         assert!(
             out.contains("?.") || out.contains("assign"),
             "message inattendu : {out}"
@@ -120,13 +120,13 @@ fn js_v3_assign_export() {
          export * from './math.juv'\n\
          console.log(_im.pi)\n",
     );
-    assert_eq!(code, 0, "ingest échoue : {out}");
+    assert_eq!(code, 0, "ingest failed: {out}");
     for want in [
         "update(t, dmerge({\"b\": 2}, {\"c\": 3})) is none",
         "import \"math.juv\" as _im",
         "_im.pi",
     ] {
-        assert!(out.contains(want), "manque `{want}` dans :\n{out}");
+        assert!(out.contains(want), "missing `{want}` in:\n{out}");
     }
     let r = Command::new(juv())
         .args(["run", j.to_str().unwrap()])
@@ -136,6 +136,6 @@ fn js_v3_assign_export() {
     assert_eq!(
         String::from_utf8_lossy(&r.stdout),
         "1 2 3 same\n3\n",
-        "sortie inattendue"
+        "unexpected output"
     );
 }

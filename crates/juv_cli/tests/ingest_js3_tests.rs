@@ -1,4 +1,4 @@
-//! X1-JS v2 — assignations logiques `||=`/`&&=`/`??=` (repliées en
+//! X1-JS v2 — logical assignments `||=`/`&&=`/`??=` (folded into
 //! `IfExp` car `or`/`and` Juv → bool, pas la valeur), `function*`/
 //! `yield`/`yield*` → `def` + `yield` (et `for _y in v: yield _y`),
 //! `for ({k, j: n} of os)` → `for _e in os: n = _e["j"] …`.
@@ -16,7 +16,7 @@ fn dir(tag: &str) -> std::path::PathBuf {
     d
 }
 
-/// `ingest t.js` → contenu de `t.juv` (ou stderr si échec).
+/// `ingest t.js` → contents of `t.juv` (or stderr on failure).
 fn ingest(dir: &std::path::Path, src: &str) -> (i32, String, std::path::PathBuf) {
     let f = dir.join("t.js");
     std::fs::write(&f, src).unwrap();
@@ -34,7 +34,7 @@ fn ingest(dir: &std::path::Path, src: &str) -> (i32, String, std::path::PathBuf)
 }
 
 /// `||=`/`&&=`/`??=` → `IfExp` (valeur, pas bool) ; `function*` +
-/// `yield`/`yield*` → générateur Juv ; `for ({k} of os)` destructuré.
+/// `yield`/`yield*` → Juv generator; `for ({k} of os)` destructured.
 #[test]
 fn js_v2_gen() {
     let d = dir("v2");
@@ -53,7 +53,7 @@ fn js_v2_gen() {
          z &&= z * 10\n\
          console.log(z)\n",
     );
-    assert_eq!(code, 0, "ingest échoue : {out}");
+    assert_eq!(code, 0, "ingest failed: {out}");
     for want in [
         "x = (x if (x is not none) else 7)",
         "x = (9 if not (x) else x)",
@@ -65,14 +65,14 @@ fn js_v2_gen() {
         "s = jget(_e, \"r\")",
         "z = ((z * 10) if not (not (z)) else z)",
     ] {
-        assert!(out.contains(want), "manque `{want}` dans :\n{out}");
+        assert!(out.contains(want), "missing `{want}` in:\n{out}");
     }
     let r = Command::new(juv()).args(["run", j.to_str().unwrap()]).output().unwrap();
     assert!(r.status.success(), "run : {}", String::from_utf8_lossy(&r.stderr));
     assert_eq!(
         String::from_utf8_lossy(&r.stdout),
         "7 5\ng 1\ng 3\ng 4\n10 20\n40\n",
-        "sortie inattendue"
+        "unexpected output"
     );
 }
 
@@ -92,7 +92,7 @@ fn js_v2_spread() {
          console.log(sum(1, 2, 3), sum(...[4, 5, 6]))\n\
          try { null.x } catch { console.log(\"caught\") }\n",
     );
-    assert_eq!(code, 0, "ingest échoue : {out}");
+    assert_eq!(code, 0, "ingest failed: {out}");
     for want in [
         "ext = dmerge({\"a\": 1, \"b\": 2}, {\"b\": 9, \"c\": 3})",
         "solo = dmerge({\"x\": 5})",
@@ -101,18 +101,18 @@ fn js_v2_spread() {
         "sum(*[4, 5, 6])",
         "except:",
     ] {
-        assert!(out.contains(want), "manque `{want}` dans :\n{out}");
+        assert!(out.contains(want), "missing `{want}` in:\n{out}");
     }
     let r = Command::new(juv()).args(["run", j.to_str().unwrap()]).output().unwrap();
     assert!(r.status.success(), "run : {}", String::from_utf8_lossy(&r.stderr));
     assert_eq!(
         String::from_utf8_lossy(&r.stdout),
         "1 9 3 5\n4\n6 15\ncaught\n",
-        "sortie inattendue"
+        "unexpected output"
     );
 }
 
-/// `a || b`/`a && b` en valeur → `IfExp` (répare aussi le chemin
+/// `a || b`/`a && b` as value → `IfExp` (also repairs the path
 /// Python : `x = a or b` gardait un bool).
 #[test]
 fn js_v2_boolop_valeur() {
@@ -123,12 +123,12 @@ fn js_v2_boolop_valeur() {
          let b = \"fallback\"\n\
          console.log(a || b, a && b, 0 || \"z\", 1 && \"w\")\n",
     );
-    assert_eq!(code, 0, "ingest échoue : {out}");
+    assert_eq!(code, 0, "ingest failed: {out}");
     let r = Command::new(juv()).args(["run", j.to_str().unwrap()]).output().unwrap();
     assert!(r.status.success(), "run : {}", String::from_utf8_lossy(&r.stderr));
     assert_eq!(
         String::from_utf8_lossy(&r.stdout),
         "fallback  z w\n",
-        "sortie inattendue"
+        "unexpected output"
     );
 }

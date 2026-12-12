@@ -1,4 +1,4 @@
-//! Réécriture du GSP (M3-v0) : pliage constant, code mort.
+//! GSP rewriting (M3-v0): constant folding, dead code.
 
 use juv_gsp::{lower_module, optimize, Graph, NodeKind};
 use juv_syntax::parse_source;
@@ -10,7 +10,7 @@ fn gsp(src: &str) -> Graph {
     g
 }
 
-/// Trouve un nœud de kind donné (matcher simple).
+/// Finds a node of a given kind (simple matcher).
 fn has(g: &Graph, f: impl Fn(&NodeKind) -> bool) -> bool {
     (0..g.len()).any(|i| f(g.kind(i as u32)))
 }
@@ -75,7 +75,7 @@ fn ternary_const_cond() {
 
 #[test]
 fn dynamic_exprs_untouched() {
-    // PAS de règle `x + 0 → x` (Juv est dynamiquement typé)
+    // NO `x + 0 → x` rule (Juv is dynamically typed)
     let g = optimize(&gsp("x = n + 0"));
     assert!(has(&g, |k| matches!(k, NodeKind::Binary { .. })));
     let g = optimize(&gsp("if x:\n    y = 1"));
@@ -93,12 +93,12 @@ fn elif_true_becomes_else() {
             return;
         }
     }
-    panic!("If attendu");
+    panic!("If expected");
 }
 
 #[test]
 fn no_div_by_zero_fold() {
-    // `5/0` : pas de pliage (l'erreur runtime doit survivre)
+    // `5/0`: no folding (the runtime error must survive)
     let g = optimize(&gsp("x = 5 / 0"));
     assert!(has(&g, |k| matches!(k, NodeKind::Binary { .. })));
 }

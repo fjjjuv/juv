@@ -1,4 +1,4 @@
-//! Émission C — sous-ensemble numérique v1 (sans compilateur requis).
+//! C emission — numeric subset v1 (no compiler required).
 //! ABI universelle int64_t : Float voyage en bit-patterns.
 
 use juv_cgen::{emit_fn, Sigs, Ty};
@@ -6,8 +6,8 @@ use juv_gsp::{lower_module, Graph, NodeKind};
 use juv_syntax::parse_source;
 use std::collections::BTreeMap;
 
-/// Émet le premier FnDef du programme avec des params `ptys`.
-/// La fn est connue d'elle-même (récursion directe autorisée).
+/// Emits the first FnDef of the program with params `ptys`.
+/// The fn knows itself (direct recursion allowed).
 fn emit(src: &str, ptys: &[Ty]) -> Option<(String, Ty)> {
     let m = parse_source(src).unwrap();
     let mut g = Graph::new();
@@ -21,7 +21,7 @@ fn emit(src: &str, ptys: &[Ty]) -> Option<(String, Ty)> {
             return emit_fn(&g, name, params, ptys, body, &sigs);
         }
     }
-    panic!("pas de FnDef dans le graphe");
+    panic!("no FnDef in the graph");
 }
 
 #[test]
@@ -30,10 +30,10 @@ fn emits_fib_recursion() {
         "def fib(n):\n    if n < 2:\n        return n\n    return fib(n-1) + fib(n-2)\n",
         &[Ty::Int],
     )
-    .unwrap_or_else(|| panic!("fib devrait émettre"));
+    .unwrap_or_else(|| panic!("fib should emit"));
     assert_eq!(ret, Ty::Int);
-    // Fn auto-récursive : impl renommée + garde à l'entrée +
-    // auto-appels directs + wrapper relais externe.
+    // Self-recursive fn: renamed impl + guard at entry +
+    // direct self-calls + external relay wrapper.
     assert!(c.contains("static int64_t juvimpl_fib(int64_t n)"));
     assert!(c.contains("if ((n < 2LL))"));
     assert!(c.contains("juvimpl_fib((n - 1LL)) + juvimpl_fib((n - 2LL))"));
@@ -54,7 +54,7 @@ fn emits_while_and_for_range() {
     assert!(c.contains("juv_fdiv"));
 }
 
-/// `n / 2` : ret Float inféré (int/int → float en Juv) — prologue
+/// `n / 2` : inferred Float ret (int/int → float in Juv) — prologue
 /// bit-patterns et retour `juv_d2i`.
 #[test]
 fn division_infers_float_return() {
@@ -74,7 +74,7 @@ fn float_param_and_return() {
     assert!(c.contains("double x = juv_i2d(_x)"));
 }
 
-/// Signature mixte int+float : Int promu dans l'arithmétique.
+/// Mixed int+float signature: Int promoted in arithmetic.
 #[test]
 fn mixed_int_float_sig() {
     let (c, ret) =
@@ -92,7 +92,7 @@ fn bool_return() {
     assert_eq!(ret, Ty::Bool);
 }
 
-/// Pas de `return` final → chemin de sortie = `None` Juv ≠ 0 natif.
+/// No final `return` → exit path = Juv `None` != native 0.
 #[test]
 fn refuses_fallthrough() {
     assert!(
@@ -100,11 +100,11 @@ fn refuses_fallthrough() {
     );
 }
 
-/// Réassignation d'un autre type → refus (int puis float).
+/// Reassignment to another type → refused (int then float).
 #[test]
 fn refuses_type_changing_var() {
-    // y lue en phase Int (`z = y + 1`) AVANT la réassignation
-    // Float → promotion impossible → refus (parité affichage).
+    // y read in the Int phase (`z = y + 1`) BEFORE the reassignment
+    // Float → promotion cannot → refused (display parity).
     assert!(emit(
         "def f(x):\n    mut y = x\n    z = y + 1\n    y = 1.5\n    return y\n",
         &[Ty::Int]
@@ -114,7 +114,7 @@ fn refuses_type_changing_var() {
 
 #[test]
 fn promotes_unread_int_to_float() {
-    // y jamais lue pendant sa phase Int → promotion autorisée :
+    // y never read during its Int phase → promotion allowed:
     // la fn compile et retourne Float.
     assert!(emit(
         "def f(x):\n    mut y = x\n    y = 1.5\n    return y\n",
@@ -126,17 +126,17 @@ fn promotes_unread_int_to_float() {
 #[test]
 fn refuses_unsupported_constructs() {
     for src in [
-        "def f(n):\n    yield n\n", // générateur → pas de C
+        "def f(n):\n    yield n\n", // generator → no C
         "def f(n):\n    try:\n        return n\n    except:\n        return 0\n",
-        // dict hétérogène en retour → refus (les homogènes compilent).
+        // heterogeneous dict in return → refused (homogeneous ones compile).
         "def f(n):\n    return {1: n, \"a\": 2}\n",
-        "def f(n):\n    return n ** 2\n", // pow int → refusé (précision)
+        "def f(n):\n    return n ** 2\n", // int pow → refused (precision)
     ] {
-        assert!(emit(src, &[Ty::Int]).is_none(), "{src} devrait être refusé");
+        assert!(emit(src, &[Ty::Int]).is_none(), "{src} should be refused");
     }
 }
 
-/// `print(x)` sur types connus → helpers C du préambule.
+/// `print(x)` on known types → C preamble helpers.
 #[test]
 fn prints_known_types() {
     let (c, _) =
@@ -162,7 +162,7 @@ fn list_index_and_len() {
     assert!(c.contains("(((int64_t*)(xs))[1])"));
 }
 
-/// `for x in xs` — itération sur `list<int>`/`<float>`.
+/// `for x in xs` — iteration over `list<int>`/`<float>`.
 #[test]
 fn list_for_loop() {
     let (c, ret) = emit(
@@ -183,8 +183,8 @@ fn list_for_loop() {
     assert!(c.contains("((double*)((xs)+3))[__i_x]"));
 }
 
-/// Mutation native : `xs[i]=v` borné (index négatif ajusté,
-/// hors-limites → err=1) et `xs.push(v)` (cap → err=2).
+/// Native mutation: `xs[i]=v` bounded (negative index adjusted,
+/// out-of-bounds → err=1) and `xs.push(v)` (cap → err=2).
 #[test]
 fn list_mutation_emits() {
     let (c, _) = emit(
@@ -193,9 +193,9 @@ fn list_mutation_emits() {
     )
     .unwrap();
     assert!(c.contains("=1; return 0"), "{c}"); // garde index
-    assert!(c.contains("=2; return 0"), "{c}"); // garde capacité
-    assert!(c.contains("[1]++"), "{c}"); // push incrémente len
-    // `def g(xs): for x in xs: xs.push(x)` — mutation en boucle.
+    assert!(c.contains("=2; return 0"), "{c}"); // capacity guard
+    assert!(c.contains("[1]++"), "{c}"); // push increments len
+    // `def g(xs): for x in xs: xs.push(x)` — in-loop mutation.
     let (c, _) = emit(
         "def g(xs):\n    for x in xs:\n        xs.push(x)\n    return 0\n",
         &[Ty::ListI],
@@ -204,8 +204,8 @@ fn list_mutation_emits() {
     assert!(c.contains("[1]++"), "{c}");
 }
 
-/// Listes refusées : littéral à élément liste, indexation d'un
-/// scalaire, liste dans l'arithmétique, `for` sur un int.
+/// Refused lists: list-element literal, scalar indexing,
+/// list in arithmetic, `for` over an int.
 #[test]
 fn refuses_unsupported_list_ops() {
     for (src, ptys) in [
@@ -216,12 +216,12 @@ fn refuses_unsupported_list_ops() {
     ] {
         assert!(
             emit(src, &ptys).is_none(),
-            "{src} devrait être refusé"
+            "{src} should be refused"
         );
     }
 }
 
-/// Retours de liste : passthrough buffer + littéral → `juv_rb`.
+/// List returns: passthrough buffer + literal → `juv_rb`.
 #[test]
 fn emits_list_returns() {
     let (c, ret) = emit("def f(xs):\n    return xs\n", &[Ty::ListI]).unwrap();
@@ -233,7 +233,7 @@ fn emits_list_returns() {
     assert!(c.contains("return (int64_t)juv_rb;"), "{c}");
 }
 
-/// Appels croisés : les kinds du callee consomment les args.
+/// Crossed calls: callee kinds consume the args.
 #[test]
 fn calls_convert_arg_kinds() {
     let m = parse_source(
@@ -274,7 +274,7 @@ fn calls_convert_arg_kinds() {
 }
 
 /// `str` natif : param `char*`, `==` strcmp, `len` → `juv_ulen`,
-/// retour littéral/var.
+/// literal/var return.
 #[test]
 fn emits_str_native() {
     let (c, ret) =
@@ -288,7 +288,7 @@ fn emits_str_native() {
     assert!(ret == Ty::Int && c.contains("juv_ulen"), "{c}");
 }
 
-/// Arité >8 : signature tableau `f(int64_t* a)`, params `a[i]`.
+/// Arity >8: array signature `f(int64_t* a)`, params `a[i]`.
 #[test]
 fn emits_arity_over_8() {
     let src = "def f(a,b,c,d,e,f,g,h,i,j):\n    return a + j\n";

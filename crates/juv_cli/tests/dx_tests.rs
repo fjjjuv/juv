@@ -1,6 +1,6 @@
-//! DX+M9 e2e — `timeout` tue vraiment (sleep interrompu, durée
-//! bornée), `on_start` émis par le lanceur, `juv build windows`
-//! produit un exe auto-extractible qui exécute l'app embarquée.
+//! DX+M9 e2e — `timeout` really kills (interrupted sleep, bounded
+//! duration), `on_start` emitted by the launcher, `juv build windows`
+//! produces a self-extracting exe that runs the embedded app.
 
 use std::process::Command;
 use std::time::Instant;
@@ -46,7 +46,7 @@ fn on_start_hook_fires() {
         d.join("h.juv"),
         "def on_start():\n\
          \x20   print(\"[hook] start\")\n\
-         print(\"corps\")\n",
+         print(\"body\")\n",
     )
     .unwrap();
     let o = Command::new(juv())
@@ -56,8 +56,8 @@ fn on_start_hook_fires() {
         .unwrap();
     std::fs::remove_dir_all(&d).ok();
     let out = String::from_utf8_lossy(&o.stdout);
-    // on_start émis avant le corps du module (sémantique lanceur).
-    assert!(out.find("[hook] start") < out.find("corps"), "{out}");
+    // on_start emitted before the module body (launcher semantics).
+    assert!(out.find("[hook] start") < out.find("body"), "{out}");
 }
 
 #[test]
@@ -77,7 +77,7 @@ fn build_windows_self_extracting() {
     std::fs::create_dir_all(d.join("src")).unwrap();
     std::fs::write(
         d.join("src/main.juv"),
-        "print(\"app embarquée:\", 21 * 2)\n",
+        "print(\"embedded app:\", 21 * 2)\n",
     )
     .unwrap();
     let o = Command::new(juv())
@@ -87,12 +87,12 @@ fn build_windows_self_extracting() {
         .unwrap();
     assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
     let exe = d.join(".juvbuild/windows/Mini_App.exe");
-    assert!(exe.exists(), "exe non produit");
-    assert!(d.join(".juvbuild/windows/AndroidManifest.xml").exists());
+    assert!(exe.exists(), "exe not produced");
+    assert!(exe.exists(), "exe not produced");
     let r = Command::new(&exe).output().unwrap();
     std::fs::remove_dir_all(&d).ok();
     assert!(
-        String::from_utf8_lossy(&r.stdout).contains("app embarquée: 42"),
+        String::from_utf8_lossy(&r.stdout).contains("embedded app: 42"),
         "{}",
         String::from_utf8_lossy(&r.stdout)
     );

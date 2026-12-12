@@ -1,6 +1,6 @@
-//! `JUV_GPU` — forçage manuel du backend GPU : `off` coupe tout
-//! (calcul CPU correct), whitelist nommée filtre la chaîne
-//! (flags debug forcés à false), valeur inconnue → warning + auto.
+//! `JUV_GPU` — manual GPU backend forcing: `off` cuts everything
+//! (CPU result stays correct), named whitelist filters the chain
+//! (debug flags forced to false), unknown value → warning + auto.
 
 use std::process::Command;
 
@@ -42,7 +42,7 @@ fn run(tag: &str, env: Option<(&str, &str)>, debug: bool) -> (String, String) {
 }
 
 /// `off` coupe tout GPU : probe false, device none — et le
-/// calcul retombe sur le CPU (résultat toujours correct).
+/// compute falls back to CPU (result still correct).
 #[test]
 fn off_disables_gpu() {
     let (out, err) = run("off", Some(("JUV_GPU", "off")), true);
@@ -52,7 +52,7 @@ fn off_disables_gpu() {
 }
 
 /// Whitelist `vulkan` : les flags debug des autres backends sont
-/// forcés à false — déterministe quel que soit le hardware.
+/// forced to false — deterministic whatever the hardware.
 #[test]
 fn whitelist_filters_chain() {
     let (_, err) = run("wl", Some(("JUV_GPU", "vulkan")), true);
@@ -61,8 +61,8 @@ fn whitelist_filters_chain() {
     assert!(err.contains("opencl=false"), "stderr: {err}");
 }
 
-/// Whitelist complète = auto ; valeur inconnue → warning stderr
-/// + comportement auto inchangé.
+/// Full whitelist = auto; unknown value → stderr warning
+/// + unchanged auto behavior.
 #[test]
 fn whitelist_all_is_auto() {
     let (auto, _) = run("auto", None, false);

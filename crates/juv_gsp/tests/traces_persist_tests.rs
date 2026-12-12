@@ -1,5 +1,5 @@
-//! Traces persistées dans le GSP (M4) : records `TRC|fn|sig` —
-//! le graphe transporte la mémoire des observations.
+//! Traces persisted in the GSP (M4): `TRC|fn|sig` records —
+//! the graph carries the memory of observations.
 
 use juv_gsp::{lower_module, persist, Graph};
 use juv_syntax::parse_source;

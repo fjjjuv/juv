@@ -1,4 +1,4 @@
-//! Tests M1.6 : dict `{k: v}`, `assert`, répétition `s*n`, débordement.
+//! M1.6 tests: dict `{k: v}`, `assert`, `s*n` repetition, overflow.
 
 use juv_eval::{run_module, Session};
 use juv_gsp::lower_module;
@@ -6,7 +6,7 @@ use juv_gsp::lower_module;
 fn eval_str(src: &str) -> String {
     let mut s = Session::new();
     s.eval_source(&format!("result = {src}\n")).unwrap();
-    // `none` n'écho pas au REPL → rendre "none" explicitement
+    // `none` does not echo at the REPL → render "none" explicitly
     s.eval_source("result\n").unwrap().unwrap_or_else(|| "none".into())
 }
 
@@ -24,17 +24,17 @@ fn runs_ok(src: &str) -> bool {
 #[test]
 fn dict_basics() {
     let mut s = Session::new();
-    s.eval_source("mut d = {\"nom\": \"juv\", \"age\": 1}\n").unwrap();
-    assert_eq!(s.eval_source("d[\"nom\"]\n").unwrap().unwrap(), "juv");
+    s.eval_source("mut d = {\"name\": \"juv\", \"age\": 1}\n").unwrap();
+    assert_eq!(s.eval_source("d[\"name\"]\n").unwrap().unwrap(), "juv");
     s.eval_source("d[\"age\"] = 2\n").unwrap();
     s.eval_source("d[\"lang\"] = \"fr\"\n").unwrap();
     assert_eq!(s.eval_source("len(d)\n").unwrap().unwrap(), "3");
-    assert_eq!(s.eval_source("d\n").unwrap().unwrap(), "{age: 2, lang: fr, nom: juv}");
+    assert_eq!(s.eval_source("d\n").unwrap().unwrap(), "{age: 2, lang: fr, name: juv}");
 }
 
 #[test]
 fn dict_keys_sorted() {
-    // BTreeMap → clés triées, itération déterministe.
+    // BTreeMap → sorted keys, deterministic iteration.
     assert_eq!(eval_str("{\"b\": 1, \"a\": 2}.keys()"), "[a, b]");
     assert_eq!(eval_str("{\"b\": 1, \"a\": 2}.values()"), "[2, 1]");
     assert_eq!(
@@ -57,9 +57,9 @@ fn dict_membership_and_access() {
 fn dict_key_types() {
     assert_eq!(eval_str("{1: \"un\", 2: \"deux\"}[2]"), "deux");
     assert_eq!(eval_str("{true: \"oui\"}[true]"), "oui");
-    assert!(!runs_ok("d = {\"a\": 1}\nd[[1]] = 2")); // clé non hachable
+    assert!(!runs_ok("d = {\"a\": 1}\nd[[1]] = 2")); // unhashable key
     assert!(!runs_ok("d = {\"a\": 1}\nprint(d[[1]])"));
-    assert!(!runs_ok("print({\"a\": 1}[\"absent\"])")); // clé absente
+    assert!(!runs_ok("print({\"a\": 1}[\"missing\"])")); // missing key
 }
 
 #[test]
@@ -67,7 +67,7 @@ fn dict_for_and_del() {
     let mut s = Session::new();
     s.eval_source("mut t = \"\"\nd = {\"b\": 1, \"a\": 2}\nfor k in d:\n    t += k\n")
         .unwrap();
-    assert_eq!(s.eval_source("t\n").unwrap().unwrap(), "ab"); // trié
+    assert_eq!(s.eval_source("t\n").unwrap().unwrap(), "ab"); // sorted
     s.eval_source("d.del(\"a\")\n").unwrap();
     assert_eq!(s.eval_source("d.keys()\n").unwrap().unwrap(), "[b]");
     s.eval_source("for k, v in d.items():\n    t += str(v)\n").unwrap();
@@ -93,7 +93,7 @@ fn assert_stmt() {
     assert!(!runs_ok("x = [1]\nassert len(x) == 2"));
 }
 
-// ---- Répétition ----
+// ---- Repetition ----
 
 #[test]
 fn repetition() {
@@ -105,7 +105,7 @@ fn repetition() {
     assert_eq!(eval_str("\"x\" * -5"), "");
 }
 
-// ---- Débordement ----
+// ---- Overflow ----
 
 #[test]
 fn overflow_errors() {
@@ -117,7 +117,7 @@ fn overflow_errors() {
     assert_eq!(eval_str("9223372036854775807 - 1"), "9223372036854775806");
 }
 
-// ---- Croisés dict/autres ----
+// ---- Cross dict/other ----
 
 #[test]
 fn dict_combined() {

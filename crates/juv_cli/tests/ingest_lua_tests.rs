@@ -17,7 +17,7 @@ fn dir(tag: &str) -> std::path::PathBuf {
     d
 }
 
-/// `ingest t.lua` → contenu de `t.juv` (ou stderr si échec).
+/// `ingest t.lua` → contents of `t.juv` (or stderr on failure).
 fn ingest(dir: &std::path::Path, src: &str) -> (i32, String, std::path::PathBuf) {
     let f = dir.join("t.lua");
     std::fs::write(&f, src).unwrap();
@@ -68,7 +68,7 @@ fn lua_v0_tables_fns_ops() {
          print(a, b)\n\
          print(1 < 2 and \"yes\" or \"no\", nil == nil, \"a\" ~= \"b\")\n",
     );
-    assert_eq!(code, 0, "ingest échoue : {out}");
+    assert_eq!(code, 0, "ingest failed: {out}");
     for want in [
         "lset(h, \"y\", 8)",
         "lget(arr, 3)",
@@ -77,7 +77,7 @@ fn lua_v0_tables_fns_ops() {
         "enumerate(arr)",
         "def fib(n):",
     ] {
-        assert!(out.contains(want), "manque `{want}` dans :\n{out}");
+        assert!(out.contains(want), "missing `{want}` in:\n{out}");
     }
     let r = Command::new(juv()).args(["run", j.to_str().unwrap()]).output().unwrap();
     assert!(r.status.success(), "run : {}", String::from_utf8_lossy(&r.stderr));
@@ -85,11 +85,11 @@ fn lua_v0_tables_fns_ops() {
         String::from_utf8_lossy(&r.stdout),
         "7 8\n50\n3 3\n10\n16\n5\ni 1 1\ni 2 2\ni 3 3\nx=3\n1\n55\n\
          1 none\nyes true true\n",
-        "sortie inattendue"
+        "unexpected output"
     );
 }
 
-/// Arith/concat, `if`/`elseif`/`else`, `while`, `for` numérique
+/// Arith/concat, `if`/`elseif`/`else`, `while`, numeric `for`
 /// (montant+descendant+pas), `repeat until`, `break`, `pairs`.
 #[test]
 fn lua_v0_ctrl_loops() {
@@ -115,14 +115,14 @@ fn lua_v0_ctrl_loops() {
          for k, v in pairs(d) do print(\"kv\", k, v) end\n\
          print(-2^2, 2^10)\n",
     );
-    assert_eq!(code, 0, "ingest échoue : {out}");
+    assert_eq!(code, 0, "ingest failed: {out}");
     for want in [
         "while (i <= 3):",
         "for k in range(",
         "items(d)",
         "while true:",
     ] {
-        assert!(out.contains(want), "manque `{want}` dans :\n{out}");
+        assert!(out.contains(want), "missing `{want}` in:\n{out}");
     }
     let r = Command::new(juv()).args(["run", j.to_str().unwrap()]).output().unwrap();
     assert!(r.status.success(), "run : {}", String::from_utf8_lossy(&r.stderr));
@@ -130,6 +130,6 @@ fn lua_v0_ctrl_loops() {
         String::from_utf8_lossy(&r.stdout),
         "9.0 ab5\nmid\n1\n2\n3\nk 1\nk 2\nk 3\ns 10\ns 5\ns 0\n21\n\
          b 1\nb 2\nkv k1 10\nkv k2 20\n-4 1024\n",
-        "sortie inattendue"
+        "unexpected output"
     );
 }

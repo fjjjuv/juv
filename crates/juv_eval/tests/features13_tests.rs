@@ -1,4 +1,4 @@
-//! Générateurs eager : `yield` produit une liste de retour.
+//! Eager generators: `yield` produces a return list.
 use juv_eval::Session;
 
 fn evals_in(s: &mut Session, src: &str) -> Option<String> {
@@ -31,7 +31,7 @@ fn gen_empty() {
 
 #[test]
 fn gen_nested() {
-    // Un générateur appelé dans un générateur draine SES yields
+    // A generator called inside a generator drains ITS yields
     let mut s = Session::new();
     evals_in(
         &mut s,
@@ -63,7 +63,7 @@ fn gen_consumed_by_for() {
 
 #[test]
 fn gen_nested_def_not_gen() {
-    // Un yield dans une fn IMBRIQUÉE ne rend pas l'englobante gen
+    // A yield in a NESTED fn does not make the enclosing one a gen
     let mut s = Session::new();
     evals_in(
         &mut s,

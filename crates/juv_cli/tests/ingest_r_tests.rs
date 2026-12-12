@@ -1,10 +1,10 @@
-//! X1-R v0 (T3) — lexer `#`, idents pointés `a.b`, `%x%`,
-//! `<-`/`<<-`/`=`/`->`/`->>` chaînés, backticks ; Pratt `a:b`→
+//! X1-R v0 (T3) — `#` lexer, dotted idents `a.b`, `%x%`,
+//! `<-`/`<<-`/`=`/`->`/`->>` chained, backticks; Pratt `a:b`→
 //! `range` (incluses), `^` droite, `|>` pipe ; `function`→Fn
-//! (tailify — retour implicite R) + `...`→`*args` + `k=v` defs ;
+//! (tailify — implicit R return) + `...`→`*args` + `k=v` defs;
 //! `if`/`else if`, `while`, `for x in v`, `repeat`→`while true`,
 //! `break`/`next` ; `c(...)`→List/Dict, `v[i]`/`v[[i]]`→`lget`
-//! 1-base, `v[a:b]`→Slice, `x$a`→`jget`, `pkg::f` effacé ;
+//! 1-based, `v[a:b]`→Slice, `x$a`→`jget`, `pkg::f` erased;
 //! routages `cat`/`paste`/`substr`/`head`/`tail`/`ncol`/`mean`/
 //! `names`/`unlist`/`seq*`/`rep`/`sort`/`is.*`/`as.*`/`sapply`.
 
@@ -21,7 +21,7 @@ fn dir(tag: &str) -> std::path::PathBuf {
     d
 }
 
-/// `ingest t.R` → contenu de `t.juv` (ou stderr si échec).
+/// `ingest t.R` → contents of `t.juv` (or stderr on failure).
 fn ingest(dir: &std::path::Path, src: &str) -> (i32, String, std::path::PathBuf) {
     let f = dir.join("t.R");
     std::fs::write(&f, src).unwrap();
@@ -39,8 +39,8 @@ fn ingest(dir: &std::path::Path, src: &str) -> (i32, String, std::path::PathBuf)
 }
 
 /// `function`+tailify, `for i in 1:n` (incluses), `lget`/`lset`,
-/// `c()`→List, `c(k=v)`→Dict, `paste`, ternaire `if` expr,
-/// `sapply` (args inversés→`map`), assoc. gauche `-`/`/`.
+/// `c()`→List, `c(k=v)`→Dict, `paste`, ternary `if` expr,
+/// `sapply` (reversed args→`map`), left assoc `-`/`/`.
 #[test]
 fn r_v0_core() {
     let d = dir("core");
@@ -73,7 +73,7 @@ fn r_v0_core() {
         ]
         .join("\n"),
     );
-    assert_eq!(code, 0, "ingest échoue : {out}");
+    assert_eq!(code, 0, "ingest failed: {out}");
     for want in [
         "def fib(n):",
         "for i in range(1, (10 + 1)):",
@@ -86,7 +86,7 @@ fn r_v0_core() {
         "((10 - 3) - 2)",
         "((10 / 2) / 5)",
     ] {
-        assert!(out.contains(want), "manque `{want}` dans :\n{out}");
+        assert!(out.contains(want), "missing `{want}` in:\n{out}");
     }
     let r = Command::new(juv()).args(["run", j.to_str().unwrap()]).output().unwrap();
     assert!(r.status.success(), "run : {}", String::from_utf8_lossy(&r.stderr));
@@ -94,13 +94,13 @@ fn r_v0_core() {
         String::from_utf8_lossy(&r.stdout),
         "fib(20) = 6765 \nsum = 55 \n1   4   4 \n1   3   true \n\
          a b c   5 \nbig \n[1, 4, 9, 16, 25] \n5   1.0 \n",
-        "sortie inattendue"
+        "unexpected output"
     );
 }
 
 /// `while`/`repeat`+`break`/`next`, `else if`, `->`, `a<-b<-v`,
 /// `paste0`, `seq`+`by`, `rep`, `head`/`tail`/`v[a:b]` slices,
-/// `substr`, `is.*`/`as.integer`, `[[`+`[` chaînés, `k=v`+`...`,
+/// `substr`, `is.*`/`as.integer`, `[[`+`[` chained, `k=v`+`...`,
 /// `if`→`Lambda`, `|>` pipe gauche.
 #[test]
 fn r_v0_items() {
@@ -144,7 +144,7 @@ fn r_v0_items() {
         ]
         .join("\n"),
     );
-    assert_eq!(code, 0, "ingest échoue : {out}");
+    assert_eq!(code, 0, "ingest failed: {out}");
     for want in [
         "while (i < 3):",
         "while true:",
@@ -156,7 +156,7 @@ fn r_v0_items() {
         "\"hello\"[(2 - 1):4]",
         "def g(x, k=2, *args):",
     ] {
-        assert!(out.contains(want), "manque `{want}` dans :\n{out}");
+        assert!(out.contains(want), "missing `{want}` in:\n{out}");
     }
     let r = Command::new(juv()).args(["run", j.to_str().unwrap()]).output().unwrap();
     assert!(r.status.success(), "run : {}", String::from_utf8_lossy(&r.stderr));
@@ -166,6 +166,6 @@ fn r_v0_items() {
          [1, 2, 1, 2, 1, 2] \n[5, 6]   [11, 12]   [7, 8, 9] \n\
          ell \ntrue true true \n42 \n3 2 \n42 \n5 \n\
          1.7320508075688772\n",
-        "sortie inattendue"
+        "unexpected output"
     );
 }

@@ -46,21 +46,21 @@ fn try_table_throw() {
     let p = d.join("x.wasm");
     std::fs::write(&p, exn_wasm()).unwrap();
     let ps = p.to_str().unwrap();
-    // flag 1 → throw(42) rattrapé par catch tag0 ; flag 0 → 1
+    // flag 1 → throw(42) caught by catch tag0; flag 0 → 1
     for (flag, want) in [(1, 42.0), (0, 1.0)] {
         let j = wasm::call(ps, "tryit", &[Value::Int(flag)],
             false).unwrap();
         assert!(matches!(j, juv_eval::json_parse::Json::Num(n)
             if n == want), "flag {flag}");
     }
-    // `throw` sans try → erreur propre « non rattrapée »
+    // `throw` without try → clean "uncaught" error
     let e = wasm::call(ps, "fails", &[Value::Int(0)], false)
         .unwrap_err();
     assert!(format!("{e:?}").contains("uncaught"), "{e:?}");
 }
 
-/// Deux mémoires : mem0 "WXYZ"@0 (data flag 0), mem1 "ABCD"@0
-/// (data flag 2 + memidx). ld1 charge via memarg bit6+memidx,
+/// Two memories: mem0 "WXYZ"@0 (data flag 0), mem1 "ABCD"@0
+/// (data flag 2 + memidx). ld1 loads via memarg bit6+memidx,
 /// mv = `memory.copy 1 0`, sz1 = `memory.size 1`.
 fn mm_wasm() -> Vec<u8> {
     let mut m = H.to_vec();

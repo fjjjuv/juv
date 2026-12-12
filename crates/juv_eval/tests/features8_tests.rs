@@ -1,10 +1,10 @@
-//! Features 8 — système de modules : `import "f.juv" [as n]`,
-//! `mod.f()`, `mod.CONST`, imports imbriqués, sucre méthode.
+//! Features 8 — module system: `import "f.juv" [as n]`,
+//! `mod.f()`, `mod.CONST`, nested imports, method sugar.
 
 use juv_eval::Session;
 use std::io::Write;
 
-/// Écrit un fichier .juv dans un dossier temp unique par test.
+/// Writes a .juv file in a per-test unique temp dir.
 fn lib(dir: &std::path::Path, name: &str, src: &str) {
     let mut f = std::fs::File::create(dir.join(name)).unwrap();
     f.write_all(src.as_bytes()).unwrap();
@@ -53,8 +53,8 @@ fn import_alias() {
 #[test]
 fn import_toplevel_runs_once() {
     let d = dir("once");
-    lib(&d, "m4.juv", "print(\"CHARGÉ\")\nx = 5\n");
-    // Deux imports → le top-level ne s'exécute qu'une fois (env caché)
+    lib(&d, "m4.juv", "print(\"LOADED\")\nx = 5\n");
+    // Two imports → the top-level runs only once (hidden env)
     let mut s = Session::at(d.clone());
     s.eval_source("import \"m4.juv\"\nimport \"m4.juv\" as bis\nbis.x").unwrap();
 }
@@ -64,14 +64,14 @@ fn import_nested() {
     let d = dir("nested");
     lib(&d, "a.juv", "import \"b.juv\"\ndef f(x):\n    return b.g(x) + 1\n");
     lib(&d, "b.juv", "def g(x):\n    return x * 10\n");
-    // Portée lexicale : a.f voit `b` (env du module a, pas de l'appelant)
+    // Lexical scope: a.f sees `b` (env of module a, not the caller's)
     assert_eq!(evals(&d, "import \"a.juv\"\na.f(5)").unwrap(), Some("51".into()));
 }
 
 #[test]
 fn import_missing_file_err() {
     let d = dir("missing");
-    assert!(evals(&d, "import \"absent.juv\"").is_err());
+    assert!(evals(&d, "import \"missing.juv\"").is_err());
 }
 
 #[test]
@@ -79,7 +79,7 @@ fn import_cycle_no_hang() {
     let d = dir("cycle");
     lib(&d, "c1.juv", "import \"c2.juv\"\nX = 1\n");
     lib(&d, "c2.juv", "import \"c1.juv\"\nY = 2\n");
-    // Cycle a↔b : la pré-passe casse par chemin canonique
+    // Cycle a↔b: the pre-pass breaks by canonical path
     let r = evals(&d, "import \"c1.juv\"\nc1.X");
     assert!(r.is_ok());
 }
@@ -115,14 +115,14 @@ fn from_import_binds_members() {
 fn from_import_missing_member_err() {
     let d = dir("frommiss");
     lib(&d, "fm2.juv", "x = 1\n");
-    assert!(evals(&d, "from \"fm2.juv\" import absent").is_err());
+    assert!(evals(&d, "from \"fm2.juv\" import missing").is_err());
 }
 
 #[test]
 fn module_fn_shares_module_state() {
     let d = dir("state");
     lib(&d, "cnt.juv", "mut n = 0\ndef inc():\n    n = n + 1\n    return n\n");
-    // inc() modifie l'env du module → état partagé entre appels
+    // inc() modifies the module env → state shared between calls
     let mut s = Session::at(d);
     assert_eq!(s.eval_source("import \"cnt.juv\"\ncnt.inc()").unwrap(), Some("1".into()));
     assert_eq!(s.eval_source("cnt.inc()").unwrap(), Some("2".into()));

@@ -1,6 +1,6 @@
-//! E2E `foreign` (B8) : Juv déclare un symbole d'une lib C compilée
-//! à la volée — marshalling dynamique (int/float/str/list<int>).
-//! Sauté si aucun compilateur C n'est disponible.
+//! E2E `foreign` (B8): Juv declares a symbol from a C lib compiled
+//! on the fly — dynamic marshalling (int/float/str/list<int>).
+//! Skipped if no C compiler is available.
 
 use std::process::Command;
 
@@ -84,7 +84,7 @@ fn make_lib(d: &std::path::Path) -> String {
     format!("tlib.{ext}")
 }
 
-/// Appels int/float/str/liste : résultats marshalisés correctement.
+/// int/float/str/list calls: results marshalled correctly.
 #[test]
 fn foreign_calls_native_symbols() {
     if !have_cc() {
@@ -112,8 +112,8 @@ fn foreign_calls_native_symbols() {
     std::fs::remove_dir_all(&d).ok();
 }
 
-/// Erreurs propres : lib absente, symbole absent, arité fausse,
-/// type non passable — messages en français, pas de crash.
+/// Clean errors: missing lib, missing symbol, wrong arity,
+/// non-passable type — messages in English, no crash.
 #[test]
 fn foreign_errors_are_clean() {
     if !have_cc() {
@@ -157,10 +157,10 @@ fn foreign_errors_are_clean() {
     std::fs::remove_dir_all(&d).ok();
 }
 
-/// M5 zéro-copie : `shm_tptr` donne au C le pointeur brut DANS
-/// le segment — `sum64`/`fsum64` indexent le bloc typé sans
+/// M5 zero-copy: `shm_tptr` gives C the raw pointer INTO
+/// the segment — `sum64`/`fsum64` index the typed block without
 /// aucune copie de liste ; `shm_tinfo` fournit dtype+dims pour
-/// borner. dtype 1 = i64, 2 = f64 (bits partagés, le C caste).
+/// bounding. dtype 1 = i64, 2 = f64 (shared bits, C casts).
 #[test]
 fn foreign_reads_shm_zero_copy() {
     if !have_cc() {
@@ -188,7 +188,7 @@ fn foreign_reads_shm_zero_copy() {
     .unwrap();
     let (out, err, ok) = run(&d, &["run", "zc.juv"]);
     assert!(ok, "run: {err}");
-    // i64 : 10+20+30+40 ; f64 : 1.5+2.5 ; off 30 = vide → erreur.
+    // i64: 10+20+30+40; f64: 1.5+2.5; off 30 = empty → error.
     assert_eq!(
         out,
         "100\n4.0\ntm shm_tptr: not a typed block (missing 'TM')\n"

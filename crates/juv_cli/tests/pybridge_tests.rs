@@ -1,6 +1,6 @@
 //! E2E pont Python (M7) : `foreign "python:mod": f(args) -> ty`
-//! appelle un subprocess `python -c …` (args JSON stdin, résultat
-//! JSON stdout). Sauté si aucun interpréteur Python n'est dispo.
+//! calls a `python -c …` subprocess (JSON args stdin, result
+//! JSON stdout). Skipped if no Python interpreter is available.
 
 use std::process::Command;
 
@@ -31,7 +31,7 @@ fn run_src(tag: &str, src: &str) -> (String, String) {
     (String::from_utf8_lossy(&o.stdout).into_owned(), String::from_utf8_lossy(&o.stderr).into_owned())
 }
 
-/// Types de base : int/float/str traversent dans les deux sens,
+/// Base types: int/float/str cross in both directions,
 /// dict Juv → dict Python → JSON.
 #[test]
 fn py_basic_calls() {
@@ -51,7 +51,7 @@ fn py_basic_calls() {
     assert_eq!(ls[2], "Un Deux");
 }
 
-/// `-> list`/`-> any` : conteneurs reconvertis en valeurs Juv.
+/// `-> list`/`-> any`: containers reconverted to Juv values.
 #[test]
 fn py_list_and_any() {
     if !have_py() {
@@ -69,8 +69,8 @@ fn py_list_and_any() {
     assert_eq!(ls[1], "[1, 2, 3]");
 }
 
-/// Erreurs propres : exception Python, module absent, retour mal
-/// déclaré, nom injectable refusé.
+/// Clean errors: Python exception, missing module, badly
+/// declared, injectable name refused.
 #[test]
 fn py_clean_errors() {
     if !have_py() {
@@ -86,8 +86,8 @@ fn py_clean_errors() {
     assert!(e.contains("invalid name"), "stderr: {e}");
 }
 
-/// Objets distants : résultat non sérialisable → handle ; `h.m(a)`,
-/// `h[k]`, `h[k]=v` routés au worker Python.
+/// Remote objects: non-serializable result → handle; `h.m(a)`,
+/// `h[k]`, `h[k]=v` routed to the Python worker.
 #[test]
 fn py_remote_objects() {
     if !have_py() {
@@ -109,7 +109,7 @@ fn py_remote_objects() {
     assert_eq!(ls[2], "9 15");
 }
 
-/// `StringIO` stateful : méthodes + état partagé entre appels.
+/// `StringIO` stateful: methods + state shared between calls.
 #[test]
 fn py_remote_stateful() {
     if !have_py() {
@@ -127,7 +127,7 @@ fn py_remote_stateful() {
     assert_eq!(o.trim(), "abcd");
 }
 
-/// `h.attr` — lecture de propriété distante (`{"h","g"}`).
+/// `h.attr` — remote property read (`{"h","g"}`).
 #[test]
 fn py_remote_attr() {
     if !have_py() {

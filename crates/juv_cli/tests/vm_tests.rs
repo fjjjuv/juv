@@ -1,4 +1,4 @@
-//! Régressions VM — processus `juv run` (VM = moteur par défaut).
+//! VM regressions — `juv run` process (VM = default engine).
 
 use std::process::Command;
 
@@ -26,11 +26,11 @@ fn dir(tag: &str) -> std::path::PathBuf {
     d
 }
 
-/// `v = a if c else b` dans une fn compilée : le `Jmp` de la
-/// branche then ciblait le `Store` final — absorbé par le peephole
-/// (`SBin2+Store` → `SBin2St`) → le saut exécutait l'instr du
+/// `v = a if c else b` in a compiled fn: the `Jmp` of the
+/// then branch targeted the final `Store` — absorbed by the peephole
+/// (`SBin2+Store` → `SBin2St`) → the jump executed the
 /// else : `1+2+3+4` rendait `-8`. Fix : aucune cible de saut
-/// n'est fusionnée en milieu de fenêtre (`vmp.rs`).
+/// is not merged mid-window (`vmp.rs`).
 #[test]
 fn vm_ternary_branch_not_swapped() {
     let d = dir("ternary");
@@ -52,15 +52,15 @@ fn vm_ternary_branch_not_swapped() {
     let (out, err, ok) = run(&d, &["run", "t.juv"]);
     assert!(ok, "stderr: {err}");
     assert_eq!(out.trim(), "40.0");
-    // interpréteur : même résultat
+    // interpreter: same result
     let (out2, _, ok2) = run(&d, &["run", "--no-vm", "t.juv"]);
     assert!(ok2);
     assert_eq!(out2.trim(), "40.0");
 }
 
-/// `for` imbriqué sur résultat d'appel : `Next` sur Done dépilait
-/// l'itérateur en PLUS du `PopIter` final → l'itérateur externe
-/// mourait → `itérateur manquant` dès le 2ᵉ passage.
+/// `for` nested over a call result: `Next` on Done popped
+/// the iterator ON TOP of the final `PopIter` → the outer
+/// iterator died → `iterator missing` from the 2nd pass.
 #[test]
 fn vm_nested_for_over_call() {
     let d = dir("nestedfor");

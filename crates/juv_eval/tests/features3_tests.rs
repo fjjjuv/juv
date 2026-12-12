@@ -1,17 +1,17 @@
 //! Tests M1.5 : slices, `in`/`not in`, `**`, `//`, `+=`, builtins
-//! collections/chaînes.
+//! collections/strings.
 
 use juv_eval::{run_module, Session};
 use juv_gsp::lower_module;
 
-/// Évalue une expression Juv et rend sa valeur affichée.
+/// Evaluates a Juv expression and returns its displayed value.
 fn eval_str(src: &str) -> String {
     let mut s = Session::new();
     s.eval_source(&format!("result = {src}\n")).unwrap();
     s.eval_source("result\n").unwrap().unwrap()
 }
 
-/// Vrai si le programme s'exécute sans erreur (parse + run).
+/// True if the program runs without error (parse + run).
 fn runs_ok(src: &str) -> bool {
     let Ok(m) = juv_syntax::parse_source(src) else {
         return false;
@@ -58,7 +58,7 @@ fn slice_strings() {
 #[test]
 fn slice_errors() {
     assert!(!runs_ok("l = [1,2]\nprint(l[::0])")); // pas nul
-    assert!(!runs_ok("print(5[1:2])"));          // non découpable
+    assert!(!runs_ok("print(5[1:2])"));          // not sliceable
 }
 
 // ---- in / not in ----
@@ -88,7 +88,7 @@ fn pow_ops() {
     assert_eq!(eval_str("2 ** 10"), "1024");
     assert_eq!(eval_str("2 ** 0"), "1");
     assert_eq!(eval_str("2 ** -1"), "0.5");
-    assert_eq!(eval_str("2 ** 3 ** 2"), "512"); // associatif à droite
+    assert_eq!(eval_str("2 ** 3 ** 2"), "512"); // right associative
     assert_eq!(eval_str("-2 ** 2"), "-4");      // -(2**2)
     assert_eq!(eval_str("2.0 ** 0.5"), "1.4142135623730951");
 }
@@ -99,10 +99,10 @@ fn floordiv_ops() {
     assert_eq!(eval_str("-7 // 2"), "-4"); // floor, pas troncature
     assert_eq!(eval_str("7 // -2"), "-4");
     assert_eq!(eval_str("7.0 // 2.0"), "3.0");
-    assert!(!runs_ok("print(7 // 0)")); // div par zéro
+    assert!(!runs_ok("print(7 // 0)")); // div by zero
 }
 
-// ---- Assignations composées ----
+// ---- Compound assignments ----
 
 #[test]
 fn aug_assign() {
@@ -138,13 +138,13 @@ fn string_fns() {
     assert_eq!(eval_str("replace(\"aaa\", \"a\", \"b\")"), "bbb");
     assert_eq!(eval_str("startswith(\"hello\", \"he\")"), "true");
     assert_eq!(eval_str("endswith(\"hello\", \"lo\")"), "true");
-    // Sucre méthode sur les nouveaux builtins
+    // Method sugar on the new builtins
     assert_eq!(eval_str("\"hello\".startswith(\"he\")"), "true");
 }
 
 // ---- Combinaisons ----
 
-// ---- Dépaquetage ----
+// ---- Unpacking ----
 
 #[test]
 fn unpack_assign() {
@@ -158,7 +158,7 @@ fn unpack_assign() {
 
 #[test]
 fn unpack_errors() {
-    // mauvaise longueur / non-liste → erreurs propres
+    // bad length / non-list → clean errors
     assert!(!runs_ok("a, b = [1, 2, 3]\nprint(a)"));
     assert!(!runs_ok("a, b = 5\nprint(a)"));
 }
@@ -169,7 +169,7 @@ fn for_unpacking() {
     s.eval_source("mut t = 0\nfor i, v in enumerate([10,20,30]):\n    t += i * v\n")
         .unwrap();
     assert_eq!(s.eval_source("t\n").unwrap().unwrap(), "80"); // 0*10+1*20+2*30
-    // vars de boucle persistent après la boucle
+    // loop vars persist after the loop
     assert_eq!(s.eval_source("i\n").unwrap().unwrap(), "2");
     assert_eq!(s.eval_source("v\n").unwrap().unwrap(), "30");
 }
@@ -187,7 +187,7 @@ fn not_in_precedence() {
 fn combined() {
     assert_eq!(eval_str("sorted([5,3,8,1])[1:3]"), "[3, 5]");
     assert_eq!(eval_str("len(split(\"a b c\")[0:2])"), "2");
-    // Les compréhensions existent (M1.7) — vérifier qu'elles tournent.
+    // Comprehensions exist (M1.7) — check they run.
     assert!(runs_ok("print([x for x in []])"));
     assert_eq!(eval_str("[x for x in []]"), "[]");
 }

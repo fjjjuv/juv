@@ -17,7 +17,7 @@ fn dir(tag: &str) -> std::path::PathBuf {
     d
 }
 
-/// `ingest t.c` → contenu de `t.juv` (ou stderr si échec).
+/// `ingest t.c` → contents of `t.juv` (or stderr on failure).
 fn ingest(dir: &std::path::Path, src: &str) -> (i32, String, std::path::PathBuf) {
     let f = dir.join("t.c");
     std::fs::write(&f, src).unwrap();
@@ -34,9 +34,9 @@ fn ingest(dir: &std::path::Path, src: &str) -> (i32, String, std::path::PathBuf)
     (o.status.code().unwrap_or(-1), body, j)
 }
 
-/// Fonctions, `#define`, tableaux, struct→Dict (`jget`/`jset`),
+/// Functions, `#define`, arrays, struct→Dict (`jget`/`jset`),
 /// `for` canonique→`range` + descendant, `do..while`, `switch`,
-/// `+=`/`<<=`, ternaire, `++`/`--`, `printf` formaté.
+/// `+=`/`<<=`, ternary, `++`/`--`, formatted `printf`.
 #[test]
 fn c_v0_procedural() {
     let d = dir("proc");
@@ -73,7 +73,7 @@ fn c_v0_procedural() {
          return 0;\n\
          }\n",
     );
-    assert_eq!(code, 0, "ingest échoue : {out}");
+    assert_eq!(code, 0, "ingest failed: {out}");
     for want in [
         "cprintf(\"sum=%d\\n\", add(3, 4))",
         "for i in range(0, 3):",
@@ -85,7 +85,7 @@ fn c_v0_procedural() {
         "elif (j == 2):",
         "main()",
     ] {
-        assert!(out.contains(want), "manque `{want}` dans :\n{out}");
+        assert!(out.contains(want), "missing `{want}` in:\n{out}");
     }
     let r = Command::new(juv()).args(["run", j.to_str().unwrap()]).output().unwrap();
     assert!(r.status.success(), "run : {}", String::from_utf8_lossy(&r.stderr));
@@ -93,11 +93,11 @@ fn c_v0_procedural() {
         String::from_utf8_lossy(&r.stdout),
         "sum=7\nfib=55 p=30\na0=1\na1=2\na2=3\nd5\nd3\nd1\nw0\nw1\nonce\n\
          two\nj=10 t=big\npre=6 post=6 k=7\nneg=-10 hex=ff\n",
-        "sortie inattendue"
+        "unexpected output"
     );
 }
 
-/// `struct` sans init → Dict vide + `jset`, `&`/`*` 통과,
+/// `struct` without init → empty Dict + `jset`, `&`/`*` passed,
 /// `arr[i]=v`/`s.f=v` 대입, `if/else`, `for` 비표준→while 폴백,
 /// `continue`, 비트 연산, `&&`/`||`.
 #[test]
@@ -123,7 +123,7 @@ fn c_v0_members_assign() {
          return 0;\n\
          }\n",
     );
-    assert_eq!(code, 0, "ingest échoue : {out}");
+    assert_eq!(code, 0, "ingest failed: {out}");
     for want in [
         "q = {}",
         "jset(q, \"a\", 3)",
@@ -131,13 +131,13 @@ fn c_v0_members_assign() {
         "band(6, 3)",
         "while 1:",
     ] {
-        assert!(out.contains(want), "manque `{want}` dans :\n{out}");
+        assert!(out.contains(want), "missing `{want}` in:\n{out}");
     }
     let r = Command::new(juv()).args(["run", j.to_str().unwrap()]).output().unwrap();
     assert!(r.status.success(), "run : {}", String::from_utf8_lossy(&r.stderr));
     assert_eq!(
         String::from_utf8_lossy(&r.stdout),
         "3 8 7\n2 5 12\n1\nc0\nc1\nc3\nc4\nf0\nf1\nf2\nyes\n",
-        "sortie inattendue"
+        "unexpected output"
     );
 }

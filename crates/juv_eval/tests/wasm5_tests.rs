@@ -1,6 +1,6 @@
 //! WASI-lite v2 (T2) — `clock_time_get`, `random_get`,
 //! `environ_sizes_get`, `fd_seek` sur un module multi-imports ;
-//! effets mémoire relus via l'export `ld(p)->i32`.
+//! memory effects reread via the `ld(p)->i32` export.
 
 use juv_eval::wasm;
 use juv_eval::Value;
@@ -28,7 +28,7 @@ fn name(s: &str) -> Vec<u8> {
 }
 
 /// 4 imports wasi (fidx 0-3) + 5 locales (4-8) : clk/rnd/env/
-/// seek `()->i32` + `ld(p)->i32` relit la mémoire écrite.
+/// seek `()->i32` + `ld(p)->i32` rereads the written memory.
 fn wasi_wasm() -> Vec<u8> {
     let mut m = H.to_vec();
     m.extend(sec(1, b"\x05\
@@ -79,13 +79,13 @@ fn wasi_lite2() {
     std::fs::write(&p, wasi_wasm()).unwrap();
     let ps = p.to_str().unwrap();
     let ld = |o| call(ps, "ld", &[Value::Int(o)]);
-    // clock_time_get : errno 0 + ns UNIX à 16 (> 1.7e18)
+    // clock_time_get: errno 0 + UNIX ns at 16 (> 1.7e18)
     assert_eq!(call(ps, "clk", &[]), 0.0);
     assert!(ld(16) != 0.0 && ld(20) != 0.0);
-    // random_get : errno 0 + 8 octets à 32 non tous nuls
+    // random_get: errno 0 + 8 bytes at 32 not all zero
     assert_eq!(call(ps, "rnd", &[]), 0.0);
     assert!(ld(32) != 0.0 || ld(36) != 0.0);
-    // environ_sizes_get : errno 0 + 0,0 à 64/68
+    // environ_sizes_get: errno 0 + 0,0 at 64/68
     assert_eq!(call(ps, "env", &[]), 0.0);
     assert!(ld(64) == 0.0 && ld(68) == 0.0);
     // fd_seek sur stdout → ESPIPE (29)

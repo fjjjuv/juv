@@ -21,7 +21,7 @@ fn indent_dedent() {
     let k = kinds("def f():\n    return 1\nprint(0)\n");
     assert!(k.contains(&T::Indent));
     assert!(k.contains(&T::Dedent));
-    // Dedent généré avant print
+    // Dedent generated before print
     let di = k.iter().position(|t| *t == T::Dedent).unwrap();
     let pi = k
         .iter()
@@ -53,7 +53,7 @@ fn strings_and_arrow() {
 
 #[test]
 fn bad_indent_is_error() {
-    // indent de 3 espaces après un bloc à 4 → incohérent
+    // indent of 3 spaces after a block of 4 → inconsistent
     assert!(lex("def f():\n    a = 1\n   b = 2\n").is_err());
 }
 

@@ -1,5 +1,5 @@
-//! Tests golden end-to-end : chaque `tests/golden/*.juv` est exécuté
-//! par le vrai binaire `juv` et sa sortie est comparée à `.expected`.
+//! Golden end-to-end tests: each `tests/golden/*.juv` is run
+//! by the real `juv` binary and its output compared to `.expected`.
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -19,23 +19,23 @@ fn golden_files_match_expected() {
             continue;
         }
         let expected = std::fs::read_to_string(path.with_extension("expected"))
-            .expect("fichier .expected manquant")
+            .expect("missing .expected file")
             .replace("\r\n", "\n");
 
         let out = Command::new(env!("CARGO_BIN_EXE_juv"))
             .arg("run")
             .arg(&path)
             .output()
-            .expect("échec lancement juv");
+            .expect("juv launch failed");
 
         assert!(
             out.status.success(),
-            "{path:?} a échoué: {}",
+            "{path:?} failed: {}",
             String::from_utf8_lossy(&out.stderr)
         );
         let got = String::from_utf8_lossy(&out.stdout).replace("\r\n", "\n");
-        assert_eq!(got, expected, "sortie incorrecte pour {path:?}");
+        assert_eq!(got, expected, "wrong output for {path:?}");
         tested += 1;
     }
-    assert!(tested >= 3, "trop peu de tests golden trouvés");
+    assert!(tested >= 3, "too few golden tests found");
 }

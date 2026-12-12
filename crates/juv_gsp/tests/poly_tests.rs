@@ -1,4 +1,4 @@
-//! IR polyédrique (M8) : extraction de nids `for i in range`,
+//! Polyhedral IR (M8): extraction of `for i in range` nests,
 //! bornes affines, refs `A[i][j]`, vecteurs de distance.
 
 use juv_gsp::{lower_module, poly_analyze, Graph};
@@ -19,10 +19,10 @@ fn matmul_nest() {
     assert_eq!(ns.len(), 1);
     let (i, j, k) = (&ns[0], &ns[0].inner[0], &ns[0].inner[0].inner[0]);
     assert_eq!((i.var.as_str(), j.var.as_str(), k.var.as_str()), ("i", "j", "k"));
-    // Borne [0, n) : lo const, hi = paramètre symbolique n.
+    // Bound [0, n): const lo, hi = symbolic parameter n.
     let b = i.bound.as_ref().unwrap();
     assert_eq!((b.lo.c, b.hi.t.as_slice(), b.step), (0, &[("n".to_string(), 1)][..], 1));
-    // Refs du nid k : chaînes aplaties, une ref par accès.
+    // Refs of nest k: flattened strings, one ref per access.
     let arrs: Vec<_> = k.refs.iter().map(|r| (r.arr.as_str(), r.write, r.subs.len())).collect();
     assert_eq!(
         arrs,

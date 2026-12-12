@@ -1,5 +1,5 @@
-//! Features 9 — POO : `class`, `init`, `self`, méthodes, `obj.x`,
-//! `obj.x = v`, attributs de classe partagés, plusieurs instances.
+//! Features 9 — OOP: `class`, `init`, `self`, methods, `obj.x`,
+//! `obj.x = v`, shared class attributes, several instances.
 
 use juv_eval::Session;
 
@@ -59,8 +59,8 @@ fn class_attr_shared() {
 
 #[test]
 fn two_classes_same_method_name() {
-    // Régression : `init` résolu PAR NŒUD, pas par nom global —
-    // deux classes avec `init` ne se mélangent pas.
+    // Regression: `init` resolved PER NODE, not by global name —
+    // two classes with `init` do not mix.
     assert_eq!(
         eval_str(
             "class A:\n    def init(self, x):\n        self.v = x\nclass B:\n    def init(self):\n        self.v = 99\na = A(5)\nb = B()\na.v + b.v"
@@ -81,8 +81,8 @@ fn unknown_method_err() {
 
 #[test]
 fn method_sees_module_globals() {
-    // Portée lexicale : le corps de méthode voit les globales du scope
-    // de définition (FACTOR lu dans `mul`).
+    // Lexical scope: the method body sees the globals of its
+    // definition scope (FACTOR read in `mul`).
     assert_eq!(
         eval_str(
             "FACTOR = 3\nclass M:\n    def mul(self, x):\n        return x * FACTOR\nM().mul(4)"
@@ -152,7 +152,7 @@ fn base_must_be_class() {
 
 #[test]
 fn unbound_method_super_idiom() {
-    // `A.m(self, args)` — appel de méthode parente explicite.
+    // `A.m(self, args)` — explicit parent-method call.
     assert_eq!(
         eval_str(
             "class A:\n    def v(self):\n        return 3\nclass B(A):\n    def v(self):\n        return A.v(self) * 4\nB().v()"

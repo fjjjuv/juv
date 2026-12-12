@@ -1,13 +1,13 @@
-//! X1-JS v4 — sémantique JS : `typeof` → `jstype` (noms JS, pas
+//! X1-JS v4 — JS semantics: `typeof` → `jstype` (JS names, not
 //! les noms Juv de `type()`), `Number`/`parseFloat` → `jnum`
-//! (invalide → NaN, jamais d'erreur), `Boolean(x)` → IfExp
+//! (invalid → NaN, never an error), `Boolean(x)` → IfExp
 //! truthy, `String` → `str`, `Array.isArray` → `type(x)=="list"`,
 //! `JSON.parse/stringify` → `jparse`/`jstr` (parser/dumper JSON
-//! maison), `Math.floor/ceil/sqrt/round` → `jint` (float intégral
-//! → int, JS n'a qu'un `number`), méthodes composées `slice`/
-//! `sort`/`reverse`/`find`/`findIndex`, spread en args de méthode.
-//! Écart connu : `typeof null` → "undefined" (Juv `none` couvre
-//! null **et** undefined — impossible à distinguer).
+//! homegrown), `Math.floor/ceil/sqrt/round` → `jint` (integral float
+//! → int, JS has only one `number`), compound methods `slice`/
+//! `sort`/`reverse`/`find`/`findIndex`, spread in method args.
+//! Known gap: `typeof null` → "undefined" (Juv `none` covers
+//! null **and** undefined — cannot be told apart).
 
 use std::process::Command;
 
@@ -22,7 +22,7 @@ fn dir(tag: &str) -> std::path::PathBuf {
     d
 }
 
-/// `ingest t.js` → contenu de `t.juv` (ou stderr si échec).
+/// `ingest t.js` → contents of `t.juv` (or stderr on failure).
 fn ingest(dir: &std::path::Path, src: &str) -> (i32, String, std::path::PathBuf) {
     let f = dir.join("t.js");
     std::fs::write(&f, src).unwrap();
@@ -39,7 +39,7 @@ fn ingest(dir: &std::path::Path, src: &str) -> (i32, String, std::path::PathBuf)
     (o.status.code().unwrap_or(-1), body, j)
 }
 
-/// Conversions/`typeof` : émission correcte + parité node.
+/// Conversions/`typeof`: correct emission + node parity.
 #[test]
 fn js_v4_semantics() {
     let d = dir("sem");
@@ -50,25 +50,25 @@ fn js_v4_semantics() {
          console.log(String(5), Number(\"4.5\"), Boolean(0), Boolean(\"\"))\n\
          console.log(Number(\"abc\"), Array.isArray([1]), Array.isArray({}))\n",
     );
-    assert_eq!(code, 0, "ingest échoue : {out}");
+    assert_eq!(code, 0, "ingest failed: {out}");
     for want in [
         "jstype(1)",
         "jnum(\"4.5\")",
         "(true if 0 else false)",
         "type([1]) == \"list\"",
     ] {
-        assert!(out.contains(want), "manque `{want}` dans :\n{out}");
+        assert!(out.contains(want), "missing `{want}` in:\n{out}");
     }
     let r = Command::new(juv()).args(["run", j.to_str().unwrap()]).output().unwrap();
     assert!(r.status.success(), "run : {}", String::from_utf8_lossy(&r.stderr));
     assert_eq!(
         String::from_utf8_lossy(&r.stdout),
         "number string boolean object\nundefined\n5 4.5 false false\nNaN true false\n",
-        "sortie inattendue"
+        "unexpected output"
     );
 }
 
-/// Méthodes/JSON/Math : `slice`→Sub, `sort`/`reverse` mutants,
+/// Methods/JSON/Math: `slice`→Sub, `sort`/`reverse` mutating,
 /// `find`/`findIndex`, `jparse`/`jstr`, `jint`, spread en args.
 #[test]
 fn js_v4_methods() {
@@ -85,7 +85,7 @@ fn js_v4_methods() {
          const j2 = JSON.parse(\"{\\\"a\\\": 1}\")\n\
          console.log(j2.a, JSON.stringify({x: 1}))\n",
     );
-    assert_eq!(code, 0, "ingest échoue : {out}");
+    assert_eq!(code, 0, "ingest failed: {out}");
     for want in [
         "s[0:5]",
         "sort(a)",
@@ -96,18 +96,18 @@ fn js_v4_methods() {
         "jparse(",
         "jstr(",
     ] {
-        assert!(out.contains(want), "manque `{want}` dans :\n{out}");
+        assert!(out.contains(want), "missing `{want}` in:\n{out}");
     }
     let r = Command::new(juv()).args(["run", j.to_str().unwrap()]).output().unwrap();
     assert!(r.status.success(), "run : {}", String::from_utf8_lossy(&r.stderr));
     assert_eq!(
         String::from_utf8_lossy(&r.stdout),
         "Hello 4\n[1, 2, 3] [3, 2, 1] [2, 1]\n4 3 3\n3 0\n1 {\"x\":1}\n",
-        "sortie inattendue"
+        "unexpected output"
     );
 }
 
-/// Map/Set → dict/set, `() => {}` zéro-param, `padStart`→repeat,
+/// Map/Set → dict/set, `() => {}` zero-param, `padStart`→repeat,
 /// `flat`→reduce, `map((v,i)=>)`→enumerate-comp, `parseInt` base,
 /// `toString(base)`→`jradix`, `toFixed`→`jfixed`, `.size`→`len`.
 #[test]
@@ -127,7 +127,7 @@ fn js_v4_colls() {
          console.log(parseInt(\"ff\", 16), (255).toString(16), (3.14159).toFixed(2))\n\
          console.log([1, 2, 3].map((v, i) => v + i))\n",
     );
-    assert_eq!(code, 0, "ingest échoue : {out}");
+    assert_eq!(code, 0, "ingest failed: {out}");
     for want in [
         "m = {}",
         "update(m, {\"a\": 1}) is none",
@@ -137,14 +137,14 @@ fn js_v4_colls() {
         "jfixed(3.14159, 2)",
         "for i, v in enumerate([1, 2, 3])",
     ] {
-        assert!(out.contains(want), "manque `{want}` dans :\n{out}");
+        assert!(out.contains(want), "missing `{want}` in:\n{out}");
     }
     let r = Command::new(juv()).args(["run", j.to_str().unwrap()]).output().unwrap();
     assert!(r.status.success(), "run : {}", String::from_utf8_lossy(&r.stderr));
     assert_eq!(
         String::from_utf8_lossy(&r.stdout),
         "1 false 1\n3 true\n***abc [1, 2, 3]\n255 ff 3.14\n[1, 3, 5]\n",
-        "sortie inattendue"
+        "unexpected output"
     );
 }
 

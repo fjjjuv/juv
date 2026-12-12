@@ -1,4 +1,4 @@
-//! Tests M1.8 : lambdas/closures, map/filter/reduce, sorted+key,
+//! M1.8 tests: lambdas/closures, map/filter/reduce, sorted+key,
 //! multi-assign, for k,v sur dict, str find/count, any/all.
 
 use juv_eval::Session;
@@ -27,7 +27,7 @@ fn lambda_basic() {
 
 #[test]
 fn lambda_closure_capture() {
-    // Portée lexicale : la lambda capture `n` de l'env de `make_adder`.
+    // Lexical scope: the lambda captures `n` from `make_adder` env.
     assert!(runs_ok(
         "def make_adder(n):\n    lambda x: x + n\n\
          add5 = make_adder(5)\nadd7 = make_adder(7)\n\
@@ -61,7 +61,7 @@ fn hof_reduce_empty_err() {
 
 #[test]
 fn sorted_with_key() {
-    // Tri stable par clé (len) ; clés hétérogènes → num < str.
+    // Stable sort by key (len); heterogeneous keys → num < str.
     assert_eq!(
         eval_str("sorted([\"bb\", \"a\", \"ccc\"], lambda w: len(w))"),
         "[a, bb, ccc]"
@@ -74,7 +74,7 @@ fn sorted_with_key() {
 
 #[test]
 fn sorted_kwargs() {
-    // `sorted(l, key=, reverse=)` — kwargs routés vers hofsort.
+    // `sorted(l, key=, reverse=)` — kwargs routed to hofsort.
     assert_eq!(eval_str("sorted([3, 1, 2], reverse=true)"), "[3, 2, 1]");
     assert_eq!(eval_str("sorted([3, 1, 2], reverse=false)"), "[1, 2, 3]");
     assert_eq!(
@@ -87,12 +87,12 @@ fn sorted_kwargs() {
         ),
         "[[2, b], [1, a]]"
     );
-    // key + reverse : tri par clé puis retourné (sémantique Python).
+    // key + reverse: sort by key then reversed (Python semantics).
     assert_eq!(
         eval_str("sorted([1, -3, 2], key=abs, reverse=true)"),
         "[-3, 2, 1]"
     );
-    // Kwarg inconnu → erreur nette.
+    // Unknown kwarg → clean error.
     assert!(!runs_ok("print(sorted([1], bogus=1))\n"));
 }
 
@@ -101,7 +101,7 @@ fn sorted_kwargs() {
 #[test]
 fn multi_assign() {
     assert!(runs_ok("a = b = c = 7\nassert a == 7 and b == 7 and c == 7\n"));
-    // évaluée UNE fois : la même liste est partagée
+    // evaluated ONCE: the same list is shared
     assert!(runs_ok(
         "x = y = [1]\npush(x, 2)\nassert y == [1, 2], \"partage\"\n"
     ));
@@ -111,7 +111,7 @@ fn multi_assign() {
 
 #[test]
 fn for_dict_pairs() {
-    // `for k, v in d` itère les paires triées par clé.
+    // `for k, v in d` iterates pairs sorted by key.
     let mut s = Session::new();
     s.eval_source("out = []\n").unwrap();
     s.eval_source("for k, v in {\"b\": 2, \"a\": 1}:\n    push(out, k + str(v))\n")
@@ -125,7 +125,7 @@ fn for_dict_pairs() {
 fn str_find_count() {
     assert_eq!(eval_str("find(\"hello\", \"ll\")"), "2");
     assert_eq!(eval_str("find(\"hello\", \"z\")"), "-1");
-    assert_eq!(eval_str("find(\"héllo\", \"l\")"), "2"); // index en chars, pas bytes
+    assert_eq!(eval_str("find(\"héllo\", \"l\")"), "2"); // index in chars, not bytes
     assert_eq!(eval_str("count(\"banana\", \"an\")"), "2");
     assert_eq!(eval_str("count(\"aaa\", \"a\")"), "3");
 }

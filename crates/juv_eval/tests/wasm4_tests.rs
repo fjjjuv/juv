@@ -1,6 +1,6 @@
-//! Host Wasm maison (T2) — globales importées : registre
-//! `wasm_setg`, convention `__stack_pointer` = haut de mémoire,
-//! écriture directe sur instance vivante.
+//! Homegrown Wasm host (T2) — imported globals: register
+//! `wasm_setg`, `__stack_pointer` convention = top of memory,
+//! direct write on a live instance.
 
 use juv_eval::wasm;
 use juv_eval::Value;
@@ -24,7 +24,7 @@ fn dir(tag: &str) -> std::path::PathBuf {
     d
 }
 
-/// `g()->i32` : `global.get 0` ; import `(env.<nm> i32 mut)`.
+/// `g()->i32`: `global.get 0`; import `(env.<nm> i32 mut)`.
 fn gimp_wasm(nm: &str) -> Vec<u8> {
     let mut m = H.to_vec();
     m.extend(sec(1, b"\x01\x60\x00\x01\x7f"));
@@ -46,11 +46,11 @@ fn gimp_wasm(nm: &str) -> Vec<u8> {
 fn num(path: &str) -> f64 {
     match wasm::call(path, "g", &[], false).unwrap() {
         juv_eval::json_parse::Json::Num(n) => n,
-        _ => panic!("num attendu"),
+        _ => panic!("num expected"),
     }
 }
 
-/// `pair(x)->(i32,i32)` : `x`, `x*2` — multi-valeurs → liste.
+/// `pair(x)->(i32,i32)`: `x`, `x*2` — multi-values → list.
 fn pair_wasm() -> Vec<u8> {
     let mut m = H.to_vec();
     m.extend(sec(1, b"\x01\x60\x01\x7f\x02\x7f\x7f"));
@@ -75,7 +75,7 @@ fn multi_value_results() {
 }
 
 /// f0=`init` (section start) : `i32.store8 [0]='A'` ;
-/// f1=`g` : `i32.load8_u 0` — l'init a tourné à l'instanciation.
+/// f1=`g`: `i32.load8_u 0` — the init ran at instantiation.
 fn start_wasm() -> Vec<u8> {
     let mut m = H.to_vec();
     m.extend(sec(1, b"\x02\x60\x00\x00\x60\x00\x01\x7f"));
@@ -102,22 +102,22 @@ fn start_section_runs_init() {
 
 #[test]
 fn imported_globals() {
-    // `wasm_setg` avant instanciation → valeur au premier appel.
+    // `wasm_setg` before instantiation → value at first call.
     let d = dir("g");
     let p = d.join("g.wasm");
     std::fs::write(&p, gimp_wasm("sp")).unwrap();
     let ps = p.to_str().unwrap();
     wasm::set_global(ps, "sp", &Value::Int(4242), 0).unwrap();
     assert_eq!(num(ps), 4242.0);
-    // instance vivante : écriture directe visible à l'appel
-    // suivant (mémoire des globales partagée).
+    // live instance: direct write visible to the next call
+    // next (globals memory shared).
     wasm::set_global(ps, "sp", &Value::Int(7), 0).unwrap();
     assert_eq!(num(ps), 7.0);
-    // `__stack_pointer` : convention hôte = haut de mémoire.
+    // `__stack_pointer`: host convention = top of memory.
     let d2 = dir("s");
     let p2 = d2.join("s.wasm");
     std::fs::write(&p2, gimp_wasm("__stack_pointer")).unwrap();
     assert_eq!(num(p2.to_str().unwrap()), 65536.0);
-    // nom non importé sur instance vivante → erreur propre
+    // un-imported name on live instance → clean error
     assert!(wasm::set_global(ps, "absent", &Value::Int(1), 0).is_err());
 }

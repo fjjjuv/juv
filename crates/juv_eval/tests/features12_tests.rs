@@ -1,4 +1,4 @@
-//! Builtins v2 : numériques, chaînes 2, collections mutables.
+//! Builtins v2: numerics, strings 2, mutable collections.
 use juv_eval::Session;
 
 fn evals(src: &str) -> Option<String> {

@@ -4,7 +4,7 @@
 //! `function`/`f(x)=e`, `if/elseif`, `while`, `for i in 1:n`
 //! (+ tuple), `let`, `try/catch/finally`, `struct`→class+init,
 //! `Dict(k=>v)`, `lget`/`jget`/`lset`/`jset` 1-base, `isa`,
-//! compréhension `[e for x in it]`, `enumerate` 1-base.
+//! comprehension `[e for x in it]`, `enumerate` 1-based.
 
 use std::process::Command;
 
@@ -19,7 +19,7 @@ fn dir(tag: &str) -> std::path::PathBuf {
     d
 }
 
-/// `ingest t.jl` → contenu de `t.juv` (ou stderr si échec).
+/// `ingest t.jl` → contents of `t.juv` (or stderr on failure).
 fn ingest(dir: &std::path::Path, src: &str) -> (i32, String, std::path::PathBuf) {
     let f = dir.join("t.jl");
     std::fs::write(&f, src).unwrap();
@@ -36,9 +36,9 @@ fn ingest(dir: &std::path::Path, src: &str) -> (i32, String, std::path::PathBuf)
     (o.status.code().unwrap_or(-1), body, j)
 }
 
-/// Fonctions (`function` + courte), `for i in 1:n` (incluses),
+/// Functions (`function` + short), `for i in 1:n` (inclusive),
 /// `global x +=`, `push!`, `lget`/`lset`, `Dict`, `uppercase`,
-/// ternaire, `parse(Int,…)`, `println` multi-args sans sép.
+/// ternary, `parse(Int,…)`, `println` multi-args without sep.
 #[test]
 fn julia_v0_core() {
     let d = dir("core");
@@ -69,7 +69,7 @@ fn julia_v0_core() {
         ]
         .join("\n"),
     );
-    assert_eq!(code, 0, "ingest échoue : {out}");
+    assert_eq!(code, 0, "ingest failed: {out}");
     for want in [
         "def fib(n):",
         "for i in range(1, (10 + 1)):",
@@ -80,19 +80,19 @@ fn julia_v0_core() {
         "(\"big\" if (x > 40) else \"small\")",
         "int(\"42\")",
     ] {
-        assert!(out.contains(want), "manque `{want}` dans :\n{out}");
+        assert!(out.contains(want), "missing `{want}` in:\n{out}");
     }
     let r = Command::new(juv()).args(["run", j.to_str().unwrap()]).output().unwrap();
     assert!(r.status.success(), "run : {}", String::from_utf8_lossy(&r.stderr));
     assert_eq!(
         String::from_utf8_lossy(&r.stdout),
         "fib(20) = 6765\nsum = 55\n1 4 4\n1 3 true\nbig\n43\n",
-        "sortie inattendue"
+        "unexpected output"
     );
 }
 
 /// `struct`→class+init (`p.x`→jget/jset), `while`+`global`,
-/// `let`, `try`/`catch`/`finally`, tuple-`for`, compréhension,
+/// `let`, `try`/`catch`/`finally`, tuple-`for`, comprehension,
 /// `elseif`, `isa`, broadcast `.+`, `&&`, `enumerate` 1-base.
 #[test]
 fn julia_v0_items() {
@@ -144,7 +144,7 @@ fn julia_v0_items() {
         ]
         .join("\n"),
     );
-    assert_eq!(code, 0, "ingest échoue : {out}");
+    assert_eq!(code, 0, "ingest failed: {out}");
     for want in [
         "class Point:",
         "def init(self, x, y):",
@@ -153,7 +153,7 @@ fn julia_v0_items() {
         "[(x ** 2) for x in range(1, (4 + 1))]",
         "zip(range(1, (len(",
     ] {
-        assert!(out.contains(want), "manque `{want}` dans :\n{out}");
+        assert!(out.contains(want), "missing `{want}` in:\n{out}");
     }
     let r = Command::new(juv()).args(["run", j.to_str().unwrap()]).output().unwrap();
     assert!(r.status.success(), "run : {}", String::from_utf8_lossy(&r.stderr));
@@ -161,6 +161,6 @@ fn julia_v0_items() {
         String::from_utf8_lossy(&r.stdout),
         "81\n7\n3\n10\ncaught\nfin\n3\n7\n[1, 4, 9, 16]\nmid\n\
          true true\ntrue\n1:a\n2:b\n",
-        "sortie inattendue"
+        "unexpected output"
     );
 }

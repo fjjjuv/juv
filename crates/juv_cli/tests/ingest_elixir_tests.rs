@@ -1,5 +1,5 @@
 //! X1-Elixir v0 (T3-BEAM) — lexer `:a` atomes, `..`/`//` ranges,
-//! `|>`/`->`/`=>`/`<-`, `#{}` interpolation, `\\` param défaut ;
+//! `|>`/`->`/`=>`/`<-`, `#{}` interpolation, `\\` default param;
 //! Pratt `=` match→Assign, `and`/`or`/`not`/`in` mots-ops ;
 //! `def`/`defp` multi-clauses→`Fn`+`_pN`+gardes `when`,
 //! `defmodule` aplati, `defstruct`→`Class` init, `case`/`cond`/
@@ -21,7 +21,7 @@ fn dir(tag: &str) -> std::path::PathBuf {
     d
 }
 
-/// `ingest t.exs` → contenu de `t.juv` (ou stderr si échec).
+/// `ingest t.exs` → contents of `t.juv` (or stderr on failure).
 fn ingest(dir: &std::path::Path, src: &str) -> (i32, String, std::path::PathBuf) {
     let f = dir.join("t.exs");
     std::fs::write(&f, src).unwrap();
@@ -38,8 +38,8 @@ fn ingest(dir: &std::path::Path, src: &str) -> (i32, String, std::path::PathBuf)
     (o.status.code().unwrap_or(-1), body, j)
 }
 
-/// `defmodule` aplati, multi-clauses+`when`, `x \\ d` défaut,
-/// `..` incluses, `|>` chaîné, `case`+patterns→`if`, `cond`,
+/// `defmodule` flattened, multi-clauses+`when`, `x \\ d` default,
+/// `..` included, `|>` chained, `case`+patterns→`if`, `cond`,
 /// `%{…}`→dict, `String.upcase`, `for` stmt, `for…do:`→Comp.
 #[test]
 fn ex_v0_core() {
@@ -81,7 +81,7 @@ fn ex_v0_core() {
         ]
         .join("\n"),
     );
-    assert_eq!(code, 0, "ingest échoue : {out}");
+    assert_eq!(code, 0, "ingest failed: {out}");
     for want in [
         "def fib(_p0):",
         "def double(x=2):",
@@ -99,14 +99,14 @@ fn ex_v0_core() {
         "(_p0 <= 1)",
         "n = _p0",
     ] {
-        assert!(out.contains(want), "manque `{want}` dans :\n{out}");
+        assert!(out.contains(want), "missing `{want}` in:\n{out}");
     }
     let r = Command::new(juv()).args(["run", j.to_str().unwrap()]).output().unwrap();
     assert!(r.status.success(), "run : {}", String::from_utf8_lossy(&r.stderr));
     assert_eq!(
         String::from_utf8_lossy(&r.stdout),
         "55\n42\n15\n30\n15\n3\noui\nx\nABC\n1\n2\n3\n30\nplus\n120\n",
-        "sortie inattendue"
+        "unexpected output"
     );
 }
 
@@ -121,7 +121,7 @@ fn ex_v0_items() {
         &d,
         &[
             "x = 10",
-            "unless x > 5 do IO.puts(\"petit\") else IO.puts(\"grand\") end",
+            "unless x > 5 do IO.puts(\"small\") else IO.puts(\"big\") end",
             "s = \"a#{x}b\"",
             "IO.puts(s)",
             "l = [1, 2] ++ [3, 4]",
@@ -137,7 +137,7 @@ fn ex_v0_items() {
             "IO.puts(String.contains?(\"abc\", \"b\"))",
             "r2 = with x2 <- 5, y2 <- x2 * 2 do x2 + y2 end",
             "IO.puts(r2)",
-            "try do raise \"boom\" rescue _e -> IO.puts(\"raté\") end",
+            "try do raise \"boom\" rescue _e -> IO.puts(\"missed\") end",
             "defmodule P do defstruct [x, y] end",
             "def sq2(n) when n > 0, do: n * n",
             "def sq2(_), do: 0",
@@ -151,7 +151,7 @@ fn ex_v0_items() {
         ]
         .join("\n"),
     );
-    assert_eq!(code, 0, "ingest échoue : {out}");
+    assert_eq!(code, 0, "ingest failed: {out}");
     for want in [
         "if (not (x > 5)):",
         "str(str(x))",
@@ -163,13 +163,13 @@ fn ex_v0_items() {
         "sqrt(16)",
         "(_p0 > 0)",
     ] {
-        assert!(out.contains(want), "manque `{want}` dans :\n{out}");
+        assert!(out.contains(want), "missing `{want}` in:\n{out}");
     }
     let r = Command::new(juv()).args(["run", j.to_str().unwrap()]).output().unwrap();
     assert!(r.status.success(), "run : {}", String::from_utf8_lossy(&r.stderr));
     assert_eq!(
         String::from_utf8_lossy(&r.stdout),
-        "grand\na10b\n1\n9\ntrue\ntrue\ntrue\n2\ntrue\ntrue\n15\nraté\n16\n3\n1\n3\ntrue\n4.0\n",
-        "sortie inattendue"
+        "big\na10b\n1\n9\ntrue\ntrue\ntrue\n2\ntrue\ntrue\n15\nmissed\n16\n3\n1\n3\ntrue\n4.0\n",
+        "unexpected output"
     );
 }

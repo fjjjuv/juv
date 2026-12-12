@@ -1,10 +1,10 @@
-//! X1-Rust v0 — lexer (`//`, `/* */` imbriqués, lifetimes `'a`,
-//! raw `r#".."#`, char, suffixes numériques), Pratt (`&&`/`||`/
-//! `as`/`..`/`..=`), `let`+déstructuration tuple, `if`/`while`/
+//! X1-Rust v0 — lexer (`//`, `/* */` nested, lifetimes `'a`,
+//! raw `r#".."#`, char, numeric suffixes), Pratt (`&&`/`||`/
+//! `as`/`..`/`..=`), `let`+tuple destructuring, `if`/`while`/
 //! `loop`/`for pat in`, `match` stmt→If / expr→IfExp, `struct`→
-//! class + `impl`→méthodes, `enum` unit→consts `N_V`, closures→
+//! class + `impl`→methods, `enum` unit→consts `N_V`, closures→
 //! Lambda, macros `println!`/`format!`/`assert!`/`panic!`/`vec!`,
-//! méthodes→builtins `r*` (`.push`/`.insert`/`.unwrap`/`.len`).
+//! methods→builtins `r*` (`.push`/`.insert`/`.unwrap`/`.len`).
 
 use std::process::Command;
 
@@ -19,7 +19,7 @@ fn dir(tag: &str) -> std::path::PathBuf {
     d
 }
 
-/// `ingest t.rs` → contenu de `t.juv` (ou stderr si échec).
+/// `ingest t.rs` → contents of `t.juv` (or stderr on failure).
 fn ingest(dir: &std::path::Path, src: &str) -> (i32, String, std::path::PathBuf) {
     let f = dir.join("t.rs");
     std::fs::write(&f, src).unwrap();
@@ -36,9 +36,9 @@ fn ingest(dir: &std::path::Path, src: &str) -> (i32, String, std::path::PathBuf)
     (o.status.code().unwrap_or(-1), body, j)
 }
 
-/// Fonctions + retour implicite, `struct`+`impl`→classe (`self`,
+/// Functions + implicit return, `struct`+`impl`→class (`self`,
 /// `P::new`), `match` expr, `HashMap`, `for i in 0..=3`, `println!`
-/// `format!`, déstructuration tuple, `as` cast.
+/// `format!`, tuple destructuring, `as` cast.
 #[test]
 fn rust_v0_procedural() {
     let d = dir("proc");
@@ -71,7 +71,7 @@ fn rust_v0_procedural() {
              println!(\"{}\", f);\n\
          }\n",
     );
-    assert_eq!(code, 0, "ingest échoue : {out}");
+    assert_eq!(code, 0, "ingest failed: {out}");
     for want in [
         "class P:",
         "def new(a, b):",
@@ -83,21 +83,21 @@ fn rust_v0_procedural() {
         "_d0 = [1, 2]",
         "main()",
     ] {
-        assert!(out.contains(want), "manque `{want}` dans :\n{out}");
+        assert!(out.contains(want), "missing `{want}` in:\n{out}");
     }
     let r = Command::new(juv()).args(["run", j.to_str().unwrap()]).output().unwrap();
     assert!(r.status.success(), "run : {}", String::from_utf8_lossy(&r.stderr));
     assert_eq!(
         String::from_utf8_lossy(&r.stdout),
         "fib=55 sum=30\na=1\nm=30\ni0\ni1\ni2\ni3\nt=3 d=8\nc=A\n",
-        "sortie inattendue"
+        "unexpected output"
     );
 }
 
 /// `Option` (`Some`/`unwrap`/`unwrap_or`/`is_none`), `vec!`/`push`/
-/// `len`, `.iter().enumerate()`, `map`/`filter`/`collect`, `enum` à
+/// `len`, `.iter().enumerate()`, `map`/`filter`/`collect`, `enum` at
 /// discriminants explicites, `assert!`, `while`/`loop`, `panic!`
-/// en fin de programme, chaîne brute `r#".."#`.
+/// end of program, raw string `r#".."#`.
 #[test]
 fn rust_v0_methods() {
     let d = dir("meth");
@@ -127,7 +127,7 @@ fn rust_v0_methods() {
              println!(\"fin\");\n\
          }\n",
     );
-    assert_eq!(code, 0, "ingest échoue : {out}");
+    assert_eq!(code, 0, "ingest failed: {out}");
     for want in [
         "Dir_East = 1",
         "Dir_South = 6",
@@ -139,7 +139,7 @@ fn rust_v0_methods() {
         "filter(",
         "rassert(",
     ] {
-        assert!(out.contains(want), "manque `{want}` dans :\n{out}");
+        assert!(out.contains(want), "missing `{want}` in:\n{out}");
     }
     let r = Command::new(juv()).args(["run", j.to_str().unwrap()]).output().unwrap();
     assert!(r.status.success(), "run : {}", String::from_utf8_lossy(&r.stderr));
@@ -147,6 +147,6 @@ fn rust_v0_methods() {
         String::from_utf8_lossy(&r.stdout),
         "len=4\ne 0:1\ne 1:2\ne 2:3\ne 3:4\no=5 d=5\nnone=true\nsq=4\n\
          big=2\ndir=1 6\nlit \"ok\"\nw0\nw1\nonce\nfin\n",
-        "sortie inattendue"
+        "unexpected output"
     );
 }

@@ -1,7 +1,7 @@
 //! Component Model v0 (T2) — binaire `\0asm 0x0d 0x00 0x01 0x00`
-//! synthétisé : module core embarqué (sec 1) → instance feuille
+//! synthesized: embedded core module (sec 1) → leaf instance
 //! (sec 2) → alias core func (sec 6) → export (sec 11) →
-//! `wasm::call` résout et exécute via l'hôte maison.
+//! `wasm::call` resolves and executes via the homegrown host.
 
 use juv_eval::wasm;
 use juv_rt::RtValue;
@@ -20,7 +20,7 @@ fn name(s: &str) -> Vec<u8> {
     v
 }
 
-/// `(i32,i32)->i32` `add` — même module que `wasm_tests`.
+/// `(i32,i32)->i32` `add` — same module as `wasm_tests`.
 fn add_wasm() -> Vec<u8> {
     let mut m = H.to_vec();
     m.extend(sec(1, b"\x01\x60\x02\x7f\x7f\x01\x7f"));
@@ -45,7 +45,7 @@ fn add_comp() -> Vec<u8> {
     // sec 2 : 1 instance, instantiate module 0, 0 args.
     c.extend(sec(2, b"\x01\x00\x00\x00"));
     // sec 6 : 1 alias — sort=core/func, kind=0x01 (instance
-    // core), instidx=0, nom "add".
+    // core), instidx=0, name "add".
     let mut a = vec![1, 0x00, 0x00, 0x01, 0x00];
     a.extend(name("add"));
     c.extend(sec(6, &a));
@@ -71,22 +71,22 @@ fn component_export_resolves_to_core_fn() {
     let j = wasm::call(p.to_str().unwrap(), "add", &[i(20), i(22)], false)
         .unwrap();
     let juv_eval::json_parse::Json::Num(n) = j else {
-        panic!("résultat non numérique : {j:?}");
+        panic!("non-numeric result: {j:?}");
     };
     assert_eq!(n, 42.0);
-    // Export absent → erreur propre listant les exports vus.
+    // Missing export → clean error listing the seen exports.
     let e = wasm::call(p.to_str().unwrap(), "mul", &[], false)
         .unwrap_err();
-    assert!(e.msg.contains("add"), "erreur liste exports : {e:?}");
+    assert!(e.msg.contains("add"), "error listing exports: {e:?}");
 }
 
 #[test]
 fn component_notes_and_errors() {
-    // Composant tronqué → Err propre (pas de panic).
+    // Truncated component → clean Err (no panic).
     let bad = dir().join("bad.wasm");
     std::fs::write(&bad, &HC[..6]).unwrap();
     assert!(wasm::call(bad.to_str().unwrap(), "x", &[], false).is_err());
-    // Section canon (8) vide → notée, le reste parse quand même.
+    // Canon section (8) empty → noted, the rest parses anyway.
     let mut c = HC.to_vec();
     c.extend(sec(8, b"\x00")); // vec vide
     c.extend(sec(1, &add_wasm()));
@@ -104,7 +104,7 @@ fn component_notes_and_errors() {
     let j = wasm::call(p.to_str().unwrap(), "add", &[i(1), i(2)], false)
         .unwrap();
     let juv_eval::json_parse::Json::Num(n) = j else {
-        panic!("résultat non numérique : {j:?}");
+        panic!("non-numeric result: {j:?}");
     };
     assert_eq!(n, 3.0);
 }
@@ -134,13 +134,13 @@ fn run_wasm() -> Vec<u8> {
     m
 }
 
-/// `with` : inst M (import env) liée à inst E — `run()`→7.
+/// `with`: inst M (env import) linked to inst E — `run()`→7.
 #[test]
 fn component_with_links_instances() {
     let mut c = HC.to_vec();
     c.extend(sec(1, &add_wasm())); // module 0 = E
     c.extend(sec(1, &run_wasm())); // module 1 = M
-    // sec 2 : inst E sans args ; inst M with ("env" instance 0).
+    // sec 2: inst E without args; inst M with ("env" instance 0).
     let mut i = vec![2, 0x00, 0x00, 0x00, 0x00, 0x01, 0x01];
     i.extend(name("env"));
     i.extend(b"\x12\x00"); // 0x12 = instance, idx 0
@@ -157,12 +157,12 @@ fn component_with_links_instances() {
     std::fs::write(&p, c).unwrap();
     let j = wasm::call(p.to_str().unwrap(), "run", &[], false).unwrap();
     let juv_eval::json_parse::Json::Num(n) = j else {
-        panic!("résultat non numérique : {j:?}");
+        panic!("non-numeric result: {j:?}");
     };
     assert_eq!(n, 7.0);
 }
 
-/// Module `strlen` : mémoire + realloc + `strlen(ptr,len)->len`.
+/// `strlen` module: memory + realloc + `strlen(ptr,len)->len`.
 fn str_wasm() -> Vec<u8> {
     let mut m = H.to_vec();
     // types : (i32,i32)->i32 et (i32,i32,i32,i32)->i32
@@ -188,8 +188,8 @@ fn str_wasm() -> Vec<u8> {
     m
 }
 
-/// `canon lift` + ABI : `strlen(string)->s32` — utf8 via
-/// `realloc`+`memory` — « hé » (3 octets utf8) → 3.
+/// `canon lift` + ABI: `strlen(string)->s32` — utf8 via
+/// `realloc`+`memory` — " hé " (3 utf8 bytes) → 3.
 #[test]
 fn component_canon_lift_string() {
     let mut c = HC.to_vec();
@@ -215,12 +215,12 @@ fn component_canon_lift_string() {
     let j = wasm::call(p.to_str().unwrap(), "strlen", &[RtValue::Str("hé".into())], false)
         .unwrap();
     let juv_eval::json_parse::Json::Num(n) = j else {
-        panic!("résultat non numérique : {j:?}");
+        panic!("non-numeric result: {j:?}");
     };
     assert_eq!(n, 3.0);
 }
 
-/// `canon lift` scalaire : `add(s32,s32)->s32` exporté en `func`.
+/// `canon lift` scalar: `add(s32,s32)->s32` exported as `func`.
 #[test]
 fn component_canon_lift_scalars() {
     let mut c = HC.to_vec();
@@ -243,20 +243,20 @@ fn component_canon_lift_scalars() {
     let j = wasm::call(p.to_str().unwrap(), "add", &[i(2), i(40)], false)
         .unwrap();
     let juv_eval::json_parse::Json::Num(n) = j else {
-        panic!("résultat non numérique : {j:?}");
+        panic!("non-numeric result: {j:?}");
     };
     assert_eq!(n, 42.0);
 }
 
-/// Composant imbriqué (sec 4) instancié (sec 5) — export `add`
+/// Nested component (sec 4) instantiated (sec 5) — `add` export
 /// du composant interne ressort par alias sort=core func.
 #[test]
 fn component_nested_instantiated() {
     let mut c = HC.to_vec();
-    c.extend(sec(4, &add_comp())); // composant imbriqué entier
+    c.extend(sec(4, &add_comp())); // whole nested component
     c.extend(sec(5, b"\x01\x00\x00\x00")); // instantiate comp0
     // alias EXPORT d'instance composant : sort 0x00/0x00, kind 0x00,
-    // instidx 0, nom "add" → core_funcs[0].
+    // instidx 0, name "add" → core_funcs[0].
     let mut a = vec![1, 0x00, 0x00, 0x00, 0x00];
     a.extend(name("add"));
     c.extend(sec(6, &a));
@@ -270,7 +270,7 @@ fn component_nested_instantiated() {
     let j = wasm::call(p.to_str().unwrap(), "add", &[i(1), i(41)], false)
         .unwrap();
     let juv_eval::json_parse::Json::Num(n) = j else {
-        panic!("résultat non numérique : {j:?}");
+        panic!("non-numeric result: {j:?}");
     };
     assert_eq!(n, 42.0);
 }

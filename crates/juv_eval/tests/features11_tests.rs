@@ -1,4 +1,4 @@
-//! Builtins I/O (fichiers, env, args) + affichage objet par défaut.
+//! I/O builtins (files, env, args) + default object display.
 use juv_eval::Session;
 
 fn evals_in(s: &mut Session, src: &str) -> Option<String> {
@@ -78,7 +78,7 @@ fn object_dunder_still_wins() {
 
 #[test]
 fn method_calling_builtin_works() {
-    // Les builtins restent visibles depuis les corps de méthodes
+    // Builtins stay visible from method bodies
     let mut s = Session::new();
     evals_in(
         &mut s,

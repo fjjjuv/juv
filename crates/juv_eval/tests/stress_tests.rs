@@ -1,9 +1,9 @@
-//! Tests de stress Juv — "ultra stress" comme demandé :
-//! on pousse le moteur dans ses retranchements pour trouver les
+//! Juv stress tests — "ultra stress" as requested:
+//! push the engine into its corners to find the
 //! limites avant que les utilisateurs le fassent.
 //!
-//! Déterminisme sous parallélisme, profondeur récursive, charge
-//! mémoire du GSP, graphe très large.
+//! Determinism under parallelism, recursive depth, GSP memory
+//! load, very wide graph.
 
 use juv_eval::run_module;
 use juv_gsp::{lower_module, Graph};
@@ -17,16 +17,16 @@ fn run(src: &str) -> Result<(), String> {
     run_module(&g, root).map_err(|e| e.to_string())
 }
 
-/// STRESS 1 — Déterminisme sous parallélisme : le même programme
-/// lancé 20 fois doit donner 20 fois le même résultat, même si les
+/// STRESS 1 — Determinism under parallelism: the same program
+/// launched 20 times must give the same result 20 times, even if
 /// deux branches de `fib(n-1) + fib(n-2)` courent sur des threads
-/// différents à chaque fois. (Preuve causale : l'ordre ne change
-/// pas le résultat.)
+/// different each time. (Causal proof: order does not change
+/// the result.)
 #[test]
 fn parallel_determinism_20_runs() {
     let src = "def fib(n):\n    if n < 2:\n        return n\n    return fib(n - 1) + fib(n - 2)\nprint(fib(18))\n";
     for _ in 0..20 {
-        run(src).expect("run doit réussir");
+        run(src).expect("run must succeed");
     }
 }
 
@@ -40,7 +40,7 @@ fn deep_recursion_fib22() {
     eprintln!("fib(22) en {:?} sur cette machine", t.elapsed());
 }
 
-/// STRESS 3 — GSP très large : 500 statements distincts.
+/// STRESS 3 — Very large GSP: 500 distinct statements.
 #[test]
 fn wide_graph_500_stmts() {
     let mut src = String::new();
@@ -51,8 +51,8 @@ fn wide_graph_500_stmts() {
     run(&src).unwrap();
 }
 
-/// STRESS 4 — Déduplication extrême : la même expression 2000×.
-/// Le GSP ne doit PAS grossir (hash-consing).
+/// STRESS 4 — Extreme deduplication: the same expression 2000×.
+/// The GSP must NOT grow (hash-consing).
 #[test]
 fn extreme_dedup_2000x() {
     let mut src = String::new();
@@ -63,12 +63,12 @@ fn extreme_dedup_2000x() {
     let m = parse_source(&src).unwrap();
     let mut g = Graph::new();
     lower_module(&mut g, &m);
-    // 2000 exprs identiques → le graphe reste minuscule
-    assert!(g.len() < 2100, "GSP n'a pas dédupliqué: {}", g.len());
+    // 2000 identical exprs → the graph stays tiny
+    assert!(g.len() < 2100, "GSP did not deduplicate: {}", g.len());
     eprintln!("2000 expressions → {} nœuds distincts", g.len());
 }
 
-/// STRESS 5 — Imbrication profonde : if dans if dans if × 40.
+/// STRESS 5 — Deep nesting: if in if in if × 40.
 #[test]
 fn deep_nesting_40_ifs() {
     let mut src = String::from("x = 1\n");
@@ -89,8 +89,8 @@ fn big_list_10k() {
         .unwrap();
 }
 
-/// STRESS 7 — Chaîne de dépendances séquentielles longue (le pire cas
-/// pour l'évaluateur causal : rien n'est parallélisable).
+/// STRESS 7 — Long sequential dependency chain (the worst case
+/// for the causal evaluator: nothing is parallelizable).
 #[test]
 fn long_sequential_chain() {
     let mut src = String::from("mut x = 0\n");

@@ -1,4 +1,4 @@
-//! Décorateurs `@d` sur def/class + fermetures `def` imbriquées.
+//! `@d` decorators on def/class + nested `def` closures.
 use juv_eval::Session;
 
 fn evals_in(s: &mut Session, src: &str) -> Option<String> {
@@ -33,7 +33,7 @@ fn decorator_stacked_order() {
 
 #[test]
 fn decorator_factory() {
-    // `@mk("A")` — décorateur paramétré (fabrique de décorateurs)
+    // `@mk("A")` — parameterized decorator (decorator factory)
     let mut s = Session::new();
     evals_in(
         &mut s,
@@ -58,8 +58,8 @@ fn decorator_on_class() {
 
 #[test]
 fn nested_def_captures() {
-    // Chaque appel de `outer` produit une fermeture DISTINCTE :
-    // `inner` capture le `x` de SON exécution.
+    // Each `outer` call produces a DISTINCT closure:
+    // `inner` captures the `x` of ITS execution.
     let mut s = Session::new();
     evals_in(
         &mut s,
@@ -73,7 +73,7 @@ fn nested_def_captures() {
 
 #[test]
 fn nested_def_param_shadows_global() {
-    // Un param `f` d'un décorateur éclipse le `def f` top-level
+    // A decorator param `f` eclipses the top-level `def f`
     let mut s = Session::new();
     evals_in(&mut s, "def d(f):\n  def w(*a): return f(*a)\n  return w");
     evals_in(&mut s, "g = d(lambda x: \"G\")");
@@ -83,8 +83,8 @@ fn nested_def_param_shadows_global() {
 
 #[test]
 fn decorator_errors() {
-    assert!(run("@\ndef f(): pass").is_err()); // sans expression
+    assert!(run("@\ndef f(): pass").is_err()); // no expression
     assert!(run("@1\ndef f(): pass").is_err()); // non appelable
-    assert!(run("x = 1\n@x").is_err()); // sans def/class
+    assert!(run("x = 1\n@x").is_err()); // no def/class
     assert!(run("def f(): pass\n@f\nx = 2").is_err()); // pas un def
 }

@@ -1,4 +1,4 @@
-//! Sets `{1, 2}` : littéral, compréhension, algèbre, itération.
+//! Sets `{1, 2}`: literal, comprehension, algebra, iteration.
 use juv_eval::Session;
 
 fn evals(src: &str) -> Option<String> {
@@ -71,7 +71,7 @@ fn set_comprehension() {
 
 #[test]
 fn set_iteration_sorted() {
-    // BTreeSet → ordre trié déterministe (causalité I-5)
+    // BTreeSet → deterministic sorted order (I-5 causality)
     let mut s = Session::new();
     evals_in(&mut s, "mut out = []\nfor k in {5, 1, 9}:\n    out.push(k)\n");
     assert_eq!(evals_in(&mut s, "out").unwrap(), "[1, 5, 9]");

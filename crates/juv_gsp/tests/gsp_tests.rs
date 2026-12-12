@@ -1,4 +1,4 @@
-//! Tests du GSP : hash-consing / déduplication.
+//! GSP tests: hash-consing / deduplication.
 
 use juv_gsp::{lower_module, Graph, NodeKind};
 use juv_syntax::parse_source;
@@ -12,7 +12,7 @@ fn gsp(src: &str) -> Graph {
 
 #[test]
 fn dedup_identical_subexprs() {
-    // `n - 1` apparaît 3 fois → interné une seule fois
+    // `n - 1` appears 3 times → interned once
     let g = gsp("a = n - 1\nb = n - 1\nc = n - 1\n");
     let subs = (0..g.len())
         .filter(|&i| matches!(g.kind(i as u32), NodeKind::Binary { .. }))
@@ -49,7 +49,7 @@ fn distinct_exprs_distinct_nodes() {
 fn fib_graph_is_compact() {
     let src = "def fib(n):\n    if n < 2:\n        return n\n    return fib(n - 1) + fib(n - 2)\nprint(fib(10))\n";
     let g = gsp(src);
-    assert!(g.len() < 30, "graphe trop gros: {}", g.len());
+    assert!(g.len() < 30, "graph too big: {}", g.len());
 }
 
 #[test]

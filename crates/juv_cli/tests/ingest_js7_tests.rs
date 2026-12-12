@@ -1,7 +1,7 @@
-//! X1-JS v7 — séparateurs numériques `1_000`/`0xFF_F`, opérateur
+//! X1-JS v7 — numeric separators `1_000`/`0xFF_F`, operator
 //! virgule `(a, b)` → `jseq` (+ assign-walrus `cexpr`),
 //! `arguments` → `*arguments` + prologue `jget`, `a[i]` lecture
-//! → `jget` (hors-limites/absent → none = `undefined`).
+//! → `jget` (out-of-bounds/missing → none = `undefined`).
 
 use std::process::Command;
 
@@ -16,7 +16,7 @@ fn dir(tag: &str) -> std::path::PathBuf {
     d
 }
 
-/// `ingest t.js` → contenu de `t.juv` (ou stderr si échec).
+/// `ingest t.js` → contents of `t.juv` (or stderr on failure).
 fn ingest(dir: &std::path::Path, src: &str) -> (i32, String, std::path::PathBuf) {
     let f = dir.join("t.js");
     std::fs::write(&f, src).unwrap();
@@ -34,7 +34,7 @@ fn ingest(dir: &std::path::Path, src: &str) -> (i32, String, std::path::PathBuf)
 }
 
 /// `1_000`/`0xFF_F`, `(a+=5, a*2)`/`(a=3, a+1)` walrus, `arguments`
-/// (défauts+rest), `arr[OOB]`/`arr[-1]` → none, `o[k]` dict/objet.
+/// (defaults+rest), `arr[OOB]`/`arr[-1]` → none, `o[k]` dict/object.
 #[test]
 fn js_v7_seq_arguments() {
     let d = dir("seq");
@@ -58,7 +58,7 @@ fn js_v7_seq_arguments() {
          o[\"k\"] = 8\n\
          console.log(o.k, o[\"k\"])\n",
     );
-    assert_eq!(code, 0, "ingest échoue : {out}");
+    assert_eq!(code, 0, "ingest failed: {out}");
     for want in [
         "b = jseq(",
         "def f(*arguments):",
@@ -66,7 +66,7 @@ fn js_v7_seq_arguments() {
         "r = arguments[2:]",
         "jget(arr, 5)",
     ] {
-        assert!(out.contains(want), "manque `{want}` dans :\n{out}");
+        assert!(out.contains(want), "missing `{want}` in:\n{out}");
     }
     let r = Command::new(juv()).args(["run", j.to_str().unwrap()]).output().unwrap();
     assert!(r.status.success(), "run : {}", String::from_utf8_lossy(&r.stderr));
@@ -74,12 +74,12 @@ fn js_v7_seq_arguments() {
         String::from_utf8_lossy(&r.stdout),
         "1000000 4095\n3 10 4\n3 1 3\n1 9 none\n1 2 [3, 4] 4\n7 5 [] 1\n\
          10 none none\n8 8\n",
-        "sortie inattendue"
+        "unexpected output"
     );
 }
 
-/// `switch` : `Match` sans fallthrough ; `for _swo` + drapeaux
-/// `_swf`/`_swm` avec fallthrough (break interne = sortie du
+/// `switch`: `Match` without fallthrough; `for _swo` + flags
+/// `_swf`/`_swm` with fallthrough (internal break = exit the
 /// `for`). `let f = function…`/`let C = class…` → `def`/`class`.
 #[test]
 fn js_v7_switch_fnexpr() {
@@ -99,7 +99,7 @@ fn js_v7_switch_fnexpr() {
          let C = class { m() { return 9 } }\n\
          console.log(new C().m())\n",
     );
-    assert_eq!(code, 0, "ingest échoue : {out}");
+    assert_eq!(code, 0, "ingest failed: {out}");
     for want in [
         "for _swo in range(1):",
         "_swf = true",
@@ -107,20 +107,20 @@ fn js_v7_switch_fnexpr() {
         "def f(n):",
         "class C:",
     ] {
-        assert!(out.contains(want), "manque `{want}` dans :\n{out}");
+        assert!(out.contains(want), "missing `{want}` in:\n{out}");
     }
     let r = Command::new(juv()).args(["run", j.to_str().unwrap()]).output().unwrap();
     assert!(r.status.success(), "run : {}", String::from_utf8_lossy(&r.stderr));
     assert_eq!(
         String::from_utf8_lossy(&r.stdout),
         "two\nthree\ndef2\n42\n9\n",
-        "sortie inattendue"
+        "unexpected output"
     );
 }
 
-/// v12 — `static`/`get`/`set` de classe : méthode sans `self`,
-/// attribut `static x = e` (fix assign local corps de classe),
-/// `get x`/`set x` → `get_x`/`set_x` appelés par `jget`/`jset`,
+/// v12 — class `static`/`get`/`set`: method without `self`,
+/// `static x = e` attribute (local-assign fix in class body),
+/// `get x`/`set x` → `get_x`/`set_x` called by `jget`/`jset`,
 /// `arr[10]=v` extension de trous.
 #[test]
 fn js_v7_static_accessors() {
@@ -145,7 +145,7 @@ fn js_v7_static_accessors() {
          class D { get() { return \"real\" } }\n\
          console.log(new D().get())\n",
     );
-    assert_eq!(code, 0, "ingest échoue : {out}");
+    assert_eq!(code, 0, "ingest failed: {out}");
     for want in [
         "count = 0",
         "def make():",
@@ -156,18 +156,18 @@ fn js_v7_static_accessors() {
         "jset(arr, 5, 9)",
         "def get(self):",
     ] {
-        assert!(out.contains(want), "manque `{want}` dans :\n{out}");
+        assert!(out.contains(want), "missing `{want}` in:\n{out}");
     }
     let r = Command::new(juv()).args(["run", j.to_str().unwrap()]).output().unwrap();
     assert!(r.status.success(), "run : {}", String::from_utf8_lossy(&r.stderr));
     assert_eq!(
         String::from_utf8_lossy(&r.stdout),
         "mk 0\n10\n22 11\n6 none 9\nreal\n",
-        "sortie inattendue"
+        "unexpected output"
     );
 }
 
-/// v13 : labels `break`/`continue`, `continue` dans un case de
+/// v13: `break`/`continue` labels, `continue` in a switch
 /// switch (sentinelle `_Lc_JCnt`), `+` JS → `jadd` (concat/coerce).
 #[test]
 fn js_v7_labels_switch_cont_jadd() {
@@ -194,16 +194,16 @@ inner: for (let a = 0; a < 3; a++) {
 lbl2: { console.log(\"in\"); break lbl2; console.log(\"no\"); }";
     let (_, _, j) = ingest(&d, src);
     let r = Command::new(juv()).args(["run", j.to_str().unwrap()]).output().unwrap();
-    assert!(r.status.success(), "run échoué : {:?}", r);
+    assert!(r.status.success(), "run failed: {:?}", r);
     assert_eq!(
         String::from_utf8_lossy(&r.stdout),
         "j0j2xz! 1 n=5\n0 0\n0 2\n1 0\n1 2\nin\n",
-        "sortie inattendue"
+        "unexpected output"
     );
 }
 
-/// v14 : littéral objet→classe (`{x, m(){}, get/set, f:function}`),
-/// `static {}` bloc, `typeof` sur nom non lié, IIFE.
+/// v14: object literal→class (`{x, m(){}, get/set, f:function}`),
+/// `static {}` block, `typeof` on unbound name, IIFE.
 #[test]
 fn js_v7_objcls_static_typeof() {
     let d = dir("v14");
@@ -218,15 +218,15 @@ let r = (function(n) { return n + n })(3);
 console.log(r);";
     let (_, _, j) = ingest(&d, src);
     let r = Command::new(juv()).args(["run", j.to_str().unwrap()]).output().unwrap();
-    assert!(r.status.success(), "run échoué : {:?}", r);
+    assert!(r.status.success(), "run failed: {:?}", r);
     assert_eq!(
         String::from_utf8_lossy(&r.stdout),
         "6 6\n42 9\n11\nnumber undefined object\n6\n",
-        "sortie inattendue"
+        "unexpected output"
     );
 }
 
-/// v15 : littéral regex `/…/` → `jre_new` + méthodes `test`/`exec`/
+/// v15: regex literal `/…/` → `jre_new` + `test`/`exec`/ methods
 /// `match`/`search`/`replace`/`split` (moteur maison `jre`/`jrem`).
 #[test]
 fn js_v7_regex() {
@@ -245,17 +245,17 @@ console.log('aa'.match(/(a)(b)?/), 10 / 2);
 console.log('<a><b>'.match(/<.+?>/g), 'x'.match(/\\bcat\\b/));";
     let (_, _, j) = ingest(&d, src);
     let r = Command::new(juv()).args(["run", j.to_str().unwrap()]).output().unwrap();
-    assert!(r.status.success(), "run échoué : {:?}", r);
+    assert!(r.status.success(), "run failed: {:?}", r);
     assert_eq!(
         String::from_utf8_lossy(&r.stdout),
         "true false\n12 none\n[1, 22, 333]\na[1]b22\n[a, b, c]\nbar foo\ntrue o+ true\n[a, a, none] 5.0\n[<a>, <b>] none\n",
-        "sortie inattendue"
+        "unexpected output"
     );
 }
 
-/// v16 : `x = {m(){}}` hors `let` + `{a:{n(){}}}` imbriqué →
-/// classes `_O_`/`_O_<nm>_<k>` ; `it.next()` itérateur JS
-/// (`jgen`/`jnext`/`jvalues`) ; `export {a} from 'm'` ré-export.
+/// v16: `x = {m(){}}` outside `let` + nested `{a:{n(){}}}` →
+/// classes `_O_`/`_O_<nm>_<k>`; `it.next()` JS iterator
+/// (`jgen`/`jnext`/`jvalues`); `export {a} from 'm'` re-export.
 #[test]
 fn js_v7_objcls_iter() {
     let d = dir("it");
@@ -273,11 +273,11 @@ class C { next() { return 42 } }
 console.log(new C().next());";
     let (_, _, j) = ingest(&d, src);
     let r = Command::new(juv()).args(["run", j.to_str().unwrap()]).output().unwrap();
-    assert!(r.status.success(), "run échoué : {:?}", r);
+    assert!(r.status.success(), "run failed: {:?}", r);
     assert_eq!(
         String::from_utf8_lossy(&r.stdout),
         "3\n9 2\n10 false\n20 true true\nv 10\nv 20\n42\n",
-        "sortie inattendue"
+        "unexpected output"
     );
 }
 
@@ -287,15 +287,15 @@ fn js_v8_priv_symbol() {
     let src = "let a = {}; a.set(9, 8); console.log(a);\nclass A { #n = 7; getN() { return this.#n; } setN(v) { this.#n = v; } }\nlet x = new A();\nx.setN(9);\nconsole.log(x.getN());\nlet s = Symbol('d');\nlet d2 = {};\nd2[s] = 5;\nconsole.log(d2[s]);\nlet k = Symbol.for('k');\nconsole.log(Symbol.for('k') === k, Symbol.keyFor(k));\nconsole.log(Symbol() === Symbol());";
     let (_, _, j) = ingest(&d, src);
     let r = Command::new(juv()).args(["run", j.to_str().unwrap()]).output().unwrap();
-    assert!(r.status.success(), "run échoué : {:?}", r);
+    assert!(r.status.success(), "run failed: {:?}", r);
     assert_eq!(
         String::from_utf8_lossy(&r.stdout),
         "{9: 8}\n9\n5\ntrue k\nfalse\n",
-        "sortie inattendue"
+        "unexpected output"
     );
 }
 
-/// v17b : `export * from 'm'` résolu par nom (relecture du module
+/// v17b: `export * from 'm'` resolved by name (module reread
 /// `.js` → `n = _im.n`) ; `export {a as b}` local lie `b = a`.
 #[test]
 fn js_v8_export_star() {
@@ -307,7 +307,7 @@ fn js_v8_export_star() {
     let (_, _, j) = ingest(&d, "export * from './dep.js';\nconsole.log(add(2, 3), K, plus(1, 1));\nconsole.log(new Pt().z);");
     let r = Command::new(juv()).args(["run", j.to_str().unwrap()])
         .output().unwrap();
-    assert!(r.status.success(), "run échoué : {:?}", r);
+    assert!(r.status.success(), "run failed: {:?}", r);
     assert_eq!(String::from_utf8_lossy(&r.stdout), "5 10 2\n1\n",
-        "sortie inattendue");
+        "unexpected output");
 }

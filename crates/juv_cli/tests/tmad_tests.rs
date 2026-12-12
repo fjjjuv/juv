@@ -1,5 +1,5 @@
-//! TMAD e2e : Juv écrit un buffer → les lecteurs de référence
-//! Python (tmad.py) et C (tmad.h) le relisent. Sauté si les
+//! TMAD e2e: Juv writes a buffer → the reference readers
+//! Python (tmad.py) and C (tmad.h) reread it. Skipped if the
 //! outils sont absents.
 
 use std::process::Command;
@@ -28,12 +28,12 @@ fn dir(tag: &str) -> std::path::PathBuf {
 }
 
 /// Racine du workspace (crates/juv_cli → ../..). Pas de canonicalize :
-/// le préfixe \\?\ Windows n'est pas compris par gcc/python.
+/// the Windows \\?\ prefix is not understood by gcc/python.
 fn root() -> std::path::PathBuf {
     std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
 }
 
-/// Juv écrit + relit un buffer ; Python le lit à son tour.
+/// Juv writes + rereads a buffer; Python reads it in turn.
 #[test]
 fn juv_writes_python_reads() {
     if !have("python") && !have("py") {
@@ -54,7 +54,7 @@ fn juv_writes_python_reads() {
     let out = String::from_utf8_lossy(&o.stdout);
     assert!(out.contains("TMAD1 i64[3]"), "stdout: {out}");
     assert!(out.contains("[10, 20, 30]"), "stdout: {out}");
-    // Lecteur Python de référence sur le fichier produit par Juv.
+    // Reference Python reader on the file produced by Juv.
     let o = Command::new(python())
         .arg(root().join("docs/tmad/tmad.py"))
         .arg(d.join("v.tmad"))
@@ -66,7 +66,7 @@ fn juv_writes_python_reads() {
     std::fs::remove_dir_all(&d).ok();
 }
 
-/// Juv écrit ; un programme C utilisant tmad.h lit et somme.
+/// Juv writes; a C program using tmad.h reads and sums.
 #[test]
 fn juv_writes_c_reads() {
     let cc = ["cc", "gcc", "clang"]

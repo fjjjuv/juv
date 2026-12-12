@@ -1,8 +1,8 @@
-//! Traces M4-v0 (I-6) : signatures observées → candidates à la
+//! Traces M4-v0 (I-6): observed signatures → candidates for
 //! cristallisation (monomorphe = gazeux → cristal).
 //!
-//! Le registre est GLOBAL (comme l'exécution réelle) → un seul test
-//! séquentiel pour éviter les courses entre cas.
+//! The registry is GLOBAL (like real execution) → a single
+//! sequential test to avoid races between cases.
 
 use juv_eval::{run_module, set_tracing, Session};
 use juv_gsp::{lower_module, Graph};
@@ -16,12 +16,12 @@ fn run_src(src: &str) {
 
 #[test]
 fn traces_end_to_end() {
-    // Inactif → rien enregistré
+    // Inactive → nothing recorded
     set_tracing(false);
     run_src("def f(x):\n    return x\nf(1)");
     assert_eq!(juv_eval::dump_traces(), "traces inactives");
 
-    // Monomorphe → candidate à la cristallisation
+    // Monomorphic → candidate for crystallization
     set_tracing(true);
     run_src("def f(x):\n    return x\nf(1)\nf(2)");
     let d = juv_eval::dump_traces();
@@ -33,7 +33,7 @@ fn traces_end_to_end() {
     let d = juv_eval::dump_traces();
     assert!(d.contains("p — 2 sig:"), "dump: {d}");
 
-    // Session (REPL) — même registre
+    // Session (REPL) — same registry
     let mut s = Session::new();
     s.eval_source("def g(x):\n    return x * 2\ng(3)").unwrap();
     let d = juv_eval::dump_traces();
@@ -43,7 +43,7 @@ fn traces_end_to_end() {
 
     // ---------- Graduation (C9 douce) ----------
     // Trace → .juvtraces → cristal : signature connue OK, inconnue
-    // → déopt interprété + re-trace (la fn devient polymorphe).
+    // → interpreted deopt + re-trace (the fn becomes polymorphic).
     let dir = std::env::temp_dir().join(format!("juv_crystal_{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let tp = dir.join("t.juvtraces");
@@ -56,19 +56,19 @@ fn traces_end_to_end() {
 
     // appel conforme → OK
     run_src("def add(a, b):\n    return a + b\nadd(3, 4)");
-    // signature inconnue → déopt douce : "x"+"y" interprété = "xy",
-    // le programme ne casse PAS et la trace cristal s'élargit.
+    // unknown signature → soft deopt: "x"+"y" interpreted = "xy",
+    // the program does NOT break and the crystal trace widens.
     let m = juv_syntax::parse_source("def add(a, b):\n    return a + b\nadd(\"x\", \"y\")").unwrap();
     let mut g = Graph::new();
     let root = lower_module(&mut g, &m);
-    run_module(&g, root).expect("déopt douce : l'appel doit passer");
+    run_module(&g, root).expect("soft deopt: the call must pass");
     let cm = juv_eval::crystal_map();
     assert_eq!(
         cm.get("add").map(|s| s.len()),
         Some(2),
-        "re-cristal : 'add' doit avoir absorbé la sig str,str"
+        "re-crystal: 'add' should have absorbed the str,str sig"
     );
-    // après déopt, la fn n'est plus monomorphe → plus de déopt
+    // after deopt, the fn is no longer monomorphic → no more deopt
     run_src("def add(a, b):\n    return a + b\nadd(\"p\", \"q\")");
     juv_eval::clear_crystal();
 }

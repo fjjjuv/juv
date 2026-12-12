@@ -1,5 +1,5 @@
-//! E2E codegen C (E2) : résultat interprété == résultat natif.
-//! Sauté si aucun compilateur C n'est disponible.
+//! E2E C codegen (E2): interpreted result == native result.
+//! Skipped if no C compiler is available.
 
 use std::process::Command;
 
@@ -41,8 +41,8 @@ fn dir(tag: &str) -> std::path::PathBuf {
     d
 }
 
-/// Bannières cristal dans les deux langues (défaut EN, FR possible
-/// via JUV_LANG / ~/.juv/config hérités du process de test).
+/// Crystal banners in both languages (EN default, FR possible
+/// via JUV_LANG / ~/.juv/config inherited from the test process).
 fn crystal_banner(err: &str) -> bool {
     err.contains("fn compilées") || err.contains("fns compiled")
 }
@@ -52,12 +52,12 @@ fn crystal_banner_n(err: &str, n: usize) -> bool {
 
 const FIB: &str = "def fib(n):\n    if n < 2:\n        return n\n    return fib(n-1) + fib(n-2)\nprint(fib(20))\n";
 
-/// Interprété == compilé : `juv trace` puis `juv run --crystal`
-/// doivent produire la même sortie que `juv run`.
+/// Interpreted == compiled: `juv trace` then `juv run --crystal`
+/// must produce the same output as `juv run`.
 #[test]
 fn crystal_matches_interpreter() {
     if !have_cc() {
-        return; // pas de compilateur C → test sauté
+        return; // no C compiler → test skipped
     }
     let d = dir("a");
     std::fs::write(d.join("f.juv"), FIB).unwrap();
@@ -65,13 +65,13 @@ fn crystal_matches_interpreter() {
     assert!(i_ok);
     run(&d, &["trace", "f.juv"]);
     let (c_out, c_err, c_ok) = run(&d, &["run", "--crystal", "f.juv"]);
-    assert_eq!(c_out, i_out, "sortie native ≠ interprétée");
+    assert_eq!(c_out, i_out, "native output != interpreted");
     assert!(c_ok && crystal_banner(&c_err));
     std::fs::remove_dir_all(&d).ok();
 }
 
-/// Une fn hors périmètre (`print`) reste interprétée pendant que la
-/// fn supportée part en natif — le programme garde le même résultat.
+/// A fn outside the perimeter (`print`) stays interpreted while the
+/// supported fn goes native — the program keeps the same result.
 #[test]
 fn unsupported_fn_stays_interpreted() {
     if !have_cc() {
@@ -90,8 +90,8 @@ fn unsupported_fn_stays_interpreted() {
     std::fs::remove_dir_all(&d).ok();
 }
 
-/// Déopt douce (C9) : signature inconnue → l'appel retombe sur
-/// l'interpréteur (note [déopt] sur stderr), le programme continue.
+/// Soft deopt (C9): unknown signature → the call falls back to
+/// the interpreter ([deopt] note on stderr), the program continues.
 #[test]
 fn crystal_deopts_to_interpreter() {
     if !have_cc() {
@@ -102,14 +102,14 @@ fn crystal_deopts_to_interpreter() {
     run(&d, &["trace", "f.juv"]);
     std::fs::write(d.join("f.juv"), "def f(x):\n    return x\nprint(f(\"yo\"))\n").unwrap();
     let (out, err, ok) = run(&d, &["run", "--crystal", "f.juv"]);
-    assert!(ok, "la déopt ne doit pas casser le programme : {err}");
+    assert!(ok, "the deopt must not break the program: {err}");
     assert_eq!(out.trim(), "yo");
     assert!(err.contains("deopt") && err.contains("broken crystal"));
     std::fs::remove_dir_all(&d).ok();
 }
 
 /// Float natif : sig "float" → double en C ; int → ret Float (`/`)
-/// et sig mixte int+float → résultats strictement égaux à l'interprété.
+/// and mixed int+float sig → results strictly equal to interpreted.
 #[test]
 fn float_and_mixed_sigs_compile() {
     if !have_cc() {
@@ -126,15 +126,15 @@ fn float_and_mixed_sigs_compile() {
     assert!(i_ok);
     run(&d, &["trace", "f.juv"]);
     let (c_out, c_err, c_ok) = run(&d, &["run", "--crystal", "f.juv"]);
-    assert_eq!(c_out, i_out, "sortie native ≠ interprétée");
+    assert_eq!(c_out, i_out, "native output != interpreted");
     assert!(c_ok && crystal_banner_n(&c_err, 3));
     std::fs::remove_dir_all(&d).ok();
 }
 
-/// Listes natif (v0 lecture seule) : `list<int>` → buffer `[len|data]`,
-/// `xs[i]`/`len`/`for x in xs` — résultat identique à l'interprété.
-/// NB : `smax` doit travailler sa liste à chaque appel → grosse liste
-/// pour stresser la conversion Rust→C (10k éléments).
+/// Native lists (v0 read-only): `list<int>` → `[len|data]` buffer,
+/// `xs[i]`/`len`/`for x in xs` — result identical to interpreted.
+/// NB: `smax` must work its list at each call → big list
+/// to stress the Rust→C conversion (10k elements).
 #[test]
 fn list_int_compiles_native() {
     if !have_cc() {
@@ -152,13 +152,13 @@ fn list_int_compiles_native() {
     assert!(i_ok);
     run(&d, &["trace", "f.juv"]);
     let (c_out, c_err, c_ok) = run(&d, &["run", "--crystal", "f.juv"]);
-    assert_eq!(c_out, i_out, "sortie native ≠ interprétée");
+    assert_eq!(c_out, i_out, "native output != interpreted");
     assert!(c_ok && crystal_banner(&c_err), "err: {c_err}");
     std::fs::remove_dir_all(&d).ok();
 }
 
-/// C8 : `.gspdb` présent → `juv run` cristallise sans `--crystal` ;
-/// `--no-crystal` le désactive.
+/// C8: `.gspdb` present → `juv run` crystallizes without `--crystal`;
+/// `--no-crystal` disables it.
 #[test]
 fn auto_crystal_on_gspdb() {
     if !have_cc() {
@@ -175,8 +175,8 @@ fn auto_crystal_on_gspdb() {
     std::fs::remove_dir_all(&d).ok();
 }
 
-/// Mutation native : `xs[i]=v` (+négatif), `xs.push(v)` avec retry
-/// capacité, write-back dans la liste Juv après l'appel.
+/// Native mutation: `xs[i]=v` (+negative), `xs.push(v)` with capacity
+/// retry, write-back into the Juv list after the call.
 #[test]
 fn list_mutation_native() {
     if !have_cc() {
@@ -196,7 +196,7 @@ fn list_mutation_native() {
     assert!(i_ok);
     run(&d, &["trace", "f.juv"]);
     let (c_out, c_err, c_ok) = run(&d, &["run", "--crystal", "f.juv"]);
-    assert_eq!(c_out, i_out, "sortie native ≠ interprétée");
+    assert_eq!(c_out, i_out, "native output != interpreted");
     assert!(c_ok && crystal_banner(&c_err), "err: {c_err}");
     assert!(c_out.contains("[2, 4, 6]"), "out: {c_out}");
     assert!(c_out.contains("300 89401"), "out: {c_out}");
@@ -207,7 +207,7 @@ fn list_mutation_native() {
 /// Dicts/sets natifs : `dict<int|str,int|float>` → buffer paires
 /// `[err|len|cap | k0,v0,…]` (`d[k]`/`d[k]=v` + insertion/`in`/`len`/
 /// `for k`/`for k,v` + write-back), `set<int>`/`set<str>` → buffer
-/// trié (`in`/`for`/`len`, lecture seule). Sig dict avec virgule
+/// sorted (`in`/`for`/`len`, read-only). Dict sig with comma
 /// interne : `parse_sig` split au niveau top uniquement.
 #[test]
 fn dict_set_compile_native() {
@@ -235,7 +235,7 @@ fn dict_set_compile_native() {
     assert!(i_ok);
     run(&d, &["trace", "f.juv"]);
     let (c_out, c_err, c_ok) = run(&d, &["run", "--crystal", "f.juv"]);
-    assert_eq!(c_out, i_out, "sortie native ≠ interprétée");
+    assert_eq!(c_out, i_out, "native output != interpreted");
     assert!(c_ok && crystal_banner(&c_err), "err: {c_err}");
     assert!(c_out.contains("69 20 10"), "out: {c_out}");
     assert!(c_out.contains("3 true false 6"), "out: {c_out}");
@@ -243,9 +243,9 @@ fn dict_set_compile_native() {
     std::fs::remove_dir_all(&d).ok();
 }
 
-/// Retours de collections : `return {k: v}` / `{e}` littéraux
+/// Collection returns: `return {k: v}` / `{e}` literals
 /// (buffer `juv_rb` → dict/set Juv) + passthrough `return d`
-/// d'un param dict (ptr du buffer d'entrée → dict frais).
+/// of a dict param (input buffer ptr → fresh dict).
 #[test]
 fn ret_collections_native() {
     if !have_cc() {
@@ -270,17 +270,17 @@ fn ret_collections_native() {
     assert!(i_ok);
     run(&d, &["trace", "f.juv"]);
     let (c_out, c_err, c_ok) = run(&d, &["run", "--crystal", "f.juv"]);
-    assert_eq!(c_out, i_out, "sortie native ≠ interprétée");
+    assert_eq!(c_out, i_out, "native output != interpreted");
     assert!(c_ok && crystal_banner(&c_err), "err: {c_err}");
     assert!(c_out.contains("10 20 9.5 7"), "out: {c_out}");
     assert!(c_out.contains("3 true true 99 2"), "out: {c_out}");
     std::fs::remove_dir_all(&d).ok();
 }
 
-/// `xs[i]` hors limites en natif → err=1 → erreur FR propre. La
-/// trace est prise sur une version saine ; le `.gspdb` est copié
-/// vers une version dont l'appel déborde — la fn compilée tourne
-/// en natif et le buffer `err` remonte l'erreur.
+/// `xs[i]` out of bounds in native → err=1 → clean EN error. The
+/// trace is taken on a healthy version; the `.gspdb` is copied
+/// to a version whose call overflows — the compiled fn runs
+/// in native and the `err` buffer reports the error.
 #[test]
 fn list_oob_native_errors() {
     if !have_cc() {
@@ -309,9 +309,9 @@ fn list_oob_native_errors() {
     std::fs::remove_dir_all(&d).ok();
 }
 
-/// Retour implicite (idiome Juv `def f(n): n*n`, `if` terminal) —
+/// Implicit return (Juv idiom `def f(n): n*n`, terminal `if`) —
 /// l'`ExprStmt` de queue ≡ `return` ; `If`/`Seq` propagent la queue.
-/// Une queue sans valeur (`print`) reste interprétée, sortie égale.
+/// A fn without value (`print`) stays interpreted, equal output.
 #[test]
 fn implicit_return_compiles() {
     if !have_cc() {
@@ -332,7 +332,7 @@ fn implicit_return_compiles() {
     assert!(i_ok);
     run(&d, &["trace", "f.juv"]);
     let (c_out, c_err, c_ok) = run(&d, &["run", "--crystal", "f.juv"]);
-    assert_eq!(c_out, i_out, "sortie native ≠ interprétée");
+    assert_eq!(c_out, i_out, "native output != interpreted");
     // sq + sgn + dbl cristallisent ; sh (queue `print` = none) non.
     assert!(c_ok && crystal_banner_n(&c_err, 3), "err: {c_err}");
     std::fs::remove_dir_all(&d).ok();

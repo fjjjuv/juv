@@ -1,4 +1,4 @@
-//! Kwargs `f(x=1)`, `*l` en appel, `def f(*rest)` — args nommés.
+//! Kwargs `f(x=1)`, `*l` in call, `def f(*rest)` — named args.
 use juv_eval::Session;
 
 fn evals_in(s: &mut Session, src: &str) -> Option<String> {
@@ -22,8 +22,8 @@ fn kwargs_basic() {
 
 #[test]
 fn kwargs_errors() {
-    assert!(run("def f(a): return a\nf(z=1)").is_err()); // inconnu
-    assert!(run("def f(a): return a\nf(1, a=2)").is_err()); // doublé
+    assert!(run("def f(a): return a\nf(z=1)").is_err()); // unknown
+    assert!(run("def f(a): return a\nf(1, a=2)").is_err()); // duplicate
     assert!(run("len(x=1)").is_err()); // kwargs sur builtin
     assert!(run("f = lambda x: x\nf(x=1)").is_err()); // lambda
 }

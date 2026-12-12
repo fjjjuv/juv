@@ -1,4 +1,4 @@
-//! Tests lexer v2 : lignes logiques, commentaires dans strings,
+//! Lexer v2 tests: logical lines, comments inside strings,
 //! f-strings.
 
 use juv_syntax::lex;

@@ -14,7 +14,7 @@ fn wait_file(p: &std::path::Path) -> String {
         }
         std::thread::sleep(std::time::Duration::from_millis(20));
     }
-    panic!("fichier attendu absent : {}", p.display());
+    panic!("expected file missing: {}", p.display());
 }
 
 #[test]
@@ -32,12 +32,12 @@ fn session_hooks_fire() {
     )
     .unwrap();
     let sess = AppSession::start(&dir, "main.juv").unwrap();
-    assert_eq!(wait_file(&dir.join("BOOT.txt")), "b"); // corps exécuté
+    assert_eq!(wait_file(&dir.join("BOOT.txt")), "b"); // body ran
     sess.hook("on_pause");
     assert_eq!(wait_file(&dir.join("PAUSED.txt")), "p"); // hook → fn Juv
     sess.hook("on_resume");
     assert_eq!(wait_file(&dir.join("RESUMED.txt")), "r");
-    sess.hook("inexistant"); // hook non défini → no-op silencieux
+    sess.hook("missing"); // undefined hook → silent no-op
     sess.stop();
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -46,7 +46,7 @@ fn session_hooks_fire() {
 fn session_boot_error() {
     let dir = tmpdir("t2");
     std::fs::create_dir_all(&dir).unwrap();
-    // main absent → Err au boot (pas de thread fantôme)
+    // main missing → Err at boot (no ghost thread)
     assert!(AppSession::start(&dir, "main.juv").is_err());
     let _ = std::fs::remove_dir_all(&dir);
 }

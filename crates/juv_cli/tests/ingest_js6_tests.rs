@@ -1,6 +1,6 @@
-//! X1-JS v5 — corps sans accolades : `if (x) stmt`, `else` après
+//! X1-JS v5 — braceless bodies: `if (x) stmt`, `else` after
 //! `;` (`if (x) y(); else z()`), `do stmt; while`, `for(;;) stmt`,
-//! `?.[` index optionnel (déjà couvert — non-régression).
+//! `?.[` optional index (already covered — non-regression).
 
 use std::process::Command;
 
@@ -15,7 +15,7 @@ fn dir(tag: &str) -> std::path::PathBuf {
     d
 }
 
-/// `ingest t.js` → contenu de `t.juv` (ou stderr si échec).
+/// `ingest t.js` → contents of `t.juv` (or stderr on failure).
 fn ingest(dir: &std::path::Path, src: &str) -> (i32, String, std::path::PathBuf) {
     let f = dir.join("t.js");
     std::fs::write(&f, src).unwrap();
@@ -32,7 +32,7 @@ fn ingest(dir: &std::path::Path, src: &str) -> (i32, String, std::path::PathBuf)
     (o.status.code().unwrap_or(-1), body, j)
 }
 
-/// Corps nus : if/else `;`-séparé, do sans `{}`, for sans `{}`.
+/// Bare bodies: if/else `;`-separated, do without `{}`, for without `{}`.
 #[test]
 fn js_v5_bare_bodies() {
     let d = dir("bare");
@@ -45,21 +45,21 @@ fn js_v5_bare_bodies() {
          for (let i = 0; i < 2; i++) console.log(\"i\", i)\n\
          do console.log(\"do\"); while (x < -1)\n",
     );
-    assert_eq!(code, 0, "ingest échoue : {out}");
+    assert_eq!(code, 0, "ingest failed: {out}");
     for want in [
         "if (x > 3):",
         "else:",
         "for i in range(0, 2):",
         "while true:",
     ] {
-        assert!(out.contains(want), "manque `{want}` dans :\n{out}");
+        assert!(out.contains(want), "missing `{want}` in:\n{out}");
     }
     let r = Command::new(juv()).args(["run", j.to_str().unwrap()]).output().unwrap();
     assert!(r.status.success(), "run : {}", String::from_utf8_lossy(&r.stderr));
     assert_eq!(
         String::from_utf8_lossy(&r.stdout),
         "big\nnothuge\ni 0\ni 1\ndo\n",
-        "sortie inattendue"
+        "unexpected output"
     );
 }
 
@@ -84,18 +84,18 @@ fn js_v6_mutations_destructure() {
          const [m, , n] = [7, 8, 9]\n\
          console.log(m, n, Array(2), [] instanceof Array, 2 instanceof Number)\n",
     );
-    assert_eq!(code, 0, "ingest échoue : {out}");
+    assert_eq!(code, 0, "ingest failed: {out}");
     let r = Command::new(juv()).args(["run", j.to_str().unwrap()]).output().unwrap();
     assert!(r.status.success(), "run : {}", String::from_utf8_lossy(&r.stderr));
     assert_eq!(
         String::from_utf8_lossy(&r.stdout),
         "1 true none\n3 [1] [5, 4, 1] 4 9\n[5, 0, 1] [1, 3] x+y x+y\n\
          -4 5 3\n9 4\n7 9 [0, 0] true false\n",
-        "sortie inattendue"
+        "unexpected output"
     );
 }
 
-/// `o.k` agnostique dict/objet (`jget`, assign gardé `jtype` →
+/// `o.k` dict/object-agnostic (`jget`, kept assign `jtype` →
 /// `setattr`/`o["k"]`, `jdel`) : `q.f = v`, `+=`, `??=`/`||=`,
 /// `++`, `delete`, `{a, ...rest}` → `jrest`, destructuring sur
 /// objet, `null.x` → TypeError (catch).
@@ -124,20 +124,20 @@ fn js_v6_objets_assign() {
          o2.k++\n\
          console.log(o2.k, [1].nothing)\n",
     );
-    assert_eq!(code, 0, "ingest échoue : {out}");
+    assert_eq!(code, 0, "ingest failed: {out}");
     for want in [
         "jset(q, \"f\", 7)",
         "rest = jrest(",
         "x = jget(q, \"x\")",
         "jdel(q, \"x\") is none",
     ] {
-        assert!(out.contains(want), "manque `{want}` dans :\n{out}");
+        assert!(out.contains(want), "missing `{want}` in:\n{out}");
     }
     let r = Command::new(juv()).args(["run", j.to_str().unwrap()]).output().unwrap();
     assert!(r.status.success(), "run : {}", String::from_utf8_lossy(&r.stderr));
     assert_eq!(
         String::from_utf8_lossy(&r.stdout),
         "7 11 yo\n6 none 9\n1 2 3\n11 true none\ncaught\n2 none\n",
-        "sortie inattendue"
+        "unexpected output"
     );
 }

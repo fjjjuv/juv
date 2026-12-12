@@ -1,5 +1,5 @@
 //! E2E pont Node.js (M7) : `foreign "node:mod": f(args) -> ty`
-//! appelle `node -e` (require, JSON stdin/stdout). Sauté sans node.
+//! calls `node -e` (require, JSON stdin/stdout). Skipped without node.
 
 use std::process::Command;
 
@@ -49,7 +49,7 @@ fn js_native_module() {
     assert_eq!(ls, ["true", "x"]);
 }
 
-/// Erreurs propres : module absent, arité, injection.
+/// Clean errors: missing module, arity, injection.
 #[test]
 fn js_clean_errors() {
     if !have_node() {
@@ -68,7 +68,7 @@ fn js_clean_errors() {
 }
 
 /// e2e imports Juv→wasm : `wasm_imp` enregistre une fonction Juv
-/// que le module wasm appelle comme import (host maison, sans node).
+/// that the wasm module calls as an import (homegrown host, no node).
 #[test]
 fn wasm_juv_import() {
     let dir = std::env::temp_dir().join(format!("juvwi{}", std::process::id()));
@@ -105,8 +105,8 @@ fn wasm_juv_import() {
     assert_eq!(String::from_utf8_lossy(&o.stdout).trim(), "42");
 }
 
-/// Objet distant Node : `createHash` non sérialisable → handle ;
-/// `update`/`digest` chaînés côté worker.
+/// Remote Node object: non-serializable `createHash` → handle;
+/// `update`/`digest` chained worker-side.
 #[test]
 fn js_remote_object() {
     if !have_node() {

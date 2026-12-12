@@ -1,6 +1,6 @@
-//! X1 — parseur Python maison : `juv ingest` sans `python`
-//! installé (lexer indent-aware + Pratt → Json pyast → .juv).
-//! Couvre exprs, stmts, match, quirks (`**kw`→`=kw`, `as`→nom).
+//! X1 — homegrown Python parser: `juv ingest` without `python`
+//! installed (indent-aware lexer + Pratt → Json pyast → .juv).
+//! Covers exprs, stmts, match, quirks (`**kw`→`=kw`, `as`→name).
 
 use std::process::Command;
 
@@ -15,7 +15,7 @@ fn dir(tag: &str) -> std::path::PathBuf {
     d
 }
 
-/// `ingest f.py` → contenu de `f.juv` (et sortie CLI).
+/// `ingest f.py` → contents of `f.juv` (and CLI output).
 fn ingest(dir: &std::path::Path, src: &str) -> (i32, String) {
     let f = dir.join("t.py");
     std::fs::write(&f, src).unwrap();
@@ -55,7 +55,7 @@ fn maison_exprs_stmts() {
          with open(\"f\") as fh:\n\
          \x20   use(fh)\n",
     );
-    assert_eq!(code, 0, "ingest échoue : {out}");
+    assert_eq!(code, 0, "ingest failed: {out}");
     for want in [
         "x = 1",
         "def f(a, b=2, *r, **k):",
@@ -64,11 +64,11 @@ fn maison_exprs_stmts() {
         "for i, j in items:",
         "with open(\"f\") as fh:",
     ] {
-        assert!(out.contains(want), "manque `{want}` dans :\n{out}");
+        assert!(out.contains(want), "missing `{want}` in:\n{out}");
     }
 }
 
-/// `match`/`case` : soft keyword, patterns kwd/séquence/garde.
+/// `match`/`case`: soft keyword, kwd/sequence/guard patterns.
 #[test]
 fn maison_match() {
     let d = dir("match");
@@ -86,13 +86,13 @@ fn maison_match() {
          match = 5\n\
          print(match)\n",
     );
-    assert_eq!(code, 0, "ingest échoue : {out}");
+    assert_eq!(code, 0, "ingest failed: {out}");
     assert!(out.contains("isinstance(_mcls, Point)"), "{out}");
     assert!(out.contains("case [a, *rest]:"), "{out}");
     assert!(out.contains("match = 5"), "{out}");
 }
 
-/// Erreurs françaises propres : `except*`, complexe, bytes.
+/// Clean English errors: `except*`, complex, bytes.
 #[test]
 fn maison_refus_propre() {
     let d = dir("err");
@@ -102,6 +102,6 @@ fn maison_refus_propre() {
         ("b = b\"k\"\n", ""),
     ] {
         let (code, out) = ingest(&d, src);
-        assert_eq!(code, 2, "devrait refuser : {src} → {out}");
+        assert_eq!(code, 2, "should refuse: {src} → {out}");
     }
 }

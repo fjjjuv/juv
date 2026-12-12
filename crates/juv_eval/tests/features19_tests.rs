@@ -24,7 +24,7 @@ fn global_writes_root() {
 
 #[test]
 fn global_creates_at_root() {
-    // `global x` sans global préexistant : la var apparaît au module
+    // `global x` without preexisting global: the var appears at module
     let mut s = Session::new();
     s.eval_source("def mk():\n  global g\n  g = 41").unwrap();
     s.eval_source("mk()").unwrap();
@@ -33,11 +33,11 @@ fn global_creates_at_root() {
 
 #[test]
 fn local_default_unchanged() {
-    // sans `global`, `x = v` dans une fn reste local
+    // without `global`, `x = v` in a fn stays local
     let mut s = Session::new();
     s.eval_source("x = 1\ndef f():\n  x = 99\nf()").unwrap();
     assert_eq!(s.eval_source("x").unwrap().unwrap(), "99"); // assign remonte
-    // mais un nom neuf reste local
+    // but a fresh name stays local
     s.eval_source("def g():\n  y = 5\ng()").unwrap();
     assert!(s.eval_source("y").is_err());
 }
@@ -70,7 +70,7 @@ fn with_exit_gets_error() {
 
 #[test]
 fn with_exit_suppresses() {
-    // exit truthy = étouffe l'erreur
+    // truthy exit = swallows the error
     assert_eq!(
         evals("class R:\n  def exit(self, e): return true\nwith R():\n  raise \"x\"\n\"apres\""),
         "apres"
@@ -79,7 +79,7 @@ fn with_exit_suppresses() {
 
 #[test]
 fn with_on_plain_value() {
-    // pas d'enter/exit → fonctionne quand même
+    // no enter/exit → works anyway
     assert_eq!(evals("with 7 as v:\n  v + 1"), "8");
 }
 

@@ -1,4 +1,4 @@
-//! match/case — littéraux, captures, joker, listes, gardes, alternatives.
+//! match/case — literals, captures, wildcard, lists, guards, alternatives.
 
 use juv_eval::Session;
 
@@ -42,7 +42,7 @@ fn match_wildcard() {
 #[test]
 fn match_list_destructure() {
     assert_eq!(evals("match [3, 4]:\n  case [a, b]: a * b"), "12");
-    // taille différente → pas de match
+    // different size → no match
     assert_eq!(evals("match [3, 4]:\n  case [a]: 1\n  case _: 2"), "2");
 }
 
@@ -94,7 +94,7 @@ fn match_exhaustive_error() {
 
 #[test]
 fn match_capture_in_list() {
-    // capture + littéral mélangés dans un pattern liste
+    // capture + literal mixed in a list pattern
     assert_eq!(
         evals("match [0, 9]:\n  case [0, x]: x\n  case _: -1"),
         "9"

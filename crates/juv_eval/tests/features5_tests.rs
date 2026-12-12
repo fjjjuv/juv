@@ -1,5 +1,5 @@
-//! Tests M1.7 : compréhensions, ternaire, `is`/`is not`, `pass`,
-//! comparaisons chaînées, `at`/`input`.
+//! M1.7 tests: comprehensions, ternary, `is`/`is not`, `pass`,
+//! chained comparisons, `at`/`input`.
 
 use juv_eval::Session;
 
@@ -18,7 +18,7 @@ fn runs_ok(src: &str) -> bool {
     juv_eval::run_module(&g, root).is_ok()
 }
 
-// ---- Compréhensions ----
+// ---- Comprehensions ----
 
 #[test]
 fn list_comp_basics() {
@@ -40,20 +40,20 @@ fn dict_comp() {
         eval_str("{k: k * k for k in range(4)}"),
         "{0: 0, 1: 1, 2: 4, 3: 9}"
     );
-    // filtre + clé dupliquée : dernier gagne
+    // filter + duplicate key: last wins
     assert_eq!(eval_str("{x % 2: x for x in range(6)}"), "{0: 4, 1: 5}");
 }
 
 #[test]
 fn comp_vars_dont_leak() {
-    // La var de compréhension ne doit PAS écraser une globale du
-    // même nom (scope dédié, sémantique Python 3).
+    // The comprehension var must NOT clobber a global of the
+    // same name (dedicated scope, Python 3 semantics).
     assert!(runs_ok(
-        "x = 99\nl = [x * 2 for x in range(3)]\nassert x == 99, \"x écrasé\"\n"
+        "x = 99\nl = [x * 2 for x in range(3)]\nassert x == 99, \"x clobbered\"\n"
     ));
 }
 
-// ---- Ternaire ----
+// ---- Ternary ----
 
 #[test]
 fn ternary() {
@@ -63,7 +63,7 @@ fn ternary() {
     assert_eq!(eval_str("1 if false else 2 if true else 3"), "2");
 }
 
-// ---- Comparaisons chaînées ----
+// ---- Chained comparisons ----
 
 #[test]
 fn cmp_chain() {
@@ -71,7 +71,7 @@ fn cmp_chain() {
     assert_eq!(eval_str("1 < 5 < 3"), "false");
     assert_eq!(eval_str("3 == 3 == 3"), "true");
     assert_eq!(eval_str("1 <= 1 < 2 <= 2"), "true");
-    // arité ≠ comparaison simple
+    // arity != simple comparison
     assert_eq!(eval_str("3 > 2 > 1"), "true");
 }
 
@@ -87,7 +87,7 @@ fn identity() {
          assert none is none\n\
          assert not (l is [1, 2])\n"
     ));
-    // `is` sur scalaires = égalité de valeur
+    // `is` on scalars = value equality
     assert_eq!(eval_str("5 is 5"), "true");
     assert_eq!(eval_str("5 is not 6"), "true");
 }

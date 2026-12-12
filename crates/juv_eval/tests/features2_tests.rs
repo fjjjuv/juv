@@ -1,5 +1,5 @@
-//! Tests v3 : break/continue, appels méthode, persistance GSP,
-//! limite de récursion, builtins d'agrégation.
+//! v3 tests: break/continue, method calls, GSP persistence,
+//! recursion limit, aggregation builtins.
 
 use juv_eval::{run_module, Session};
 use juv_gsp::{lower_module, persist, Graph};
@@ -54,7 +54,7 @@ fn persistence_roundtrip() {
     let mut cursor = std::io::Cursor::new(txt);
     let g2 = persist::load(&mut cursor).unwrap();
     assert_eq!(g.len(), g2.len());
-    // Le graphe rechargé s'exécute pareil
+    // The reloaded graph runs the same
     let m2 = parse_source("print(1)\n").unwrap();
     let mut g3 = g2;
     let root = lower_module(&mut g3, &m2);
@@ -75,12 +75,12 @@ fn session_save_load() {
 
 #[test]
 fn deep_recursion_caught_not_crashed() {
-    // Sans la garde, ça serait un stack overflow → crash.
-    // Récursion NON terminale : un appel terminal est désormais
-    // optimisé (C6 TCO) et bouclerait légitimement à l'infini,
+    // Without the guard this would be a stack overflow → crash.
+    // NON-tail recursion: a tail call is now
+    // optimized (C6 TCO) and would legitimately loop forever,
     // comme `while true:` — la garde ne s'y applique plus.
     let e = run("def f(n):\n    return 1 + f(n + 1)\nf(0)\n").unwrap_err();
-    assert!(e.contains("recursion"), "erreur: {e}");
+    assert!(e.contains("recursion"), "error: {e}");
 }
 
 #[test]

@@ -1,5 +1,5 @@
-//! Tests M1.9 : try/except/finally, raise, else de boucle, params
-//! par défaut, tuples sucre, return nu, list().
+//! M1.9 tests: try/except/finally, raise, loop else, default
+//! params, sugar tuples, bare return, list().
 
 use juv_eval::Session;
 
@@ -24,12 +24,12 @@ fn runs_ok(src: &str) -> bool {
 
 #[test]
 fn try_catch() {
-    // `ok` pré-déclaré : l'assign dans le handler remonte au scope
-    // parent (assign écrit là où le nom existe déjà).
+    // `ok` pre-declared: the assign in the handler goes up to the
+    // parent scope (assign writes where the name already exists).
     assert!(runs_ok(
         "ok = false\ntry:\n    x = 1 / 0\nexcept e:\n    ok = true\nassert ok\n"
     ));
-    // `e` persiste après le bloc (comme les vars de for)
+    // `e` persists after the block (like for vars)
     assert!(runs_ok("try:\n    raise \"boom\"\nexcept e:\n    pass\nassert e == \"boom\"\n"));
 }
 
@@ -42,7 +42,7 @@ fn try_binds_error_message() {
 
 #[test]
 fn try_finally_always() {
-    // finally s'exécute sur le chemin normal ET sur le chemin erreur
+    // finally runs on the normal path AND on the error path
     assert!(runs_ok(
         "log = []\n\
          try:\n    push(log, \"body\")\n\
@@ -56,7 +56,7 @@ fn try_finally_always() {
 
 #[test]
 fn try_propagates_without_except() {
-    // try/finally sans except : l'erreur remonte après le finally
+    // try/finally without except: the error propagates after finally
     let e = run("try:\n    raise \"up\"\nfinally:\n    pass\n").unwrap_err();
     assert!(e.contains("up"), "{e}");
 }
@@ -74,7 +74,7 @@ fn try_without_clauses_is_error() {
     assert!(!runs_ok("try:\n    pass\n"));
 }
 
-// ---- else de boucle ----
+// ---- loop else ----
 
 #[test]
 fn for_else() {
@@ -95,7 +95,7 @@ fn while_else() {
     ));
 }
 
-// ---- params par défaut ----
+// ---- default params ----
 
 #[test]
 fn default_params() {
@@ -105,19 +105,19 @@ fn default_params() {
     assert_eq!(s.eval_source("f(1)\n").unwrap().unwrap(), "111");
     assert_eq!(s.eval_source("f(1, 2)\n").unwrap().unwrap(), "103");
     assert_eq!(s.eval_source("f(1, 2, 3)\n").unwrap().unwrap(), "6");
-    // le défaut peut référencer un param lié : `def g(a, b=a*2)`
+    // the default can reference a bound param: `def g(a, b=a*2)`
     assert_eq!(s.eval_source("g(5)\n").unwrap().unwrap(), "15");
 }
 
 #[test]
 fn default_params_arity() {
     assert!(!runs_ok("def f(a, b=1):\n    a\nf()\n")); // a requis
-    assert!(!runs_ok("def f(a, b=1):\n    a\nf(1, 2, 3)\n")); // trop
-    // param requis après un défaut → erreur de syntaxe
+    assert!(!runs_ok("def f(a, b=1):\n    a\nf(1, 2, 3)\n")); // too many
+    // required param after a default → syntax error
     assert!(!runs_ok("def f(a=1, b):\n    a\nf(1, 2)\n"));
 }
 
-// ---- tuples sucre ----
+// ---- sugar tuples ----
 
 #[test]
 fn tuple_sugar() {
@@ -147,7 +147,7 @@ fn return_tuple_unpack() {
 fn bare_return_and_list() {
     let mut s = Session::new();
     s.eval_source("def f():\n    return\n").unwrap();
-    // `f()` → none : pas d'écho REPL → None
+    // `f()` → none: no REPL echo → None
     assert_eq!(
         s.eval_source("f()\n").unwrap().unwrap_or_else(|| "none".into()),
         "none"

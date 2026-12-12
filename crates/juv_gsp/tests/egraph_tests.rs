@@ -1,5 +1,5 @@
-//! E-classes (M3) : `a==b ≡ b==a`, `a<b ≡ b>a`, `-(-x) ≡ x`,
-//! fermeture de congruence — dedup via `optimize`.
+//! E-classes (M3): `a==b ≡ b==a`, `a<b ≡ b>a`, `-(-x) ≡ x`,
+//! congruence closure — dedup via `optimize`.
 
 use juv_gsp::egraph::EClasses;
 use juv_gsp::{lower_module, optimize, Graph, NodeKind};
@@ -12,7 +12,7 @@ fn gsp(src: &str) -> Graph {
     g
 }
 
-/// Nb de nœuds `Assign` distincts par valeur pointée.
+/// Nb of distinct `Assign` nodes per pointed value.
 fn distinct_assign_values(g: &Graph) -> usize {
     let mut vals = std::collections::HashSet::new();
     for i in 0..g.len() {
@@ -56,7 +56,7 @@ fn double_negation() {
 
 #[test]
 fn congruence_climbs() {
-    // l'égalité interne fait fusionner les contextes englobants
+    // internal equality makes the enclosing contexts merge
     let g = optimize(&gsp("x = f(a == b)\ny = f(b == a)"));
     assert_eq!(distinct_assign_values(&g), 1);
 }
@@ -70,7 +70,7 @@ fn concat_not_commutative() {
 
 #[test]
 fn impure_operands_not_commuted() {
-    // `f() == g()` vs `g() == f()` — effets de bord → pas de symétrie
+    // `f() == g()` vs `g() == f()` — side effects → no symmetry
     let g = optimize(&gsp(
         "def f(): return 1\ndef g(): return 2\nx = f() == g()\ny = g() == f()",
     ));
@@ -81,12 +81,12 @@ fn impure_operands_not_commuted() {
 fn saturate_counts_classes() {
     let g = gsp("x = a == b\ny = b == a\nz = a < b\nw = b > a");
     let mut ec = EClasses::saturate(&g);
-    // 4 exprs → 2 classes d'expressions
+    // 4 exprs → 2 expression classes
     assert!(ec.n_classes() < g.len());
 }
 
-/// D6 — chaîne `-(-(-…-x))` de 500 négations : la récursion de
-/// signature doit s'arrêter à MAX_SIG_DEPTH sans déborder la pile.
+/// D6 — `-(-(-…-x))` chain of 500 negations: the signature
+/// recursion must stop at MAX_SIG_DEPTH without overflowing.
 #[test]
 fn deep_negation_chain_no_stack_overflow() {
     let mut g = Graph::new();
@@ -97,40 +97,40 @@ fn deep_negation_chain_no_stack_overflow() {
     g.root = Some(cur);
     let mut ec = EClasses::saturate(&g);
     let out = ec.rebuild(&g);
-    // sortie finie et cohérente — atteindre ce point = pas de débordement
+    // finite, coherent output — reaching this point = no overflow
     assert!(out.len() <= g.len());
 }
 
 #[test]
 fn mul_commutes() {
     // `a * b ≡ b * a` (purs : `*` est commutatif en Juv —
-    // str/list × num donnent même résultat ou même erreur).
+    // str/list × num give same result or same error).
     let g = optimize(&gsp("x = a * b\ny = b * a"));
     assert_eq!(distinct_assign_values(&g), 1);
 }
 
 #[test]
 fn zero_sub_is_neg() {
-    // `0 - x ≡ -x` : erreurs symétriques sur tout type.
+    // `0 - x ≡ -x`: symmetric errors on every type.
     let g = optimize(&gsp("u = -x\nv = 0 - x"));
     assert_eq!(distinct_assign_values(&g), 1);
-    // `0.0 - x` NON équivalent : rendrait un float ≠ `-x` (Int).
+    // `0.0 - x` NOT equivalent: would yield a float != `-x` (Int).
     let g = optimize(&gsp("u = -x\nv = 0.0 - x"));
     assert_eq!(distinct_assign_values(&g), 2);
 }
 
 #[test]
 fn impure_mul_not_commuted() {
-    // `f() * g()` — effets de bord → pas de symétrie.
+    // `f() * g()` — side effects → no symmetry.
     let g = optimize(&gsp(
         "def f(): return 1\ndef g(): return 2\nx = f() * g()\ny = g() * f()",
     ));
     assert_eq!(distinct_assign_values(&g), 2);
 }
 
-/// I-2 — équivalences « exploration » : `not(cmp)`, `a+(-b)`,
-/// `Ternary` à condition niée — toutes sûres sans pureté (même
-/// ordre d'évaluation dans les deux formes).
+/// I-2 — "exploration" equivalences: `not(cmp)`, `a+(-b)`,
+/// `Ternary` with negated condition — all safe without purity (same
+/// evaluation order in both forms).
 #[test]
 fn not_cmp_inverts() {
     for (a, b) in [
@@ -146,7 +146,7 @@ fn not_cmp_inverts() {
 
 #[test]
 fn not_cmp_inverts_impure() {
-    // `not f() < g()` — sûr même si impur : `not` n'évalue rien.
+    // `not f() < g()` — safe even if impure: `not` evaluates nothing.
     let g = optimize(&gsp(
         "def f(): return 1
 def g(): return 2

@@ -1,5 +1,5 @@
-//! T1 shm — transferts bloc : `shm_put("t", off, [ints])` écrit
-//! `[len|data…]` en cellules i64 brutes (memmove, zéro sérialisation)
+//! T1 shm — block transfers: `shm_put("t", off, [ints])` writes
+//! `[len|data…]` in raw i64 cells (memmove, zero serialization)
 //! et `shm_getlist` relit — intra-processus + inter-processus.
 
 use std::process::Command;
@@ -15,7 +15,7 @@ fn dir(tag: &str) -> std::path::PathBuf {
     d
 }
 
-/// Bloc écrit/relu dans le même processus + erreurs propres.
+/// Block written/reread in the same process + clean errors.
 #[test]
 fn block_put_get_same_proc() {
     let d = dir("same");
@@ -55,8 +55,8 @@ fn block_put_get_same_proc() {
     std::fs::remove_dir_all(&d).ok();
 }
 
-/// Bloc écrit par un processus, relu par un autre — le segment
-/// vit tant que le writer le tient (vrai zéro-copie inter-proc).
+/// Block written by one process, reread by another — the segment
+/// lives as long as the writer holds it (true inter-proc zero-copy).
 #[test]
 fn block_cross_process() {
     let d = dir("xproc");
@@ -91,8 +91,8 @@ fn block_cross_process() {
     std::fs::remove_dir_all(&d).ok();
 }
 
-/// Compteur de références (header @16) : créateur = 1, chaque
-/// attachement +1, `shm_close` −1 — observé entre processus.
+/// Reference counter (header @16): creator = 1, each
+/// attach +1, `shm_close` −1 — observed across processes.
 #[test]
 fn refcount_cross_process() {
     let d = dir("rc");
@@ -126,13 +126,13 @@ fn refcount_cross_process() {
         .unwrap();
     let out = String::from_utf8_lossy(&o.stdout);
     w.wait().ok();
-    // reader : attaché → refs 2 ; son close laisse 1 (writer).
+    // reader: attached → refs 2; its close leaves 1 (writer).
     assert!(out.contains("[5]\n2\n1"), "stdout: {out}");
     std::fs::remove_dir_all(&d).ok();
 }
 
-/// `shm_free` : libération forcée — attachement local retiré,
-/// un `shm_*` ultérieur échoue « segment absent ».
+/// `shm_free`: forced release — local attach removed,
+/// a later `shm_*` fails "segment missing".
 #[test]
 fn free_same_proc() {
     let d = dir("free");
@@ -156,8 +156,8 @@ fn free_same_proc() {
     std::fs::remove_dir_all(&d).ok();
 }
 
-/// Layout typé Arrow/TMAD `['TM'|dtype|ndim|dims|data]` :
-/// int / f64 (promotion), n-dim, scalaire, erreurs propres.
+/// Arrow/TMAD typed layout `['TM'|dtype|ndim|dims|data]`:
+/// int / f64 (promotion), n-dim, scalar, clean errors.
 #[test]
 fn typed_block() {
     let d = dir("typed");
@@ -201,13 +201,13 @@ fn typed_block() {
     std::fs::remove_dir_all(&d).ok();
 }
 
-/// `shm_sweep` : un processus attaché SANS `shm_close` (tué)
-/// laisse refs>0 — le sweep détecte le pid mort (registre @24)
-/// et réclame l'attachement fantôme.
+/// `shm_sweep`: a process attached WITHOUT `shm_close` (killed)
+/// leaves refs>0 — the sweep detects the dead pid (registry @24)
+/// and reclaims the ghost attachment.
 #[test]
 fn sweep_dead_pid() {
     let d = dir("sweep");
-    // Attacheur éphémère : attach (refs+1, slot pid) puis sort.
+    // Ephemeral attacher: attach (refs+1, pid slot) then exits.
     std::fs::write(
         d.join("a.juv"),
         ["print(shm_get(\"t_sw\", 0))"].join("
@@ -226,7 +226,7 @@ fn sweep_dead_pid() {
 "),
     )
     .unwrap();
-    // Sonde : refs (sans attacher) → sweep (attache+réclame) → refs.
+    // Probe: refs (without attaching) → sweep (attach+reclaim) → refs.
     std::fs::write(
         d.join("s.juv"),
         [
@@ -244,7 +244,7 @@ fn sweep_dead_pid() {
         .current_dir(&d)
         .spawn()
         .unwrap();
-    // L'attacheur lit puis MEURT sans close (fin de script) —
+    // The attacher reads then DIES without close (end of script) —
     // retry : shm_init du writer peut tarder sous charge.
     let mut out = String::new();
     for _ in 0..10 {
@@ -266,7 +266,7 @@ fn sweep_dead_pid() {
         .output()
         .unwrap();
     let out = String::from_utf8_lossy(&s.stdout);
-    // refs 2 (w + fantôme) → sweep attache (3) réclame 1 → 2 (w+s).
+    // refs 2 (w + ghost) → sweep attaches (3) reclaims 1 → 2 (w+s).
     assert_eq!(out.trim(), "2
 1
 2", "stdout: {out}");

@@ -1,7 +1,7 @@
-//! X1-JS v1 — incréments front-end JS : chaînage optionnel `?.`
-//! (temporaires `_ocN` via `__walrus` + `IfExp`, accès lenient
-//! `.get` : clé absente → `none` ≈ `undefined`), `for..of`
-//! destructuré `[k, v]` → `for k, v`, `import` ES réel
+//! X1-JS v1 — front-end JS increments: optional chaining `?.`
+//! (`_ocN` temporaries via `__walrus` + `IfExp`, lenient access
+//! `.get`: missing key → `none` ~= `undefined`), `for..of`
+//! destructured `[k, v]` → `for k, v`, real ES `import`
 //! (`JImport` → `import "m.juv"` + liaisons `_im.x`/`_im.default`).
 
 use std::process::Command;
@@ -17,7 +17,7 @@ fn dir(tag: &str) -> std::path::PathBuf {
     d
 }
 
-/// `ingest t.js` → contenu de `t.juv` (ou stderr si échec).
+/// `ingest t.js` → contents of `t.juv` (or stderr on failure).
 fn ingest(dir: &std::path::Path, src: &str) -> (i32, String, std::path::PathBuf) {
     let f = dir.join("t.js");
     std::fs::write(&f, src).unwrap();
@@ -34,7 +34,7 @@ fn ingest(dir: &std::path::Path, src: &str) -> (i32, String, std::path::PathBuf)
     (o.status.code().unwrap_or(-1), body, j)
 }
 
-/// `?.` + `for..of` destructuré — sortie ≈ node (`none` ≈
+/// `?.` + destructured `for..of` — output ~= node (`none` ~=
 /// `undefined`).
 #[test]
 fn js_optchain_forof_e2e() {
@@ -54,7 +54,7 @@ fn js_optchain_forof_e2e() {
          let l = [7, 8]\n\
          console.log(l?.[0], l?.length)\n",
     );
-    assert_eq!(code, 0, "ingest échoue : {out}");
+    assert_eq!(code, 0, "ingest failed: {out}");
     for want in [
         "__walrus(\"_oc0\", u) is none",
         "for k, v in arr:",
@@ -62,14 +62,14 @@ fn js_optchain_forof_e2e() {
         "_oc7[\"m\"](21)",
         "len(_oc9)",
     ] {
-        assert!(out.contains(want), "manque `{want}` dans :\n{out}");
+        assert!(out.contains(want), "missing `{want}` in:\n{out}");
     }
     let r = Command::new(juv()).args(["run", j.to_str().unwrap()]).output().unwrap();
     assert!(r.status.success(), "run : {}", String::from_utf8_lossy(&r.stderr));
     assert_eq!(
         String::from_utf8_lossy(&r.stdout),
         "none\n5 none\nnone fin\n1 x\n2 y\n42\n7 2\n",
-        "sortie inattendue"
+        "unexpected output"
     );
 }
 
@@ -90,7 +90,7 @@ fn js_import_e2e() {
          import q from \"./m.juv\"\n\
          console.log(pi, q, M.pi)\n",
     );
-    assert_eq!(code, 0, "ingest échoue : {out}");
+    assert_eq!(code, 0, "ingest failed: {out}");
     assert!(out.contains("import \"m.juv\" as _im"), "{out}");
     assert!(out.contains("pi = _im.pi"), "{out}");
     assert!(out.contains("q = _im.default"), "{out}");
@@ -124,20 +124,20 @@ fn js_incr3_e2e() {
          console.log(g(), c, default)\n\
          for (let n = 0; n < 3; n++) { console.log(\"f\", n) }\n",
     );
-    assert_eq!(code, 0, "ingest échoue : {out}");
+    assert_eq!(code, 0, "ingest failed: {out}");
     for want in [
         "__walrus(\"i\", (i + 1))", "ushr(a, 1)", "shr(a, 1)",
         "band(5, 3)", "bor(4, 2)", "bxor(6, 3)", "bnot(5)", "shl(1, 3)",
         "x = bor(x, 6)", "x = ushr(x, 1)", "default = \"DD\"",
         "for n in range(0, 3):",
     ] {
-        assert!(out.contains(want), "manque `{want}` dans :\n{out}");
+        assert!(out.contains(want), "missing `{want}` in:\n{out}");
     }
     let r = Command::new(juv()).args(["run", j.to_str().unwrap()]).output().unwrap();
     assert!(r.status.success(), "run : {}", String::from_utf8_lossy(&r.stderr));
     assert_eq!(
         String::from_utf8_lossy(&r.stdout),
         "1 1 2 1\n2147483644 -4 1 6 5 -6 8\nnone\n10\n4 2\n10\n7 8 DD\nf 0\nf 1\nf 2\n",
-        "sortie inattendue"
+        "unexpected output"
     );
 }

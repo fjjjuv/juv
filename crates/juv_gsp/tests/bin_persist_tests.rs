@@ -1,6 +1,6 @@
 //! JUVG2 binaire : round-trip graphe + traces — l'oracle est le format
-//! texte JUVG1 (`to_string` couvre déjà tous les kinds : même sortie
-//! texte après passage par le binaire = tous les champs préservés).
+//! JUVG1 text (`to_string` already covers all kinds: same output
+//! text after a round-trip through the binary = all fields preserved).
 
 use juv_gsp::{lower_module, persist, Graph};
 use juv_syntax::parse_source;

@@ -1,4 +1,4 @@
-//! Exceptions typées : `raise Obj()`, `except Classe [as e]:`,
+//! Typed exceptions: `raise Obj()`, `except Classe [as e]:`,
 //! clauses multiples, compat `except e:` (binding catch-all).
 
 use juv_eval::Session;
@@ -20,14 +20,14 @@ fn runs_ok(src: &str) -> bool {
     run(src).is_ok()
 }
 
-const CLASSES: &str = "class MonErr:\n  def init(self, m): self.m = m\nclass SousErr(MonErr): pass\nclass Autre: pass\n";
+const CLASSES: &str = "class MyErr:\n  def init(self, m): self.m = m\nclass SubErr(MyErr): pass\nclass Other: pass\n";
 
 #[test]
 fn except_typed_catches() {
     let mut s = Session::new();
     s.eval_source(CLASSES).unwrap();
     assert_eq!(
-        s.eval_source("try:\n  raise MonErr(\"x\")\nexcept MonErr as e:\n  e.m")
+        s.eval_source("try:\n  raise MyErr(\"x\")\nexcept MyErr as e:\n  e.m")
             .unwrap()
             .unwrap(),
         "x"
@@ -36,12 +36,12 @@ fn except_typed_catches() {
 
 #[test]
 fn except_typed_inherited() {
-    // SousErr hérite de MonErr → attrapée par la clause parente
+    // SubErr inherits MyErr → caught by the parent clause
     let mut s = Session::new();
     s.eval_source(CLASSES).unwrap();
     assert_eq!(
         s.eval_source(
-            "try:\n  raise SousErr(\"y\")\nexcept MonErr as e:\n  e.m"
+            "try:\n  raise SubErr(\"y\")\nexcept MyErr as e:\n  e.m"
         )
         .unwrap()
         .unwrap(),
@@ -54,28 +54,28 @@ fn except_no_match_propagates() {
     let mut s = Session::new();
     s.eval_source(CLASSES).unwrap();
     let e = s
-        .eval_source("try:\n  raise MonErr(\"z\")\nexcept Autre:\n  1")
+        .eval_source("try:\n  raise MyErr(\"z\")\nexcept Other:\n  1")
         .unwrap_err();
-    assert!(e.to_string().contains("MonErr"), "{e}");
+    assert!(e.to_string().contains("MyErr"), "{e}");
 }
 
 #[test]
 fn except_multi_clauses_order() {
     let mut s = Session::new();
     s.eval_source(CLASSES).unwrap();
-    // SousErr matche la clause spécifique avant le parent
+    // SubErr matches the specific clause before the parent
     assert_eq!(
         s.eval_source(
-            "try:\n  raise SousErr(0)\nexcept SousErr:\n  \"sous\"\nexcept MonErr:\n  \"parent\""
+            "try:\n  raise SubErr(0)\nexcept SubErr:\n  \"sub\"\nexcept MyErr:\n  \"parent\""
         )
         .unwrap()
         .unwrap(),
-        "sous"
+        "sub"
     );
-    // ordre inversé : le parent gagne (premier match)
+    // reversed order: the parent wins (first match)
     assert_eq!(
         s.eval_source(
-            "try:\n  raise SousErr(0)\nexcept MonErr:\n  \"parent\"\nexcept SousErr:\n  \"sous\""
+            "try:\n  raise SubErr(0)\nexcept MyErr:\n  \"parent\"\nexcept SubErr:\n  \"sub\""
         )
         .unwrap()
         .unwrap(),
@@ -98,7 +98,7 @@ fn except_binding_compat() {
         evals("try:\n  raise \"boom\"\nexcept e:\n  e"),
         "boom"
     );
-    // payload objet → e reçoit l'objet, pas le message
+    // object payload → e receives the object, not the message
     assert!(runs_ok(
         "class E:\n  def init(self, m): self.m = m\ntry:\n  raise E(\"m1\")\nexcept e:\n  assert e.m == \"m1\""
     ));
@@ -106,7 +106,7 @@ fn except_binding_compat() {
 
 #[test]
 fn except_string_raise_never_typed() {
-    // `raise "s"` n'est pas un objet → clause typée ne matche pas
+    // `raise "s"` is not an object → typed clause does not match
     let e = run(
         "class E: pass\ntry:\n  raise \"s\"\nexcept E:\n  1"
     );
@@ -115,7 +115,7 @@ fn except_string_raise_never_typed() {
 
 #[test]
 fn except_internal_error_binds_message() {
-    // erreur interne (pas de payload) → binding = message
+    // internal error (no payload) → binding = message
     assert_eq!(
         evals("try:\n  x = 1 / 0\nexcept e:\n  e"),
         "division by zero"
@@ -124,7 +124,7 @@ fn except_internal_error_binds_message() {
 
 #[test]
 fn except_finally_still_runs() {
-    // finally s'exécute, puis l'erreur remonte (except externe la
+    // finally runs, then the error propagates (outer except
     // capture) — l'effet de bord du finally est visible.
     assert_eq!(
         evals("log = []\ntry:\n  try:\n    raise \"x\"\n  finally:\n    push(log, 1)\nexcept e:\n  pass\nlog"),
@@ -134,7 +134,7 @@ fn except_finally_still_runs() {
 
 #[test]
 fn raise_object_display() {
-    // message d'erreur pour un objet : nom de classe lisible
+    // error message for an object: readable class name
     let e = run("class Zig: pass\nraise Zig()").unwrap_err();
     assert!(e.contains("Zig"), "{e}");
 }
