@@ -14,7 +14,7 @@ use crate::error::EvalError;
 use crate::value::Value;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-pub(super) const TM: i64 = 0x4D54; // 'TM' — marqueur de bloc typé
+pub(super) const TM: i64 = 0x4D54; // 'TM' — typed-block marker
 const REG: usize = 24; // base du registre de pids (5 × u64)
 const SLOTS: usize = 5;
 
@@ -76,7 +76,7 @@ pub fn sweep(name: &str, line: u32) -> Result<Value, EvalError> {
 }
 
 /// pid alive? Conservative: any doubt → alive (never
-/// réclamation erronée). POSIX `kill -0` ; Windows `tasklist`.
+/// erroneous reclaim). POSIX `kill -0` ; Windows `tasklist`.
 fn alive(pid: u64) -> bool {
     if pid == std::process::id() as u64 {
         return true;

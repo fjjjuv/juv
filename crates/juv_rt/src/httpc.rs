@@ -26,9 +26,9 @@ struct C {
 
 unsafe impl Sync for C {}
 
-static C: OnceLock<Result<C, &'static str>> = OnceLock::new();
+static C: OnceLock<Result<C, String>> = OnceLock::new();
 
-fn c() -> Result<&'static C, &'static str> {
+fn c() -> Result<&'static C, String> {
     C.get_or_init(|| {
         let h = rdl::open_first(&["libcurl.so", "libcurl.so.4", "libcurl.dylib"])
             .ok_or(crate::terr!("libcurl missing (install libcurl or use wget)", "libcurl absente (installez libcurl ou utilisez wget)"))?;
@@ -46,7 +46,7 @@ fn c() -> Result<&'static C, &'static str> {
         })
     })
     .as_ref()
-    .map_err(|e| *e)
+    .map_err(|e| e.clone())
 }
 
 const CURLOPT_URL: u32 = 10002;
@@ -68,7 +68,7 @@ pub fn req(method: &str, u: &Url, body: Option<&str>) -> Result<RtValue, String>
     unsafe {
         let h = (c.init)();
         if h.is_null() {
-            return Err("http: curl_easy_init a échoué".into());
+            return Err(crate::terr!("http: curl_easy_init failed", "http: curl_easy_init a échoué"));
         }
         let url = CString::new(format!(
             "{}://{}:{}{}",

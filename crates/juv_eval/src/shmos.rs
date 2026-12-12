@@ -1,4 +1,4 @@
-//! T1 — primitives OS mémoire partagée (`shm.rs`) :
+//! T1 — OS shared-memory primitives (`shm.rs`):
 //! Windows `CreateFileMappingW`/`OpenFileMappingW`/`MapViewOfFile`/
 //! `CloseHandle` ; POSIX `shm_open`/`mmap`/`shm_unlink`/`close`.
 //! `map` → `(handle, ptr)`; `closeh` closes the handle/fd.

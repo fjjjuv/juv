@@ -40,8 +40,13 @@ fn desktop(m: &bman::Manifest, dir: &Path, target: &str, jb: &Path) -> i32 {
             return bx::try_linux(m, &files, jb);
         }
         eprintln!(
-            "cible '{target}' : cross-compilation — exécutez `juv build {target}`\n\
-             \x20 sur une machine {target} (le .juvbuild/ est prêt ici)"
+            "{}",
+            juv_rt::terr!(
+                "target '{target}': cross-compilation — run `juv build {target}`\n\
+                 \x20 on a {target} machine (.juvbuild/ is ready here)",
+                "cible '{target}' : cross-compilation — exécutez `juv build {target}`\n\
+                 \x20 sur une machine {target} (le .juvbuild/ est prêt ici)"
+            )
         );
         return 0;
     }

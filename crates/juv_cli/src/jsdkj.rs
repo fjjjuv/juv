@@ -32,12 +32,12 @@ pub fn ensure_jdk() -> Result<(), String> {
     let _ = std::fs::create_dir_all(&dl);
     let pkg = dl.join(if os == "windows" { "jdk.zip" } else { "jdk.tar.gz" });
     if !pkg.exists() {
-        eprintln!("  [jdk] téléchargement Temurin 21 (~190 Mio)…");
+        eprintln!("{}", juv_rt::terr!("  [jdk] downloading Temurin 21 (~190 MiB)…", "  [jdk] téléchargement Temurin 21 (~190 Mio)…"));
         download(&url, &pkg)?;
     }
     eprintln!("  [jdk] extraction…");
     unzip(&pkg, &jsdk::sdk_dir())?;
-    // l'archive contient `jdk-21.x.y+Z/` → normaliser en `jdk/`.
+    // the archive contains `jdk-21.x.y+Z/` → normalize to `jdk/`.
     let jdk = jsdk::sdk_dir().join("jdk");
     if !jdk.join("bin").exists() {
         if let Ok(rd) = std::fs::read_dir(jsdk::sdk_dir()) {
@@ -52,7 +52,7 @@ pub fn ensure_jdk() -> Result<(), String> {
     }
     (jsdk::jdk_tool("javac").is_some())
         .then_some(())
-        .ok_or_else(|| "JDK : installation échouée".into())
+        .ok_or_else(|| juv_rt::terr!("JDK: installation failed", "JDK : installation échouée"))
 }
 
 /// zip/tar.gz → dest: `tar` (bsdtar reads zips), else `unzip`,
@@ -73,7 +73,7 @@ fn unzip(pkg: &Path, dest: &Path) -> Result<(), String> {
     {
         Ok(())
     } else {
-        Err(format!("extraction échouée : {}", pkg.display()))
+        Err(juv_rt::terr!("extraction failed: {}", "extraction échouée : {}", pkg.display()))
     }
 }
 
@@ -91,5 +91,5 @@ pub fn rust_target_add(triple: &str) -> Result<(), String> {
         .args(["target", "add", triple])
         .status()
         .map_err(|e| format!("rustup : {e}"))?;
-    st.success().then_some(()).ok_or_else(|| format!("rustup target add {triple} a échoué"))
+    st.success().then_some(()).ok_or_else(|| juv_rt::terr!("rustup target add {triple} failed", "rustup target add {triple} a échoué"))
 }

@@ -3,7 +3,7 @@
 //! Pipeline : stub C `juvapp_main` → `xcrun clang` (+`libjuv.a`
 //! aarch64-apple-ios) → Mach-O executable in `.app` →
 //! `codesign -fs -` (ad-hoc, installable TrollStore/jailbreak/AltStore
-//! re-sign) → `zip -r` Payload. Hors macOS : abstention nommée +
+//! re-sign) → `zip -r` Payload. Off macOS: named abstention +
 //! CI workflow = the no-Mac solution.
 
 use crate::{bman, bmob};
@@ -51,9 +51,10 @@ pub fn signed_ipa(m: &bman::Manifest, appdir: &Path, jb: &Path) -> Result<String
     }
     let libjuv = jb.join("libjuv.a");
     if !libjuv.exists() {
-        return Err("libjuv.a absente : cargo build -p juv_ffi \
-                    --release --target aarch64-apple-ios"
-            .into());
+        return Err(juv_rt::terr!(
+            "libjuv.a missing: cargo build -p juv_ffi --release --target aarch64-apple-ios",
+            "libjuv.a absente : cargo build -p juv_ffi --release --target aarch64-apple-ios"
+        ));
     }
     let exe = m.name.replace(' ', "_");
     bmob::write_gen(&appdir.join("juvapp_main.c"), stub_main());
@@ -66,7 +67,7 @@ pub fn signed_ipa(m: &bman::Manifest, appdir: &Path, jb: &Path) -> Result<String
     // Ad-hoc signing (no certificate) — valid for sideload;
     // a real identity plugs in here: `codesign -fs <identity>`.
     run(Command::new("codesign").args(["-fs", "-"]).arg(appdir))?;
-    // Emballage : Payload/<App>.app/ zippé (zip macOS = deflate ok).
+    // Packaging: Payload/<App>.app/ zipped (macOS zip = deflate ok).
     let payload = jb.join("Payload");
     let _ = std::fs::remove_dir_all(&payload);
     std::fs::create_dir_all(&payload).map_err(|e| e.to_string())?;
@@ -92,7 +93,7 @@ fn copy_dir(src: &Path, dst: &Path) -> Result<(), String> {
 }
 
 /// GitHub Actions workflow: the `macos-14` runner has Xcode + codesign
-/// → produit l'`.ipa` signé (ad-hoc) en artifact. Gratuit, légal,
+/// → produces the signed (ad-hoc) `.ipa` as an artifact. Free, legal,
 /// without owning a Mac. Real identity possible via secrets.
 pub fn ios_workflow(app_dir: &Path) -> String {
     let dir = app_dir.display().to_string().replace('\\', "/");
@@ -107,8 +108,8 @@ pub fn ios_workflow(app_dir: &Path) -> String {
         \x20     - run: cargo build -p juv_cli\n\
         \x20     - run: mkdir -p {jb} && cp target/aarch64-apple-ios/release/libjuv.a {jb}/\n\
         \x20     - run: \"$GITHUB_WORKSPACE/target/debug/juv build ios\"\n        working-directory: {dir}\n\
-        \x20     # Identité réelle optionnelle : importer le cert .p12 via secrets\n\
-        \x20     # (APPLE_CERT/APPLE_PROV) puis `codesign -fs <identité>`.\n\
+        \x20     # Optional real identity: import the .p12 cert via secrets\n\
+        \x20     # (APPLE_CERT/APPLE_PROV) then `codesign -fs <identity>`.\n\
         \x20     - uses: actions/upload-artifact@v4\n        with:\n\
         \x20         name: ipa-signe\n          path: {ipapath}\n",
         jb = if dir == "." {
