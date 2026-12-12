@@ -1,142 +1,144 @@
-# M9 — Packaging multi-OS & orchestration universelle
+# M9 — Multi-OS packaging & universal orchestration
 
-`juv build <cible>` produit un paquet natif à partir d'un manifeste
-Juv unique (`app.juv`) : zéro `AndroidManifest.xml`, `Info.plist`,
-Gradle ou Xcode édités à la main. Juv est le chef d'orchestre —
-les SDKs installés sur la machine font le reste (zéro dépendance
-dans le compilateur Rust : tout est invoqué par `std::process`).
+`juv build <target>` produces a native package from a single Juv
+manifest (`app.juv`): zero hand-edited `AndroidManifest.xml`,
+`Info.plist`, Gradle or Xcode. Juv is the conductor — the SDKs
+installed on the machine do the rest (zero dependency in the Rust
+compiler: everything is invoked through `std::process`).
 
-## Manifeste `app.juv` (syntaxe Juv, rien d'autre)
+## `app.juv` manifest (Juv syntax, nothing else)
 
 ```juv
 app {
-    name = "Ma Calculette"
-    id = "com.moi.calc"              # reverse-DNS unique
+    name = "My Calculator"
+    id = "com.me.calc"               # unique reverse-DNS
     version = "1.0.0"
     main = "src/main.juv"
     icon = "assets/icon.png"
-    ui = "web"                        # web | native (cf. recyclage)
-    perms = ["reseau", "stockage", {"camera" = "scanner les pièces"}]
-    wired = ["usb", "serial"]         # périphériques filaires
+    ui = "web"                        # web | native (cf. recycling)
+    perms = ["reseau", "stockage", {"camera" = "scan rooms"}]
+    wired = ["usb", "serial"]         # wired peripherals
     lifecycle = ["on_start", "on_pause", "on_resume"]
 }
 ```
 
-`juv build` parse ce fichier avec le parseur Juv existant (un bloc
-`app {}` = dict évalué en sandbox — aucun code exécuté).
+`juv build` parses this file with the existing Juv parser (an
+`app {}` block = dict evaluated in a sandbox — no code executed).
 
-## Table permissions Juv → OS
+## Juv → OS permission table
+
+(Permission names are part of the public API surface — kept as-is.)
 
 | Juv | Android | iOS (Info.plist) | Windows | macOS | Linux |
 |---|---|---|---|---|---|
 | `camera` | `CAMERA` | `NSCameraUsageDescription` | `webcam` capability | `NSCameraUsageDescription` | — |
 | `micro` | `RECORD_AUDIO` | `NSMicrophoneUsageDescription` | `microphone` | `NSMicrophoneUsageDescription` | — |
 | `gps` | `ACCESS_FINE_LOCATION` | `NSLocationWhenInUseUsageDescription` | `location` | `NSLocationWhenInUseUsageDescription` | — |
-| `gps_background` | `ACCESS_BACKGROUND_LOCATION` | `NSLocationAlwaysAndWhenInUseUsageDescription` | `location` | idem + mode bg | — |
+| `gps_background` | `ACCESS_BACKGROUND_LOCATION` | `NSLocationAlwaysAndWhenInUseUsageDescription` | `location` | same + bg mode | — |
 | `stockage` | `READ/WRITE_EXTERNAL_STORAGE` + scoped | `—` | `documentsLibrary`+ | `NSDocumentsFolderUsageDescription` | — |
 | `bluetooth` | `BLUETOOTH_CONNECT/SCAN` | `NSBluetoothAlwaysUsageDescription` | `bluetooth` | `NSBluetoothAlwaysUsageDescription` | — |
-| `usb` | intent-filter `USB_DEVICE_ATTACHED` + `android.hardware.usb.host` | `com.apple.developer.usb` entitlement | `DeviceCapability` | entitlement USB | rules udev générées |
-| `serial` | via `usb` (OTG CDC) | — | `serialcommunication` | — | groupe `dialout` documenté |
+| `usb` | intent-filter `USB_DEVICE_ATTACHED` + `android.hardware.usb.host` | `com.apple.developer.usb` entitlement | `DeviceCapability` | USB entitlement | generated udev rules |
+| `serial` | via `usb` (OTG CDC) | — | `serialcommunication` | — | documented `dialout` group |
 | `reseau` | `INTERNET` | `NSAppTransportSecurity` | `internetClient` | `com.apple.security.network.client` | — |
 | `notifications` | `POST_NOTIFICATIONS` (33+) | `UNUserNotificationCenter` | `toast` capability | `NSUserNotification` | — |
 
-Clé dict `{ "perm" = "message" }` → texte `UsageDescription` iOS/macOS ;
-`wired` génère les filtres/entitlements automatiquement.
+Dict key `{ "perm" = "message" }` → iOS/macOS `UsageDescription`
+text; `wired` generates the filters/entitlements automatically.
 
-## Détection multi-langages & anti-conflits
+## Multi-language detection & conflict guards
 
-`juv build` scanne le projet une fois :
-
-```
-.juv          → compilé par juv_cgen (cristal) ou embarqué (VM)
-.c/.cpp/.rs   → ABI C : compilé en .so/.dll cible, frontière = i64/ptr
-.java/.kt     → Android : javac/kotlinc → .dex, isolé dans son package
-.html/.css/.js→ UI recyclée (WebView) ou traduite si ui = "native"
-```
-
-Garde-fous (jamais de plantage aveugle) :
-
-- **Espaces de noms** : chaque langage dans son préfixe (`c:`, `java:`…),
-  collisions de symboles détectées avant link (table `native_sig`).
-- **Frontière mémoire** : passage par la C-ABI existante (i64/f64/ptr,
-  buffers `[err|len|cap|data]`) — jamais d'objet vivant partagé entre
-  deux GC/RAII ; les handles étrangers sont des entiers opaques.
-- **Types** : marshalling déjà spécifié (`foreign_sig`) ; un type non
-  traductible → erreur de build nommée (fichier:ligne), pas de UB.
-- **Arch/OS** : cible = `(os, abi)` — `aarch64-android`, `x86_64-pc`…
-  chaque source vérifie que son toolchain produit la bonne cible ;
-  incompatibilité → diagnostic français clair (« `serial` indisponible
-  sous iOS — retiré de `wired` ou conditionner `cible == "android"` »).
-- **Cache incrémental** : `.juvbuild/` hash (mtime+sha court) par
-  fichier-langue — une source inchangée n'est jamais recompilée.
-
-## Recyclage d'interface (HTML/UI → natif)
-
-- `ui = "web"` : l'UI HTML/CSS existante est embarquée dans une
-  **WebView native** de l'OS (WebView2 Android, WKWebView iOS,
-  WebView2 Windows, WKWebView macOS, WebKitGTK optionnel Linux) —
-  pont JS↔Juv injecté (`window.juv.call(name, args)` → builtin Juv).
-- `ui = "native"` : la description UI simple (dicts Juv
-  `{btn:"OK", on:fn}` ou balises HTML basiques) est traduite en
-  widgets natifs de l'OS — MVP : bouton/label/champ/liste.
-
-## Pipeline `juv build <cible>`
+`juv build` scans the project once:
 
 ```
-app.juv → scan fichiers → plan par langue → compile parallèle
-        → .so/.dll par ABI cible + lanceur natif minimal (C, ~200 lignes,
-          point d'entrée OS qui charge la VM + le bundle)
-        → packager SDK local : aapt/gradle (apk,xapk), xcodebuild (ipa),
+.juv          → compiled by juv_cgen (crystal) or embedded (VM)
+.c/.cpp/.rs   → C ABI: compiled to target .so/.dll, boundary = i64/ptr
+.java/.kt     → Android: javac/kotlinc → .dex, isolated in its package
+.html/.css/.js→ UI recycled (WebView) or translated if ui = "native"
+```
+
+Guards (never a blind crash):
+
+- **Namespaces**: each language under its prefix (`c:`, `java:`…),
+  symbol collisions detected before link (`native_sig` table).
+- **Memory boundary**: crossing through the existing C ABI (i64/f64/
+  ptr, buffers `[err|len|cap|data]`) — never a live object shared
+  between two GC/RAII worlds; foreign handles are opaque integers.
+- **Types**: marshalling already specified (`foreign_sig`); an
+  untranslatable type → named build error (file:line), no UB.
+- **Arch/OS**: target = `(os, abi)` — `aarch64-android`,
+  `x86_64-pc`… each source verifies its toolchain produces the right
+  target; incompatibility → clear diagnostic ("`serial` unavailable
+  on iOS — remove it from `wired` or gate on `cible == \"android\"`").
+- **Incremental cache**: `.juvbuild/` hash (mtime+short sha) per
+  language-file — an unchanged source is never recompiled.
+
+## UI recycling (HTML/UI → native)
+
+- `ui = "web"`: the existing HTML/CSS UI is embedded in a
+  **native OS WebView** (WebView2 Android, WKWebView iOS,
+  WebView2 Windows, WKWebView macOS, optional WebKitGTK Linux) —
+  JS↔Juv bridge injected (`window.juv.call(name, args)` → Juv builtin).
+- `ui = "native"`: the simple UI description (Juv dicts
+  `{btn:"OK", on:fn}` or basic HTML tags) is translated into
+  native OS widgets — MVP: button/label/field/list.
+
+## `juv build <target>` pipeline
+
+```
+app.juv → file scan → per-language plan → parallel compile
+        → .so/.dll per target ABI + minimal native launcher (C, ~200
+          lines, OS entry point that loads the VM + the bundle)
+        → local SDK packager: aapt/gradle (apk,xapk), xcodebuild (ipa),
           juv_cgen + rc (exe), app bundler (app/dmg), AppImage tool (linux)
-        → vérif signatures (keystore debug auto-généré, Android) + taille
+        → signature checks (auto-generated debug keystore, Android) + size
 ```
 
-Le lanceur natif est **implémenté** (`libjuv` = crate `juv_ffi`,
-cdylib+staticlib, zéro-dep) : API C `juv_app_start(dir,main)` →
-`juv_eval::AppSession` (thread dédié : boot → `on_start` → corps →
-pompe à hooks), `juv_app_hook("on_pause")` appelle la fn Juv du
-même nom, `juv_app_stop`/`juv_last_error`. Android : JNI
-`com.juv.runtime.JuvBridge` (vtable JNIEnv directe — pas de crate
-jni) via `JuvBridge.java` généré + `JuvActivity.java` (extraction
-assets → `filesDir`, `requestPermissions`, `UsbManager`). iOS :
-`AppDelegate.swift` + `juvapp.h` (bridging header). Absence de SDK
-cible → erreur nommée avec la commande d'installation suggérée,
-jamais un crash mi-build.
+The native launcher is **implemented** (`libjuv` = `juv_ffi` crate,
+cdylib+staticlib, zero-dep): C API `juv_app_start(dir,main)` →
+`juv_eval::AppSession` (dedicated thread: boot → `on_start` → body →
+hook pump), `juv_app_hook("on_pause")` calls the Juv fn of the
+same name, `juv_app_stop`/`juv_last_error`. Android: JNI
+`com.juv.runtime.JuvBridge` (direct JNIEnv vtable — no jni
+crate) via generated `JuvBridge.java` + `JuvActivity.java` (asset
+extraction → `filesDir`, `requestPermissions`, `UsbManager`). iOS:
+`AppDelegate.swift` + `juvapp.h` (bridging header). Missing target
+SDK → named error with the suggested install command, never a
+mid-build crash.
 
-## API runtime unifiée
+## Unified runtime API
 
 ```juv
 if has_permission("camera") == false:
-    ok = ask_permission("camera")          # appel API native de l'OS
-usb = wired_open("usb", {vid=0x2341})      # filtre généré du manifeste
+    ok = ask_permission("camera")          # native OS API call
+usb = wired_open("usb", {vid=0x2341})      # manifest-generated filter
 serial = wired_open("serial", {port="COM3", baud=115200})
-def on_start(): ...  # hooks lifecycle branchés par le lanceur
+def on_start(): ...  # lifecycle hooks wired by the launcher
 ```
 
-`ask_permission` route : `requestPermissions` Android,
-`requestAVCaptureAccess` iOS/macOS, `DeviceAccessInformation` Windows
-— chacun via `foreign` (couche ABI existante), stub `true` desktop.
-`juv dev` : push + run sur l'appareil USB branché (adb/WiFi debug)
-avec logs filtrés sur le process.
+`ask_permission` routes: `requestPermissions` Android,
+`requestAVCaptureAccess` iOS/macOS, `DeviceAccessInformation`
+Windows — each via `foreign` (existing ABI layer), desktop stub
+`true`. `juv dev`: push + run on the USB-plugged device (adb/WiFi
+debug) with logs filtered to the process.
 
-## Incrémental
+## Incremental status
 
-1. Manifeste `app.juv` (parse sandbox) + détection fichiers +
-   recyclage `ui=web` desktop + générateurs `AndroidManifest.xml` /
-   `Info.plist` (testés par snapshots, sans SDK). **[livré]**
-2. `juv build windows` exe auto-extractible **[livré]** ;
-   `linux` → ELF musl réel x86_64+aarch64 (rustup self-contained +
-   rust-lld, zéro toolchain — `bx.rs`) **[livré]** ; `macos` →
-   abstention (SDK Apple).
+1. `app.juv` manifest (sandboxed parse) + file detection +
+   `ui=web` desktop recycling + `AndroidManifest.xml` /
+   `Info.plist` generators (snapshot-tested, no SDK). **[delivered]**
+2. `juv build windows` self-extracting exe **[delivered]**;
+   `linux` → real musl ELF x86_64+aarch64 (rustup self-contained +
+   rust-lld, zero toolchain — `bx.rs`) **[delivered]**; `macos` →
+   abstention (Apple SDK).
 3. `ask_permission`/`has_permission` + `wired_open` usb/serial +
-   hooks lifecycle + `juv dev` **[livré]** ; pont `libjuv`
-   (`juv_ffi` JNI/C ABI + `AppSession`) **[livré]**.
-4. `android` `.apk` réel signé — SDK auto-installé `~/.juvsdk`
+   lifecycle hooks + `juv dev` **[delivered]**; `libjuv` bridge
+   (`juv_ffi` JNI/C ABI + `AppSession`) **[delivered]**.
+4. `android` real signed `.apk` — auto-installed `~/.juvsdk`
    (cmdline-tools→sdkmanager→platform+build-tools+NDK), pipeline
-   javac→d8→aapt→zipalign→apksigner + `libjuv.so` via clang.exe NDK
-   **[livré, vérifié `apksigner verify`]** ; `.xapk` réel via `zipw`.
-5. iOS `.ipa` non signé via `zipw` (Payload/ réel) **[livré]** ;
-   `.ipa` **signé** = `bipa::signed_ipa` (xcrun clang + `codesign
-   -fs -` ad-hoc + zip) sur macOS, workflow `juv-ios.yml` généré
-   (runner `macos-14` → artifact) **[livré]** — seule étape externe :
-   identité Apple réelle pour distribution hors sideload.
+   javac→d8→aapt→zipalign→apksigner + `libjuv.so` via NDK clang.exe
+   **[delivered, verified `apksigner verify`]**; real `.xapk` via `zipw`.
+5. Unsigned iOS `.ipa` via `zipw` (real Payload/) **[delivered]**;
+   **signed** `.ipa` = `bipa::signed_ipa` (xcrun clang + `codesign
+   -fs -` ad-hoc + zip) on macOS, generated `juv-ios.yml` workflow
+   (`macos-14` runner → artifact) **[delivered]** — only external
+   step: real Apple identity for non-sideload distribution.

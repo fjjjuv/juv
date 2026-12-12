@@ -1,41 +1,41 @@
-# Exécution causale — comment le parallélisme émerge
+# Causal execution — how parallelism emerges
 
-## Règle
+## Rule
 
-Dans `f(a) + g(b)` : lhs et rhs ne partagent aucune donnée mutable (tout
-est immuable par défaut) → ils sont **causalement indépendants** →
-`eval_binary` tente de prendre un slot dans `PAR_BUDGET` ; si oui, rhs
-part sur un `std::thread::scope`.
+In `f(a) + g(b)`: lhs and rhs share no mutable data (everything is
+immutable by default) → they are **causally independent** →
+`eval_binary` tries to grab a slot in `PAR_BUDGET`; if granted, rhs
+runs on a `std::thread::scope`.
 
 ```
 fib(n-1) + fib(n-2)
    │          │
-   └─ indépendants ─┘  → 2 threads si budget dispo
+   └─ independent ─┘  → 2 threads if budget available
         join → apply_binop
 ```
 
 ## Budget
 
-`PAR_BUDGET = 2 × cœurs` (i7-870 → 8 slots). Épuisé → séquentiel.
-C'est un work-stealing primitif : le haut de l'arbre récursif se
-parallélise, le bas reste séquentiel (exactement le bon compromis :
-spawn overhead n'est payé que là où le travail est gros).
+`PAR_BUDGET = 2 × cores` (i7-870 → 8 slots). Exhausted → sequential.
+It's a primitive work-stealing scheme: the top of the recursive
+tree parallelises, the bottom stays sequential (exactly the right
+trade-off: spawn overhead is only paid where the work is large).
 
-## Pourquoi c'est sûr
+## Why it's safe
 
-- Immutabilité par défaut → pas de data race possible entre branches.
-- `Env` partagé = `Arc<Mutex<HashMap>>` → Sync, lectures verrouillées.
-- Les effets (`print`, assign) vivent au niveau *statement*, séquentiel.
-- Court-circuits `and`/`or` restent séquentiels (dépendance causale réelle).
+- Immutability by default → no possible data race between branches.
+- Shared `Env` = `Arc<Mutex<HashMap>>` → Sync, locked reads.
+- Effects (`print`, assign) live at the *statement* level, sequential.
+- `and`/`or` short-circuits stay sequential (real causal dependency).
 
-## Non-déterminisme
+## Non-determinism
 
-L'ordre d'exécution varie, **pas le résultat** : stress test 1 lance
-fib(18) ×20 et exige 20× le même résultat.
+Execution order varies, **the result doesn't**: stress test 1 runs
+fib(18) ×20 and demands 20× the same result.
 
-## Limites assumées M1
+## Accepted M1 limits
 
-- Spawn par thread (pas de pool réutilisable) — overhead ~50µs/spawn,
-  acceptable car budget faible et branches grosses.
-- `mut` dans un scope capturé par une expression parallèle : à durcir
-  en M5 (refuser le parallélisme si la branche lit une cellule mut).
+- Thread-per-spawn (no reusable pool) — ~50µs/spawn overhead,
+  acceptable since budget is small and branches are large.
+- `mut` in a scope captured by a parallel expression: to be hardened
+  in M5 (refuse parallelism if the branch reads a mut cell).

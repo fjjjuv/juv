@@ -1,136 +1,136 @@
-# API — builtins Juv (référence)
+# API — Juv builtins (reference)
 
-Surface des fonctions natives, par domaine. Toutes sont résolues
-sans import ; erreurs en français. `p` = pointeur brut (`Int` —
-ABI i64, utilisable tel quel par `foreign`).
+Surface of native functions, by domain. All resolve without an
+import; runtime errors are in English (French via `juv lang fr`).
+`p` = raw pointer (`Int` — i64 ABI, usable as-is by `foreign`).
 
-## Noyau
+## Core
 
-| Builtin | Rôle |
+| Builtin | Role |
 |---|---|
-| `print(…)`, `input()` | I/O console |
-| `len(x)`, `range(n)`, `enumerate(l)`, `zip(a,b)`, `sorted(l)` | itération |
+| `print(…)`, `input()` | console I/O |
+| `len(x)`, `range(n)`, `enumerate(l)`, `zip(a,b)`, `sorted(l)` | iteration |
 | `str/int/float/type(x)`, `list(x)` | conversion + introspection |
-| `push/pop/get/del/at/has/keys/values/items` | listes & dicts |
-| `sum/min/max/abs`, `reverse`, `join(l, sep)` | agrégation |
+| `push/pop/get/del/at/has/keys/values/items` | lists & dicts |
+| `sum/min/max/abs`, `reverse`, `join(l, sep)` | aggregation |
 | `map/filter/reduce/any/all` | HOF |
-| `upper/lower/split/strip/lstrip/rstrip/replace` | chaînes |
-| `startswith/endswith/find/count` | recherche chaîne |
-| `isinstance/getattr/setattr/hasattr` | objets |
-| `now/clock/sleep` | temps |
+| `upper/lower/split/strip/lstrip/rstrip/replace` | strings |
+| `startswith/endswith/find/count` | string search |
+| `isinstance/getattr/setattr/hasattr` | objects |
+| `now/clock/sleep` | time |
 | `add/discard/union/inter/diff` | sets |
-| `buf_write/buf_read/buf_info` | buffers bruts |
-| `refondre(f)` | trace + cristal natif (M4) |
-| `capable(cap, n, specs)` | PPS — appel par capacité (I-4) |
+| `buf_write/buf_read/buf_info` | raw buffers |
+| `refondre(f)` | trace + native crystal (M4) |
+| `capable(cap, n, specs)` | PPS — call by capability (I-4) |
 
-## Shim JS (`j*`) — X1
+## JS shim (`j*`) — X1
 
-`jget/jdel/jset/jadd/jtypeof` (accès agnostique `o.k`),
+`jget/jdel/jset/jadd/jtypeof` (agnostic `o.k` access),
 `jstype/jnum/jparse/jstr/jint/jpint/jradix/jfixed`,
 `jseq/jsplice/jfill/jlindex/jmath/jrest/jrep1/jshift/junshift/jtype`,
-regex maison `jre_new/jre_test/jre_exec/jre_all/jmatch/jmatchall/
-jsearch/jreplace/jreplaceall/jsplit`, générateurs `jgen/jnext/
-jvalues`, symboles `jsym/jsym_for/jsym_key`, `lget/lset`.
+home-grown regex `jre_new/jre_test/jre_exec/jre_all/jmatch/jmatchall/
+jsearch/jreplace/jreplaceall/jsplit`, generators `jgen/jnext/
+jvalues`, symbols `jsym/jsym_for/jsym_key`, `lget/lset`.
 
-## Shim Rust (`r*`) — X1
+## Rust shim (`r*`) — X1
 
 `rprintln/rprint/reprintln/reprint/rformat/rassert/rpanic/rdbg/
 runwrap/rerr/risok`, `cprintf` (C).
 
-## Shm zéro-copie (T1 + M5)
+## Zero-copy shm (T1 + M5)
 
-| Builtin | Rôle |
+| Builtin | Role |
 |---|---|
-| `shm_init(nom, cellules)` | crée/attache un segment nommé |
-| `shm_put/get(nom, i, v)` | cellule i64 ou bloc `[len|data]` |
-| `shm_put/getlist` | bloc liste int zéro-sérialisation |
-| `shm_put_t(nom, off, tensor)` | bloc typé `['TM'|dtype|ndim|dims|data]` |
-| `shm_get_t(nom, off)` | relit la liste imbriquée (auto-descriptif) |
-| **`shm_tptr(nom, off)`** | **pointeur brut sur les données — `foreign` indexe dans le segment, zéro copie** |
-| **`shm_tinfo(nom, off)`** | `[dtype, ndim, dims…]` pour borner `p` |
-| `shm_refs/free/close` | refcount + libération |
-| `shm_sweep(nom)` | réclame les refs des pids morts |
+| `shm_init(name, cells)` | create/attach a named segment |
+| `shm_put/get(name, i, v)` | i64 cell or `[len|data]` block |
+| `shm_put/getlist` | zero-serialisation int-list block |
+| `shm_put_t(name, off, tensor)` | typed block `['TM'|dtype|ndim|dims|data]` |
+| `shm_get_t(name, off)` | reads back the nested list (self-describing) |
+| **`shm_tptr(name, off)`** | **raw pointer to the data — `foreign` indexes into the segment, zero copy** |
+| **`shm_tinfo(name, off)`** | `[dtype, ndim, dims…]` to bound `p` |
+| `shm_refs/free/close` | refcount + release |
+| `shm_sweep(name)` | reclaims refs of dead pids |
 
-## Wasm hôte (T2)
+## Wasm host (T2)
 
-`wasm_read/write(path, off, …)` mémoire de l'instance cachée,
+`wasm_read/write(path, off, …)` memory of the cached instance,
 `wasm_setg` global, `wasm_imp` import stub. `foreign "f.wasm"`
-et composants `0x0d` routés vers l'hôte maison (MVP + post-MVP +
-exceptions + Component Model v0 : `with`, instances, canon
-lift/lower).
+and `0x0d` components are routed to the home-grown host (MVP +
+post-MVP + exceptions + Component Model v0: `with`, instances,
+canon lift/lower).
 
-## Bignum exact (M8)
+## Exact bignum (M8)
 
 `big_add/sub/mul/div/rem/cmp`, `big(p)` conversion, `reshape`,
-`bigf*` (fractions exactes).
+`bigf*` (exact fractions).
 
-## Tenseurs + GPU Vulkan (M8/T4)
+## Tensors + Vulkan GPU (M8/T4)
 
-| Builtin | Rôle |
+| Builtin | Role |
 |---|---|
-| `n_tensor/n_shape/n_get/n_set` | tenseur f64/i64 n-dim |
-| `n_add/n_mul/n_dot/n_sum` | elementwise + réduction arbre (Vulkan SPIR-V / CUDA PTX / Metal MSL / OpenCL f64 où dispo, fallback CPU) |
-| `n_add32/n_mul32/n_sum32` | **f32 opt-in** — arrondi f32 des deux côtés (GPU vérifié GeForce 210) |
-| `n_add_async/n_mul_async` | submit + jeton (fence Vulkan / immédiat CPU) |
-| `n_await(jeton)` | attente — jeton consommé, erreur nette sinon |
-| `gpu_probe/gpu_device` | backend GPU dispo (auto : Vulkan→CUDA→Metal→OpenCL) + nom |
+| `n_tensor/n_shape/n_get/n_set` | f64/i64 n-dim tensor |
+| `n_add/n_mul/n_dot/n_sum` | elementwise + tree reduction (Vulkan SPIR-V / CUDA PTX / Metal MSL / OpenCL f64 where available, CPU fallback) |
+| `n_add32/n_mul32/n_sum32` | **opt-in f32** — f32 rounding on both sides (GPU verified GeForce 210) |
+| `n_add_async/n_mul_async` | submit + token (Vulkan fence / immediate CPU) |
+| `n_await(token)` | wait — token consumed, clean error otherwise |
+| `gpu_probe/gpu_device` | available GPU backend (auto: Vulkan→CUDA→Metal→OpenCL) + name |
 
-`JUV_GPU=off` désactive tout GPU ; `JUV_GPU=vulkan|cuda|metal|opencl`
-(liste à virgules admise) n'autorise que ces backends — l'ordre
-auto est conservé entre eux. `JUV_GPUDEBUG=1` affiche le probe.
+`JUV_GPU=off` disables all GPU; `JUV_GPU=vulkan|cuda|metal|opencl`
+(comma list accepted) allows only those backends — the auto order
+is preserved among them. `JUV_GPUDEBUG=1` shows the probe.
 
-## Tâches masquées (DX) — un appel = une tâche verbeuse
+## DX task builtins — one call = one chatty task
 
-| Builtin | Rôle |
+| Builtin | Role |
 |---|---|
-| `basename/dirname/extname` | composants de chemin |
-| `join_path(a, b, …)` | chemin portable (séparateur OS) |
-| `mkdir/rm/cp/mv` | dossiers récursifs, copie, déplacement cross-fs |
-| `ls(pat)` | entrées de dossier — glob `*`/`?` maison |
-| `is_dir` | test dossier |
-| `csv_read/csv_write` | CSV (guillemets/`""`, delim opt.) → `list<list>` |
-| `run_cmd(exe, [args])` | spawn → `{out, err, code}` (sans shell) |
-| `sh("cmd")` | idem via le shell OS (`cmd /C` / `sh -c`) |
+| `basename/dirname/extname` | path components |
+| `join_path(a, b, …)` | portable path (OS separator) |
+| `mkdir/rm/cp/mv` | recursive dirs, copy, cross-fs move |
+| `ls(pat)` | dir entries — home-grown `*`/`?` glob |
+| `is_dir` | dir test |
+| `csv_read/csv_write` | CSV (quotes/`""`, opt. delim) → `list<list>` |
+| `run_cmd(exe, [args])` | spawn → `{out, err, code}` (no shell) |
+| `sh("cmd")` | same via the OS shell (`cmd /C` / `sh -c`) |
 | `date()/fmt_time(ts)` | ISO UTC `YYYY-MM-DD HH:MM:SSZ` |
-| `read_stdin()` | tout le flux stdin → str |
-| `pmap(f, xs)`/`pfilter` | map/filter sur le pool M2 — **ordre préservé** |
-| `retry(f, n[, delay])` | n tentatives ; `f` reçoit le n° d'essai |
-| `timeout(f, ms)` | deadline coopérative (appels + boucles + back-edges VM) — `sleep`/`run_cmd` interrompus (run_cmd tué) |
-| `memoize(f)` | closure emballée à cache (`Value::Closure(Memo)`) |
+| `read_stdin()` | whole stdin stream → str |
+| `pmap(f, xs)`/`pfilter` | map/filter on the M2 pool — **order preserved** |
+| `retry(f, n[, delay])` | n attempts; `f` receives the try number |
+| `timeout(f, ms)` | cooperative deadline (calls + loops + VM back-edges) — `sleep`/`run_cmd` interrupted (run_cmd killed) |
+| `memoize(f)` | cached closure wrapper (`Value::Closure(Memo)`) |
 | `http_get/http_post` | → `{code, body}` — `wininet.dll`/`libcurl` dlopen |
 
-## Permissions & filaire (M9.3)
+## Permissions & wired (M9.3)
 
-`has_permission(n)`/`ask_permission(n)` — routeur par OS :
-sur desktop, libre (`stockage`, `reseau`, `notifications`,
-`serial`, `usb`) → `true`, gatée (`camera`, `micro`, `gps`,
-`gps_background`, `bluetooth`) → `false` honnête ; permission
-inconnue → erreur nommée. Les lanceurs générés appellent
-l'API native de l'OS cible.
+`has_permission(n)`/`ask_permission(n)` — per-OS router:
+on desktop, free (`stockage`, `reseau`, `notifications`,
+`serial`, `usb`) → `true`, gated (`camera`, `micro`, `gps`,
+`gps_background`, `bluetooth`) → honest `false`; unknown
+permission → named error. Generated launchers call the
+target OS native API.
 
 `wired_open(port)` (`"COM3"`→`\\.\COM3`, `/dev/ttyUSB0`) →
-handle int ; `wired_write(h, s)`, `wired_read(h[, n])`,
-`wired_close(h)` — série/USB via les fichiers OS.
+int handle; `wired_write(h, s)`, `wired_read(h[, n])`,
+`wired_close(h)` — serial/USB through OS files.
 
-Cycle de vie : `def on_start()` est appelé par le lanceur avant
-le corps du module (`on_pause`/`on_resume` : lanceurs mobiles).
+Lifecycle: `def on_start()` is called by the launcher before
+the module body (`on_pause`/`on_resume`: mobile launchers).
 
 ## Packaging (M9)
 
-`juv build windows|linux|macos|android|ios [dir]` — lit
-`dir/app.juv` (bloc `app {}` littéral, zéro code exécuté),
-scanne le projet multi-langages (garde-fou collisions), génère
-`AndroidManifest.xml`/`Info.plist`, produit sur l'OS hôte un
-**exe auto-extractible** (payload `JUVAPP1` en queue lu au
-démarrage → extraction `.juvapp-<pid>/` → run). Mobile : projet
-gradle **complet** (`JuvActivity.java` : `requestPermissions`
-du manifeste, cycle de vie → hooks Juv, USB OTG `UsbManager`)
-ou `.app`+`AppDelegate.swift` générés — abstention nommée sans
-SDK/Xcode. `juv dev` : probe `adb` + message nommé.
+`juv build windows|linux|macos|android|ios [dir]` — reads
+`dir/app.juv` (literal `app {}` block, zero code executed),
+scans the multi-language project (collision guards), generates
+`AndroidManifest.xml`/`Info.plist`, produces on the host OS a
+**self-extracting exe** (`JUVAPP1` tail payload read at startup
+→ `.juvapp-<pid>/` extraction → run). Mobile: **complete** gradle
+project (`JuvActivity.java`: manifest `requestPermissions`,
+lifecycle → Juv hooks, USB OTG `UsbManager`) or generated
+`.app`+`AppDelegate.swift` — named abstention without SDK/Xcode.
+`juv dev`: `adb` probe + named message.
 
 ## Interop
 
 `foreign "lib|py:mod|node:mod|wasm:f|java:C|dotnet:C|ruby:…|php:…"
-: f(…) -> ty` — couches d'ABI : C-ABI, workers persistants,
-hôte wasm maison, JVM/.NET/BEAM. Marshalling : int/bool/float/
-str/list/struct-ptr ; `p` = pointeur brut transmis tel quel.
+: f(…) -> ty` — ABI layers: C-ABI, persistent workers,
+home-grown wasm host, JVM/.NET/BEAM. Marshalling: int/bool/float/
+str/list/struct-ptr; `p` = raw pointer passed through as-is.

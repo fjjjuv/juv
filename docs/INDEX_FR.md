@@ -7,23 +7,23 @@ versions françaises.
 
 ## Architecture (`docs/architecture/`)
 
-| Fichier | Contenu |
-|---|---|
-| `00-vision.md` | Vision et objectifs du langage |
-| `01-gsp.md` | Noyau GSP — modèle de graphe réactif |
-| `02-causal.md` | Modèle d'exécution causale/parallèle |
-| `03-interop.md` | Interop étrangère (Python/JS/FFI natif) |
-| `04-packaging-mobile-desktop.md` | Spec `juv build` — manifeste, permissions, pipelines apk/ipa/exe/ELF |
+| Fichier (FR) | EN | Contenu |
+|---|---|---|
+| `00-vision_FR.md` | `00-vision.md` | Vision et objectifs du langage |
+| `01-gsp_FR.md` | `01-gsp.md` | Noyau GSP — modèle de graphe réactif |
+| `02-causal_FR.md` | `02-causal.md` | Modèle d'exécution causale/parallèle |
+| `03-interop_FR.md` | `03-interop.md` | Interop étrangère (Python/JS/FFI natif) |
+| `04-packaging-mobile-desktop_FR.md` | `04-packaging-mobile-desktop.md` | Spec `juv build` — manifeste, permissions, pipelines apk/ipa/exe/ELF |
 
 ## API
 
-- `api/builtins.md` — référence complète des fonctions intégrées
-  (tableaux par catégorie : strings, listes, fichiers, DX,
-  permissions…).
+- `api/builtins_FR.md` (`builtins.md`) — référence complète des
+  fonctions intégrées (tableaux par catégorie : strings, listes,
+  fichiers, DX, permissions…).
 
 ## Spec du langage
 
-- `tmad/SPEC.md` — grammaire/spécification formelle.
+- `tmad/SPEC_FR.md` (`SPEC.md`) — grammaire/spécification formelle.
 
 ## Documents racine
 

@@ -7,22 +7,23 @@ counterparts.
 
 ## Architecture (`docs/architecture/`)
 
-| File | Content |
-|---|---|
-| `00-vision.md` | Language vision and goals |
-| `01-gsp.md` | GSP kernel — reactive graph model |
-| `02-causal.md` | Causal/parallel execution model |
-| `03-interop.md` | Foreign interop (Python/JS/native FFI) |
-| `04-packaging-mobile-desktop.md` | `juv build` spec — manifest, permissions, apk/ipa/exe/ELF pipelines |
+| File (EN) | FR | Content |
+|---|---|---|
+| `00-vision.md` | `00-vision_FR.md` | Language vision and goals |
+| `01-gsp.md` | `01-gsp_FR.md` | GSP kernel — reactive graph model |
+| `02-causal.md` | `02-causal_FR.md` | Causal/parallel execution model |
+| `03-interop.md` | `03-interop_FR.md` | Foreign interop (Python/JS/native FFI) |
+| `04-packaging-mobile-desktop.md` | `04-packaging-mobile-desktop_FR.md` | `juv build` spec — manifest, permissions, apk/ipa/exe/ELF pipelines |
 
 ## API
 
-- `api/builtins.md` — complete built-in function reference
-  (tables by category: strings, lists, files, DX, permissions…).
+- `api/builtins.md` (`builtins_FR.md`) — complete built-in
+  function reference (tables by category: strings, lists, files,
+  DX, permissions…).
 
 ## Language spec
 
-- `tmad/SPEC.md` — formal grammar/spec.
+- `tmad/SPEC.md` (`SPEC_FR.md`) — formal grammar/spec.
 
 ## Root documents
 

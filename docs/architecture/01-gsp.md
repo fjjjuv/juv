@@ -1,33 +1,33 @@
-# GSP — Graphe Sémantique Persistant
+# GSP — Persistent Semantic Graph
 
-## Représentation
+## Representation
 
-Un `Vec<Node>` + un `HashMap<NodeKind, NodeId>`. `intern(kind, line)` :
-si le kind existe déjà → retourne l'ancien NodeId, sinon push.
+A `Vec<Node>` + a `HashMap<NodeKind, NodeId>`. `intern(kind, line)`:
+if the kind already exists → returns the old NodeId, else push.
 
 ```
 source : a = n - 1 ; b = n - 1 ; c = n - 1
 GSP    : %1 Int(1) ; %2 Ident(n) ; %3 Binary{Sub, %2, %1}
-         Assign{a→%3}, Assign{b→%3}, Assign{c→%3}   ← 3 pointeurs, 1 nœud
+         Assign{a→%3}, Assign{b→%3}, Assign{c→%3}   ← 3 pointers, 1 node
 ```
 
-## Pourquoi c'est puissant
+## Why it's powerful
 
-- **Égalité structurelle = comparaison d'entiers** (NodeId == NodeId).
-- **Mémoire minimale** : les répétitions ne coûtent rien (stress test 4 :
-  2000 expressions identiques → quelques nœuds).
-- **Base de l'incrémentalité** : un fichier recompilé réutilise les nœuds
-  inchangés → cache parfait plus tard.
-- **Base de la saturation d'égalité (M3)** : les formes équivalentes se
-  grefferont sur les mêmes e-classes.
+- **Structural equality = integer comparison** (NodeId == NodeId).
+- **Minimal memory**: repetitions cost nothing (stress test 4:
+  2000 identical expressions → a few nodes).
+- **Incrementality base**: a recompiled file reuses unchanged
+  nodes → perfect caching later.
+- **Equality-saturation base (M3)**: equivalent forms will graft
+  onto the same e-classes.
 
-## Évolution
+## Roadmap
 
-- M1 ✔ DAG hash-consé en mémoire
-- M2 ✔ persistance **JUVG2** binaire maison (varints LEB128 — le
-  graphe survit entre sessions ; SQLite écarté : zéro-dépendance)
-- M3 ✔ e-classes v0 (union-find + congruence, extraction canonique,
-  budgets anti-explosion) — suite : coût appris (I-2)
-- M4 ✔ records `TRC|fn|sig` dans le `.gspdb` — traces persistées
-- Suite → nœuds-preuves et preuves accumulées (I-6), réduction de
-  graphe embarquée dans le Germe (I-7)
+- M1 ✔ in-memory hash-consed DAG
+- M2 ✔ **JUVG2** home-grown binary persistence (LEB128 varints —
+  the graph survives across sessions; SQLite rejected: zero-dep)
+- M3 ✔ e-classes v0 (union-find + congruence, canonical extraction,
+  anti-explosion budgets) — next: learned cost (I-2)
+- M4 ✔ `TRC|fn|sig` records in the `.gspdb` — persisted traces
+- Next → proof nodes and accumulated proofs (I-6), graph
+  reduction embedded in the Germe (I-7)
