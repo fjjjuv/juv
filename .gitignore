@@ -16,3 +16,6 @@ io_tmp.txt
 t_e2e/
 .juvbuild
 dist/
+
+# i18n migration helper scripts (session tooling)
+.i18n/
