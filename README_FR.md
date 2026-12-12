@@ -45,29 +45,29 @@ tout en mots simples.*
 
 ### Juv, c'est quoi ? En mots simples
 
-Juv est un **outil pour écrire des programmes**. Un programme,
-c'est juste une recette : une liste d'instructions que l'ordinateur
-suit à la lettre. Tu écris cette recette dans un fichier texte
-(une instruction par ligne, dans un langage qui ressemble à Python
-— l'un des plus faciles à lire), puis tu l'exécutes avec une seule
-commande : `juv run`.
+Juv est un **langage de programmation** — une notation texte pour
+dire à l'ordinateur quoi faire — plus l'outil qui l'exécute. On
+écrit un petit fichier texte, une instruction par ligne, dans une
+syntaxe proche de Python (la notation la plus lisible et répandue),
+puis on le lance avec une seule commande : `juv run`.
 
-Trois choses rendent Juv différent :
+Trois choses le distinguent :
 
-1. **C'est rapide.** Les langages simples sont en général lents.
-   Juv peut transformer ta recette dans le même genre de code que
-   produisent les langages rapides comme le C — ≈×150 plus vite
-   mesuré sur un test de calcul.
-2. **Il comprend d'autres langages.** Tu as déjà du code Python,
-   JavaScript, C ou Rust ? Juv peut l'utiliser directement au lieu
-   de te forcer à tout réécrire.
-3. **Il produit de vraies apps.** Une seule commande — `juv build` —
-   transforme un dossier en app installable pour Windows, Linux,
-   Android, iOS ou macOS. Rien d'autre à installer.
+1. **Il est rapide.** Les langages faciles d'accès sont en général
+   lents. Juv peut compiler le même fichier en code natif — ≈×150
+   plus vite mesuré que son interpréteur sur un test de calcul.
+2. **Il fonctionne avec l'existant.** Du code Python, JavaScript,
+   C ou Rust déjà écrit peut être utilisé directement, sans
+   réécriture.
+3. **Il produit de vraies applications.** Une seule commande —
+   `juv build` — transforme un dossier de projet en application
+   installable pour Windows, Linux, Android, iOS ou macOS, sans
+   configuration supplémentaire.
 
-Pas besoin d'être développeur pour commencer : le dossier
-`examples/` commence par `01-premiers-pas/` — de petits fichiers
-que tu peux lire, lancer et modifier en quelques minutes.
+Aucune base en programmation n'est requise pour l'essayer : le
+dossier `examples/` commence par `01-premiers-pas/`, de courts
+fichiers pensés pour être lus, lancés et modifiés en quelques
+minutes.
 
 ### Installer
 
@@ -106,10 +106,9 @@ Puis, dans un terminal ouvert dans ce dossier :
 juv run hello.juv
 ```
 
-Ça affiche `hello, juv`. `print` est la commande intégrée la plus
-simple — elle dit à l'ordinateur d'afficher du texte à l'écran.
-C'est toute la boucle : **écrire un fichier → `juv run` → voir
-le résultat**.
+Ça affiche `hello, juv`. `print` affiche du texte à l'écran — c'est
+l'ensemble du fonctionnement : **écrire un fichier → `juv run` →
+voir le résultat**.
 
 Quelques autres commandes utiles :
 

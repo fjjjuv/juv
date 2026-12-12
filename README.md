@@ -44,27 +44,27 @@ in plain words.*
 
 ### What is Juv, in plain words?
 
-Juv is a **tool for writing programs**. A program is just a recipe:
-a list of instructions the computer follows exactly. You write that
-recipe in a text file (one instruction per line, in a language that
-looks like Python — one of the easiest to read), then you run it
-with a single command: `juv run`.
+Juv is a **programming language** — a text notation for telling the
+computer what to do — plus the tool that runs it. You write a small
+text file, one instruction per line, in a syntax close to Python
+(the most widely-used readable notation), and run it with a single
+command: `juv run`.
 
-Three things make Juv different:
+Three things set it apart:
 
-1. **It's fast.** Simple languages are usually slow. Juv can turn
-   your recipe into the same kind of code fast languages like C
-   produce — measured ≈×150 faster on a number-crunching test.
-2. **It understands other languages.** Already have Python,
-   JavaScript, C or Rust code? Juv can use it directly instead of
-   making you rewrite everything.
-3. **It ships real apps.** One command — `juv build` — turns a
-   folder into an installable app for Windows, Linux, Android,
-   iOS or macOS. Nothing else to install.
+1. **It's fast.** Beginner-friendly languages are usually slow.
+   Juv can compile the same file into native code — measured
+   ≈×150 faster than its interpreter on a compute test.
+2. **It works with what you already have.** Existing Python,
+   JavaScript, C or Rust code can be used directly instead of
+   being rewritten.
+3. **It produces real applications.** One command — `juv build` —
+   turns a project folder into an installable app for Windows,
+   Linux, Android, iOS or macOS, with no additional setup.
 
-You don't need to be a developer to start: the `examples/` folder
-begins with `01-premiers-pas/` ("first steps") — short files you
-can read, run and tweak within minutes.
+No programming background is required to try it: the `examples/`
+folder starts with `01-premiers-pas/` ("first steps"), short files
+meant to be read, run and modified in minutes.
 
 ### Install
 
@@ -103,9 +103,8 @@ Then, in a terminal in that folder:
 juv run hello.juv
 ```
 
-It prints `hello, juv`. `print` is the simplest builtin command —
-it tells the computer to display text on screen. That's the whole
-loop: **write a file → `juv run` → see the result**.
+It prints `hello, juv`. `print` displays text on screen — that is
+the complete workflow: **write a file → `juv run` → see the result**.
 
 A few more commands you'll use:
 
