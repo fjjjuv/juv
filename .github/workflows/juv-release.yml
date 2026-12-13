@@ -1,7 +1,8 @@
 # Juv release — paquets d'installation pour TOUS les OS.
 # Déclenche : `git push origin v<tag>` ou Actions → Run workflow.
-# Les binaires sont attachés à la release du tag (privé : token GITHUB).
-# Windows : l'exe Inno est fabriqué localement (Inno Setup) puis uploadé.
+# Repo public → runners gratuits illimités (linux, windows, macos).
+# Windows : l'exe Inno est fabriqué localement (Inno Setup) puis uploadé ;
+# le job windows-*, lui, publie le binaire brut juv.exe.
 
 name: release-packages
 on:
@@ -50,6 +51,60 @@ jobs:
             dpkg-deb --build deb "pkg/juv_${VER#v}_${D}.deb"
             rm -rf deb juv
           done
+      - name: ensure release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release view "${VER}" >/dev/null 2>&1 || gh release create "${VER}" --verify-tag --generate-notes --title "Juv ${VER}"
+      - name: upload
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload "${VER}" pkg/* --clobber
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo build --release -p juv_cli
+      - name: ensure release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release view "${VER}" >/dev/null 2>&1 || gh release create "${VER}" --verify-tag --generate-notes --title "Juv ${VER}"
+      - name: upload
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload "${VER}" target/release/juv.exe --clobber
+
+  macos:
+    # macos-latest = Apple Silicon (arm64), macos-13 = Intel (x86_64).
+    # Runners macOS gratuits car repo public ; le SDK Apple est présent,
+    # cargo build --release suffit (binaire non signé).
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-latest
+            target: aarch64-apple-darwin
+            arch: arm64
+          - runner: macos-13
+            target: x86_64-apple-darwin
+            arch: x86_64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - run: cargo build --release -p juv_cli --target ${{ matrix.target }}
+      - name: package
+        run: |
+          mkdir -p pkg
+          cp "target/${{ matrix.target }}/release/juv" juv
+          tar -czf "pkg/juv-${VER#v}-macos-${{ matrix.arch }}.tar.gz" juv LICENSE README.md README_FR.md WIKI.md WIKI_FR.md
+      - name: ensure release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release view "${VER}" >/dev/null 2>&1 || gh release create "${VER}" --verify-tag --generate-notes --title "Juv ${VER}"
       - name: upload
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -78,7 +133,7 @@ jobs:
             https://api.github.com/gists/c4f857b160531867ff54364cb45ce685 \
             -d @/tmp/gist.json && echo "gist latest.json → $VER"
 
-  # Pas de job macOS : impossible à construire hors Mac (SDK Apple
-  # requis pour le link + codesign) et les runners macos-* sont trop
-  # lents/peu fiables ici. macOS = build depuis les sources
-  # (`cargo build --release`) — voir README/WIKI.
+  # macOS : job `macos` ci-dessus (macos-latest arm64 + macos-13 x86_64).
+  # Binaire non signé → Gatekeeper peut râler au 1er lancement ;
+  # contournement documenté : `xattr -d com.apple.quarantine juv`
+  # ou build depuis les sources (`cargo build --release`).
