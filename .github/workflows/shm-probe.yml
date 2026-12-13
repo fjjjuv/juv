@@ -1,4 +1,4 @@
-# Sonde jetable : shm cross-process sur macOS, marqueurs de progression.
+# Sonde jetable : shm cross-process sur macOS — C vs juv.
 name: shm-probe
 on:
   workflow_dispatch:
@@ -14,16 +14,39 @@ jobs:
         run: |
           JUV="$GITHUB_WORKSPACE/target/debug/juv"
           D=$(mktemp -d); cd "$D"
-          printf 'shm_init("t_xp", 32)\nprint("init-ok")\nshm_put("t_xp", 0, [100, 200])\nsleep(20000)\nprint("writer-done")\n' > w.juv
+          cat > opener.c <<'EOF'
+          #include <stdio.h>
+          #include <fcntl.h>
+          #include <errno.h>
+          #include <string.h>
+          #include <sys/mman.h>
+          #include <unistd.h>
+          int main() {
+            const char *n = "/juv_t_xp";
+            int fd = shm_open(n, O_RDWR, 0600);
+            printf("C shm_open: fd=%d errno=%d (%s)\n", fd, errno, strerror(errno));
+            if (fd >= 0) {
+              unsigned char *p = mmap(0, 64, PROT_READ|PROT_WRITE, MAP_SHARED, fd, 0);
+              printf("C mmap: %p errno=%d\n", (void*)p, errno);
+              if (p != MAP_FAILED) {
+                printf("magic=%08x cells=%llu\n", *(unsigned int*)p,
+                       *(unsigned long long*)(p+8));
+              }
+              close(fd);
+            }
+            return 0;
+          }
+          EOF
+          cc -o opener opener.c
+          printf 'shm_init("t_xp", 32)\nprint("init-ok")\nshm_put("t_xp", 0, [100, 200])\nsleep(20000)\n' > w.juv
           printf 'print(shm_getlist("t_xp", 0))\n' > r.juv
           "$JUV" run w.juv > w.out 2> w.err &
           WPID=$!
-          for T in 2 5 9; do
-            sleep $((T == 2 ? 2 : T - (T == 5 ? 2 : 5)))
-            echo "--- t+${T}s writer.out: $(cat w.out | tr '\n' '|')"
-            echo "--- t+${T}s reader:"
-            "$JUV" run r.juv || echo "reader exit=$?"
-          done
           sleep 3
-          echo "=== final writer out ==="; cat w.out; echo "=== writer err ==="; cat w.err
+          echo "--- C opener (cross-process):"
+          ./opener
+          echo "--- juv reader:"
+          "$JUV" run r.juv || echo "reader exit=$?"
+          sleep 1
+          echo "--- writer.out: $(cat w.out | tr '\n' '|')  writer.err: $(cat w.err | tr '\n' '|')"
           kill $WPID 2>/dev/null || true
