@@ -66,30 +66,32 @@ jobs:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
       - run: cargo build --release -p juv_cli
+      # pwsh par défaut sur windows-latest → bash pour les étapes gh
       - name: ensure release
+        shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: gh release view "${VER}" >/dev/null 2>&1 || gh release create "${VER}" --verify-tag --generate-notes --title "Juv ${VER}"
       - name: upload
+        shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: gh release upload "${VER}" target/release/juv.exe --clobber
 
   macos:
-    # macos-latest = Apple Silicon (arm64), macos-13 = Intel (x86_64).
-    # Runners macOS gratuits car repo public ; le SDK Apple est présent,
-    # cargo build --release suffit (binaire non signé).
+    # macos-latest (arm64) cross-compile aussi x86_64-apple-darwin :
+    # le SDK Apple est présent, pas besoin de runner Intel (macos-13
+    # retiré). Runners macOS gratuits car repo public ; binaire non
+    # signé → voir note Gatekeeper en bas de fichier.
     strategy:
       fail-fast: false
       matrix:
         include:
-          - runner: macos-latest
-            target: aarch64-apple-darwin
+          - target: aarch64-apple-darwin
             arch: arm64
-          - runner: macos-13
-            target: x86_64-apple-darwin
+          - target: x86_64-apple-darwin
             arch: x86_64
-    runs-on: ${{ matrix.runner }}
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
