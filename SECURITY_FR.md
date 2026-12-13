@@ -10,7 +10,10 @@
 | toute version antérieure | ❌ — mettre à jour d'abord |
 
 Seule la dernière release reçoit des correctifs ; le mécanisme de mise
-à jour (`juv update`) est le canal de patch.
+à jour (`juv update`) est le canal de patch. La version courante
+supportée est publiée en direct sur
+[`latest.json`](https://gist.github.com/fjjjuv/c4f857b160531867ff54364cb45ce685#file-latest-json)
+— le même JSON que lit l'updater.
 
 ## Signaler une vulnérabilité
 

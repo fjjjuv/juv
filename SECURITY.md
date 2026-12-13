@@ -10,7 +10,9 @@
 | anything older | ❌ — upgrade first |
 
 Only the newest release gets fixes; the updater (`juv update`) is the
-patch channel.
+patch channel. The current supported version is published live at
+[`latest.json`](https://gist.github.com/fjjjuv/c4f857b160531867ff54364cb45ce685#file-latest-json)
+— the same JSON the updater reads.
 
 ## Reporting a vulnerability
 
