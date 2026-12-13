@@ -188,17 +188,17 @@ Builtin groups (full reference: [docs/api/builtins.md](docs/api/builtins.md)):
 
 | Order | Project | Teaches |
 |---|---|---|
-| 1 | `01-premiers-pas/` | `hello`, `fib`, `calc` REPL, `features` tour |
-| 2 | `03-outil-cli/` | `wordcount` — a real CLI tool |
-| 3 | `04-api-client/` | `api_fetch` — HTTP + JSON + retry |
-| 4 | `06-data-pipeline/` | CSV ETL — read/aggregate/report/write |
-| 5 | `05-sitegen/` | static `.md` → `.html` site generator |
-| 6 | `02-parallele/` | `pmap`/`pfilter` — real parallel speedup |
-| 7 | `07-meta-langage/` | `mini_calc` — a mini-language in Juv |
-| 8 | `08-app-manifest/` | `app {}` → `juv build` packages |
+| 1 | [`01-premiers-pas/`](examples/01-premiers-pas) | `hello`, `fib`, `calc` REPL, `features` tour |
+| 2 | [`03-outil-cli/`](examples/03-outil-cli) | `wordcount` — a real CLI tool |
+| 3 | [`04-api-client/`](examples/04-api-client) | `api_fetch` — HTTP + JSON + retry |
+| 4 | [`06-data-pipeline/`](examples/06-data-pipeline) | CSV ETL — read/aggregate/report/write |
+| 5 | [`05-sitegen/`](examples/05-sitegen) | static `.md` → `.html` site generator |
+| 6 | [`02-parallele/`](examples/02-parallele) | `pmap`/`pfilter` — real parallel speedup |
+| 7 | [`07-meta-langage/`](examples/07-meta-langage) | `mini_calc` — a mini-language in Juv |
+| 8 | [`08-app-manifest/`](examples/08-app-manifest) | `app {}` → `juv build` packages |
 
-Whole-language coverage: `tests/golden/full.juv` (runs identically
-on all 3 engines). Speed suite: [bench/](bench/).
+Whole-language coverage: [`tests/golden/full.juv`](tests/golden/full.juv)
+(runs identically on all 3 engines). Speed suite: [bench/](bench/).
 
 ## 6. Build apps — `juv build`
 
@@ -315,9 +315,9 @@ shared with the IDE extension).
   anonymous.
 - Clean reinstall alternative: run the new Inno Setup installer —
   it upgrades in place (same AppId).
-- Release checklist (maintainer): bump `Cargo.toml` →
-  `sh installer/release.sh` — builds → tag → release → assets →
-  gist → reinstall, all automated.
+- Release checklist (maintainer): bump [Cargo.toml](Cargo.toml) →
+  run [installer/release.sh](installer/release.sh) — builds → tag →
+  release → assets → gist → reinstall, all automated.
 
 ## 11. Editor setup — `juv ide`
 
@@ -379,7 +379,7 @@ Rust workspace has no external crates; system tools (adb, javac)
 are only invoked when you build for their OS.
 
 **Why do my dicts use `=` and not `:`?** Juv chose `{"a" = 1}` —
-documented syntax, see `tests/golden/full.juv`.
+documented syntax, see [tests/golden/full.juv](tests/golden/full.juv).
 
 **macOS binary?** Build from source — Apple SDK is required for
 linking; no cross-build exists.
@@ -395,11 +395,11 @@ tests assert identical output on all engines; please report.
 
 - Files ≤150 lines · zero external deps · commits as `fjjjuv` only.
 - Every feature: unit + golden + stress test —
-  `cargo test --workspace` + `juv test tests/golden` (17/17).
+  `cargo test --workspace` + `juv test` [tests/golden](tests/golden) (17/17).
 - Workflow: [GOVERNANCE.md](GOVERNANCE.md) ·
   [CONTRIBUTING.md](CONTRIBUTING.md) · issues/PRs welcome;
-  PRs are checked by the Danger workflow (file size, tests, _FR
-  doc mirrors).
+  PRs are checked by the [Danger workflow](.github/workflows/danger.yml)
+  (file size, tests, `_FR` doc mirrors).
 - Docs: canonical English, `*_FR.md` mirrors —
   [docs/INDEX.md](docs/INDEX.md).
 

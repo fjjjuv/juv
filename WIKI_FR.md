@@ -190,17 +190,17 @@ Groupes de builtins (référence complète :
 
 | Ordre | Projet | Enseigne |
 |---|---|---|
-| 1 | `01-premiers-pas/` | `hello`, `fib`, `calc` REPL, tour `features` |
-| 2 | `03-outil-cli/` | `wordcount` — un vrai outil CLI |
-| 3 | `04-api-client/` | `api_fetch` — HTTP + JSON + retry |
-| 4 | `06-data-pipeline/` | ETL CSV — lire/agréger/rapport/écrire |
-| 5 | `05-sitegen/` | générateur de site statique `.md` → `.html` |
-| 6 | `02-parallele/` | `pmap`/`pfilter` — vrai gain parallèle |
-| 7 | `07-meta-langage/` | `mini_calc` — un mini-langage en Juv |
-| 8 | `08-app-manifest/` | `app {}` → paquets via `juv build` |
+| 1 | [`01-premiers-pas/`](examples/01-premiers-pas) | `hello`, `fib`, `calc` REPL, tour `features` |
+| 2 | [`03-outil-cli/`](examples/03-outil-cli) | `wordcount` — un vrai outil CLI |
+| 3 | [`04-api-client/`](examples/04-api-client) | `api_fetch` — HTTP + JSON + retry |
+| 4 | [`06-data-pipeline/`](examples/06-data-pipeline) | ETL CSV — lire/agréger/rapport/écrire |
+| 5 | [`05-sitegen/`](examples/05-sitegen) | générateur de site statique `.md` → `.html` |
+| 6 | [`02-parallele/`](examples/02-parallele) | `pmap`/`pfilter` — vrai gain parallèle |
+| 7 | [`07-meta-langage/`](examples/07-meta-langage) | `mini_calc` — un mini-langage en Juv |
+| 8 | [`08-app-manifest/`](examples/08-app-manifest) | `app {}` → paquets via `juv build` |
 
-Couverture du langage entier : `tests/golden/full.juv` (résultat
-identique sur les 3 moteurs). Suite de perfs : [bench/](bench/).
+Couverture du langage entier : [`tests/golden/full.juv`](tests/golden/full.juv)
+(résultat identique sur les 3 moteurs). Suite de perfs : [bench/](bench/).
 
 ## 6. Produire des apps — `juv build`
 
@@ -319,9 +319,9 @@ discrète si plus récent, jamais bloquant (cache :
   public c'est anonyme.
 - Alternative propre : lancer le nouvel installateur Inno Setup —
   il met à jour sur place (même AppId).
-- Checklist release (mainteneur) : bump `Cargo.toml` →
-  `sh installer/release.sh` — builds → tag → release → assets →
-  gist → réinstall, tout automatisé.
+- Checklist release (mainteneur) : bump [Cargo.toml](Cargo.toml) →
+  lance [installer/release.sh](installer/release.sh) — builds → tag →
+  release → assets → gist → réinstall, tout automatisé.
 
 ## 11. Configurer l'éditeur — `juv ide`
 
@@ -386,7 +386,7 @@ workspace Rust n'a aucune crate externe ; les outils système
 (adb, javac) ne sont invoqués que pour builder leur OS.
 
 **Pourquoi `=` et pas `:` dans les dicts ?** Juv a choisi
-`{"a" = 1}` — syntaxe documentée, voir `tests/golden/full.juv`.
+`{"a" = 1}` — syntaxe documentée, voir [tests/golden/full.juv](tests/golden/full.juv).
 
 **Binaire macOS ?** Build depuis les sources — le SDK Apple est
 requis pour le link ; aucun cross-build n'existe.
@@ -404,11 +404,11 @@ signale-le.
 - Fichiers ≤150 lignes · zéro dépendance externe · commits au nom
   de `fjjjuv` uniquement.
 - Chaque feature : test unitaire + golden + stress —
-  `cargo test --workspace` + `juv test tests/golden` (17/17).
+  `cargo test --workspace` + `juv test` [tests/golden](tests/golden) (17/17).
 - Workflow : [GOVERNANCE.md](GOVERNANCE.md) ·
   [CONTRIBUTING_FR.md](CONTRIBUTING_FR.md) · issues/PRs bienvenues ;
-  les PRs sont vérifiées par le workflow Danger (taille des
-  fichiers, tests, miroirs doc `_FR`).
+  les PRs sont vérifiées par le [workflow Danger](.github/workflows/danger.yml)
+  (taille des fichiers, tests, miroirs doc `_FR`).
 - Docs : anglais canonique, miroirs `*_FR.md` —
   [docs/INDEX_FR.md](docs/INDEX_FR.md).
 
