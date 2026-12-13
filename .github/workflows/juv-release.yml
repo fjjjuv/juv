@@ -100,9 +100,13 @@ jobs:
       - run: cargo build --release -p juv_cli --target ${{ matrix.target }}
       - name: package
         run: |
-          mkdir -p pkg
+          mkdir -p pkg payload
           cp "target/${{ matrix.target }}/release/juv" juv
           tar -czf "pkg/juv-${VER#v}-macos-${{ matrix.arch }}.tar.gz" juv LICENSE README.md README_FR.md WIKI.md WIKI_FR.md
+          cp juv payload/ && chmod +x payload/juv
+          pkgbuild --root payload --identifier com.exius.juv \
+            --version "${VER#v}" --install-location /usr/local/bin \
+            "pkg/juv-${VER#v}-macos-${{ matrix.arch }}.pkg"
       - name: ensure release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
