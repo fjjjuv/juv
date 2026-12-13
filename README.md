@@ -127,14 +127,14 @@ Eight documented mini-projects — `juv run examples/<dir>/<file>.juv`
 
 | Project | What it does |
 |---|---|
-| `01-premiers-pas/` | first steps — `hello`, `fib`, `calc` REPL, `features` tour |
-| `02-parallele/` | `pmap`/`pfilter` — real parallel speedup |
-| `03-outil-cli/` | `wordcount` — a real command-line tool |
-| `04-api-client/` | `api_fetch` — fetch data from a web API |
-| `05-sitegen/` | turns `.md` notes into a static `.html` site |
-| `06-data-pipeline/` | CSV processing — read/aggregate/report/write |
-| `07-meta-langage/` | `mini_calc` — a mini-language written in Juv |
-| `08-app-manifest/` | `app {}` → `juv build` native packages |
+| [`01-premiers-pas/`](examples/01-premiers-pas/) | first steps — `hello`, `fib`, `calc` REPL, `features` tour |
+| [`02-parallele/`](examples/02-parallele/) | `pmap`/`pfilter` — real parallel speedup |
+| [`03-outil-cli/`](examples/03-outil-cli/) | `wordcount` — a real command-line tool |
+| [`04-api-client/`](examples/04-api-client/) | `api_fetch` — fetch data from a web API |
+| [`05-sitegen/`](examples/05-sitegen/) | turns `.md` notes into a static `.html` site |
+| [`06-data-pipeline/`](examples/06-data-pipeline/) | CSV processing — read/aggregate/report/write |
+| [`07-meta-langage/`](examples/07-meta-langage/) | `mini_calc` — a mini-language written in Juv |
+| [`08-app-manifest/`](examples/08-app-manifest/) | `app {}` → `juv build` native packages |
 
 <p align="right"><a href="#top">⌃ back to top</a></p>
 
