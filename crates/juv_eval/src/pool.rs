@@ -44,7 +44,7 @@ fn pool() -> &'static Pool {
             let rx = rx.clone();
             let h = std::thread::Builder::new()
                 // same stack as the main eval thread (recursion)
-                .stack_size(128 * 1024 * 1024)
+                .stack_size(512 * 1024 * 1024)
                 .spawn(move || loop {
                     let job = rx.lock().unwrap().recv();
                     match job {

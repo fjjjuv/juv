@@ -45,7 +45,7 @@ pub fn run_module(g: &Graph, root: NodeId) -> Result<(), EvalError> {
     let g = &*g;
     std::thread::scope(|s| {
         std::thread::Builder::new()
-            .stack_size(128 * 1024 * 1024)
+            .stack_size(512 * 1024 * 1024)
             .spawn_scoped(s, || run_module_inner(g, root, &crate::rt::Rt::new()))
             .expect("spawn évaluateur")
             .join()
@@ -84,12 +84,12 @@ pub fn run_module_at(
         // native registries under Mutex). Armed only if `.gspdb`.
         if crate::traces::proofs_on() && crate::cgen_hot::armed() {
             std::thread::Builder::new()
-                .stack_size(64 * 1024 * 1024)
+                .stack_size(256 * 1024 * 1024)
                 .spawn_scoped(s, || crate::cgen_hot::watch(g))
                 .expect("spawn watcher cristal");
         }
         let r = std::thread::Builder::new()
-            .stack_size(128 * 1024 * 1024)
+            .stack_size(512 * 1024 * 1024)
             .spawn_scoped(s, || run_module_inner(g, root, rt))
             .expect("spawn évaluateur")
             .join()
@@ -874,7 +874,9 @@ fn run_unpack(
 }
 
 /// Max nested call depth per thread.
-/// (The module runs on a 128 MiB-stack thread — see run_module.
+/// (The module runs on a 512 MiB-stack thread — see run_module.
+/// arm64-debug frames are ~2-3× fatter than x86_64: 128 MiB
+/// overflowed before the 5000-depth guard on macOS runners.)
 /// In debug, eval frames are fat: ~5-8 KiB/level.)
 #[cfg(debug_assertions)]
 const MAX_DEPTH: u32 = 5000;

@@ -36,7 +36,7 @@ impl AppSession {
         let (tx, rx) = mpsc::channel::<String>();
         let (bt, br) = mpsc::channel::<Result<(), EvalError>>();
         thread::Builder::new()
-            .stack_size(128 * 1024 * 1024)
+            .stack_size(512 * 1024 * 1024)
             .spawn(move || match app_boot(&dir, &main) {
                 Ok((ctx, env)) => {
                     let _ = bt.send(Ok(()));
