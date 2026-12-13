@@ -16,6 +16,8 @@
 ![core](https://img.shields.io/badge/core-Rust-orange)
 ![deps](https://img.shields.io/badge/deps-0-brightgreen)
 
+> 🌐 **Site officiel : [juv.exiuslab.com](https://juv.exiuslab.com)** — documentation interactive avec recherche, exemples guidés et téléchargements · un projet [Exius Lab](https://exiuslab.com)
+
 <details>
 <summary><b>📑 Sommaire</b> — cliquer pour déplier · débutant → <b>Pour tous</b> · développeur → <b>Pour les développeurs</b></summary>
 
@@ -70,6 +72,8 @@ fichiers pensés pour être lus, lancés et modifiés en quelques
 minutes.
 
 ### Installer
+
+📥 Tu préfères une installation guidée ? Tout est sur le **[site officiel](https://juv.exiuslab.com/installer)** — une page par OS.
 
 **[📦 Releases](https://github.com/fjjjuv/juv/releases)** — un
 paquet par OS, clique pour télécharger :
@@ -248,6 +252,7 @@ workflow.
 
 ### Documentation
 
+- **[🌐 juv.exiuslab.com/docs](https://juv.exiuslab.com/docs)** — doc interactive : recherche, ancres, FR/EN
 - **[WIKI_FR.md](WIKI_FR.md)** / [WIKI.md](WIKI.md) — guide complet + dépannage
 - **[docs/INDEX_FR.md](docs/INDEX_FR.md)** — carte complète de la doc
 - [docs/api/builtins_FR.md](docs/api/builtins_FR.md) — référence des builtins

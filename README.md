@@ -15,6 +15,8 @@
 ![core](https://img.shields.io/badge/core-Rust-orange)
 ![deps](https://img.shields.io/badge/deps-0-brightgreen)
 
+> 🌐 **Official website: [juv.exiuslab.com](https://juv.exiuslab.com)** — interactive docs with search, guided examples and downloads · a project by [Exius Lab](https://exiuslab.com)
+
 <details>
 <summary><b>📑 Contents</b> — click to expand · new here → <b>For everyone</b> · developer → <b>For developers</b></summary>
 
@@ -67,6 +69,8 @@ folder starts with `01-premiers-pas/` ("first steps"), short files
 meant to be read, run and modified in minutes.
 
 ### Install
+
+📥 Prefer a guided install? Everything is on the **[official site](https://juv.exiuslab.com/installer)** — one page per OS.
 
 **[📦 Releases](https://github.com/fjjjuv/juv/releases)** — one
 package per OS, click to download:
@@ -239,6 +243,7 @@ every feature ships with unit + golden + stress tests. See
 
 ### Documentation
 
+- **[🌐 juv.exiuslab.com/docs](https://juv.exiuslab.com/docs)** — interactive docs: search, anchors, FR/EN
 - **[WIKI.md](WIKI.md)** / [WIKI_FR.md](WIKI_FR.md) — full guide + troubleshooting
 - **[docs/INDEX.md](docs/INDEX.md)** — complete documentation map
 - [docs/api/builtins.md](docs/api/builtins.md) — builtin reference
