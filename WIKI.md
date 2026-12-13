@@ -1,112 +1,207 @@
+<a id="top"></a>
+
 # Juv Wiki — complete guide & troubleshooting
 
 **English** · [Français](WIKI_FR.md) · [README](README.md) · [Docs index](docs/INDEX.md)
 
-Everything you need to install, run, build apps, set up your editor,
-and fix every known issue — nothing else to download.
+Everything needed to install, run, build apps, set up the editor,
+switch languages and fix every known issue — nothing else to
+download, no runtime to install.
 
----
+<details>
+<summary><b>📑 Contents</b> — click to expand</summary>
 
-## 1. Install & run
+1. [Install & first run](#1-install--first-run)
+2. [Everyday commands](#2-everyday-commands)
+3. [Display language — `juv lang`](#3-display-language--juv-lang)
+4. [Writing programs — cheat-sheet](#4-writing-programs--cheat-sheet)
+5. [Examples & learning path](#5-examples--learning-path)
+6. [Build apps — `juv build`](#6-build-apps--juv-build)
+7. [Interop — ingest & foreign](#7-interop--ingest--foreign)
+8. [Inspection & advanced commands](#8-inspection--advanced-commands)
+9. [Environment variables & files](#9-environment-variables--files)
+10. [Keeping Juv up to date](#10-keeping-juv-up-to-date)
+11. [Editor setup — `juv ide`](#11-editor-setup--juv-ide)
+12. [Troubleshooting](#12-troubleshooting)
+13. [FAQ](#13-faq)
+14. [Contributing & repo hygiene](#14-contributing--repo-hygiene)
+</details>
 
-One installer per OS — all on the Releases page:
+## 1. Install & first run
+
+### 1.1 Packages — one per OS on the [Releases page](https://github.com/fjjjuv/juv/releases)
 
 | OS | Package | How |
 |---|---|---|
-| Windows | `Juv-Setup-0.1.5.exe` | GUI wizard (license → PATH → IDE setup) |
-| Windows | `juv.exe` | standalone binary, zero install |
-| Linux | `juv-0.1.5-linux-x86_64.tar.gz` / `-aarch64` | `tar -xzf` + `sh install.sh` |
+| Windows | `Juv-Setup-0.1.5.exe` | GUI wizard — license → PATH → IDE setup, everything checked by default |
+| Windows | `juv.exe` | standalone binary, zero install — drop it anywhere and run it |
+| Linux x86_64 | `juv-0.1.5-linux-x86_64.run` | `sh juv-*.run` → `~/.local/bin` + PATH |
+| Linux ARM64 | `juv-0.1.5-linux-aarch64.run` | same — Raspberry Pi, ARM servers |
 | Debian/Ubuntu | `juv_0.1.5_amd64.deb` / `_arm64.deb` | `sudo dpkg -i` → `juv` in `/usr/local/bin` |
+| Linux (archives) | `juv-*-linux-*.tar.gz` + `install.sh` | `tar -xzf` then `sh install.sh` — rustup/deno style |
 | macOS | — | no prebuilt package: build from source (`cargo build --release`) — needs the Apple SDK |
 
-`install.sh` is the universal POSIX installer (Linux): 
-extracts `juv` to `~/.local/bin` and writes PATH into
-`.profile`/`.bashrc`/`.zshrc` — like rustup/deno. `.deb` is a real
-package (postinst symlinks `/usr/bin/juv`). The release workflow
-`.github/workflows/juv-release.yml` builds linux packages on
-tag push / manual run and uploads every asset.
+`install.sh` extracts `juv` to `~/.local/bin` and writes PATH into
+`.profile`/`.bashrc`/`.zshrc` — idempotent, re-runnable.
+`.deb` is a real package (postinst symlinks `/usr/bin/juv`).
+The Inno installer adds `juv` to the user PATH, broadcasts
+`WM_SETTINGCHANGE`, runs `juv ide` and drops `examples\`.
 
-**No runtime, no deps** needed to run `.juv` programs. Rebuild the
-Windows installer: `ISCC.exe installer/juv.iss` → `dist/`; `.deb`:
-`sh installer/mk_deb.sh <juv> amd64` (works on Windows — `ar`+`tar`).
+**No runtime, no dependencies** are needed to run `.juv` programs —
+the binary is fully self-contained.
+
+### 1.2 Verify & first commands
 
 ```bash
-juv run file.juv           # default VM engine
-juv run --seq file.juv     # sequential engine
-juv run --no-vm file.juv   # tree-walk engine
-juv repl                   # interactive loop
-juv test tests/golden      # 17 golden suites
-juv update                 # check for a newer release
-juv update --apply         # download & swap juv.exe in place
+juv --version
+juv run hello.juv            # default VM engine
+juv repl                     # interactive loop — try expressions live
+juv test tests/golden        # 17 golden e2e suites (repo checkout)
+juv update                   # check for a newer release
 ```
 
-### What Juv does on its own — zero manual steps
+### 1.3 What Juv does on its own — zero manual steps
 
 | Trigger | Juv handles automatically |
 |---|---|
-| Inno installer | adds to user **PATH** + broadcasts `WM_SETTINGCHANGE`, runs `juv ide`, drops `examples\` |
-| `install.sh` | detects OS + arch → `~/.local/bin/juv` + PATH line in `.profile`/`.bashrc`/`.zshrc` (idempotent) |
-| `juv ide` | installs the extension in **every detected IDE** (Devin/VS Code/Windsurf/Cursor/VSCodium) **without touching any global setting** — `juv ide --remove` uninstalls it **and** strips the legacy `"workbench.iconTheme": "juv-icons"` left by older versions |
-| `juv run` (≤1×/24 h) | silent version check via the public gist → one yellow line if newer; flag `~/.juv/update.flag` shared with the IDE extension |
-| `juv build android` | cmdtools + platform + build-tools + NDK → `~/.juvsdk` ; **JDK Temurin 21** → `~/.juvsdk/jdk` ; `rustup target add aarch64-linux-android` |
-| `juv build linux` | `rustup target add` musl x86_64 **+** aarch64 auto |
-| `juv test` | every run enriches `<f>.gspdb` — the crystal learns real signatures, next `run` compiles natively |
+| Inno installer | user **PATH** + `WM_SETTINGCHANGE` broadcast, `juv ide`, `examples\` |
+| `install.sh` | OS+arch detection → `~/.local/bin/juv` + PATH lines (idempotent) |
+| `juv ide` | extension in **every detected IDE** — no global setting touched |
+| `juv run` (≤1×/24 h) | silent version check → one line if newer; flag `~/.juv/update.flag` shared with the IDE |
+| `juv build android` | cmdtools + platform + build-tools + NDK + JDK Temurin 21 → `~/.juvsdk`; `rustup target add aarch64-linux-android` |
+| `juv build linux` | `rustup target add` musl x86_64 **+** aarch64 automatically |
+| `juv test` / `juv run` | every run enriches `<f>.gspdb` — the crystal learns real signatures, next `run` compiles natively |
 
-### Keeping Juv up to date
+### 1.4 Uninstall
 
-`juv update` reads `latest.json` from a **public gist** (the repo stays
-private — only the version banner is public). Once every 24 h, `juv run`
-also checks silently and prints one discreet line if a release is newer —
-never blocking (cache: `~/.juv/update.flag`).
+- **Windows**: *Settings → Apps* → Juv (the uninstaller also calls
+  `juv ide --remove` to strip the IDE extension).
+- **Linux `.run`/`tar.gz`**: delete `~/.local/bin/juv` and the PATH
+  line added to your shell profile.
+- **`.deb`**: `sudo dpkg -r juv`.
+- Optional leftovers: `~/.juv/` (config + update flag) and
+  `~/.juvsdk/` (Android/JDK toolchain).
 
-- `juv update --apply` downloads the new `juv.exe` and replaces the
-  running binary atomically (old one kept as `juv.old.exe`, rollback on
-  failure). On a private repo the download authenticates with your
-  `git` credential-manager token.
-- Prefer a clean reinstall? The Inno Setup installer of the new release
-  upgrades in place (same AppId).
+## 2. Everyday commands
 
-## 2. Editor setup — `juv ide`
+The five commands a user actually needs:
+
+| Command | What it does |
+|---|---|
+| `juv run <file.juv>` | executes the program — bytecode VM by default |
+| `juv repl` | interactive loop: type an expression, see the result |
+| `juv test <dir>` | runs golden tests under a directory |
+| `juv update [--apply]` | checks (+ downloads & swaps) the latest release |
+| `juv ide` | installs syntax + icon in every detected IDE |
+
+`juv run` flags:
+
+| Flag | Effect |
+|---|---|
+| `--seq` | forces sequential evaluation (no parallelism) |
+| `--par=N` | parallelism budget = N slots |
+| `--no-vm` | tree-walking interpreter instead of the VM |
+| `--opt` | runs the optimized graph |
+| `--crystal` / `--no-crystal` | force/disable native recompilation of hot code |
+| `--time` | prints execution time |
+
+## 3. Display language — `juv lang`
+
+All CLI messages and **runtime errors** are in **English by
+default**; French is fully available.
+
+| Way | Scope | Example |
+|---|---|---|
+| `juv lang fr` | persistent — writes `~/.juv/config` | every future command |
+| `juv lang en` | persistent — switches back | — |
+| `juv lang` | shows the current language + config path | `juv lang: en` |
+| `JUV_LANG=fr` env var | one shell/process | `JUV_LANG=fr juv run x.juv` |
+| `LANG`/`LC_*` | fallback detection | `fr_FR` locale → French |
+
+Priority: **`JUV_LANG` > `~/.juv/config` (`lang`) > `LANG`/`LC_*`
+> English**. The same setting covers runtime errors in `juv_rt`
+and `juv_eval`:
 
 ```bash
-juv ide        # installs icon+syntax into every detected IDE
+$ juv run prog.juv
+error: line 0: n_dot: different sizes
+
+$ JUV_LANG=fr juv run prog.juv
+erreur: ligne 0: n_dot : tailles différentes
 ```
 
-Detects `.vscode`, `.windsurf`, `.devin`, `.cursor`, `.vscodium`,
-`.vscode-oss`, `.windsurf-next` — extension files are embedded in
-the binary, zero download. `juv ide` **never writes to
-`settings.json`** — the `.juv` file icon comes from
-`languages[].icon` and works with any icon theme;
-`juv ide --remove` uninstalls from every IDE **and** strips a
-leftover `"workbench.iconTheme": "juv-icons"` (the Inno
-uninstaller calls it too). Want a dedicated explorer icon?
-Associate `*.juv` in a complete icon theme, e.g. Material Icon
-Theme:
+The config file `~/.juv/config` is plain `key = "value"` lines and
+survives upgrades; `juv lang` shows its path.
 
-```json
-"material-icon-theme.files.associations": {
-  "*.juv": "../../icons/juv-icon.svg"
-}
+## 4. Writing programs — cheat-sheet
+
+```juv
+def fib(n):
+    if n < 2: n
+    else: fib(n-1) + fib(n-2)      # implicit return — no `return` needed
+
+x = 10 ; mut count = 0           # `mut` = mutable variable
+l = [1, 2, 3] ; d = {"a" = 1}    # list + dict (`=` inside dicts)
+for k, v in d: print(k, v)
+if "a" in d: print("found")
+s = f"fib(10) = {fib(10)}"       # f-strings
+
+class Point:
+    def init(self, x, y):
+        self.x = x ; self.y = y
+
+match cmd:
+    case ["add", a, b]: print(a + b)
+    case _: print("?")
+
+try: risky()
+except e: print("caught", e)
+finally: print("always")
+
+seq [ slow(), print("after") ]   # seq = the ONLY ordering keyword
+                                 # everything else may run parallel
 ```
 
-Only step left:
+Builtin groups (full reference: [docs/api/builtins.md](docs/api/builtins.md)):
 
-`Ctrl+Shift+P` → `Developer: Reload Window`
+| Group | Builtins |
+|---|---|
+| Core | `print input len range enumerate zip sorted str int float type list` |
+| Lists/dicts | `push pop get del at has keys values items` |
+| Strings | `upper lower split strip replace startswith endswith find count` |
+| HOF | `map filter reduce any all sum min max abs reverse join` |
+| Files | `read/write`, `basename dirname extname join_path mkdir rm cp mv ls is_dir csv_read csv_write` |
+| System | `run_cmd sh date fmt_time read_stdin now clock sleep` |
+| Network | `http_get http_post` → `{code, body}` |
+| Robustness | `retry timeout memoize pmap pfilter` |
+| Sets | `add discard union inter diff` |
+| GPU/tensors | `n_*` family, `gpu_probe gpu_device` |
+| Permissions | `has_permission ask_permission` + `wired_open/read/write/close` |
+| Lifecycle hooks | `on_start on_pause on_resume on_usb` |
 
-A **▶ Run button** appears in the editor title bar on any `.juv`
-(and in the explorer right-click) — one click saves the file and
-runs `juv run <file>` in a built-in terminal, like the Python
-extension. Command id: `juv.run`.
+## 5. Examples & learning path
 
-The extension also checks for Juv updates **once a day** when a `.juv`
-file opens — same shared flag `~/.juv/update.flag` as the CLI, so a
-day's check serves both. If a newer release exists it proposes
-« Mettre à jour » → runs `juv update --apply` in a terminal (or opens
-the release page when `juv` isn't on PATH).
+`juv run examples/<dir>/<file>.juv` — index + READMEs:
+[examples/](examples/).
 
-## 3. Build apps — `juv build <target>`
+| Order | Project | Teaches |
+|---|---|---|
+| 1 | `01-premiers-pas/` | `hello`, `fib`, `calc` REPL, `features` tour |
+| 2 | `03-outil-cli/` | `wordcount` — a real CLI tool |
+| 3 | `04-api-client/` | `api_fetch` — HTTP + JSON + retry |
+| 4 | `06-data-pipeline/` | CSV ETL — read/aggregate/report/write |
+| 5 | `05-sitegen/` | static `.md` → `.html` site generator |
+| 6 | `02-parallele/` | `pmap`/`pfilter` — real parallel speedup |
+| 7 | `07-meta-langage/` | `mini_calc` — a mini-language in Juv |
+| 8 | `08-app-manifest/` | `app {}` → `juv build` packages |
 
-Needs `app.juv` in the app dir (syntax: `key = value`):
+Whole-language coverage: `tests/golden/full.juv` (runs identically
+on all 3 engines). Speed suite: [bench/](bench/).
+
+## 6. Build apps — `juv build`
+
+`juv build <target> [dir]` reads `dir/app.juv` — a literal `app {}`
+block evaluated in a sandbox (no code executed):
 
 ```juv
 app {
@@ -114,59 +209,196 @@ app {
     id = "com.juv.calc"
     version = "1.0"
     main = "src/main.juv"
-    ui = "native"
-    perms = ["network", "storage"]
+    ui = "native"                          # web | native
+    perms = ["reseau", "stockage"]
+    wired = ["usb", "serial"]
+    lifecycle = ["on_start"]
 }
 ```
 
 | Command | Produces | Needs |
 |---|---|---|
 | `juv build windows` | self-extracting `.exe` | nothing |
-| `juv build linux` | musl ELF x86_64 **+** aarch64 | rustup musl targets |
-| `juv build android` | signed `.apk` **+** `.xapk` | JDK (Temurin 21) + SDK/NDK + rust target all auto → `~/.juvsdk` |
-| `juv build ios` | unsigned `.ipa` + CI workflow | signed `.ipa` via free `macos-14` GitHub runner |
+| `juv build linux` | static musl ELF x86_64 **+** aarch64 | rustup musl targets (auto-added) |
+| `juv build android` | **signed** `.apk` + `.xapk` | JDK + SDK/NDK + rust target — all auto → `~/.juvsdk` |
+| `juv build ios` | unsigned `.ipa` + generated `juv-ios.yml` workflow | signed `.ipa` on a Mac or a `macos-*` runner |
+| `juv build macos` | named abstention | run it on a Mac (Apple SDK) |
 
-App can live in **any folder** — the juv workspace is auto-detected
-from the binary location (`JUV_WS` env var overrides).
+- **Permission names are API names** (fixed): `stockage`, `reseau`,
+  `notifications`, `serial`, `usb`, `camera`, `micro`, `gps`,
+  `gps_background`, `bluetooth`. Dict form `{"camera" = "message"}`
+  sets the iOS/macOS usage text.
+- The app folder can live **anywhere** — the juv workspace is
+  auto-detected from the binary; `JUV_WS` overrides.
+- `juv dev` pushes + runs on a USB-plugged Android device (`adb`
+  required) with logs filtered to the process.
+- Incremental cache `.juvbuild/` — unchanged sources are never
+  recompiled.
 
-## 4. Language cheat-sheet
+Deep spec: [docs/architecture/04-packaging-mobile-desktop.md](docs/architecture/04-packaging-mobile-desktop.md).
 
-`def f(x):` · `mut x` · `lambda x: expr` · implicit return ·
-`match x: case [a,"+",b]:` · `try:/except e:/finally:` · `raise` ·
-f-strings `f"{expr}"` · `class P: def init(self,...)` ·
-`x in d`, `len(x)`, `for k,v in d:`
+## 7. Interop — ingest & foreign
 
-DX builtins (one call = one masked task): `basename dirname extname
-join_path mkdir rm cp mv ls is_dir csv_read csv_write` ·
-`pmap pfilter retry timeout memoize` · `run_cmd sh date fmt_time
-read_stdin` · `http_get http_post` · `jparse jstr` ·
-`has_permission ask_permission` · `wired_open/read/write/close` ·
-hooks `on_start on_pause on_resume on_usb`.
+Two doors into other languages — details in
+[docs/architecture/03-interop.md](docs/architecture/03-interop.md):
 
-## 5. Troubleshooting — every known issue + fix
+**`foreign`** calls foreign code *from* Juv:
+
+```juv
+foreign "python:math": sqrt(x) -> float
+foreign "kernel32.dll": GetTickCount() -> int
+foreign "file.wasm": f(a) -> int
+```
+
+Prefixes: C-ABI libs (`.dll`/`.so`), `python:`, `node:` (living
+worker processes), `wasm:` (built-in host), `java:`, `dotnet:`,
+`ruby:`, `php:`… Marshalling: int/bool/float/str/list/struct-ptr.
+
+**`juv ingest`** lowers foreign *source* into Juv (X1):
+
+```bash
+juv ingest script.py        # writes script.juv
+juv ingest --run script.py  # lower + run in one step
+```
+
+Supported front-ends: Python (full stdlib parity), JavaScript
+(v1→v18), Lua, C, Rust, Julia, R, Elixir.
+
+## 8. Inspection & advanced commands
+
+For contributors and the curious — each shows one internal stage:
+
+| Command | Shows |
+|---|---|
+| `juv lex <file>` | the token stream (lexer output) |
+| `juv graph <file>` | the deduplicated semantic graph (GSP) |
+| `juv opt <file>` | the graph after optimization passes |
+| `juv poly <file>` | polyhedral IR: loop nests + dependencies |
+| `juv bytecode <file>` | the VM opcode listing |
+| `juv trace <file>` | run + execution traces → `.gspdb` (binary JUVG2) |
+| `juv trace --text <file>` | same, human-readable JUVG1 format |
+| `juv trace --vm <file>` | VM-level trace |
+| `juv germe <file>` | writes `<file>.juvgerm` — portable seed (I-7) |
+| `juv eclore <file.juvgerm>` | hatches the seed → per-CPU crystal |
+| `juv metrics <file>` | run + peak RSS/CPU report |
+
+## 9. Environment variables & files
+
+| Variable / path | Effect |
+|---|---|
+| `JUV_LANG` | display language `en`/`fr` (overrides config) |
+| `JUV_WS` | workspace root override (build/ingest internals) |
+| `JUV_GPU` | `off`, or whitelist `vulkan`,`cuda`,`metal`,`opencl` (comma list) |
+| `JUV_GPUDEBUG=1` | prints the GPU backend probe |
+| `JUV_AST` / `JUV_VMDUMP` / `JUV_CG_DEBUG` | debug dumps (dev) |
+| `JUV_INGEST_PY` | Python interpreter override for ingest tests |
+| `JUV_JAVA_CP` | extra classpath for `java:` foreign calls |
+| `~/.juv/config` | persistent settings (`lang = "fr"`…) — survives upgrades |
+| `~/.juv/update.flag` | shared once-a-day update-check flag (CLI + IDE) |
+| `~/.juvsdk/` | auto-installed Android SDK/NDK/JDK + musl compat stubs |
+| `<file>.gspdb` | persisted graph + learned traces (crystal) — safe to delete |
+
+## 10. Keeping Juv up to date
+
+`juv update` reads `latest.json` from a **public gist**
+([live version](https://gist.github.com/fjjjuv/c4f857b160531867ff54364cb45ce685#file-latest-json)).
+Once every 24 h, `juv run` also checks silently — one discreet
+line if newer, never blocking (cache: `~/.juv/update.flag`,
+shared with the IDE extension).
+
+- `juv update --apply` / `juv upgrade`: downloads `juv.exe` and
+  swaps it atomically — the old binary is kept as `juv.old.exe`
+  (rollback on failure). On a private repo the download falls back
+  to your `git` credential-manager token; on a public repo it's
+  anonymous.
+- Clean reinstall alternative: run the new Inno Setup installer —
+  it upgrades in place (same AppId).
+- Release checklist (maintainer): bump `Cargo.toml` →
+  `sh installer/release.sh` — builds → tag → release → assets →
+  gist → reinstall, all automated.
+
+## 11. Editor setup — `juv ide`
+
+```bash
+juv ide            # installs icon+syntax into every detected IDE
+juv ide --remove   # uninstalls everywhere + strips legacy iconTheme
+```
+
+Detects `.vscode`, `.windsurf`, `.devin`, `.cursor`, `.vscodium`,
+`.vscode-oss`, `.windsurf-next`. Extension files are embedded in
+the binary — zero download. `juv ide` **never writes
+`settings.json`**: the `.juv` icon comes from `languages[].icon`
+and works with any icon theme. For a dedicated *explorer* icon,
+associate `*.juv` in a full icon theme (e.g. Material Icon Theme).
+
+Last step: `Ctrl+Shift+P` → `Developer: Reload Window`.
+
+A **▶ Run button** appears in the editor title bar on `.juv` files
+(and in the explorer right-click): saves + runs `juv run <file>`
+in an integrated terminal. Command id: `juv.run`. The extension
+also checks for Juv updates once a day via the shared flag and can
+run `juv update --apply` itself.
+
+## 12. Troubleshooting
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| `unreadable — app.juv requis` | not in app dir | cd into the folder containing `app.juv` |
-| `manifeste: '=' attendu` | manifest syntax | use `name = "x"` (with `=`), not `name "x"` |
-| `cargo could not find Cargo.toml` | build run from app dir | fixed — workspace auto-detected; else set `JUV_WS` |
+| `unreadable — app.juv requis` | not in an app dir | `cd` into the folder containing `app.juv` |
+| `manifeste: '=' attendu` | manifest syntax | `name = "x"` (with `=`), not `name "x"` |
+| `cargo could not find Cargo.toml` | build from an app dir | workspace auto-detected now — else set `JUV_WS` |
+| errors in English, want French | default language | `juv lang fr` or `JUV_LANG=fr` |
+| `unknown permission 'x'` | typo in `perms`/`wired` | valid names: `stockage reseau notifications serial usb camera micro gps gps_background bluetooth` |
+| `adb` not found (`juv dev`) | platform-tools missing | `~/.juvsdk` installs them via sdkmanager |
+| `libcurl`/`wininet` error on `http_*` | HTTP backend missing | Linux: install libcurl; Windows: built-in |
+| GPU ignored / wrong backend | env selection | `JUV_GPU=vulkan` (or `off`); `JUV_GPUDEBUG=1` shows the probe |
+| `Accès refusé` on rebuild | old `juv.exe` still running | `taskkill //PID <pid> //F` (Windows) |
+| no `.juv` icon in IDE | extension not installed | `juv ide` + Reload Window; explorer icon → `*.juv` association in an icon theme |
+| `juv update` can't download | private repo, no token | public repo → anonymous works; else `git credential` token needed |
+| `.ipa` unsigned | `codesign`/Xcode absent | expected — run generated `juv-ios.yml` on a `macos-*` runner |
+| stale `update.flag` → no check | 24 h throttle | delete `~/.juv/update.flag` |
 | NDK `.cmd` linker fails | spaces in project path | fixed — `clang.exe` + `--target=` used directly |
-| javac: `cannot find symbol Manifest` | permission import | fixed — fully-qualified `android.Manifest.permission.*` |
-| d8: `class file version 65` | JDK21 emits v65 | fixed — javac runs `--release 11` |
-| `aapt add` can't open apk | relative path + cwd | fixed — apk passed by file_name (cwd=jb) |
-| `.ipa` unreadable | bad ZIP central header | fixed in `zipw` (3×u16+u32) |
-| aarch64 build fails `*const i8` | `c_char` differs | fixed — unified `c_char` |
-| `Accès refusé` on rebuild | old `juv.exe` still running | `taskkill //PID <pid> //F` |
-| musl link: `lld` not found | wrong binary | fixed — uses rustup `rust-lld` |
-| musl link: `-ldl` missing | no libdl.a self-contained | fixed — empty `!<arch>` archives in `~/.juvsdk/compat` |
-| No `.juv` icon in IDE | extension not installed | `juv ide` + Reload Window (icon via `languages.icon`); explorer icon → associate `*.juv` in your icon theme |
-| `.ipa` unsigned | `codesign`/Xcode absent | expected — run generated `juv-ios.yml` GitHub workflow |
-| `sdkmanager` clash | two parallel installs | fixed — sequential install in `~/.juvsdk` |
-| `juv dev` does nothing | `adb` absent | install platform-tools (sdkmanager can) |
+| javac `cannot find symbol Manifest` | permission import | fixed — fully-qualified `android.Manifest.permission.*` |
+| d8 `class file version 65` | JDK21 emits v65 | fixed — javac runs `--release 11` |
+| `.ipa` unreadable | bad ZIP central header | fixed in `zipw` |
+| musl link: `lld`/`-ldl` missing | self-contained gaps | fixed — rustup `rust-lld` + stub archives in `~/.juvsdk/compat` |
+| stack overflow on deep recursion | native limit | Juv's depth guard fires first — increase `--par` seq or restructure; report if it crashes instead of a clean error |
 
-## 6. Repo hygiene
+## 13. FAQ
 
-Files ≤150 lines (split beyond) · zero external deps · error
-messages in English by default (`juv lang fr` for French) · commits only as `fjjjuv` · tests: `cargo test --workspace`
-+ `juv test tests/golden` (17/17 incl. `full.juv` covering the whole
-language identically on 3 engines).
+**Is the repo public?** Releases + the `latest.json` gist are
+public-facing; the updater needs no account on a public repo.
+
+**Where does Juv put files?** `~/.juv/` (config + update flag),
+`~/.juvsdk/` (toolchains), `<file>.gspdb` next to sources,
+`.juvbuild/` inside app folders. Nothing else is written.
+
+**Is it really zero-dependency?** Yes — one static binary; the
+Rust workspace has no external crates; system tools (adb, javac)
+are only invoked when you build for their OS.
+
+**Why do my dicts use `=` and not `:`?** Juv chose `{"a" = 1}` —
+documented syntax, see `tests/golden/full.juv`.
+
+**macOS binary?** Build from source — Apple SDK is required for
+linking; no cross-build exists.
+
+**Parallelism — do I control it?** Everything independent runs in
+parallel within `PAR_BUDGET` (2×cores); `seq` is the only ordering
+keyword; `--seq` disables it entirely.
+
+**Different results interpreter vs VM?** That's a bug — golden
+tests assert identical output on all engines; please report.
+
+## 14. Contributing & repo hygiene
+
+- Files ≤150 lines · zero external deps · commits as `fjjjuv` only.
+- Every feature: unit + golden + stress test —
+  `cargo test --workspace` + `juv test tests/golden` (17/17).
+- Workflow: [GOVERNANCE.md](GOVERNANCE.md) ·
+  [CONTRIBUTING.md](CONTRIBUTING.md) · issues/PRs welcome;
+  PRs are checked by the Danger workflow (file size, tests, _FR
+  doc mirrors).
+- Docs: canonical English, `*_FR.md` mirrors —
+  [docs/INDEX.md](docs/INDEX.md).
+
+<p align="right"><a href="#top">⌃ back to top</a></p>
