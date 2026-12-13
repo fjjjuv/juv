@@ -67,11 +67,11 @@ pub(super) fn ptr_of(name: &str, line: u32) -> Result<(usize, usize), EvalError>
     };
     let magic = unsafe { *(p1 as *const u32) };
     if magic != 0x4D48534A {
-        os::unmap(p1);
+        os::unmap(p1, 64);
         return Err(err(&juv_rt::terr!("shm '{name}': invalid segment", "shm '{name}' : segment invalide"), line));
     }
     let cells = unsafe { *((p1 as usize + 8) as *const u64) } as usize;
-    os::unmap(p1);
+    os::unmap(p1, 64);
     os::closeh(_h1);
     let Some((h, p)) = os::map(name, 64 + 8 * cells, false) else {
         return Err(err(&juv_rt::terr!("shm '{name}': remap failed", "shm '{name}' : remap impossible"), line));

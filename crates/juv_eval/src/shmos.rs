@@ -12,7 +12,7 @@ pub mod imp {
         fn UnmapViewOfFile(p: *mut u8) -> i32;
         fn CloseHandle(h: isize) -> i32;
     }
-    pub fn unmap(p: usize) {
+    pub fn unmap(p: usize, _size: usize) {
         unsafe { UnmapViewOfFile(p as *mut u8) };
     }
     pub fn closeh(h: usize) {
@@ -57,8 +57,8 @@ pub mod imp {
         fn mmap(a: usize, l: usize, p: i32, f: i32, fd: i32, o: i64) -> *mut u8;
         fn munmap(a: *mut u8, l: usize) -> i32;
     }
-    pub fn unmap(p: usize) {
-        unsafe { munmap(p as *mut u8, 64) };
+    pub fn unmap(p: usize, size: usize) {
+        unsafe { munmap(p as *mut u8, size) };
     }
     pub fn closeh(h: usize) {
         unsafe { close(h as i32) };
@@ -68,11 +68,18 @@ pub mod imp {
             unsafe { shm_unlink(c.as_ptr()) };
         }
     }
+    // O_CREAT diffère : 0x40 sur Linux/*BSD, 0x0200 sur macOS —
+    // une valeur fausse crée un mmap sans O_CREAT → ENOENT.
+    #[cfg(target_os = "macos")]
+    const O_CREAT: i32 = 0o1000;
+    #[cfg(not(target_os = "macos"))]
+    const O_CREAT: i32 = 0o100;
+    const O_RDWR: i32 = 0o2;
     pub fn map(name: &str, size: usize, create: bool) -> Option<(usize, usize)> {
         let c = std::ffi::CString::new(format!("/juv_{name}")).ok()?;
         // create=false → O_RDWR only: an absent segment must fail
         // (else we'd recreate an empty file → SIGBUS on first access).
-        let flags = if create { 0o102 } else { 0o002 };
+        let flags = if create { O_RDWR | O_CREAT } else { O_RDWR };
         let fd = unsafe { shm_open(c.as_ptr(), flags, 0o600) };
         if fd < 0 {
             return None;
@@ -93,7 +100,7 @@ pub mod imp {
     pub fn map(_: &str, _: usize, _: bool) -> Option<(usize, usize)> {
         None
     }
-    pub fn unmap(_: usize) {}
+    pub fn unmap(_: usize, _: usize) {}
     pub fn closeh(_: usize) {}
     pub fn unlink(_: &str) {}
 }

@@ -89,12 +89,12 @@ pub fn get(name: &str, i: i64, line: u32) -> Result<Value, EvalError> {
 /// (Windows: the object dies on its own once all handles close).
 /// Returns the number of remaining attachments.
 pub fn close(name: &str, line: u32) -> Result<Value, EvalError> {
-    let Some((h, p, _c)) = table().remove(name) else {
+    let Some((h, p, c)) = table().remove(name) else {
         return Err(err(&juv_rt::terr!("shm_close '{name}': not attached", "shm_close '{name}' : non attaché"), line));
     };
     crate::shmt::drop_pid(p);
     let left = refcnt(p).fetch_sub(1, Ordering::Relaxed) - 1;
-    os::unmap(p);
+    os::unmap(p, 64 + 8 * c);
     os::closeh(h);
     if left == 0 {
         os::unlink(name);
@@ -113,7 +113,7 @@ pub fn refs(name: &str, line: u32) -> Result<Value, EvalError> {
     };
     let ok = unsafe { *(p1 as *const u32) } == 0x4D48534A;
     let r = if ok { unsafe { *((p1 + 16) as *const i64) } } else { -1 };
-    os::unmap(p1);
+    os::unmap(p1, 64);
     os::closeh(_h);
     if !ok {
         return Err(err(&juv_rt::terr!("shm '{name}': invalid segment", "shm '{name}' : segment invalide"), line));
@@ -131,11 +131,11 @@ pub fn free(name: &str, line: u32) -> Result<Value, EvalError> {
     let Some((_h, p1)) = os::map(name, 64, false) else {
         return Err(err(&juv_rt::terr!("shm_free '{name}': missing segment", "shm_free '{name}' : segment absent"), line));
     };
-    os::unmap(p1);
+    os::unmap(p1, 64);
     os::closeh(_h);
-    if let Some((h, p, _c)) = table().remove(name) {
+    if let Some((h, p, c)) = table().remove(name) {
         refcnt(p).store(0, Ordering::Relaxed);
-        os::unmap(p);
+        os::unmap(p, 64 + 8 * c);
         os::closeh(h);
     }
     os::unlink(name);
