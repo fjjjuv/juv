@@ -15,7 +15,7 @@
 ![core](https://img.shields.io/badge/core-Rust-orange)
 ![deps](https://img.shields.io/badge/deps-0-brightgreen)
 
-> 🌐 **Official website: [juv.exiuslab.com](https://juv.exiuslab.com)** — interactive docs with search, guided examples and downloads · a project by [Exius Lab](https://exiuslab.com)
+> 🌐 **Official website: [juv.exiuslab.com](https://juv.exiuslab.com)** — interactive docs with search, guided examples and downloads · a project by [Exius](https://exiuslab.com)
 
 <details>
 <summary><b>📑 Contents</b> — click to expand · new here → <b>For everyone</b> · developer → <b>For developers</b></summary>
@@ -123,7 +123,7 @@ juv lang fr            # switches error messages to French
 ### Examples to explore
 
 Eight documented mini-projects — `juv run examples/<dir>/<file>.juv`
-(index + per-project READMEs: [examples/](examples/)):
+(index + per-project READMEs: [examples/](examples/) — guided tour: [juv.exiuslab.com/exemples](https://juv.exiuslab.com/exemples)):
 
 | Project | What it does |
 |---|---|
@@ -243,7 +243,7 @@ every feature ships with unit + golden + stress tests. See
 
 ### Documentation
 
-- **[🌐 juv.exiuslab.com/docs](https://juv.exiuslab.com/docs)** — interactive docs: search, anchors, FR/EN
+- **[🌐 juv.exiuslab.com](https://juv.exiuslab.com)** — official site: [features](https://juv.exiuslab.com/fonctionnalites) · [examples](https://juv.exiuslab.com/exemples) · [install](https://juv.exiuslab.com/installer) · [docs](https://juv.exiuslab.com/docs) — interactive, search, FR/EN
 - **[WIKI.md](WIKI.md)** / [WIKI_FR.md](WIKI_FR.md) — full guide + troubleshooting
 - **[docs/INDEX.md](docs/INDEX.md)** — complete documentation map
 - [docs/api/builtins.md](docs/api/builtins.md) — builtin reference

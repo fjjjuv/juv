@@ -9,6 +9,8 @@ configurer l'éditeur, changer de langue et résoudre chaque
 problème connu — rien d'autre à télécharger, aucun runtime à
 installer.
 
+> 🌐 **Site officiel : [juv.exiuslab.com](https://juv.exiuslab.com)** — [fonctionnalités](https://juv.exiuslab.com/fonctionnalites) · [exemples](https://juv.exiuslab.com/exemples) · [installation guidée](https://juv.exiuslab.com/installer) · [docs interactives](https://juv.exiuslab.com/docs) — par [Exius](https://exiuslab.com)
+
 <details>
 <summary><b>📑 Sommaire</b> — cliquer pour déplier</summary>
 
@@ -30,7 +32,7 @@ installer.
 
 ## 1. Installer & premier lancement
 
-### 1.1 Paquets — un par OS sur la [page Releases](https://github.com/fjjjuv/juv/releases)
+### 1.1 Paquets — un par OS sur la [page Releases](https://github.com/fjjjuv/juv/releases) — ou la [page d'installation guidée](https://juv.exiuslab.com/installer) du site officiel
 
 | OS | Paquet (téléchargement direct) | Comment |
 |---|---|---|
@@ -184,6 +186,8 @@ Groupes de builtins (référence complète :
 | Hooks cycle de vie | `on_start on_pause on_resume on_usb` |
 
 ## 5. Exemples & parcours d'apprentissage
+
+Version guidée sur le [site officiel](https://juv.exiuslab.com/exemples).
 
 `juv run examples/<dossier>/<fichier>.juv` — index + READMEs :
 [examples/](examples/).
@@ -348,6 +352,8 @@ une fois par jour via le flag partagé et peut lancer
 `juv update --apply` elle-même.
 
 ## 12. Dépannage
+
+Version interactive avec recherche : [juv.exiuslab.com/docs](https://juv.exiuslab.com/docs).
 
 | Symptôme | Cause | Solution |
 |---|---|---|

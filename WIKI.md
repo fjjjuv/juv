@@ -8,6 +8,8 @@ Everything needed to install, run, build apps, set up the editor,
 switch languages and fix every known issue — nothing else to
 download, no runtime to install.
 
+> 🌐 **Official site: [juv.exiuslab.com](https://juv.exiuslab.com)** — [features](https://juv.exiuslab.com/fonctionnalites) · [examples](https://juv.exiuslab.com/exemples) · [guided install](https://juv.exiuslab.com/installer) · [interactive docs](https://juv.exiuslab.com/docs) — by [Exius](https://exiuslab.com)
+
 <details>
 <summary><b>📑 Contents</b> — click to expand</summary>
 
@@ -29,7 +31,7 @@ download, no runtime to install.
 
 ## 1. Install & first run
 
-### 1.1 Packages — one per OS on the [Releases page](https://github.com/fjjjuv/juv/releases)
+### 1.1 Packages — one per OS on the [Releases page](https://github.com/fjjjuv/juv/releases) — or the [guided installer page](https://juv.exiuslab.com/installer) on the official site
 
 | OS | Package (direct download) | How |
 |---|---|---|
@@ -184,7 +186,7 @@ Builtin groups (full reference: [docs/api/builtins.md](docs/api/builtins.md)):
 ## 5. Examples & learning path
 
 `juv run examples/<dir>/<file>.juv` — index + READMEs:
-[examples/](examples/).
+[examples/](examples/) — guided tour on the [official site](https://juv.exiuslab.com/exemples).
 
 | Order | Project | Teaches |
 |---|---|---|
@@ -342,6 +344,8 @@ also checks for Juv updates once a day via the shared flag and can
 run `juv update --apply` itself.
 
 ## 12. Troubleshooting
+
+Interactive version with search: [juv.exiuslab.com/docs](https://juv.exiuslab.com/docs).
 
 | Symptom | Cause | Fix |
 |---|---|---|
