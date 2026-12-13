@@ -31,14 +31,16 @@ download, no runtime to install.
 
 ### 1.1 Packages — one per OS on the [Releases page](https://github.com/fjjjuv/juv/releases)
 
-| OS | Package | How |
+| OS | Package (direct download) | How |
 |---|---|---|
-| Windows | `Juv-Setup-0.1.5.exe` | GUI wizard — license → PATH → IDE setup, everything checked by default |
-| Windows | `juv.exe` | standalone binary, zero install — drop it anywhere and run it |
-| Linux x86_64 | `juv-0.1.5-linux-x86_64.run` | `sh juv-*.run` → `~/.local/bin` + PATH |
-| Linux ARM64 | `juv-0.1.5-linux-aarch64.run` | same — Raspberry Pi, ARM servers |
-| Debian/Ubuntu | `juv_0.1.5_amd64.deb` / `_arm64.deb` | `sudo dpkg -i` → `juv` in `/usr/local/bin` |
-| Linux (archives) | `juv-*-linux-*.tar.gz` + `install.sh` | `tar -xzf` then `sh install.sh` — rustup/deno style |
+| Windows | [`Juv-Setup-0.1.5.exe`](https://github.com/fjjjuv/juv/releases/download/v0.1.5/Juv-Setup-0.1.5.exe) | GUI wizard — license → PATH → IDE setup, everything checked by default |
+| Windows | [`juv.exe`](https://github.com/fjjjuv/juv/releases/download/v0.1.5/juv.exe) | standalone binary, zero install — drop it anywhere and run it |
+| Linux x86_64 | [`juv-0.1.5-linux-x86_64.run`](https://github.com/fjjjuv/juv/releases/download/v0.1.5/juv-0.1.5-linux-x86_64.run) | `sh juv-*.run` → `~/.local/bin` + PATH |
+| Linux ARM64 | [`juv-0.1.5-linux-aarch64.run`](https://github.com/fjjjuv/juv/releases/download/v0.1.5/juv-0.1.5-linux-aarch64.run) | same — Raspberry Pi, ARM servers |
+| Debian/Ubuntu x86_64 | [`juv_0.1.5_amd64.deb`](https://github.com/fjjjuv/juv/releases/download/v0.1.5/juv_0.1.5_amd64.deb) | `sudo dpkg -i` → `juv` in `/usr/local/bin` |
+| Debian/Ubuntu ARM64 | [`juv_0.1.5_arm64.deb`](https://github.com/fjjjuv/juv/releases/download/v0.1.5/juv_0.1.5_arm64.deb) | same |
+| Linux x86_64 (archive) | [`tar.gz`](https://github.com/fjjjuv/juv/releases/download/v0.1.5/juv-0.1.5-linux-x86_64.tar.gz) + [`install.sh`](https://github.com/fjjjuv/juv/releases/download/v0.1.5/install.sh) | `tar -xzf` then `sh install.sh` — rustup/deno style |
+| Linux ARM64 (archive) | [`tar.gz`](https://github.com/fjjjuv/juv/releases/download/v0.1.5/juv-0.1.5-linux-aarch64.tar.gz) + [`install.sh`](https://github.com/fjjjuv/juv/releases/download/v0.1.5/install.sh) | same |
 | macOS | — | no prebuilt package: build from source (`cargo build --release`) — needs the Apple SDK |
 
 `install.sh` extracts `juv` to `~/.local/bin` and writes PATH into
