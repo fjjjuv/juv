@@ -50,7 +50,11 @@ pub mod imp {
 #[cfg(unix)]
 pub mod imp {
     extern "C" {
-        fn shm_open(n: *const std::ffi::c_char, f: i32, m: u32) -> i32;
+        // shm_open est variadic (…, mode_t mode optionnel) : sur
+        // aarch64-macOS un prototype non-variadique passe `mode`
+        // au mauvais endroit → objet créé sans droits → EACCES
+        // à toute réouverture cross-process.
+        fn shm_open(n: *const std::ffi::c_char, f: i32, ...) -> i32;
         fn shm_unlink(n: *const std::ffi::c_char) -> i32;
         fn close(fd: i32) -> i32;
         fn ftruncate(fd: i32, l: i64) -> i32;
