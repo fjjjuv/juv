@@ -107,6 +107,11 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   `.deb` amd64/arm64 (`installer/mk_deb.sh`, ar+tar sous Windows) ;
   `install.sh` POSIX universel (rustup-style) ; macOS
   `.pkg` universal + `tar.gz` via `juv-release.yml` (macos-14).
+  **Convention macOS : noms SANS version** — `Juv.pkg` +
+  `juv-macos-universal.tar.gz` — pour que les liens
+  `releases/latest/download/` des README/WIKI restent valides à
+  chaque release sans retouche (les autres assets gardent le
+  numéro de version).
   **Checklist release = `sh installer/release.sh`** (bump
   Cargo.toml d'abord) : builds → packaging → tag → release →
   9 assets → gist `latest.json` → réinstall — tout automatisé.

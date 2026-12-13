@@ -78,7 +78,7 @@ package per OS, click to download:
 | Linux x86_64 | [juv-0.1.5-linux-x86_64.run](https://github.com/fjjjuv/juv/releases/latest/download/juv-0.1.5-linux-x86_64.run) | `sh juv-*.run` → `~/.local/bin` + PATH |
 | Linux ARM64 | [juv-0.1.5-linux-aarch64.run](https://github.com/fjjjuv/juv/releases/latest/download/juv-0.1.5-linux-aarch64.run) | same — Raspberry Pi, ARM servers |
 | Debian/Ubuntu | [amd64.deb](https://github.com/fjjjuv/juv/releases/latest/download/juv_0.1.5_amd64.deb) / [arm64.deb](https://github.com/fjjjuv/juv/releases/latest/download/juv_0.1.5_arm64.deb) | double-click → Software, or `sudo dpkg -i` |
-| macOS | — no prebuilt package | build from source: `cargo build --release` (needs the Apple SDK — no cross-build) |
+| macOS | [Juv.pkg](https://github.com/fjjjuv/juv/releases/latest/download/Juv.pkg) / [tar.gz](https://github.com/fjjjuv/juv/releases/latest/download/juv-macos-universal.tar.gz) — *package incoming* | or build from source: `cargo build --release` (needs the Apple SDK — no cross-build) |
 | Linux (archives) | [.tar.gz x86_64](https://github.com/fjjjuv/juv/releases/latest/download/juv-0.1.5-linux-x86_64.tar.gz) / [.tar.gz ARM64](https://github.com/fjjjuv/juv/releases/latest/download/juv-0.1.5-linux-aarch64.tar.gz) / [install.sh](https://github.com/fjjjuv/juv/releases/latest/download/install.sh) | rustup/deno style |
 
 On Windows, the setup wizard does everything for you (it adds

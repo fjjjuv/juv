@@ -41,7 +41,7 @@ download, no runtime to install.
 | Debian/Ubuntu ARM64 | [`juv_0.1.5_arm64.deb`](https://github.com/fjjjuv/juv/releases/download/v0.1.5/juv_0.1.5_arm64.deb) | same |
 | Linux x86_64 (archive) | [`tar.gz`](https://github.com/fjjjuv/juv/releases/download/v0.1.5/juv-0.1.5-linux-x86_64.tar.gz) + [`install.sh`](https://github.com/fjjjuv/juv/releases/download/v0.1.5/install.sh) | `tar -xzf` then `sh install.sh` — rustup/deno style |
 | Linux ARM64 (archive) | [`tar.gz`](https://github.com/fjjjuv/juv/releases/download/v0.1.5/juv-0.1.5-linux-aarch64.tar.gz) + [`install.sh`](https://github.com/fjjjuv/juv/releases/download/v0.1.5/install.sh) | same |
-| macOS | — | no prebuilt package: build from source (`cargo build --release`) — needs the Apple SDK |
+| macOS | [`Juv.pkg`](https://github.com/fjjjuv/juv/releases/latest/download/Juv.pkg) / [`tar.gz`](https://github.com/fjjjuv/juv/releases/latest/download/juv-macos-universal.tar.gz) — *incoming* | package pipeline pending (needs a Mac runner); meanwhile build from source: `cargo build --release` — Apple SDK required |
 
 `install.sh` extracts `juv` to `~/.local/bin` and writes PATH into
 `.profile`/`.bashrc`/`.zshrc` — idempotent, re-runnable.
