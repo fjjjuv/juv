@@ -21,5 +21,6 @@ jobs:
           WPID=$!
           sleep 2
           echo "=== reader ==="
-          "$JUV" run r.juv; echo "reader exit=$?"
-          wait $WPID; echo "=== writer out ==="; cat w.out; echo "=== writer err ==="; cat w.err
+          "$JUV" run r.juv || echo "reader exit=$?"
+          sleep 7
+          echo "=== writer out ==="; cat w.out; echo "=== writer err ==="; cat w.err
