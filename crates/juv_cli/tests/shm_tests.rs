@@ -77,17 +77,25 @@ fn block_cross_process() {
         .current_dir(&d)
         .spawn()
         .unwrap();
-    std::thread::sleep(std::time::Duration::from_millis(700));
-    let o = Command::new(juv())
-        .args(["run", "r.juv"])
-        .current_dir(&d)
-        .output()
-        .unwrap();
-    let out = String::from_utf8_lossy(&o.stdout);
+    // Le writer peut mettre >1s à créer le segment sur runner
+    // chargé (macOS) → retry jusqu'au résultat attendu.
+    let mut out = String::new();
+    let mut ok = false;
+    for _ in 0..15 {
+        std::thread::sleep(std::time::Duration::from_millis(500));
+        let o = Command::new(juv())
+            .args(["run", "r.juv"])
+            .current_dir(&d)
+            .output()
+            .unwrap();
+        out = String::from_utf8_lossy(&o.stdout).to_string();
+        if o.status.success() && out.contains("[100, 200]") && out.contains("200") {
+            ok = true;
+            break;
+        }
+    }
     w.wait().ok();
-    assert!(o.status.success(), "reader: {out}");
-    assert!(out.contains("[100, 200]"), "stdout: {out}");
-    assert!(out.contains("200"), "stdout: {out}");
+    assert!(ok, "reader: {out}");
     std::fs::remove_dir_all(&d).ok();
 }
 
@@ -118,16 +126,25 @@ fn refcount_cross_process() {
         .current_dir(&d)
         .spawn()
         .unwrap();
-    std::thread::sleep(std::time::Duration::from_millis(700));
-    let o = Command::new(juv())
-        .args(["run", "r.juv"])
-        .current_dir(&d)
-        .output()
-        .unwrap();
-    let out = String::from_utf8_lossy(&o.stdout);
+    // Même raison que block_cross_process : retry du reader.
+    let mut out = String::new();
+    let mut ok = false;
+    for _ in 0..15 {
+        std::thread::sleep(std::time::Duration::from_millis(500));
+        let o = Command::new(juv())
+            .args(["run", "r.juv"])
+            .current_dir(&d)
+            .output()
+            .unwrap();
+        out = String::from_utf8_lossy(&o.stdout).to_string();
+        if o.status.success() && out.contains("[5]\n2\n1") {
+            ok = true;
+            break;
+        }
+    }
     w.wait().ok();
     // reader: attached → refs 2; its close leaves 1 (writer).
-    assert!(out.contains("[5]\n2\n1"), "stdout: {out}");
+    assert!(ok, "stdout: {out}");
     std::fs::remove_dir_all(&d).ok();
 }
 
@@ -219,7 +236,7 @@ fn sweep_dead_pid() {
         [
             "shm_init(\"t_sw\", 32)",
             "shm_put(\"t_sw\", 0, 42)",
-            "sleep(3000)",
+            "sleep(8000)",
             "shm_free(\"t_sw\")",
         ]
         .join("
@@ -247,7 +264,7 @@ fn sweep_dead_pid() {
     // The attacher reads then DIES without close (end of script) —
     // retry : shm_init du writer peut tarder sous charge.
     let mut out = String::new();
-    for _ in 0..10 {
+    for _ in 0..20 {
         std::thread::sleep(std::time::Duration::from_millis(400));
         let a = Command::new(juv())
             .args(["run", "a.juv"])
