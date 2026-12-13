@@ -88,6 +88,7 @@ paquet par OS, clique pour télécharger :
 | macOS Apple Silicon | [.pkg](https://github.com/fjjjuv/juv/releases/latest/download/juv-0.1.6-macos-arm64.pkg) | double-clic → installe dans `/usr/local/bin` (non signé — clic droit → Ouvrir si macOS bloque ; [tar.gz](https://github.com/fjjjuv/juv/releases/latest/download/juv-0.1.6-macos-arm64.tar.gz) aussi dispo) |
 | macOS Intel | [.pkg](https://github.com/fjjjuv/juv/releases/latest/download/juv-0.1.6-macos-x86_64.pkg) | pareil — ou build depuis les sources : `cargo build --release` ([tar.gz](https://github.com/fjjjuv/juv/releases/latest/download/juv-0.1.6-macos-x86_64.tar.gz)) |
 | Linux (archives) | [.tar.gz x86_64](https://github.com/fjjjuv/juv/releases/latest/download/juv-0.1.6-linux-x86_64.tar.gz) / [.tar.gz ARM64](https://github.com/fjjjuv/juv/releases/latest/download/juv-0.1.6-linux-aarch64.tar.gz) / [install.sh](https://github.com/fjjjuv/juv/releases/latest/download/install.sh) | style rustup/deno |
+| Homebrew (macOS/Linux) | `brew tap fjjjuv/juv && brew install juv` | [fjjjuv/homebrew-juv](https://github.com/fjjjuv/homebrew-juv) — installe dans le préfixe brew, `brew upgrade` pour les maj |
 
 Sous Windows, l'assistant fait tout pour toi (il ajoute `juv` au
 PATH et configure ton éditeur). Sous Linux/macOS, une seule
