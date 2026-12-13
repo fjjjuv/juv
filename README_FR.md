@@ -81,7 +81,7 @@ paquet par OS, clique pour télécharger :
 | Linux x86_64 | [juv-0.1.5-linux-x86_64.run](https://github.com/fjjjuv/juv/releases/latest/download/juv-0.1.5-linux-x86_64.run) | `sh juv-*.run` → `~/.local/bin` + PATH |
 | Linux ARM64 | [juv-0.1.5-linux-aarch64.run](https://github.com/fjjjuv/juv/releases/latest/download/juv-0.1.5-linux-aarch64.run) | pareil — Raspberry Pi, serveurs ARM |
 | Debian/Ubuntu | [amd64.deb](https://github.com/fjjjuv/juv/releases/latest/download/juv_0.1.5_amd64.deb) / [arm64.deb](https://github.com/fjjjuv/juv/releases/latest/download/juv_0.1.5_arm64.deb) | double-clic → Software, ou `sudo dpkg -i` |
-| macOS | [Juv-0.1.5.pkg](https://github.com/fjjjuv/juv/releases/latest/download/Juv-0.1.5.pkg) / [juv-0.1.5-macos-universal.tar.gz](https://github.com/fjjjuv/juv/releases/latest/download/juv-0.1.5-macos-universal.tar.gz) | produits par la CI release (`macos-14`) — installateur .pkg GUI universel arm64+x86_64 |
+| macOS | — pas de paquet précompilé | build depuis les sources : `cargo build --release` (SDK Apple requis — pas de cross-build) |
 | Linux (archives) | [.tar.gz x86_64](https://github.com/fjjjuv/juv/releases/latest/download/juv-0.1.5-linux-x86_64.tar.gz) / [.tar.gz ARM64](https://github.com/fjjjuv/juv/releases/latest/download/juv-0.1.5-linux-aarch64.tar.gz) / [install.sh](https://github.com/fjjjuv/juv/releases/latest/download/install.sh) | style rustup/deno |
 
 Sous Windows, l'assistant fait tout pour toi (il ajoute `juv` au
@@ -194,7 +194,7 @@ artefact installable — aucune toolchain à installer à la main :
 | Linux x86_64 / ARM64 | binaires ELF statiques musl |
 | Android | **`.apk` + `.xapk` signés** — javac→d8→aapt→zipalign→apksigner ; SDK/NDK/JDK auto-installés dans `~/.juvsdk` |
 | iOS | `.ipa` — non signé en local, signé via le workflow GitHub `macos` généré (ou n'importe quel Mac) |
-| macOS | `.pkg` universel + `tar.gz` — produits par la CI de release |
+| macOS | `.app` + `tar.gz` — lance `juv build` sur un Mac (SDK Apple) |
 
 Chaque outil du pipeline est embarqué, généré ou auto-installé :
 cibles musl via rustup pour Linux, `~/.juvsdk` pour Android.
@@ -254,7 +254,7 @@ workflow.
 - [docs/architecture/](docs/architecture/) — vision, GSP, modèle causal, interop, packaging
 - [docs/tmad/SPEC_FR.md](docs/tmad/SPEC_FR.md) — spec du langage
 - [editors/README.md](editors/README.md) — setup IDE (`juv ide`)
-- [TRACKING.md](TRACKING.md) — feuille de route · [JOURNAL.md](JOURNAL.md) — journal des sessions
+- [TRACKING.md](TRACKING.md) — feuille de route & notes d'étapes
 
 ### Communauté
 

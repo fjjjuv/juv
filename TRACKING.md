@@ -2,10 +2,11 @@
 
 **Lecture** : `- [x]` = fait **et testé** · `- [ ]` = pas encore fait.
 Seule la case compte. Le **détail complet** de chaque salve
-(mécanismes, mesures, fichiers) vit dans **`JOURNAL.md`** — ce
-fichier ne garde que les résumés et la liste des ouverts.
+(mécanismes, mesures, fichiers) vit dans **`JOURNAL.md`**
+(journal de session local — non versionné, volontairement hors
+du dépôt) ; ce fichier ne garde que les résumés et les ouverts.
 
-Perf mesurée (release, cache cristal chaud — détail JOURNAL) :
+Perf mesurée (release, cache cristal chaud — détail JOURNAL local) :
 **juv_main = module entier natif** → loop 2M **~3ms**, calls 2M
 **~3.4ms**, fib(25)×8 **~14–21ms** (self-calls `juvimpl` directs +
 `-O3 -march=native`), tenseur 100k×20 **~30–39ms** (arène bump

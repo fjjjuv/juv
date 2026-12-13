@@ -78,30 +78,7 @@ jobs:
             https://api.github.com/gists/c4f857b160531867ff54364cb45ce685 \
             -d @/tmp/gist.json && echo "gist latest.json → $VER"
 
-  macos:
-    # macos-13 (Intel) = runner inclus sur dépôt privé ; arm64 est
-    # cross-compilé via rustc → lipo fait quand même l'universel.
-    runs-on: macos-13
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: aarch64-apple-darwin, x86_64-apple-darwin
-      - run: cargo build --release -p juv_cli --target aarch64-apple-darwin
-      - run: cargo build --release -p juv_cli --target x86_64-apple-darwin
-      - name: tar.gz + .pkg (universal2 via lipo)
-        run: |
-          mkdir -p pkg stage/root/usr/local/bin stage/root/usr/local/share/juv
-          lipo -create -output stage/root/usr/local/bin/juv \
-            target/aarch64-apple-darwin/release/juv \
-            target/x86_64-apple-darwin/release/juv
-          cp LICENSE README.md README_FR.md WIKI.md WIKI_FR.md stage/root/usr/local/share/juv/ 2>/dev/null || true
-          cp stage/root/usr/local/bin/juv juv
-          tar -czf "pkg/juv-${VER#v}-macos-universal.tar.gz" juv LICENSE README.md README_FR.md WIKI.md WIKI_FR.md
-          pkgbuild --root stage/root --identifier dev.juv.cli \
-            --version "${VER#v}" --install-location / \
-            "pkg/Juv-${VER#v}.pkg"
-      - name: upload
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release upload "${VER}" pkg/* --clobber
+  # Pas de job macOS : impossible à construire hors Mac (SDK Apple
+  # requis pour le link + codesign) et les runners macos-* sont trop
+  # lents/peu fiables ici. macOS = build depuis les sources
+  # (`cargo build --release`) — voir README/WIKI.

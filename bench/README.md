@@ -25,6 +25,6 @@ python bench/py_fib.py && node bench/js_fib.mjs
 rustc -O bench/rs_fib.rs -o rs_fib && ./rs_fib
 ```
 
-Latest measured results live in [JOURNAL.md](../JOURNAL.md) —
-historical entries refer to these scripts by their old `tmp_*`
-names (same files, renamed).
+Latest measured results live in [TRACKING.md](../TRACKING.md) —
+these scripts are referenced by their old `tmp_*` names in some
+notes (same files, renamed).

@@ -18,13 +18,13 @@ Un installateur par OS — tous dans Releases :
 | Windows | `juv.exe` | binaire autonome, zéro install |
 | Linux | `juv-0.1.5-linux-x86_64.tar.gz` / `-aarch64` | `tar -xzf` + `sh install.sh` |
 | Debian/Ubuntu | `juv_0.1.5_amd64.deb` / `_arm64.deb` | `sudo dpkg -i` → `juv` dans `/usr/local/bin` |
-| macOS | `juv-0.1.5-macos-universal.tar.gz` + `Juv-0.1.5.pkg` | produits par `juv-release.yml` sur runner macos-14 (pkgbuild/lipo = outils macOS) |
+| macOS | — | pas de paquet précompilé : build depuis les sources (`cargo build --release`) — SDK Apple requis |
 
-`install.sh` = installateur POSIX universel (Linux+macOS) : pose
+`install.sh` = installateur POSIX universel (Linux) : pose
 `juv` dans `~/.local/bin` et écrit le PATH dans `.profile`/`.bashrc`/
 `.zshrc` — comme rustup/deno. Le `.deb` est un vrai paquet
 (`postinst` lie `/usr/bin/juv`). Le workflow
-`.github/workflows/juv-release.yml` fabrique les paquets linux+macos
+`.github/workflows/juv-release.yml` fabrique les paquets linux
 au push de tag / à la main et upload tous les assets.
 
 **Aucun runtime, aucune dépendance** pour exécuter des `.juv`.

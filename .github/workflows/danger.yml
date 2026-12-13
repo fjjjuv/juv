@@ -24,8 +24,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: pnpm
-      - run: pnpm install --lockfile-only
       - run: pnpm add -D danger
       - name: Danger
         run: pnpm danger ci

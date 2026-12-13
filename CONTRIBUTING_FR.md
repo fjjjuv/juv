@@ -33,7 +33,7 @@ externe, règle dure** : std uniquement.
   français quand ils expliquent le *pourquoi*.
 - Nouvelle feature = **test unitaire + golden e2e**
   (`juv test tests/golden`) + une ligne dans `TRACKING.md`
-  (détail dans `JOURNAL.md` pour les grosses salves).
+  (détail dans `JOURNAL.md` — journal local, non versionné).
 - Docs : le fichier anglais est canonique + miroir `_FR` synchronisé
   (liens croisés en tête des deux).
 - `cargo build` + `cargo test` doivent rester verts.

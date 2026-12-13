@@ -78,7 +78,7 @@ package per OS, click to download:
 | Linux x86_64 | [juv-0.1.5-linux-x86_64.run](https://github.com/fjjjuv/juv/releases/latest/download/juv-0.1.5-linux-x86_64.run) | `sh juv-*.run` → `~/.local/bin` + PATH |
 | Linux ARM64 | [juv-0.1.5-linux-aarch64.run](https://github.com/fjjjuv/juv/releases/latest/download/juv-0.1.5-linux-aarch64.run) | same — Raspberry Pi, ARM servers |
 | Debian/Ubuntu | [amd64.deb](https://github.com/fjjjuv/juv/releases/latest/download/juv_0.1.5_amd64.deb) / [arm64.deb](https://github.com/fjjjuv/juv/releases/latest/download/juv_0.1.5_arm64.deb) | double-click → Software, or `sudo dpkg -i` |
-| macOS | [Juv-0.1.5.pkg](https://github.com/fjjjuv/juv/releases/latest/download/Juv-0.1.5.pkg) / [juv-0.1.5-macos-universal.tar.gz](https://github.com/fjjjuv/juv/releases/latest/download/juv-0.1.5-macos-universal.tar.gz) | built by the release CI (`macos-14`) — universal arm64+x86_64 .pkg GUI installer |
+| macOS | — no prebuilt package | build from source: `cargo build --release` (needs the Apple SDK — no cross-build) |
 | Linux (archives) | [.tar.gz x86_64](https://github.com/fjjjuv/juv/releases/latest/download/juv-0.1.5-linux-x86_64.tar.gz) / [.tar.gz ARM64](https://github.com/fjjjuv/juv/releases/latest/download/juv-0.1.5-linux-aarch64.tar.gz) / [install.sh](https://github.com/fjjjuv/juv/releases/latest/download/install.sh) | rustup/deno style |
 
 On Windows, the setup wizard does everything for you (it adds
@@ -188,7 +188,7 @@ artifact — no toolchain to install by hand:
 | Linux x86_64 / ARM64 | static musl ELF binaries |
 | Android | **signed** `.apk` + `.xapk` — javac→d8→aapt→zipalign→apksigner; SDK/NDK/JDK auto-installed in `~/.juvsdk` |
 | iOS | `.ipa` — unsigned locally, signed via the generated GitHub `macos` workflow (or any Mac) |
-| macOS | universal `.pkg` + `tar.gz` — built by the release CI |
+| macOS | `.app` + `tar.gz` — run `juv build` on a Mac (Apple SDK) |
 
 Every tool the pipeline needs is embedded, generated or
 auto-installed: rustup musl targets for Linux, `~/.juvsdk` for
@@ -245,7 +245,7 @@ every feature ships with unit + golden + stress tests. See
 - [docs/architecture/](docs/architecture/) — vision, GSP, causal model, interop, packaging
 - [docs/tmad/SPEC.md](docs/tmad/SPEC.md) — language spec
 - [editors/README.md](editors/README.md) — IDE setup (`juv ide`)
-- [TRACKING.md](TRACKING.md) — roadmap · [JOURNAL.md](JOURNAL.md) — session log
+- [TRACKING.md](TRACKING.md) — roadmap & milestone notes
 
 ### Community
 

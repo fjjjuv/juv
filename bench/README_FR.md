@@ -26,5 +26,5 @@ rustc -O bench/rs_fib.rs -o rs_fib && ./rs_fib
 ```
 
 Les derniers chiffres mesurés sont dans
-[JOURNAL.md](../JOURNAL.md) — les entrées historiques citent ces
+[TRACKING.md](../TRACKING.md) — certaines notes citent ces
 scripts sous leurs anciens noms `tmp_*` (mêmes fichiers, renommés).

@@ -29,7 +29,7 @@ versions françaises.
 
 - `WIKI.md` / `WIKI_FR.md` — guide complet + dépannage (EN/FR)
 - `README.md` / `README_FR.md` — présentation du projet (EN/FR)
-- `TRACKING.md` — feuille de route · `JOURNAL.md` — journal des sessions
+- `TRACKING.md` — feuille de route & notes d'étapes
 - `GOVERNANCE.md` — règles du dépôt · `AGENTS.md` — règles agent
 - `CODE_OF_CONDUCT.md` / `CONTRIBUTING.md` / `SECURITY.md`
   (+ miroirs `_FR`) — fichiers communautaires GitHub

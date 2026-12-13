@@ -19,3 +19,6 @@ dist/
 
 # i18n migration helper scripts (session tooling)
 .i18n/
+
+# journal de session local (volontairement hors depot)
+JOURNAL.md

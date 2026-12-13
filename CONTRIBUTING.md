@@ -32,7 +32,7 @@ rule**; std only.
 - **Error messages in English** by default, code comments in
   English where they explain *why*.
 - New feature = **unit test + golden e2e** (`juv test tests/golden`)
-  + a line in `TRACKING.md` (detail in `JOURNAL.md` for big salves).
+  + a line in `TRACKING.md` (detail in local `JOURNAL.md`, not versioned).
 - Docs: English file is canonical + `_FR` mirror kept in sync
   (cross-link headers at the top of both).
 - Keep `cargo build` + `cargo test` green on your change.
