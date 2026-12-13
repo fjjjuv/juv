@@ -1,0 +1,44 @@
+# Sonde jetable : errno réel de shm_open sur macOS. À supprimer.
+name: shm-probe
+on:
+  workflow_dispatch:
+
+jobs:
+  probe:
+    runs-on: macos-latest
+    steps:
+      - name: shm_open errno probe
+        run: |
+          cat > /tmp/probe.c <<'EOF'
+          #include <stdio.h>
+          #include <fcntl.h>
+          #include <errno.h>
+          #include <string.h>
+          #include <sys/mman.h>
+          #include <sys/stat.h>
+          #include <unistd.h>
+          int main() {
+            const char *n = "/juv_probe";
+            shm_unlink(n);
+            int fd = shm_open(n, O_RDWR|O_CREAT, 0600);
+            printf("create: fd=%d errno=%d (%s)\n", fd, errno, strerror(errno));
+            if (fd >= 0) {
+              printf("ftruncate: %d errno=%d\n", ftruncate(fd, 4096), errno);
+              void *p = mmap(0, 64, PROT_READ|PROT_WRITE, MAP_SHARED, fd, 0);
+              printf("mmap64: %p errno=%d (%s)\n", p, errno, strerror(errno));
+              close(fd);
+            }
+            int fd2 = shm_open(n, O_RDWR, 0600);
+            printf("open-existing: fd=%d errno=%d (%s)\n", fd2, errno, strerror(errno));
+            if (fd2 >= 0) {
+              void *p = mmap(0, 64, PROT_READ|PROT_WRITE, MAP_SHARED, fd2, 0);
+              printf("mmap64b: %p errno=%d (%s)\n", p, errno, strerror(errno));
+              close(fd2);
+            }
+            int fd3 = shm_open("/juv_absent", O_RDWR, 0600);
+            printf("open-absent: fd=%d errno=%d (%s)\n", fd3, errno, strerror(errno));
+            printf("unlink: %d errno=%d\n", shm_unlink(n), errno);
+            return 0;
+          }
+          EOF
+          cc -o /tmp/probe /tmp/probe.c && /tmp/probe
