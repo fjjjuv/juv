@@ -82,8 +82,8 @@ package per OS, click to download:
 | Linux x86_64 | [juv-0.1.6-linux-x86_64.run](https://github.com/fjjjuv/juv/releases/latest/download/juv-0.1.6-linux-x86_64.run) | `sh juv-*.run` → `~/.local/bin` + PATH |
 | Linux ARM64 | [juv-0.1.6-linux-aarch64.run](https://github.com/fjjjuv/juv/releases/latest/download/juv-0.1.6-linux-aarch64.run) | same — Raspberry Pi, ARM servers |
 | Debian/Ubuntu | [amd64.deb](https://github.com/fjjjuv/juv/releases/latest/download/juv_0.1.6_amd64.deb) / [arm64.deb](https://github.com/fjjjuv/juv/releases/latest/download/juv_0.1.6_arm64.deb) | double-click → Software, or `sudo dpkg -i` |
-| macOS Apple Silicon | [tar.gz](https://github.com/fjjjuv/juv/releases/latest/download/juv-0.1.6-macos-arm64.tar.gz) | `tar xzf` → `./juv` (unsigned — `xattr -d com.apple.quarantine juv` if Gatekeeper complains) |
-| macOS Intel | [tar.gz](https://github.com/fjjjuv/juv/releases/latest/download/juv-0.1.6-macos-x86_64.tar.gz) | same — or build from source: `cargo build --release` |
+| macOS Apple Silicon | [.pkg](https://github.com/fjjjuv/juv/releases/latest/download/juv-0.1.6-macos-arm64.pkg) | double-click → installs to `/usr/local/bin` (unsigned — right-click → Open if Gatekeeper blocks; [tar.gz](https://github.com/fjjjuv/juv/releases/latest/download/juv-0.1.6-macos-arm64.tar.gz) also available) |
+| macOS Intel | [.pkg](https://github.com/fjjjuv/juv/releases/latest/download/juv-0.1.6-macos-x86_64.pkg) | same — or build from source: `cargo build --release` ([tar.gz](https://github.com/fjjjuv/juv/releases/latest/download/juv-0.1.6-macos-x86_64.tar.gz)) |
 | Linux (archives) | [.tar.gz x86_64](https://github.com/fjjjuv/juv/releases/latest/download/juv-0.1.6-linux-x86_64.tar.gz) / [.tar.gz ARM64](https://github.com/fjjjuv/juv/releases/latest/download/juv-0.1.6-linux-aarch64.tar.gz) / [install.sh](https://github.com/fjjjuv/juv/releases/latest/download/install.sh) | rustup/deno style |
 
 On Windows, the setup wizard does everything for you (it adds
