@@ -126,18 +126,23 @@ pub fn refs(name: &str, line: u32) -> Result<Value, EvalError> {
 /// handles — the object dies when other processes
 /// also close). Other attaches' content becomes stale.
 pub fn free(name: &str, line: u32) -> Result<Value, EvalError> {
-    // Probe first: absent → error; Windows: after the local
-    // close the object may die — the probe must come first.
+    // Attaché localement → le segment existe par définition :
+    // on détache sans sonder (shm_open peut broncher sur
+    // certaines plateformes pour un objet qu'on détient déjà).
+    if let Some((h, p, c)) = table().remove(name) {
+        refcnt(p).store(0, Ordering::Relaxed);
+        os::unmap(p, 64 + 8 * c);
+        os::closeh(h);
+        os::unlink(name);
+        return Ok(Value::Bool(true));
+    }
+    // Non attaché : sonde — absent → erreur ; Windows: after
+    // the local close the object may die — probe before unlink.
     let Some((_h, p1)) = os::map(name, 64, false) else {
         return Err(err(&juv_rt::terr!("shm_free '{name}': missing segment", "shm_free '{name}' : segment absent"), line));
     };
     os::unmap(p1, 64);
     os::closeh(_h);
-    if let Some((h, p, c)) = table().remove(name) {
-        refcnt(p).store(0, Ordering::Relaxed);
-        os::unmap(p, 64 + 8 * c);
-        os::closeh(h);
-    }
     os::unlink(name);
     Ok(Value::Bool(true))
 }
