@@ -65,7 +65,7 @@ RID=$(curl -sf -H "Authorization: token $TOKEN" "$API/releases/tags/v$VER" \
     | J "d.get('id','')" || true)
 if [ -z "$RID" ]; then
     echo "-- creation release v$VER"
-    python -c "import json,sys; b=open(sys.argv[1]).read() if len(sys.argv)>1 else 'Voir JOURNAL.md'; print(json.dumps({'tag_name':'v$VER','name':'Juv v$VER','body':b}))" ${1:-} > /tmp/juvrel.json
+    python -c "import json,sys; b=open(sys.argv[1],encoding='utf-8').read() if len(sys.argv)>1 else 'Voir JOURNAL.md'; print(json.dumps({'tag_name':'v$VER','name':'Juv v$VER','body':b},ensure_ascii=False))" ${1:-} > /tmp/juvrel.json
     RID=$(curl -sf -X POST -H "Authorization: token $TOKEN" \
         -H 'Accept: application/vnd.github+json' "$API/releases" \
         -d @/tmp/juvrel.json | J "d['id']")
