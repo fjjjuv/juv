@@ -1,0 +1,25 @@
+# Sonde jetable : reproduit le scénario shm cross-process sur macOS.
+name: shm-probe
+on:
+  workflow_dispatch:
+
+jobs:
+  probe:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo build -p juv_cli
+      - name: cross-process shm scenario
+        run: |
+          JUV="$GITHUB_WORKSPACE/target/debug/juv"
+          D=$(mktemp -d)
+          cd "$D"
+          printf 'shm_init("t_xp", 32)\nshm_put("t_xp", 0, [100, 200])\nsleep(6000)\nprint("writer-done")\n' > w.juv
+          printf 'print(shm_getlist("t_xp", 0))\nprint(shm_get("t_xp", 2))\n' > r.juv
+          "$JUV" run w.juv > w.out 2> w.err &
+          WPID=$!
+          sleep 2
+          echo "=== reader ==="
+          "$JUV" run r.juv; echo "reader exit=$?"
+          wait $WPID; echo "=== writer out ==="; cat w.out; echo "=== writer err ==="; cat w.err
