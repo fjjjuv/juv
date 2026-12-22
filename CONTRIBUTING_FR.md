@@ -11,6 +11,9 @@ les règles ci-dessous existent pour que ça reste vrai.
   et [TRACKING.md](TRACKING.md) (ce qui est ouvert — les `[ ]`
   forment le vrai backlog).
 - Chercher dans les issues/PR existantes avant d'en ouvrir une.
+- Sortie de version ? Lire [RELEASING_FR.md](RELEASING_FR.md)
+  d'abord — les noms d'assets sont un contrat (site, README et
+  `juv update` en dépendent).
 
 ## Installation
 

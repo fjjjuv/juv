@@ -11,6 +11,9 @@ the house rules below exist to keep it that way.
   [TRACKING.md](TRACKING.md) (what's open — `[ ]` items are the
   real backlog).
 - Search existing issues/PRs before opening a new one.
+- Cutting a release? Read [RELEASING.md](RELEASING.md) first —
+  asset names are a contract (site, README and `juv update`
+  depend on them).
 
 ## Setup
 
