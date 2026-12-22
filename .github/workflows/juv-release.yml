@@ -165,5 +165,5 @@ jobs:
           git add -A
           git diff --cached --quiet || {
             git commit -m "docs: liens telechargement -> ${VER}"
-            git push
+            git push origin HEAD:main
           }
