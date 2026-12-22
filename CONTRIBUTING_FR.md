@@ -2,8 +2,12 @@
 
 **Français** · [English](CONTRIBUTING.md)
 
-Merci de l'intérêt. Juv est un workspace Rust **zéro dépendance** —
-les règles ci-dessous existent pour que ça reste vrai.
+Merci de l'intérêt — **chaque contribution compte**, même une
+coquille corrigée, une doc ajustée ou un exemple traduit. Juv
+est un jeune projet solo et on sera vraiment contents d'accueillir
+des nouvelles têtes. Les règles ci-dessous existent pour garder
+le projet propre ; elles sont simples à suivre, et si tu doutes
+que ta modif rentre dedans, ouvre une issue et on en discute.
 
 ## Avant tout
 
@@ -26,9 +30,14 @@ cargo test --workspace # tous les tests doivent rester verts
 
 Rust **stable**, `windows-gnu` est la toolchain de référence (un job
 CI MSVC existe aussi). Pas de `cargo add` — **zéro dépendance
-externe, règle dure** : std uniquement.
+externe, règle dure** : std uniquement. Une exception reste
+théoriquement possible, mais elle demande une discussion avant —
+ouvre une issue plutôt que de glisser ça dans une PR.
 
-## Les règles qui font accepter une PR
+## Les règles de la maison
+
+Les petites corrections (fautes, docs, exemples) n'ont pas besoin
+de tout cocher — précise juste ce que tu as touché dans la PR.
 
 - **≤ ~150 lignes par fichier source** — on scinde en sous-module
   plutôt que de faire grossir.

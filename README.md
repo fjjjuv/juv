@@ -258,6 +258,11 @@ every feature ships with unit + golden + stress tests. See
 
 ### Community
 
+**Contributions welcome — every bit helps, even the small stuff**
+(a typo, a translated doc, a new example). Come say hi in
+[issues](https://github.com/fjjjuv/juv/issues) or open a PR —
+see [CONTRIBUTING.md](CONTRIBUTING.md) for the house rules.
+
 - [Code of conduct](CODE_OF_CONDUCT.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 - [GOVERNANCE.md](GOVERNANCE.md) — vision + decision rules
 

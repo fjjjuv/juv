@@ -267,6 +267,13 @@ workflow.
 
 ### Communauté
 
+**Contributions bienvenues — tout coup de main est le bienvenu,
+même le plus petit** (une coquille, une doc traduite, un nouvel
+exemple). Viens dire bonjour dans les
+[issues](https://github.com/fjjjuv/juv/issues) ou ouvre une PR —
+vois [CONTRIBUTING_FR.md](CONTRIBUTING_FR.md) pour les règles de
+la maison.
+
 - [Code de conduite](CODE_OF_CONDUCT_FR.md) · [Contribuer](CONTRIBUTING_FR.md) · [Sécurité](SECURITY_FR.md)
 - [GOVERNANCE.md](GOVERNANCE.md) — vision + règles de décision
 

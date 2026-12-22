@@ -2,8 +2,12 @@
 
 [Français](CONTRIBUTING_FR.md) · **English**
 
-Thanks for your interest. Juv is a zero-dependency Rust workspace —
-the house rules below exist to keep it that way.
+Thanks for your interest — **every contribution counts**, even a
+typo fix, a doc tweak or a translated example. Juv is a young
+solo project, and we're genuinely happy to welcome new hands.
+The house rules below exist to keep it clean; they're easy to
+follow, and if you're unsure whether your change fits, just open
+an issue and we'll talk it through.
 
 ## Before anything
 
@@ -26,9 +30,14 @@ cargo test --workspace # every test must stay green
 
 Rust **stable**, `windows-gnu` is the reference toolchain (MSVC CI
 job too). No `cargo add` — **zero external dependency is a hard
-rule**; std only.
+rule**; std only. Exceptions are possible in theory, but they'd
+need a discussion first — please open an issue rather than
+bundling one into a PR.
 
-## The rules that get PRs accepted
+## The house rules
+
+Small fixes (typos, docs, examples) don't need to tick every
+box — just mention what you touched in the PR.
 
 - **≤ ~150 lines per source file** — split into a submodule
   instead of growing one.
