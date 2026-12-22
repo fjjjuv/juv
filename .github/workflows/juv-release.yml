@@ -143,3 +143,27 @@ jobs:
   # Binaire non signé → Gatekeeper peut râler au 1er lancement ;
   # contournement documenté : `xattr -d com.apple.quarantine juv`
   # ou build depuis les sources (`cargo build --release`).
+
+  readme:
+    # Bump auto des liens de telechargement dans README/WIKI a chaque release :
+    # les URLs contiennent le nom de fichier versionne -> sans ca, 404 au
+    # prochain tag. Remplace l'ancienne version semver par la nouvelle.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: bump version dans README/WIKI
+        run: |
+          V="${VER#v}"
+          OLD=$(grep -ohE 'v?[0-9]+\.[0-9]+\.[0-9]+' README.md | head -1 | tr -d 'v')
+          if [ -z "$OLD" ]; then echo "pas de version trouvee"; exit 0; fi
+          if [ "$OLD" = "$V" ]; then echo "deja a $V"; exit 0; fi
+          for f in README.md README_FR.md WIKI.md WIKI_FR.md; do
+            [ -f "$f" ] && sed -i "s/${OLD}/${V}/g" "$f"
+          done
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet || {
+            git commit -m "docs: liens telechargement -> ${VER}"
+            git push
+          }
