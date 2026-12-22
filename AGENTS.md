@@ -44,3 +44,7 @@ Note toolchain : **windows-gnu** (pas de Visual Studio sur la machine).
   `CAHIER_DES_CHARGES_JUV.md` (chemins relatifs à la racine du repo).
 - Les `.md` du dossier parent `../` sont des **pointeurs**, pas des
   copies — ne jamais les éditer à la place des canoniques.
+- **Release** : jamais de tag à la main sans lire
+  [RELEASING_FR.md](RELEASING_FR.md) — `sh installer/release.sh`
+  après bump `Cargo.toml` ; les noms d'assets sont un contrat
+  (site + README + `juv update` dépendent du pattern).

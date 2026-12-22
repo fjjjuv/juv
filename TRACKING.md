@@ -115,6 +115,7 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   **Checklist release = `sh installer/release.sh`** (bump
   Cargo.toml d'abord) : builds → packaging → tag → release →
   9 assets → gist `latest.json` → réinstall — tout automatisé.
+  Contrat complet : [RELEASING_FR.md](RELEASING_FR.md).
   MAJ : `juv update`/`upgrade` via gist public + flag 24 h partagé
   avec l'extension IDE (`extension.js` notifie + `update --apply`).
 

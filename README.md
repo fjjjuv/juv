@@ -87,6 +87,8 @@ package per OS, click to download:
 | Linux (archives) | [.tar.gz x86_64](https://github.com/fjjjuv/juv/releases/latest/download/juv-0.1.6-linux-x86_64.tar.gz) / [.tar.gz ARM64](https://github.com/fjjjuv/juv/releases/latest/download/juv-0.1.6-linux-aarch64.tar.gz) / [install.sh](https://github.com/fjjjuv/juv/releases/latest/download/install.sh) | rustup/deno style |
 | Homebrew (macOS/Linux) | `brew tap fjjjuv/juv && brew install juv` | [fjjjuv/homebrew-juv](https://github.com/fjjjuv/homebrew-juv) — installs to the brew prefix, `brew upgrade` for updates |
 
+> 🔧 Maintainers: cutting a release? See [RELEASING.md](RELEASING.md) — site, README links, `juv update` and Homebrew all auto-update from the release assets.
+
 On Windows, the setup wizard does everything for you (it adds
 `juv` to your PATH and configures your editor). On Linux/macOS,
 one terminal command is enough. Then check it works:
