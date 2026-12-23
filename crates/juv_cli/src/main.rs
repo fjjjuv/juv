@@ -21,6 +21,7 @@ mod bx;
 mod bxpk;
 mod bytecode;
 mod cmd;
+mod diag;
 mod eclore;
 mod germe;
 mod ide;

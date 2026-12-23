@@ -2,7 +2,7 @@
 //! (test and repl are in `testcmd.rs` and `repl.rs`.)
 
 use juv_eval::{run_module_at, set_par_budget};
-use juv_gsp::{lower_module, Graph, NodeId};
+use juv_gsp::{lower_module_at, Graph, NodeId};
 use juv_syntax::{lex as lex_src, parse};
 use std::path::Path;
 
@@ -16,12 +16,14 @@ pub(crate) fn load(path: &str) -> Result<(Graph, NodeId), i32> {
     let module = match juv_syntax::parse_source(&src) {
         Ok(m) => m,
         Err(e) => {
-            eprintln!("{path}:{e}");
+            crate::diag::report(path, e.span.line, e.span.col, &e.msg, None);
             return Err(1);
         }
     };
     let mut g = Graph::new();
-    let root = lower_module(&mut g, &module);
+    // Register the file first: node spans point back to `path`.
+    let fi = g.file_idx(path);
+    let root = lower_module_at(&mut g, &module, fi);
     Ok((g, root))
 }
 
@@ -197,7 +199,7 @@ pub fn run(args: &[String]) -> i32 {
             }
         } else {
             run_module_at(&mut g, root, &base).map_err(|e| {
-                eprintln!("{}: {e}", crate::lang::t("error", "erreur"));
+                crate::diag::report_eval(&e, &g.files, &f.file);
                 1
             })
         };
@@ -336,7 +338,7 @@ pub fn trace(path: Option<&String>, text: bool, vm: bool) -> i32 {
             let gsnap = g.clone();
             let xw = std::thread::spawn(move || juv_gsp::explore(&gsnap));
             if let Err(e) = run_module_at(&mut g, root, &base) {
-                eprintln!("{}: {e}", crate::lang::t("error", "erreur"));
+                crate::diag::report_eval(&e, &g.files, path.as_str());
                 return 1;
             }
             eprintln!("\n--- traces ---\n{}", juv_eval::dump_traces());
@@ -478,7 +480,7 @@ pub fn lex(path: Option<&String>) -> i32 {
             0
         }
         Err(e) => {
-            eprintln!("{path}:{e}");
+            crate::diag::report(path, e.span.line, e.span.col, &e.msg, None);
             1
         }
     }
