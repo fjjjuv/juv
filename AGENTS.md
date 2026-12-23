@@ -48,3 +48,29 @@ Note toolchain : **windows-gnu** (pas de Visual Studio sur la machine).
   [RELEASING_FR.md](RELEASING_FR.md) — `sh installer/release.sh`
   après bump `Cargo.toml` ; les noms d'assets sont un contrat
   (site + README + `juv update` dépendent du pattern).
+
+## CI GitHub Actions — ce qu'il faut savoir (23/12/2026)
+
+- **Runners macOS = denrée rare.** Un job `macos-*` peut rester
+  >10 min en file d'attente puis être tué en « cancelled » SANS
+  avoir tourné. Ce n'est PAS un échec de code : relancer le job
+  (bouton re-run, ou
+  `POST /repos/fjjjuv/juv/actions/runs/{id}/rerun-failed-jobs`)
+  suffit quand un runner se libère.
+- **Labels macOS à jour** : `macos-latest` = macOS 26 (pool réduit,
+  longues files) → on épingle **`macos-15`** (GA, parc large).
+  `macos-13` et `macos-14` sont retirés — ne jamais les remettre.
+  Vérifier le changelog GitHub avant de changer de label.
+- **`concurrency:` dans `ci.yml`** : un push annule le run
+  précédent — voulu, ne pas « corriger ». Un run annulé de la sorte
+  apparaît en failure/cancelled dans l'API ; le badge suit le
+  dernier run COMPLET.
+- **Ménage esthétique** : runs parasites supprimables via
+  `DELETE /repos/fjjjuv/juv/actions/runs/{id}` ; déploiements via
+  `POST /deployments/{id}/statuses {"state":"inactive"}` puis
+  `DELETE /deployments/{id}`.
+- **Pas de GitHub Pages** — `pages.yml` supprimé (déploiements en
+  échec alors que Pages n'était même pas activé). Ne pas réactiver.
+- **Pas de `gh` CLI sur la machine** — API REST + token du
+  credential manager :
+  `TOKEN=$(printf "protocol=https\nhost=github.com\n\n" | git credential fill | grep '^password=' | cut -d= -f2)`
