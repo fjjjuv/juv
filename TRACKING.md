@@ -37,8 +37,10 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   `macos-14` généré par `juv build ios` (Xcode+codesign sur runner
   gratuit → artifact `ipa-signe`) ; `bipa::signed_ipa` fait le même
   pipeline sur tout Mac local (xcrun clang → codesign ad-hoc → zip).
-- **Prochaine étape** : tester l'`.apk` sur émulateur/appareil ;
-  lancer le workflow `juv-ios` une fois pour valider bout-en-bout.
+- **Prochaine étape** : feuille de route langage ci-dessous —
+  commencer par **D1 diagnostics** (prérequis à `juv lsp`).
+  En parallèle : tester l'`.apk` sur appareil, lancer le workflow
+  `juv-ios` une fois pour valider bout-en-bout.
 
 ## En un coup d'œil (tout livré)
 
@@ -72,6 +74,53 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   **Juv-870** `juv metrics` par phase
 
 ## À FAIRE — le vrai reste
+
+### Feuille de route langage (décidée — série « projet vivant »)
+
+Ordre logique : diagnostics → LSP (le second nourrit le premier) →
+sémantique → moteur. Chaque palier = une release + une vidéo.
+
+- [ ] **D1 Diagnostics filaire** — `fichier:ligne:col` + extrait
+  source + caret + suggestion « did you mean » (Levenshtein ~40 l.,
+  zéro-dep). Propager le span lexer jusqu'aux erreurs runtime — le
+  « line 0 » actuel = span par défaut perdu en route. Cibles :
+  parser, eval, build, permissions.
+- [ ] **`juv lsp`** — serveur de langage embarqué (stdio JSON-RPC,
+  protocole standard → tous les IDE) ; l'extension `juv ide`
+  devient client léger. Palier 1 : sync documents + diagnostics
+  en direct. Palier 2 : complétion (builtins, mots-clés, noms du
+  fichier + imports via `imports_resolve`), survol docs, signature
+  `f(`, go-to-def. Palier 3 : suggestions **depuis `.gspdb`** —
+  signatures apprises → « jamais vu un str ici en 40 runs »,
+  unique à Juv. Prérequis : parser endurci à la reprise d'erreur
+  (code tapé à moitié).
+- [ ] **Types appris — revisit décision B** (« annotations lues non
+  vérifiées ») : `: T`/`-> T` optionnels sur `def` (forme déjà dans
+  `foreign`) + `juv check` croisant annotations × signatures
+  `.gspdb` → erreurs avant exécution + signatures monomorphes
+  stables offertes au cristal.
+- [ ] **Indépendance prouvée** — classification pur/impur par
+  expression, détection de course en mode check (`--check` /
+  `JUV_RACE=1`), promesse documentée : « même programme ⇒ même
+  résultat, ou Juv explique pourquoi ».
+- [ ] **`async`/`await`/`gather` généralisés** — étendre le
+  mécanisme `n_*_async`/`n_await` (aujourd'hui réservé aux
+  tenseurs) à toute fonction ; unifie parallélisme implicite +
+  `pmap` + async en UN modèle ; `timeout` s'applique aux awaits.
+- [ ] **`enum` + match statique** — variantes avec/sans charge
+  (`Ok(v)`, `Err(c)`) + exhaustivité vérifiée à la compilation
+  (le runtime signale déjà « non-exhaustive » *après* le fait).
+- [ ] **Protocoles opérateurs** — étendre le dispatch dunder
+  existant (`enter`/`exit`/`str`/`__call__` vérifiés dans
+  `eval_stmt.rs`) à `add`/`sub`/`len`/`get`/`iter`/`next`/`eq`/`lt`
+  : les classes utilisateur marchent avec `+`, `len()`, `print`,
+  `for`, `sorted`.
+- [ ] **Cristal v2** — spécialisation monomorphe gardée +
+  inlining spéculatif sur signatures apprises stables, déopt
+  (mécanisme C9 existant) : « le programme accélère à chaque run ».
+- [ ] **Extension IDE — packaging** : README embarqué, icône
+  marché, description/catégories/`package.json` complet —
+  aujourd'hui ni doc ni visuel.
 
 ### Résidus SDK-plateforme (bloqués par l'environnement, pas le code)
 - `juv dev` hot-reload → exige `adb` (platform-tools — sdkmanager
