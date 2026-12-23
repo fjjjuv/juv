@@ -40,8 +40,8 @@ mod upd;
 mod upda;
 mod updp;
 fn main() {
-    // M9.2 — exe auto-extractible : payload `JUVAPP1` en queue →
-    // extraction `.juvapp-<pid>/` + run (paquet `juv build`).
+    // M9.2 — exe auto-extractible : payload `JUVAPP1` en queue
+    // → extraction `.juvapp-<pid>/` + run (paquet `juv build`).
     if let Some(files) = pkg::payload() {
         std::process::exit(build::run_payload(&files));
     }
@@ -90,7 +90,6 @@ fn main() {
     };
     std::process::exit(code);
 }
-
 fn print_usage() {
     if lang::en() {
         eprintln!(
