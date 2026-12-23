@@ -147,4 +147,3 @@ pub(crate) fn match_pattern(
         _ => Ok(eval_expr(ctx, scope, pat)? == *v),
     }
 }
-

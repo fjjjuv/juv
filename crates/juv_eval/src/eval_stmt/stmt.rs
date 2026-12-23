@@ -147,4 +147,3 @@ fn run_stmt_inner(ctx: &Ctx, env: &Env, id: NodeId) -> Result<Flow, EvalError> {
         _ => Err(EvalError::new(juv_rt::terr!("node not executable as statement", "nœud non exécutable en statement"), node.line)),
     }
 }
-
