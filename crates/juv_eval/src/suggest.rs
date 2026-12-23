@@ -52,6 +52,23 @@ pub fn did_you_mean(name: &str) -> String {
     juv_rt::terr!("did you mean '{name}'?", "vouliez-vous dire '{name}' ?")
 }
 
+/// One-liner for error sites: attach a did-you-mean hint when a
+/// candidate is close enough, else return the error untouched.
+pub fn hint(e: crate::EvalError, name: &str, cands: Vec<String>) -> crate::EvalError {
+    match closest(name, cands.iter().map(String::as_str)) {
+        Some(c) => e.with_hint(did_you_mean(&c)),
+        None => e,
+    }
+}
+
+/// The visible namespace at a call site: scope bindings (all
+/// parents) + pre-linked fns/builtins — the suggestion pool.
+pub fn candidates(ctx: &crate::eval_expr::Ctx, env: &crate::Env) -> Vec<String> {
+    let mut v = env.names();
+    v.extend(ctx.resolve.keys().cloned());
+    v
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

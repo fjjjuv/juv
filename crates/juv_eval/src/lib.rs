@@ -5,8 +5,7 @@
 //! evaluated **in parallel automatically**. No `par`, `spawn`,
 //! `await` in the language: parallelism emerges from the graph.
 //!
-//! Bounded parallelism budget (≈2× cores): on 1 core, execution
-//! is simply sequential — scalability is not a decision.
+//! Bounded parallelism budget ≈2× cores (1 core = sequential).
 
 mod appsession;
 mod binop;
@@ -87,7 +86,6 @@ mod session;
 mod suggest;
 mod traces;
 mod value;
-
 mod pwin;
 pub use capsw::{capcost_load, capcost_snapshot};
 pub use pwin::snapshot_pwin;
@@ -108,8 +106,7 @@ pub use value::{FnDef, Value};
 
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-/// Global in-flight parallel task budget.
-/// `usize::MAX` = uninitialized (set to 2×cores at first run).
+/// Global in-flight parallel task budget (`usize::MAX` = uninitialized).
 pub(crate) static PAR_BUDGET: AtomicUsize = AtomicUsize::new(usize::MAX);
 
 /// Initializes the budget: ~2× the core count.
@@ -135,9 +132,6 @@ pub(crate) fn try_take_slot() -> Option<ParSlot> {
     loop {
         let b = PAR_BUDGET.load(Ordering::Relaxed);
         if b == 0 || b == usize::MAX {
-            return None;
-        }
-        if b == 0 {
             return None;
         }
         if PAR_BUDGET

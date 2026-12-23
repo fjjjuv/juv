@@ -55,15 +55,14 @@ fn eval_inner(ctx: &Ctx, env: &Env, id: NodeId) -> Result<Value, EvalError> {
             .ok_or_else(|| {
                 // D1 — position + "did you mean" over the full
                 // visible namespace (scope vars + fns + builtins).
-                let cands = name_candidates(ctx, env);
-                let e = EvalError::at(
-                    juv_rt::terr!("unknown name '{name}'", "nom inconnu '{name}'"),
-                    node.span,
-                );
-                match crate::suggest::closest(name, cands.iter().map(String::as_str)) {
-                    Some(c) => e.with_hint(crate::suggest::did_you_mean(&c)),
-                    None => e,
-                }
+                crate::suggest::hint(
+                    EvalError::at(
+                        juv_rt::terr!("unknown name '{name}'", "nom inconnu '{name}'"),
+                        node.span,
+                    ),
+                    name,
+                    crate::suggest::candidates(ctx, env),
+                )
             }),
         NodeKind::List(items) => {
             let mut out = Vec::with_capacity(items.len());
@@ -481,10 +480,7 @@ pub(crate) fn method_val(
             .ok_or_else(|| {
                 let e = err(&juv_rt::terr!("module has no member '{name}'", "module sans membre '{name}'"), line);
                 let cands = ctx.rt.env_of(i).map(|m| m.names()).unwrap_or_default();
-                match crate::suggest::closest(name, cands.iter().map(String::as_str)) {
-                    Some(c) => e.with_hint(crate::suggest::did_you_mean(&c)),
-                    None => e,
-                }
+                crate::suggest::hint(e, name, cands)
             })?;
         return crate::eval_stmt::call_fn_named(ctx, env, f, vals, named, line);
     }
@@ -518,12 +514,8 @@ pub(crate) fn method_val(
         .cloned()
         .or_else(|| env.get(name))
         .ok_or_else(|| {
-            let cands = name_candidates(ctx, env);
             let e = err(&juv_rt::terr!("unknown method/function '{name}'", "méthode/fonction '{name}' inconnue"), line);
-            match crate::suggest::closest(name, cands.iter().map(String::as_str)) {
-                Some(c) => e.with_hint(crate::suggest::did_you_mean(&c)),
-                None => e,
-            }
+            crate::suggest::hint(e, name, crate::suggest::candidates(ctx, env))
         })?;
     call_fn(ctx, env, f, all, line)
 }
@@ -541,12 +533,4 @@ fn neg(v: Value, line: u32) -> Result<Value, EvalError> {
 
 fn err(msg: &str, line: u32) -> EvalError {
     EvalError::new(msg, line)
-}
-
-/// Candidate names for "did you mean": every visible binding —
-/// scope variables (all parents) + pre-linked fns/builtins.
-fn name_candidates(ctx: &Ctx, env: &Env) -> Vec<String> {
-    let mut v = env.names();
-    v.extend(ctx.resolve.keys().cloned());
-    v
 }

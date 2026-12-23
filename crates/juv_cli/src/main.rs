@@ -39,7 +39,6 @@ mod testcmd;
 mod upd;
 mod upda;
 mod updp;
-
 fn main() {
     // M9.2 — exe auto-extractible : payload `JUVAPP1` en queue →
     // extraction `.juvapp-<pid>/` + run (paquet `juv build`).

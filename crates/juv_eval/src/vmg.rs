@@ -146,10 +146,7 @@ pub(super) fn loadg(
             let mut cands = cenv.names();
             cands.extend(ctx.resolve.keys().cloned());
             let e = err(&juv_rt::terr!("unknown name '{nm}'", "nom inconnu '{nm}'"), line);
-            match crate::suggest::closest(nm, cands.iter().map(String::as_str)) {
-                Some(c) => e.with_hint(crate::suggest::did_you_mean(&c)),
-                None => e,
-            }
+            crate::suggest::hint(e, nm, cands)
         })?;
     // Arms the cache under `home` only; `g0` re-read BEFORE the
     // lookup → a concurrent write invalidates outright.
