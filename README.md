@@ -10,7 +10,7 @@
 > Linux, Android, iOS and macOS. Learn it in an afternoon; grow into
 > causal graphs, tensors, GPU and native compilation.
 
-![ci](https://github.com/fjjjuv/juv/actions/workflows/ci.yml/badge.svg)
+[![ci](https://github.com/fjjjuv/juv/actions/workflows/ci.yml/badge.svg)](https://github.com/fjjjuv/juv/actions/workflows/ci.yml)
 [![license](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 ![core](https://img.shields.io/badge/core-Rust-orange)
 ![deps](https://img.shields.io/badge/deps-0-brightgreen)

@@ -11,7 +11,7 @@
 > en main en un après-midi ; la puissance suit : graphes causaux,
 > tenseurs, GPU et recompilation native.
 
-![ci](https://github.com/fjjjuv/juv/actions/workflows/ci.yml/badge.svg)
+[![ci](https://github.com/fjjjuv/juv/actions/workflows/ci.yml/badge.svg)](https://github.com/fjjjuv/juv/actions/workflows/ci.yml)
 [![license](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 ![core](https://img.shields.io/badge/core-Rust-orange)
 ![deps](https://img.shields.io/badge/deps-0-brightgreen)
