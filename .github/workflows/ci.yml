@@ -9,6 +9,13 @@ on:
   pull_request:
   workflow_dispatch:
 
+# Un nouveau push annule tout de suite le run précédent : évite que
+# le job macOS (runners peu nombreux) poireaute 15 min en file puis
+# meure en "cancelled" sans avoir tourné.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
     name: ${{ matrix.os }}
