@@ -6,6 +6,8 @@ use juv_gsp::{lower_module, Graph};
 use juv_syntax::parse_source;
 
 fn run(src: &str) -> Result<(), String> {
+    // i18n'd messages — pin English regardless of user config.
+    std::env::set_var("JUV_LANG", "en");
     let m = parse_source(src).map_err(|e| e.to_string())?;
     let mut g = Graph::new();
     let root = lower_module(&mut g, &m);
@@ -14,6 +16,8 @@ fn run(src: &str) -> Result<(), String> {
 
 /// Evaluates the program, returns the final `result` var.
 fn result_of(src: &str) -> String {
+    // i18n'd messages — pin English regardless of user config.
+    std::env::set_var("JUV_LANG", "en");
     let mut s = Session::new();
     s.eval_source(src).unwrap();
     s.eval_source("result\n").unwrap().unwrap_or_else(|| "none".into())

@@ -4,9 +4,12 @@ use juv_gsp::{lower_module, persist, Graph};
 use juv_syntax::parse_source;
 
 fn evals(src: &str) -> Option<String> {
+    // i18n'd messages — pin English regardless of user config.
+    std::env::set_var("JUV_LANG", "en");
     Session::new().eval_source(src).ok()?
 }
 fn evals_in(s: &mut Session, src: &str) -> Option<String> {
+    std::env::set_var("JUV_LANG", "en");
     s.eval_source(src).unwrap()
 }
 
@@ -39,6 +42,7 @@ fn question_runs_finally() {
 
 #[test]
 fn question_toplevel_errors() {
+    std::env::set_var("JUV_LANG", "en");
     let e = Session::new().eval_source("x = none?\n").unwrap_err();
     assert!(e.contains("outside function"));
 }

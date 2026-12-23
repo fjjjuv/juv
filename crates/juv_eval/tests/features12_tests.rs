@@ -2,9 +2,13 @@
 use juv_eval::Session;
 
 fn evals(src: &str) -> Option<String> {
+    // i18n'd messages — pin English regardless of user config.
+    std::env::set_var("JUV_LANG", "en");
     Session::new().eval_source(src).ok()?
 }
 fn err(src: &str) -> bool {
+    // i18n'd messages — pin English regardless of user config.
+    std::env::set_var("JUV_LANG", "en");
     Session::new().eval_source(src).is_err()
 }
 

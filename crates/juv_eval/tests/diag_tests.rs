@@ -7,6 +7,8 @@ use juv_gsp::{lower_module, lower_module_at, Graph};
 use juv_syntax::parse_source;
 
 fn err(src: &str) -> EvalError {
+    // i18n'd messages — pin English regardless of user config.
+    std::env::set_var("JUV_LANG", "en");
     let m = parse_source(src).unwrap();
     let mut g = Graph::new();
     let root = lower_module(&mut g, &m);

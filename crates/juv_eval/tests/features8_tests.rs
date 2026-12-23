@@ -18,6 +18,8 @@ fn dir(tag: &str) -> std::path::PathBuf {
 }
 
 fn evals(dir: &std::path::Path, src: &str) -> Result<Option<String>, String> {
+    // i18n'd messages — pin English regardless of user config.
+    std::env::set_var("JUV_LANG", "en");
     let mut s = Session::at(dir.to_path_buf());
     s.eval_source(src)
 }
