@@ -339,7 +339,19 @@ fn apply_decorators(
     Ok(v)
 }
 
+/// Statement dispatch wrapper — patches the error's position
+/// with the statement's span (interned without dedup = exact).
+/// Wraps `run_stmt_inner` so `return Err` exits are patched too.
 pub(crate) fn run_stmt(ctx: &Ctx, env: &Env, id: NodeId) -> Result<Flow, EvalError> {
+    let node = ctx.g.get(id);
+    let r = run_stmt_inner(ctx, env, id);
+    r.map_err(|mut e| {
+        crate::error::patch_loc(&mut e, node.span);
+        e
+    })
+}
+
+fn run_stmt_inner(ctx: &Ctx, env: &Env, id: NodeId) -> Result<Flow, EvalError> {
     let node = ctx.g.get(id);
     match &node.kind {
         // Scope: `def` binds its function in the CURRENT env —

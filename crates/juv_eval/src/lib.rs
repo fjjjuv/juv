@@ -84,6 +84,7 @@ mod imports_resolve;
 mod pool;
 mod rt;
 mod session;
+mod suggest;
 mod traces;
 mod value;
 

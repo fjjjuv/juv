@@ -31,7 +31,14 @@ pub fn eval_expr(ctx: &Ctx, env: &Env, id: NodeId) -> Result<Value, EvalError> {
     let t0 = crate::traces::cost_start();
     let r = eval_inner(ctx, env, id);
     crate::traces::cost_end(id, t0);
-    r
+    // D1 diagnostics — error created with line only (or none):
+    // fill `col`/`file` (and `line` when 0) from this node. Runs
+    // at EVERY recursion level — the innermost frame wins, so
+    // positions land on the true site, `return Err` exits too.
+    r.map_err(|mut e| {
+        crate::error::patch_loc(&mut e, ctx.g.get(id).span);
+        e
+    })
 }
 
 fn eval_inner(ctx: &Ctx, env: &Env, id: NodeId) -> Result<Value, EvalError> {
@@ -45,7 +52,19 @@ fn eval_inner(ctx: &Ctx, env: &Env, id: NodeId) -> Result<Value, EvalError> {
         NodeKind::Ident(name) => env
             .get(name) // locals + parent chain (params first!)
             .or_else(|| ctx.resolve.get(name).cloned()) // builtins/fns pré-liées
-            .ok_or_else(|| EvalError::new(juv_rt::terr!("unknown name '{name}'", "nom inconnu '{name}'"), node.line)),
+            .ok_or_else(|| {
+                // D1 — position + "did you mean" over the full
+                // visible namespace (scope vars + fns + builtins).
+                let cands = name_candidates(ctx, env);
+                let e = EvalError::at(
+                    juv_rt::terr!("unknown name '{name}'", "nom inconnu '{name}'"),
+                    node.span,
+                );
+                match crate::suggest::closest(name, cands.iter().map(String::as_str)) {
+                    Some(c) => e.with_hint(crate::suggest::did_you_mean(&c)),
+                    None => e,
+                }
+            }),
         NodeKind::List(items) => {
             let mut out = Vec::with_capacity(items.len());
             for i in items {
@@ -459,7 +478,14 @@ pub(crate) fn method_val(
             .rt
             .env_of(i)
             .and_then(|m| m.get(name))
-            .ok_or_else(|| err(&juv_rt::terr!("module has no member '{name}'", "module sans membre '{name}'"), line))?;
+            .ok_or_else(|| {
+                let e = err(&juv_rt::terr!("module has no member '{name}'", "module sans membre '{name}'"), line);
+                let cands = ctx.rt.env_of(i).map(|m| m.names()).unwrap_or_default();
+                match crate::suggest::closest(name, cands.iter().map(String::as_str)) {
+                    Some(c) => e.with_hint(crate::suggest::did_you_mean(&c)),
+                    None => e,
+                }
+            })?;
         return crate::eval_stmt::call_fn_named(ctx, env, f, vals, named, line);
     }
     if let Value::Object(i) = o {
@@ -491,7 +517,14 @@ pub(crate) fn method_val(
         .get(name)
         .cloned()
         .or_else(|| env.get(name))
-        .ok_or_else(|| err(&juv_rt::terr!("unknown method/function '{name}'", "méthode/fonction '{name}' inconnue"), line))?;
+        .ok_or_else(|| {
+            let cands = name_candidates(ctx, env);
+            let e = err(&juv_rt::terr!("unknown method/function '{name}'", "méthode/fonction '{name}' inconnue"), line);
+            match crate::suggest::closest(name, cands.iter().map(String::as_str)) {
+                Some(c) => e.with_hint(crate::suggest::did_you_mean(&c)),
+                None => e,
+            }
+        })?;
     call_fn(ctx, env, f, all, line)
 }
 
@@ -508,4 +541,12 @@ fn neg(v: Value, line: u32) -> Result<Value, EvalError> {
 
 fn err(msg: &str, line: u32) -> EvalError {
     EvalError::new(msg, line)
+}
+
+/// Candidate names for "did you mean": every visible binding —
+/// scope variables (all parents) + pre-linked fns/builtins.
+fn name_candidates(ctx: &Ctx, env: &Env) -> Vec<String> {
+    let mut v = env.names();
+    v.extend(ctx.resolve.keys().cloned());
+    v
 }

@@ -115,6 +115,17 @@ impl Env {
         }
     }
 
+    /// All bound names in scope (current frame + ancestors) —
+    /// the candidate set for "did you mean" suggestions.
+    pub fn names(&self) -> Vec<String> {
+        let mut out: Vec<String> =
+            self.frame.vars.read().unwrap().keys().cloned().collect();
+        if let Some(p) = &self.frame.parent {
+            out.extend(p.names());
+        }
+        out
+    }
+
     /// Writes in the frame owning the name, else in the current one.
     /// A name declared `global` writes at the root, period.
     /// The lookup walks the WHOLE scope chain — `m = 1` in

@@ -74,7 +74,10 @@ fn resolve_file(
     roots.insert(key.clone(), placeholder);
     let lib_base = canon.parent().unwrap_or(base);
     resolve_imports(g, &module, lib_base, roots)?;
-    let root = juv_gsp::lower_module(g, &module);
+    // Register the file BEFORE lowering: every node then carries
+    // `Loc{file,line,col}` → errors name the right source file.
+    let fidx = g.file_idx(&key);
+    let root = juv_gsp::lower_module_at(g, &module, fidx);
     roots.insert(key, root);
     // Literal key (as written) → exact lookup at eval
     roots.insert(rel.to_string(), root);
