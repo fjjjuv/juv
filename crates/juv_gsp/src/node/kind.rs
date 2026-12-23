@@ -1,29 +1,7 @@
-//! GSP nodes. A NodeId = index into the store; two structurally
-//! identical nodes share the same NodeId (hash-consing).
+//! `NodeKind` — the semantic node vocabulary (split from
+//! `node.rs` — the ≤150-line house rule).
 
-/// Node identifier = position in the graph store.
-pub type NodeId = u32;
-
-/// Source position of a node: file index (into `Graph::files`),
-/// line and column — all 1-based, 0 = unknown (persisted graphs
-/// keep only the line).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
-pub struct Loc {
-    pub file: u32,
-    pub line: u32,
-    pub col: u32,
-}
-
-impl Loc {
-    pub fn new(file: u32, line: u32, col: u32) -> Self {
-        Self { file, line, col }
-    }
-
-    /// Line-only position (persisted nodes, internal exprs).
-    pub fn line(line: u32) -> Self {
-        Self { file: 0, line, col: 0 }
-    }
-}
+use super::NodeId;
 
 /// A semantic node of the program.
 ///
@@ -45,12 +23,7 @@ pub enum NodeKind {
     /// `l[i]` — indexing
     Index { obj: NodeId, index: NodeId },
     /// `l[a:b:step]` — slicing (optional bounds)
-    Slice {
-        obj: NodeId,
-        lo: Option<NodeId>,
-        hi: Option<NodeId>,
-        step: Option<NodeId>,
-    },
+    Slice { obj: NodeId, lo: Option<NodeId>, hi: Option<NodeId>, step: Option<NodeId> },
     /// `f"..."` — parts: Str (lit) nodes or expressions
     FStr(Vec<NodeId>),
     /// `{k: v}` — dict literal: (key, value) pairs
@@ -125,18 +98,10 @@ pub enum NodeKind {
     Pass,
     /// `try: body except...: handler finally: always` — excepts =
     /// `Xcp` nodes, empty = pure try/finally.
-    Try {
-        body: Vec<NodeId>,
-        excepts: Vec<NodeId>,
-        finally_: Vec<NodeId>,
-    },
+    Try { body: Vec<NodeId>, excepts: Vec<NodeId>, finally_: Vec<NodeId> },
     /// `except [ty] [as name]: body` — absent ty = catch-all; a
     /// non-class ident = catch-all binding (M1 compat).
-    Xcp {
-        ty: Option<NodeId>,
-        name: Option<String>,
-        body: Vec<NodeId>,
-    },
+    Xcp { ty: Option<NodeId>, name: Option<String>, body: Vec<NodeId> },
     /// `raise expr` — raises an error (value → message)
     Raise(NodeId),
     /// `import "lib.juv" [as name]` — the file was lowered into
@@ -156,12 +121,7 @@ pub enum NodeKind {
     /// `foreign "lib": name(params) [-> ty]` — FFI symbol (B8):
     /// binds `name` to a native function of `lib`; `ret` = return
     /// annotation (`int`/`float`/`bool`/`str`/`none`).
-    Foreign {
-        lib: String,
-        name: String,
-        params: Vec<String>,
-        ret: Option<String>,
-    },
+    Foreign { lib: String, name: String, params: Vec<String>, ret: Option<String> },
 
     /// `requires:` block inside a def — preconditions (M6) evaluated
     /// after params are bound; falsy = contract violation.
@@ -174,30 +134,5 @@ pub enum NodeKind {
     State(Vec<NodeId>),
     /// `foreign "lib": struct Name(f: ty, …)` — C struct layout
     /// (`i64*` pointer FFI; fields = (name, ty) in declared order).
-    ForeignStruct {
-        lib: String,
-        name: String,
-        fields: Vec<(String, String)>,
-    },
-}
-
-/// A node with metadata (source span, future: traces, proofs).
-///
-/// `line` is kept as its own field — the codebase reads
-/// `node.line` in ~100 places; `span.line` mirrors it
-/// (invariant enforced by `new`). New code should read `span`
-/// for the full `file:line:col`.
-#[derive(Debug, Clone)]
-pub struct Node {
-    pub kind: NodeKind,
-    pub line: u32,
-    /// Full position: file index (into `Graph::files`) + col.
-    /// `Loc.line` always equals `line`.
-    pub span: Loc,
-}
-
-impl Node {
-    pub fn new(kind: NodeKind, span: Loc) -> Self {
-        Self { kind, line: span.line, span }
-    }
+    ForeignStruct { lib: String, name: String, fields: Vec<(String, String)> },
 }

@@ -1,0 +1,79 @@
+//! Expression tags → NodeKind (split from decode/mod.rs).
+
+use super::onum;
+use crate::node::NodeKind;
+use crate::node::NodeKind::*;
+use crate::persist::codec::{unesc, unids};
+
+pub(super) fn kind(f: &[&str]) -> Option<NodeKind> {
+    let num = |i: usize| -> u32 { f.get(i).and_then(|x| x.parse().ok()).unwrap_or(0) };
+    let num64 = |i: usize| -> i64 { f.get(i).and_then(|x| x.parse().ok()).unwrap_or(0) };
+    let fld = |i: usize| f.get(i).copied().unwrap_or("");
+    Some(match f.first().copied().unwrap_or("") {
+        "INT" => Int(num64(1)),
+        "FLT" => Float(num64(1) as u64),
+        "STR" => Str(unesc(fld(1))),
+        "BL" => Bool(fld(1) == "true"),
+        "NIL" => NoneLit,
+        "ID" => Ident(unesc(fld(1))),
+        "CALL" => Call { func: num(1), args: unids(fld(2)) },
+        "BIN" => Binary { op: num(1) as u8, lhs: num(2), rhs: num(3) },
+        "UN" => Unary { op: num(1) as u8, operand: num(2) },
+        "LST" => List(unids(fld(1))),
+        "IDX" => Index { obj: num(1), index: num(2) },
+        "SLC" => Slice {
+            obj: num(1),
+            lo: onum(fld(2)),
+            hi: onum(fld(3)),
+            step: onum(fld(4)),
+        },
+        "FSTR" => FStr(unids(fld(1))),
+        "DCT" => Dict(
+            unids(fld(1))
+                .into_iter()
+                .zip(unids(fld(2)))
+                .collect(),
+        ),
+        "SET" => Set(unids(fld(1))),
+        "ASS" => Assert { cond: num(1), msg: onum(fld(2)) },
+        "LCP" => LComp {
+            expr: num(1),
+            vars: fld(2).split(',')
+                .filter(|x| !x.is_empty()).map(unesc).collect(),
+            iter: num(3),
+            cond: onum(fld(4)),
+        },
+        "DCP" => DComp {
+            k: num(1),
+            v: num(2),
+            vars: fld(3).split(',')
+                .filter(|x| !x.is_empty()).map(unesc).collect(),
+            iter: num(4),
+            cond: onum(fld(5)),
+        },
+        "SCP" => SComp {
+            expr: num(1),
+            vars: fld(2).split(',')
+                .filter(|x| !x.is_empty()).map(unesc).collect(),
+            iter: num(3),
+            cond: onum(fld(4)),
+        },
+        "TER" => Ternary { cond: num(1), then: num(2), else_: num(3) },
+        "LAM" => Lambda {
+            params: fld(1).split(',')
+                .filter(|x| !x.is_empty()).map(unesc).collect(),
+            body: num(2),
+        },
+        "ATTR" => Attr { obj: num(1), name: unesc(fld(2)) },
+        "MCALL" => MethodCall { obj: num(1), name: unesc(fld(2)), args: unids(fld(3)) },
+        "CHN" => CmpChain {
+            first: num(1),
+            ops: fld(2).split(',')
+                .filter(|x| !x.is_empty())
+                .filter_map(|x| x.parse::<u8>().ok())
+                .zip(unids(fld(3)))
+                .collect(),
+        },
+        _ => return None,
+    })
+}
