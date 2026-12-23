@@ -77,14 +77,15 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
 
 Ordre logique de la feuille de route langage : diagnostics → LSP
 (le second nourrit le premier) → sémantique → moteur. Chaque
-palier = une release + une vidéo.
+palier = une release + une vidéo. Issues #2–#10, milestone
+« Language roadmap ».
 
-- [ ] **D1 Diagnostics filaire** — `fichier:ligne:col` + extrait
+- [ ] **D1 Diagnostics filaire** (#2) — `fichier:ligne:col` + extrait
   source + caret + suggestion « did you mean » (Levenshtein ~40 l.,
   zéro-dep). Propager le span lexer jusqu'aux erreurs runtime — le
   « line 0 » actuel = span par défaut perdu en route. Cibles :
   parser, eval, build, permissions.
-- [ ] **`juv lsp`** — serveur de langage embarqué (stdio JSON-RPC,
+- [ ] **`juv lsp`** (#3) — serveur de langage embarqué (stdio JSON-RPC,
   protocole standard → tous les IDE) ; l'extension `juv ide`
   devient client léger. Palier 1 : sync documents + diagnostics
   en direct. Palier 2 : complétion (builtins, mots-clés, noms du
@@ -93,31 +94,31 @@ palier = une release + une vidéo.
   signatures apprises → « jamais vu un str ici en 40 runs »,
   unique à Juv. Prérequis : parser endurci à la reprise d'erreur
   (code tapé à moitié).
-- [ ] **Types appris — revisit décision B** (« annotations lues non
+- [ ] **Types appris — revisit décision B** (#4) (« annotations lues non
   vérifiées ») : `: T`/`-> T` optionnels sur `def` (forme déjà dans
   `foreign`) + `juv check` croisant annotations × signatures
   `.gspdb` → erreurs avant exécution + signatures monomorphes
   stables offertes au cristal.
-- [ ] **Indépendance prouvée** — classification pur/impur par
+- [ ] **Indépendance prouvée** (#5) — classification pur/impur par
   expression, détection de course en mode check (`--check` /
   `JUV_RACE=1`), promesse documentée : « même programme ⇒ même
   résultat, ou Juv explique pourquoi ».
-- [ ] **`async`/`await`/`gather` généralisés** — étendre le
+- [ ] **`async`/`await`/`gather` généralisés** (#6) — étendre le
   mécanisme `n_*_async`/`n_await` (aujourd'hui réservé aux
   tenseurs) à toute fonction ; unifie parallélisme implicite +
   `pmap` + async en UN modèle ; `timeout` s'applique aux awaits.
-- [ ] **`enum` + match statique** — variantes avec/sans charge
+- [ ] **`enum` + match statique** (#7) — variantes avec/sans charge
   (`Ok(v)`, `Err(c)`) + exhaustivité vérifiée à la compilation
   (le runtime signale déjà « non-exhaustive » *après* le fait).
-- [ ] **Protocoles opérateurs** — étendre le dispatch dunder
+- [ ] **Protocoles opérateurs** (#8) — étendre le dispatch dunder
   existant (`enter`/`exit`/`str`/`__call__` vérifiés dans
   `eval_stmt.rs`) à `add`/`sub`/`len`/`get`/`iter`/`next`/`eq`/`lt`
   : les classes utilisateur marchent avec `+`, `len()`, `print`,
   `for`, `sorted`.
-- [ ] **Cristal v2** — spécialisation monomorphe gardée +
+- [ ] **Cristal v2** (#9) — spécialisation monomorphe gardée +
   inlining spéculatif sur signatures apprises stables, déopt
   (mécanisme C9 existant) : « le programme accélère à chaque run ».
-- [ ] **Extension IDE — packaging** : README embarqué, icône
+- [ ] **Extension IDE — packaging** (#10) : README embarqué, icône
   marché, description/catégories/`package.json` complet —
   aujourd'hui ni doc ni visuel.
 
