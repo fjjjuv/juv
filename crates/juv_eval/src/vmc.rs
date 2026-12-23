@@ -96,8 +96,7 @@ pub fn compile(ctx: &Ctx, i: u32, home: &Env) -> Option<Compiled> {
 
 
 impl C {
-    /// Statement compile wrapper: `cur` = the stmt's own span
-    /// (save/restore so a parent's emits keep ITS span).
+    /// `cur` = the stmt's own span (save/restore).
     pub(crate) fn stmt(&mut self, g: &Graph, id: NodeId, home: &Env, last: bool) -> Option<()> {
         let prev = self.cur;
         self.cur = g.get(id).span;
@@ -121,12 +120,7 @@ impl C {
                 // positional `return f(args)` → `TCall`: the current
                 // frame is reused — real TCO in the VM.
                 if let NodeKind::Call { func, args } = g.kind(e) {
-                    if args.iter().all(|a| {
-                        !matches!(
-                            g.kind(*a),
-                            NodeKind::Spread(_) | NodeKind::Kwarg { .. } | NodeKind::KwSpread(_)
-                        )
-                    }) {
+                    if args.iter().all(|a| !matches!(g.kind(*a), NodeKind::Spread(_) | NodeKind::Kwarg { .. } | NodeKind::KwSpread(_))) {
                         self.expr(g, *func, home)?;
                         for a in args {
                             self.expr(g, *a, home)?;
@@ -143,14 +137,9 @@ impl C {
                 let j = self.emit(Instr::Jmp(0));
                 self.loops.last_mut()?.0.push(j);
             }
-            NodeKind::Continue => {
-                let t = self.loops.last()?.1;
-                self.emit(Instr::Jmp(t));
-            }
+            NodeKind::Continue => { self.emit(Instr::Jmp(self.loops.last()?.1)); }
             NodeKind::If { .. } | NodeKind::While { .. } | NodeKind::For { .. } => {
-                if !self.ctrl(g, id, home, last)? {
-                    return None;
-                }
+                self.ctrl(g, id, home, last)?.then_some(())?;
             }
             // Bras étendus (index/unpack/assert/raise/seq…) — vmw.
             _ => self.stmt2(g, id, home, last)?,
