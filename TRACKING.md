@@ -75,10 +75,9 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
 
 ## À FAIRE — le vrai reste
 
-### Feuille de route langage (décidée — série « projet vivant »)
-
-Ordre logique : diagnostics → LSP (le second nourrit le premier) →
-sémantique → moteur. Chaque palier = une release + une vidéo.
+Ordre logique de la feuille de route langage : diagnostics → LSP
+(le second nourrit le premier) → sémantique → moteur. Chaque
+palier = une release + une vidéo.
 
 - [ ] **D1 Diagnostics filaire** — `fichier:ligne:col` + extrait
   source + caret + suggestion « did you mean » (Levenshtein ~40 l.,
