@@ -79,7 +79,7 @@ jobs:
         run: gh release upload "${VER}" target/release/juv.exe --clobber
 
   macos:
-    # macos-latest (arm64) cross-compile aussi x86_64-apple-darwin :
+    # macos-15 (arm64) cross-compile aussi x86_64-apple-darwin :
     # le SDK Apple est présent, pas besoin de runner Intel (macos-13
     # retiré). Runners macOS gratuits car repo public ; binaire non
     # signé → voir note Gatekeeper en bas de fichier.
@@ -91,7 +91,7 @@ jobs:
             arch: arm64
           - target: x86_64-apple-darwin
             arch: x86_64
-    runs-on: macos-latest
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -139,7 +139,7 @@ jobs:
             https://api.github.com/gists/c4f857b160531867ff54364cb45ce685 \
             -d @/tmp/gist.json && echo "gist latest.json → $VER"
 
-  # macOS : job `macos` ci-dessus (macos-latest arm64 + macos-13 x86_64).
+  # macOS : job `macos` ci-dessus (macos-15 arm64, cross x86_64).
   # Binaire non signé → Gatekeeper peut râler au 1er lancement ;
   # contournement documenté : `xattr -d com.apple.quarantine juv`
   # ou build depuis les sources (`cargo build --release`).

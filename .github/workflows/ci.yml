@@ -22,9 +22,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # macos-latest = Apple Silicon (arm64). macos-13 (Intel) est
-        # retiré par GitHub → jobs bloqués en file indéfiniment.
-        os: [windows-latest, ubuntu-latest, macos-latest]
+        # macos-15 (arm64) épinglé : `macos-latest` pointe désormais
+        # vers macos-26 dont le pool de runners est réduit → jobs
+        # bloqués 15 min en file puis annulés. macos-15 = GA stable,
+        # parc large. macos-13 (Intel) retiré, macos-14 idem (2026).
+        os: [windows-latest, ubuntu-latest, macos-15]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
