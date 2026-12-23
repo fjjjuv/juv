@@ -16,7 +16,7 @@ pub fn save_bin(g: &Graph, w: &mut impl Write) -> std::io::Result<()> {
     out.u64le(g.len() as u64);
     for i in 0..g.len() {
         let n = g.get(i as u32);
-        out.u32le(n.line);
+        out.u32le(n.span.line);
         encode(&mut out, &n.kind);
     }
     out.u64le(g.traces.len() as u64);

@@ -23,7 +23,7 @@ pub fn load_bin(r: &mut impl Read) -> std::io::Result<Graph> {
             break; // corrupt count → stop (avoids infinite loop)
         }
         let line = s.u32le();
-        g.intern(decode_kind(&mut s), line);
+        g.restore(decode_kind(&mut s), line);
     }
     for _ in 0..s.u64le() {
         if s.bad {

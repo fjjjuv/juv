@@ -80,7 +80,7 @@ pub fn load(r: &mut impl BufRead) -> std::io::Result<Graph> {
         let mut parts = line.splitn(3, '|');
         parts.next(); // implicit id = order
         let node_line: u32 = parts.next().unwrap_or("0").parse().unwrap_or(0);
-        g.intern(decode_kind(parts.next().unwrap_or("")), node_line);
+        g.restore(decode_kind(parts.next().unwrap_or("")), node_line);
     }
     Ok(g)
 }

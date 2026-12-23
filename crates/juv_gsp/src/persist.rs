@@ -28,7 +28,7 @@ pub fn save(g: &Graph, w: &mut impl Write) -> std::io::Result<()> {
     writeln!(w, "JUVG1")?;
     for i in 0..g.len() {
         let n = g.get(i as NodeId);
-        writeln!(w, "{i}|{}|{}", n.line, encode(&n.kind))?;
+        writeln!(w, "{i}|{}|{}", n.span.line, encode(&n.kind))?;
     }
     for (name, sigs) in &g.traces {
         for s in sigs {

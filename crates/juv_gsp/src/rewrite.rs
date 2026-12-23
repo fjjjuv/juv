@@ -63,7 +63,7 @@ pub fn fold_map(g: &Graph) -> (Graph, Vec<u32>) {
         let node = g.get(i as NodeId);
         let kind = map_children(&node.kind, &mut |c| map[c as usize]);
         let kind = crate::rfold::simplify(kind, &mut out);
-        map[i] = out.intern(kind, node.line);
+        map[i] = out.intern_at(kind, node.span);
     }
     out.root = g.root.map(|r| map[r as usize]);
     (out, map)
