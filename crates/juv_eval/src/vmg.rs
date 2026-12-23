@@ -23,6 +23,8 @@ pub(crate) fn compile_module(
 ) -> Option<Compiled> {
     let mut c = crate::vmc::C {
         ops: Vec::new(),
+        locs: Vec::new(),
+        cur: juv_gsp::Loc::default(),
         slots: HashMap::new(),
         names: Vec::new(),
         loops: Vec::new(),
@@ -33,8 +35,11 @@ pub(crate) fn compile_module(
         let (o, n) = (c.ops.len(), c.names.len());
         if c.stmt(ctx.g, s, home, false).is_none() {
             c.ops.truncate(o);
+            c.locs.truncate(o); // parallel table — same length
             c.names.truncate(n);
             c.slots.clear(); // top : slots = scratch seuls
+            // Fallback interp: the op's loc IS the stmt's span.
+            c.cur = ctx.g.get(s).span;
             c.emit(Instr::Interp(s));
         }
         if c.names.len() >= u16::MAX as usize {
@@ -47,6 +52,7 @@ pub(crate) fn compile_module(
     let n_names = c.names.len();
     Some(Compiled {
         ops: c.ops,
+        locs: c.locs,
         nslots: c.used,
         names: c.names,
         home: home.clone(),
@@ -135,7 +141,16 @@ pub(super) fn loadg(
     let nm = &c.names[i];
     let g0 = vgen();
     let x = cenv.get(nm).or_else(|| ctx.resolve.get(nm).cloned())
-        .ok_or_else(|| err(&juv_rt::terr!("unknown name '{nm}'", "nom inconnu '{nm}'"), line))?;
+        .ok_or_else(|| {
+            // D1 — "did you mean" sur tout l'espace visible.
+            let mut cands = cenv.names();
+            cands.extend(ctx.resolve.keys().cloned());
+            let e = err(&juv_rt::terr!("unknown name '{nm}'", "nom inconnu '{nm}'"), line);
+            match crate::suggest::closest(nm, cands.iter().map(String::as_str)) {
+                Some(c) => e.with_hint(crate::suggest::did_you_mean(&c)),
+                None => e,
+            }
+        })?;
     // Arms the cache under `home` only; `g0` re-read BEFORE the
     // lookup → a concurrent write invalidates outright.
     if cenv.same_env(&c.home) {

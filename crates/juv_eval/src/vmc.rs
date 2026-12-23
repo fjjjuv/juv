@@ -7,11 +7,16 @@ use crate::env::Env;
 use crate::eval_expr::Ctx;
 use crate::value::Value;
 use crate::vm::{Compiled, Instr};
-use juv_gsp::{Graph, NodeId, NodeKind};
+use juv_gsp::{Graph, Loc, NodeId, NodeKind};
 use std::collections::HashMap;
 
 pub(crate) struct C {
     pub ops: Vec<Instr>,
+    /// Source loc of each emitted op — parallel to `ops` (D1).
+    pub locs: Vec<Loc>,
+    /// Span of the node currently being compiled (set by
+    /// `stmt`/`expr` at entry, save/restore semantics).
+    pub cur: Loc,
     pub slots: HashMap<String, u16>,
     pub names: Vec<String>,
     /// (breaks to patch, continue target)
@@ -42,6 +47,8 @@ pub fn compile(ctx: &Ctx, i: u32, home: &Env) -> Option<Compiled> {
     }
     let mut c = C {
         ops: Vec::new(),
+        locs: Vec::new(),
+        cur: Loc::default(),
         slots: HashMap::new(),
         names: Vec::new(),
         loops: Vec::new(),
@@ -78,6 +85,7 @@ pub fn compile(ctx: &Ctx, i: u32, home: &Env) -> Option<Compiled> {
     let n_names = c.names.len();
     Some(Compiled {
         ops: c.ops,
+        locs: c.locs,
         nslots: c.used,
         names: c.names,
         home: home.clone(),
@@ -88,7 +96,17 @@ pub fn compile(ctx: &Ctx, i: u32, home: &Env) -> Option<Compiled> {
 
 
 impl C {
+    /// Statement compile wrapper: `cur` = the stmt's own span
+    /// (save/restore so a parent's emits keep ITS span).
     pub(crate) fn stmt(&mut self, g: &Graph, id: NodeId, home: &Env, last: bool) -> Option<()> {
+        let prev = self.cur;
+        self.cur = g.get(id).span;
+        let r = self.stmt_in(g, id, home, last);
+        self.cur = prev;
+        r
+    }
+
+    fn stmt_in(&mut self, g: &Graph, id: NodeId, home: &Env, last: bool) -> Option<()> {
         match g.kind(id).clone() {
             NodeKind::ExprStmt(e) => {
                 self.expr(g, e, home)?;

@@ -57,9 +57,21 @@ pub(crate) fn run_at(
     let mut cur: &'static Compiled = c;
     let mut cenv: std::borrow::Cow<Env> = std::borrow::Cow::Borrowed(env);
     let mut pc = 0usize;
+    /// Per-instruction outcome — lets the dispatch run inside a
+    /// closure so errors get patched with `locs[pc]` (D1).
+    enum Step {
+        Next,
+        Cont,
+        Ret(Value),
+    }
     loop {
         let mut jmp: Option<usize> = None;
         let mut tail: Option<(&'static Compiled, Env)> = None;
+        // D1 diagnostics — source loc of the instruction at `pc`
+        // (parallel table to `ops`; `Nop`-fused slots keep theirs).
+        let iloc = cur.locs.get(pc).copied().unwrap_or_default();
+        let iline = if iloc.line > 0 { iloc.line } else { line };
+        let r: Result<Step, EvalError> = (|line: u32| {
         match &cur.ops[pc] {
             Instr::Push(x) => fr.push(x.clone()),
             Instr::Load(s) => { let x = fr.get(*s); fr.push(x); }
@@ -100,7 +112,7 @@ pub(crate) fn run_at(
                     cur = c2;
                     cenv = std::borrow::Cow::Owned(fe);
                     pc = 0;
-                    continue;
+                    return Ok(Step::Cont);
                 }
             },
             Instr::TCall(n) => {
@@ -108,11 +120,11 @@ pub(crate) fn run_at(
                 match crate::vmt::tcall(ctx, &cenv, &mut fr, *n as usize, fb, line)? {
                     crate::vmt::Tc::Ret(x) => {
                         if frames.0.is_empty() {
-                            return Ok(x);
+                            return Ok(Step::Ret(x));
                         }
                         let f = frames.ret(&mut fr, x).unwrap();
                         (cur, cenv, pc) = (f.0, f.1, f.2);
-                        continue;
+                        return Ok(Step::Cont);
                     }
                     crate::vmt::Tc::Tail(c2, fe) => tail = Some((c2, fe)),
                 }
@@ -120,11 +132,11 @@ pub(crate) fn run_at(
             Instr::Ret => {
                 let x = fr.pop();
                 if frames.0.is_empty() {
-                    return Ok(x);
+                    return Ok(Step::Ret(x));
                 }
                 let f = frames.ret(&mut fr, x).unwrap();
                 (cur, cenv, pc) = (f.0, f.1, f.2);
-                continue;
+                return Ok(Step::Cont);
             }
             Instr::Pop => {
                 fr.pop();
@@ -133,6 +145,18 @@ pub(crate) fn run_at(
             // Iter/Next/PopIter + conteneurs/objets/effets → vmr.rs
             op => {
                 jmp = crate::vmr::misc(ctx, &cenv, &cur, op, &mut fr, line)?;
+            }
+        }
+        Ok(Step::Next)
+        })(iline);
+        match r {
+            Ok(Step::Next) => {}
+            Ok(Step::Cont) => continue,
+            Ok(Step::Ret(v)) => return Ok(v),
+            Err(mut e) => {
+                // Position réelle de l'instruction fautive.
+                crate::error::patch_loc(&mut e, iloc);
+                return Err(e);
             }
         }
         if let Some((c2, fe)) = tail {
@@ -145,7 +169,9 @@ pub(crate) fn run_at(
         // jumps (back-edges = loops) + calls (vmt/call_fn).
         if let Some(t) = jmp {
             if t < pc && crate::deadline::hit() {
-                return Err(err("délai dépassé (timeout)", line));
+                let mut e = err("délai dépassé (timeout)", iline);
+                crate::error::patch_loc(&mut e, iloc);
+                return Err(e);
             }
             pc = t;
         } else {

@@ -39,6 +39,10 @@ impl TSlot {
 
 pub struct Compiled {
     pub ops: Vec<Instr>,
+    /// Per-instruction source loc — parallel to `ops` (D1
+    /// diagnostics). Peephole fills removed ops with `Nop`
+    /// in place, so indices stay aligned without touching it.
+    pub locs: Vec<juv_gsp::Loc>,
     pub nslots: u16,
     pub names: Vec<String>,
     /// Definition env (`home_of` resolved at compile) — globals env
