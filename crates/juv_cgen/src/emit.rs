@@ -70,12 +70,14 @@ pub fn emit_fn(
         ret: None,
         ens: Vec::new(),
         reads: std::cell::RefCell::new(std::collections::BTreeSet::new()),
+        builders: std::collections::BTreeSet::new(),
     };
     // Pre-pass: each variable's type (order of appearance;
     // reassignment of another type → refusal).
     for s in body {
         crate::emit_vars::collect_vars(&mut ctx, *s)?;
     }
+    ctx.builders = crate::emit_build::builder_vars(g, body, &ctx.vars);
     // C signature: every parameter = int64_t slot; float → `_p`
     // then `double p` in the prologue. Arity >8 → `f(int64_t* a)`.
     let arr = params.len() > 8;
@@ -87,24 +89,32 @@ pub fn emit_fn(
             .zip(ptys)
             .map(|(p, t)| match t {
                 Ty::Float => format!("int64_t _{p}"),
+                _ if ctx.builders.contains(p) => format!("int64_t _{p}"),
                 _ => format!("int64_t {p}"),
             })
             .collect();
         format!("int64_t {}({}) {{\n", c_name(name), args.join(", "))
     };
     for (i, (p, t)) in params.iter().zip(ptys).enumerate() {
-        match (t, arr) {
-            (Ty::Float, true) => {
+        match (t, arr, ctx.builders.contains(p)) {
+            (_, true, true) => {
+                w += &format!("  int64_t {p} = juv_srst(0, a[{i}]);\n");
+            }
+            (_, false, true) => {
+                w += &format!("  int64_t {p} = juv_srst(0, _{p});\n");
+            }
+            (Ty::Float, true, _) => {
                 w += &format!("  double {p} = juv_i2d(a[{i}]);\n");
             }
-            (Ty::Float, false) => {
+            (Ty::Float, false, _) => {
                 w += &format!("  double {p} = juv_i2d(_{p});\n");
             }
-            (_, true) => w += &format!("  int64_t {p} = a[{i}];\n"),
+            (_, true, _) => w += &format!("  int64_t {p} = a[{i}];\n"),
             _ => {}
         }
     }
-    // Hoisted (typed) locals — Juv scope = whole fn.
+    // Hoisted (typed) locals — Juv scope = whole fn. Builders
+    // à 0 : `juv_srst`/`juv_sapp` lisent l'en-tête du buffer.
     let locals: Vec<(&String, Ty)> = ctx
         .vars
         .iter()
@@ -114,7 +124,8 @@ pub fn emit_fn(
     if !locals.is_empty() {
         for (l, t) in locals {
             let ct = if t == Ty::Float { "double" } else { "int64_t" };
-            w += &format!("  {ct} {l};\n");
+            let z = if ctx.builders.contains(l) { " = 0" } else { "" };
+            w += &format!("  {ct} {l}{z};\n");
         }
     }
     let (last, head) = body.split_last().unwrap();

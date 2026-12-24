@@ -110,6 +110,16 @@ palier = une release + une vidéo. Issues #2–#10, milestone
   défaut, `--no-crystal`/`JUV_CRYSTAL_AUTO=0` coupe.
   Bench : fib(28) ~207-224ms auto vs ~550-900ms interprété ;
   taxe ≈ 0 mesurée (dict-fn non-compilable, churn 0-appel).
+  **Fix segfault** — `t = t + s` en boucle native allouait un
+  buffer `juv_scat` par concat (arena/malloc, jamais libéré :
+  200k iters ≈ 20 Go → OOM → NULL deref). String builders :
+  var `CStr` non-aliasée → buffer malloc `[cap|len|data]`,
+  `juv_srst`/`juv_sapp` (append in-place ×2, self-append
+  `t=t+t` via offset) ; analyse d'échappement `emit_esc`
+  (`u=t`/store dict/return/call non-builtin → chemin scat,
+  immutabilité préservée) ; NULL-checks `salloc`/`nalloc` →
+  `juv_err=7` (« out of memory », plus de crash) mappé dans
+  `run.rs` + `frame/native`. Tests `cgen4` 5/5.
   Reste : C (micro-opts VM), D (par/GPU/AOT), `__main` à chaud
   pour top-level.
 - [ ] **`juv lsp`** (#3) — serveur de langage embarqué (stdio JSON-RPC,

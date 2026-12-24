@@ -1,20 +1,17 @@
-//! C preamble injected before each crystallized library:
-//! helpers bit-patterns (ABI i64), floor-div sémantique Python,
-//! return buffers (`juv_rb`/`juv_sb`), str concat, dict/set
-//! lookup and the contract error channel (`juv_err`).
+//! C preamble injected before each crystallized library: helpers
+//! bit-patterns (ABI i64), floor-div sémantique Python, buffers,
+//! str concat/builders, dict/set lookup, error channel `juv_err`.
 
 pub(crate) const PREAMBLE: &str = concat!(
     "#include <stdint.h>\n#include <string.h>\n#include <math.h>\n#include <stdio.h>\n#include <stdlib.h>\n",
     // Windows : stdout en mode texte traduit `\n`→`\r\n` — l'éval
     // Juv écrit `\n` brut. Mode binaire = sortie identique.
     "#ifdef _WIN32\n#include <io.h>\n#include <fcntl.h>\n",
-    "static void juv_bin(void){static int d=0;",
-    "if(!d){d=1;_setmode(_fileno(stdout),_O_BINARY);}}\n#else\n",
-    "static void juv_bin(void){}\n#endif\n",
+    "static void juv_bin(void){static int d=0;if(!d){d=1;_setmode(_fileno(stdout),_O_BINARY);}}",
+    "\n#else\nstatic void juv_bin(void){}\n#endif\n",
     "static void juv_pint(int64_t v){juv_bin();",
     "printf(\"%lld\\n\",(long long)v);}\n",
-    // Juv float Display: integral -> `%.1f`, else shortest
-    // round-trip WITHOUT exponent (Rust never produces one).
+    // Juv float Display: integral -> `%.1f`, else shortest.
     "static void juv_pflt(double d){juv_bin();",
     "if(isnan(d)){puts(\"NaN\");return;}",
     "if(isinf(d)){puts(d<0?\"-inf\":\"inf\");return;}",
@@ -41,15 +38,17 @@ pub(crate) const PREAMBLE: &str = concat!(
     "static int64_t juv_rb[4100];\n",
     "static int64_t juv_ulen(const char*s){int64_t n=0;",
     "while(*s){if((*s&0xC0)!=0x80)n++;s++;}return n;}\n",
-    // Arena bump 32Mio (buffers n_* ET strings) — jamais libérée
-    // (référençable partout) ; au-delà → malloc fallback.
+    // Arena bump 32Mio — jamais libérée ; au-delà → malloc.
+    // juv_err AVANT les allocs : OOM → err=7 + dummy (pas de NULL).
     "static char juv_arena[33554432];static size_t juv_arenap=0;\n",
-    // Byte-granularity alloc (strings) — 8-aligned pour garder
-    // les buffers i64 de juv_nalloc alignés.
-    "static void*juv_salloc(int64_t n){n=(n+7)&~7LL;",
-    "void*r=juv_arenap+(size_t)n<=sizeof(juv_arena)?",
-    "juv_arena+juv_arenap:0;",
-    "if(r)juv_arenap+=(size_t)n;else r=malloc(n);return r;}\n",
+    "static int64_t juv_err;static char*juv_oom=0;static size_t juv_oomz=0;\n",
+    "static void*juv_oomget(size_t n){if(n>juv_oomz){juv_oomz=n*2+4096;",
+    "free(juv_oom);juv_oom=malloc(juv_oomz);}return juv_oom?(void*)juv_oom:(void*)juv_arena;}\n",
+    // Byte-granularity alloc (strings) — 8-aligned.
+    "static void*juv_salloc(int64_t n){n=(n+7)&~7LL;void*r=",
+    "juv_arenap+(size_t)n<=sizeof(juv_arena)?juv_arena+juv_arenap:0;",
+    "if(r)juv_arenap+=(size_t)n;",
+    "else{r=malloc(n);if(!r){juv_err=7;return juv_oomget(n);}}return r;}\n",
     // `str(int)` — Display Juv d'un int = %lld.
     "static int64_t juv_i2s(int64_t v){",
     "char*b=juv_salloc(24);snprintf(b,24,\"%lld\",(long long)v);",
@@ -57,14 +56,28 @@ pub(crate) const PREAMBLE: &str = concat!(
     // `str(bool)` — littéraux Juv.
     "#define juv_b2s(v) ((v)?\"true\":\"false\")\n",
     // scat : résultat PERSISTANT dans l'arena (une variable str
-    // survit aux concaténations suivantes — avant : buffer unique
-    // écrasé par la concat d'après).
+    // survit aux concaténations suivantes).
     "static int64_t juv_scat(int64_t a,int64_t b){",
     "const char*p=(const char*)a,*q=(const char*)b;",
     "size_t n=strlen(p)+strlen(q)+1;",
     "char*r=juv_salloc(n);size_t i=0;",
     "while(*p)r[i++]=*p++;while(*q)r[i++]=*q++;",
     "r[i]=0;return(int64_t)r;}\n",
+    // Builders (emit_build) : `[cap|len|data]` malloc — la var
+    // pointe data. srst=(ré)alloue+écrit ; sapp=append ×2
+    // (self-append : q pointe dans le buffer → offset+move).
+    "static int64_t juv_srst(int64_t a,int64_t b){",
+    "const char*s=(const char*)b;size_t n=strlen(s)+1;int64_t*h;",
+    "if(a){h=(int64_t*)a-2;if((size_t)h[0]<n){int64_t*r=realloc(h,16+n*2);",
+    "if(!r){juv_err=7;return a;}h=r;h[0]=n*2;}}else{h=malloc(16+n*2);",
+    "if(!h){juv_err=7;return 0;}h[0]=n*2;}",
+    "h[1]=n-1;memmove(h+2,s,n);return(int64_t)(h+2);}\n",
+    "static int64_t juv_sapp(int64_t a,int64_t b){if(!a)return juv_srst(0,b);",
+    "int64_t*h=(int64_t*)a-2;char*q=(char*)b;size_t la=h[1],lb=strlen(q),",
+    "off=q>=(char*)h&&q<(char*)h+16+h[0]?q-(char*)h:0;",
+    "if(la+lb+1>(size_t)h[0]){size_t c=(la+lb+1)*2;h=realloc(h,16+c);",
+    "if(!h){juv_err=7;return a;}h[0]=c;}if(off)q=(char*)h+off;",
+    "memmove((char*)(h+2)+la,q,lb+1);h[1]=la+lb;return(int64_t)(h+2);}\n",
     "static int64_t juv_dfind(int64_t*b,int64_t k){",
     "int64_t n=b[1];for(int64_t i=0;i<n;i++)",
     "if(b[3+2*i]==k)return i;return -1;}\n",
@@ -83,8 +96,7 @@ pub(crate) const PREAMBLE: &str = concat!(
     "static int64_t juv_sinS(int64_t*b,int64_t x){",
     "int64_t n=b[1];for(int64_t i=0;i<n;i++)",
     "if(!strcmp((char*)b[3+i],(char*)x))return 1;return 0;}\n",
-    // Dict write : remplace la paire si clé présente, sinon
-    // insertion triée (bubble-shift) — cap dépassée → err=2.
+    // Dict write : remplace ou insertion triée — cap → err=2.
     "static void juv_dput(int64_t*b,int64_t k,int64_t v){",
     "int64_t i=juv_dfind(b,k);if(i>=0){b[4+2*i]=v;return;}",
     "int64_t n=b[1];if(n>=b[2]){b[0]=2;return;}i=n-1;",
@@ -97,19 +109,15 @@ pub(crate) const PREAMBLE: &str = concat!(
     "while(i>=0&&strcmp((char*)b[3+2*i],(char*)k)>0){",
     "b[5+2*i]=b[3+2*i];b[6+2*i]=b[4+2*i];i--;}",
     "b[5+2*i]=k;b[6+2*i]=v;b[1]=n+1;}\n",
-    "static int64_t juv_err;\n",
-    // Native call depth (per thread — pmap-safe):
-    // self-recursive fns go through a counting wrapper; overflow
-    // → `juv_err=9`, same ceiling as the interpreter (5000).
+    // Native call depth: overflow → `juv_err=9` (plafond 5000).
     "static _Thread_local int juv_d;\n",
-    // juv_d decrement via `cleanup`: runs when the
-    // __gd var goes out of scope on EVERY `return` of `juvimpl_*`.
+    // juv_d decrement via `cleanup` à chaque `return` de `juvimpl_*`.
     "static void juv_ddec(int64_t*p){(void)p;--juv_d;}\n",
-    // n_* 1-D float : buffers `[err|len|cap|data…]` de doubles —
-    // never freed (referenceable anywhere) → arena ci-dessus.
+    // n_* 1-D float : buffers `[err|len|cap|data…]` → arena.
     "static void*juv_nalloc(int64_t n){size_t b=(size_t)(n+3)*8;",
     "void*r=juv_arenap+b<=sizeof(juv_arena)?juv_arena+juv_arenap:0;",
-    "if(r)juv_arenap+=b;else r=malloc(b);return r;}\n",
+    "if(r)juv_arenap+=b;",
+    "else{r=malloc(b);if(!r){juv_err=7;return juv_oomget(b);}}return r;}\n",
     "static int64_t juv_nt1(int64_t n,double f){if(n<0)n=0;",
     "int64_t*b=juv_nalloc(n);b[0]=0;b[1]=n;b[2]=n;",
     "double*d=(double*)(b+3);for(int64_t i=0;i<n;i++)d[i]=f;",

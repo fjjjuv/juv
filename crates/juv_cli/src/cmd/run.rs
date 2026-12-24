@@ -113,6 +113,7 @@ pub fn run(args: &[String]) -> i32 {
                         4 => juv_rt::terr!("'ensures' contract violated", "contrat 'ensures' violé"),
                         5 => juv_rt::terr!("i64 overflow (neg)", "débordement i64 (neg)"),
                         6 => juv_rt::terr!("tensors of different shapes", "tenseurs de formes différentes"),
+                        7 => juv_rt::terr!("out of memory", "mémoire insuffisante"),
                         9 => juv_rt::terr!("recursion too deep (max 5000)", "récursion trop profonde (max 5000)"),
                         _ => juv_rt::terr!("native error", "erreur native"),
                     };

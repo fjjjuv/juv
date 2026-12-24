@@ -116,6 +116,12 @@ pub(crate) fn try_native(
                             line,
                         ));
                     }
+                    7 => {
+                        return Err(EvalError::new(
+                            juv_rt::terr!("out of memory (native code)", "mémoire insuffisante (code natif)"),
+                            line,
+                        ));
+                    }
                     9 => {
                         return Err(EvalError::new(
                             juv_rt::terr!("recursion too deep (max 5000) (native code)", "récursion trop profonde (max 5000) (code natif)"),
