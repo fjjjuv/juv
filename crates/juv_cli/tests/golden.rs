@@ -25,6 +25,8 @@ fn golden_files_match_expected() {
         let out = Command::new(env!("CARGO_BIN_EXE_juv"))
             .arg("run")
             .arg(&path)
+            .env("JUV_LANG", "en")
+            .env("JUV_CRYSTAL_AUTO", "0")
             .output()
             .expect("juv launch failed");
 

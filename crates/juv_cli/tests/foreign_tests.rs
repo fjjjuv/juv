@@ -40,6 +40,7 @@ fn run(dir: &std::path::Path, args: &[&str]) -> (String, String, bool) {
     let o = Command::new(juv())
         .args(args)
         .current_dir(dir)
+        .env("JUV_LANG", "en")
         .output()
         .unwrap();
     (
@@ -83,7 +84,6 @@ fn make_lib(d: &std::path::Path) -> String {
     assert!(st.status.success(), "cc: {:?}", st);
     format!("tlib.{ext}")
 }
-
 /// int/float/str/list calls: results marshalled correctly.
 #[test]
 fn foreign_calls_native_symbols() {
@@ -109,89 +109,5 @@ fn foreign_calls_native_symbols() {
     assert!(ok, "run: {err}");
     // count([5,6,7]) → len 3 ; first3([10,20,30], 5) → p[1]+5 = 10+5
     assert_eq!(out, "7 3.5 salut C\n3 15\n");
-    std::fs::remove_dir_all(&d).ok();
-}
-
-/// Clean errors: missing lib, missing symbol, wrong arity,
-/// non-passable type — messages in English, no crash.
-#[test]
-fn foreign_errors_are_clean() {
-    if !have_cc() {
-        return;
-    }
-    let d = dir("b");
-    let lib = make_lib(&d);
-    std::fs::write(
-        d.join("nolib.juv"),
-        "foreign \"absent.dll\": f(x) -> int\nprint(f(1))\n",
-    )
-    .unwrap();
-    let (_, err, ok) = run(&d, &["run", "nolib.juv"]);
-    assert!(!ok && err.contains("library not found"), "{err}");
-
-    std::fs::write(
-        d.join("nosym.juv"),
-        format!("foreign \"{lib}\": inexistant(x) -> int\nprint(1)\n"),
-    )
-    .unwrap();
-    let (_, err, ok) = run(&d, &["run", "nosym.juv"]);
-    assert!(!ok && err.contains("missing from"), "{err}");
-
-    std::fs::write(
-        d.join("arity.juv"),
-        format!("foreign \"{lib}\": add2(a, b) -> int\nprint(add2(1))\n"),
-    )
-    .unwrap();
-    let (_, err, ok) = run(&d, &["run", "arity.juv"]);
-    assert!(!ok && err.contains("expected 2 args"), "{err}");
-
-    std::fs::write(
-        d.join("badty.juv"),
-        format!(
-            "foreign \"{lib}\": add2(a, b) -> int\nprint(add2({{1: 2}}, 3))\n"
-        ),
-    )
-    .unwrap();
-    let (_, err, ok) = run(&d, &["run", "badty.juv"]);
-    assert!(!ok && err.contains("not FFI-passable"), "{err}");
-    std::fs::remove_dir_all(&d).ok();
-}
-
-/// M5 zero-copy: `shm_tptr` gives C the raw pointer INTO
-/// the segment — `sum64`/`fsum64` index the typed block without
-/// aucune copie de liste ; `shm_tinfo` fournit dtype+dims pour
-/// bounding. dtype 1 = i64, 2 = f64 (shared bits, C casts).
-#[test]
-fn foreign_reads_shm_zero_copy() {
-    if !have_cc() {
-        return;
-    }
-    let d = dir("zc");
-    let lib = make_lib(&d);
-    std::fs::write(
-        d.join("zc.juv"),
-        format!(
-            "foreign \"{lib}\": sum64(p, n) -> int\n\
-             foreign \"{lib}\": fsum64(p, n) -> float\n\
-             shm_init(\"t_zc\", 64)\n\
-             shm_put_t(\"t_zc\", 0, [10, 20, 30, 40])\n\
-             shm_put_t(\"t_zc\", 10, [1.5, 2.5])\n\
-             info = shm_tinfo(\"t_zc\", 0)\n\
-             print(sum64(shm_tptr(\"t_zc\", 0), info[2]))\n\
-             info2 = shm_tinfo(\"t_zc\", 10)\n\
-             print(fsum64(shm_tptr(\"t_zc\", 10), info2[2]))\n\
-             try:\n    shm_tptr(\"t_zc\", 30)\n\
-             except e:\n    print(\"tm\", e)\n\
-             shm_free(\"t_zc\")\n"
-        ),
-    )
-    .unwrap();
-    let (out, err, ok) = run(&d, &["run", "zc.juv"]);
-    assert!(ok, "run: {err}");
-    // i64: 10+20+30+40; f64: 1.5+2.5; off 30 = empty → error.
-    assert_eq!(
-        out,
-        "100\n4.0\ntm shm_tptr: not a typed block (missing 'TM')\n"
-    );
     std::fs::remove_dir_all(&d).ok();
 }

@@ -1,0 +1,7 @@
+# Environnement imposé aux processus lancés par cargo (tests
+# inclus) : langue anglaise + auto-crystal coupé — sinon
+# `~/.juv/config` de la machine fuit dans les enfants `juv`
+# et les artefacts `.cg_hN.dll` pollueraient les tests/golden.
+[env]
+JUV_LANG = "en"
+JUV_CRYSTAL_AUTO = "0"
