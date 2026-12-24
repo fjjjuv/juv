@@ -1,10 +1,20 @@
 //! `run_at` — the frame loop (split from vm.rs, <=150 lines).
+//!
+//! D1: error paths get patched with `locs[pc]` via `patchd` —
+//! the table lookup runs ONLY on failure (map_err), never per-op.
 
 use crate::env::Env;
 use crate::error::EvalError;
 use crate::eval_expr::Ctx;
 use crate::value::Value;
 use super::{err, Fr, Compiled, Instr, MAXD};
+
+/// `locs[pc]` patched onto the error, frame `line` as fallback.
+fn patchd(mut e: EvalError, cur: &Compiled, pc: usize, line: u32) -> EvalError {
+    let l = cur.locs.get(pc).copied().unwrap_or_default();
+    crate::error::patch_loc(&mut e, if l.line > 0 { l } else { juv_gsp::Loc { line, ..l } });
+    e
+}
 
 /// A frame's loop: locals = `v[base..base+nslots]`. `Call`
 /// pushes an `Fsv` (vmstk) and continues in THIS loop; `Ret`
@@ -32,21 +42,9 @@ pub(crate) fn run_at(
     let mut cur: &'static Compiled = c;
     let mut cenv: std::borrow::Cow<Env> = std::borrow::Cow::Borrowed(env);
     let mut pc = 0usize;
-    /// Per-instruction outcome — lets the dispatch run inside a
-    /// closure so errors get patched with `locs[pc]` (D1).
-    enum Step {
-        Next,
-        Cont,
-        Ret(Value),
-    }
     loop {
         let mut jmp: Option<usize> = None;
         let mut tail: Option<(&'static Compiled, Env)> = None;
-        // D1 diagnostics — source loc of the instruction at `pc`
-        // (parallel table to `ops`; `Nop`-fused slots keep theirs).
-        let iloc = cur.locs.get(pc).copied().unwrap_or_default();
-        let iline = if iloc.line > 0 { iloc.line } else { line };
-        let r: Result<Step, EvalError> = (|line: u32| {
         match &cur.ops[pc] {
             Instr::Push(x) => fr.push(x.clone()),
             Instr::Load(s) => { let x = fr.get(*s); fr.push(x); }
@@ -54,22 +52,27 @@ pub(crate) fn run_at(
             Instr::StoreG(n) => crate::vmg::storeg(&cenv, &cur, *n, &mut fr),
             Instr::Walrus(n) => crate::vmg::walrus(&cenv, &cur, *n, &mut fr),
             Instr::LoadG(n) => {
-                crate::vmg::loadg(ctx, &cenv, &cur, *n as usize, &mut fr, line)?;
+                crate::vmg::loadg(ctx, &cenv, &cur, *n as usize, &mut fr, 0)
+                    .map_err(|e| patchd(e, cur, pc, line))?;
             }
-            Instr::Bin(op) => crate::nump::stk_bin(*op, &mut fr, line)?,
-            Instr::SBinK(s, k, op) => { let r = crate::nump::slot_bin_i(*op, &fr, *s, *k, line)?; fr.push(r); }
-            Instr::SBin2(a, b, op) => { let r = crate::nump::slot_bin(*op, &fr, *a, *b, line)?; fr.push(r); }
+            Instr::Bin(op) => crate::nump::stk_bin(*op, &mut fr, 0)
+                .map_err(|e| patchd(e, cur, pc, line))?,
+            Instr::SBinK(s, k, op) => { let r = crate::nump::slot_bin_i(*op, &fr, *s, *k, 0).map_err(|e| patchd(e, cur, pc, line))?; fr.push(r); }
+            Instr::SBin2(a, b, op) => { let r = crate::nump::slot_bin(*op, &fr, *a, *b, 0).map_err(|e| patchd(e, cur, pc, line))?; fr.push(r); }
             Instr::Jmp(t) => jmp = Some(*t as usize),
             Instr::JmpIfF(t) => { if !fr.pop().truthy() { jmp = Some(*t as usize); } }
             Instr::Call(n) => match crate::vmt::call(
-                ctx, &cenv, &mut fr, *n as usize, line,
-            )? {
+                ctx, &cenv, &mut fr, *n as usize, 0,
+            ).map_err(|e| patchd(e, cur, pc, line))? {
                 crate::vmt::Ck::Done => {}
                 crate::vmt::Ck::Push(c2, fe, fpos) => {
                     if !frames.fits(depth) {
-                        return Err(err(
-                            juv_rt::terr!("recursion too deep (max {MAXD})", "récursion trop profonde (max {MAXD})"),
-                            line,
+                        return Err(patchd(
+                            err(
+                                juv_rt::terr!("recursion too deep (max {MAXD})", "récursion trop profonde (max {MAXD})"),
+                                0,
+                            ),
+                            cur, pc, line,
                         ));
                     }
                     frames.call(
@@ -79,19 +82,19 @@ pub(crate) fn run_at(
                     cur = c2;
                     cenv = std::borrow::Cow::Owned(fe);
                     pc = 0;
-                    return Ok(Step::Cont);
+                    continue;
                 }
             },
             Instr::TCall(n) => {
                 let fb = fr.base;
-                match crate::vmt::tcall(ctx, &cenv, &mut fr, *n as usize, fb, line)? {
+                match crate::vmt::tcall(ctx, &cenv, &mut fr, *n as usize, fb, 0).map_err(|e| patchd(e, cur, pc, line))? {
                     crate::vmt::Tc::Ret(x) => {
                         if frames.0.is_empty() {
-                            return Ok(Step::Ret(x));
+                            return Ok(x);
                         }
                         let f = frames.ret(&mut fr, x).unwrap();
                         (cur, cenv, pc) = (f.0, f.1, f.2);
-                        return Ok(Step::Cont);
+                        continue;
                     }
                     crate::vmt::Tc::Tail(c2, fe) => tail = Some((c2, fe)),
                 }
@@ -99,29 +102,18 @@ pub(crate) fn run_at(
             Instr::Ret => {
                 let x = fr.pop();
                 if frames.0.is_empty() {
-                    return Ok(Step::Ret(x));
+                    return Ok(x);
                 }
                 let f = frames.ret(&mut fr, x).unwrap();
                 (cur, cenv, pc) = (f.0, f.1, f.2);
-                return Ok(Step::Cont);
+                continue;
             }
             Instr::Pop => { fr.pop(); }
             Instr::Nop => {}
             // Iter/Next/PopIter + conteneurs/objets/effets → vmr.rs
             op => {
-                jmp = crate::vmr::misc(ctx, &cenv, &cur, op, &mut fr, line)?;
-            }
-        }
-        Ok(Step::Next)
-        })(iline);
-        match r {
-            Ok(Step::Next) => {}
-            Ok(Step::Cont) => continue,
-            Ok(Step::Ret(v)) => return Ok(v),
-            Err(mut e) => {
-                // Position réelle de l'instruction fautive.
-                crate::error::patch_loc(&mut e, iloc);
-                return Err(e);
+                jmp = crate::vmr::misc(ctx, &cenv, &cur, op, &mut fr, 0)
+                    .map_err(|e| patchd(e, cur, pc, line))?;
             }
         }
         if let Some((c2, fe)) = tail {
@@ -134,9 +126,7 @@ pub(crate) fn run_at(
         // jumps (back-edges = loops) + calls (vmt/call_fn).
         if let Some(t) = jmp {
             if t < pc && crate::deadline::hit() {
-                let mut e = err("délai dépassé (timeout)", iline);
-                crate::error::patch_loc(&mut e, iloc);
-                return Err(e);
+                return Err(patchd(err("délai dépassé (timeout)", 0), cur, pc, line));
             }
             pc = t;
         } else {
