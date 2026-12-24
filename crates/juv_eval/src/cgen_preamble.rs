@@ -42,25 +42,23 @@ pub(crate) const PREAMBLE: &str = concat!(
     // juv_err AVANT les allocs : OOM → err=7 + dummy (pas de NULL).
     "static char juv_arena[33554432];static size_t juv_arenap=0;\n",
     "static int64_t juv_err;static char*juv_oom=0;static size_t juv_oomz=0;\n",
-    "static void*juv_oomget(size_t n){if(n>juv_oomz){juv_oomz=n*2+4096;",
-    "free(juv_oom);juv_oom=malloc(juv_oomz);}return juv_oom?(void*)juv_oom:(void*)juv_arena;}\n",
+    "static void*juv_oomget(size_t n){if(n>juv_oomz){juv_oomz=n*2+4096;free(juv_oom);juv_oom=malloc(juv_oomz);}return juv_oom?(void*)juv_oom:(void*)juv_arena;}\n",
     // Byte-granularity alloc (strings) — 8-aligned.
     "static void*juv_salloc(int64_t n){n=(n+7)&~7LL;void*r=",
     "juv_arenap+(size_t)n<=sizeof(juv_arena)?juv_arena+juv_arenap:0;",
     "if(r)juv_arenap+=(size_t)n;",
     "else{r=malloc(n);if(!r){juv_err=7;return juv_oomget(n);}}return r;}\n",
-    // `str(int)` — Display Juv d'un int = %lld.
-    "static int64_t juv_i2s(int64_t v){",
+    // `str(int)` — %lld ; chiffres 0-9 = littéraux statiques.
+    "static const char*juv_dg[]={\"0\",\"1\",\"2\",\"3\",\"4\",\"5\",\"6\",\"7\",\"8\",\"9\"};\n",
+    "static int64_t juv_i2s(int64_t v){if(v>=0&&v<10)return(int64_t)juv_dg[v];",
     "char*b=juv_salloc(24);snprintf(b,24,\"%lld\",(long long)v);",
     "return(int64_t)b;}\n",
     // `str(bool)` — littéraux Juv.
     "#define juv_b2s(v) ((v)?\"true\":\"false\")\n",
-    // scat : résultat PERSISTANT dans l'arena (une variable str
-    // survit aux concaténations suivantes).
+    // scat : résultat PERSISTANT dans l'arena (variable survivante).
     "static int64_t juv_scat(int64_t a,int64_t b){",
     "const char*p=(const char*)a,*q=(const char*)b;",
-    "size_t n=strlen(p)+strlen(q)+1;",
-    "char*r=juv_salloc(n);size_t i=0;",
+    "size_t n=strlen(p)+strlen(q)+1;char*r=juv_salloc(n);size_t i=0;",
     "while(*p)r[i++]=*p++;while(*q)r[i++]=*q++;",
     "r[i]=0;return(int64_t)r;}\n",
     // Builders (emit_build) : `[cap|len|data]` malloc — la var
@@ -70,14 +68,17 @@ pub(crate) const PREAMBLE: &str = concat!(
     "const char*s=(const char*)b;size_t n=strlen(s)+1;int64_t*h;",
     "if(a){h=(int64_t*)a-2;if((size_t)h[0]<n){int64_t*r=realloc(h,16+n*2);",
     "if(!r){juv_err=7;return a;}h=r;h[0]=n*2;}}else{h=malloc(16+n*2);",
-    "if(!h){juv_err=7;return 0;}h[0]=n*2;}",
-    "h[1]=n-1;memmove(h+2,s,n);return(int64_t)(h+2);}\n",
+    "if(!h){juv_err=7;return 0;}h[0]=n*2;}h[1]=n-1;",
+    "memmove(h+2,s,n);return(int64_t)(h+2);}\n",
     "static int64_t juv_sapp(int64_t a,int64_t b){if(!a)return juv_srst(0,b);",
     "int64_t*h=(int64_t*)a-2;char*q=(char*)b;size_t la=h[1],lb=strlen(q),",
     "off=q>=(char*)h&&q<(char*)h+16+h[0]?q-(char*)h:0;",
     "if(la+lb+1>(size_t)h[0]){size_t c=(la+lb+1)*2;h=realloc(h,16+c);",
     "if(!h){juv_err=7;return a;}h[0]=c;}if(off)q=(char*)h+off;",
     "memmove((char*)(h+2)+la,q,lb+1);h[1]=la+lb;return(int64_t)(h+2);}\n",
+    // `t += str(i)` — formatage direct dans le buffer (emit_build).
+    "static int64_t juv_sappi(int64_t a,int64_t v){char tmp[24];",
+    "snprintf(tmp,24,\"%lld\",(long long)v);return juv_sapp(a,(int64_t)tmp);}\n",
     "static int64_t juv_dfind(int64_t*b,int64_t k){",
     "int64_t n=b[1];for(int64_t i=0;i<n;i++)",
     "if(b[3+2*i]==k)return i;return -1;}\n",

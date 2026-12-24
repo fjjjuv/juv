@@ -28,6 +28,18 @@ pub(crate) fn assign(
 ) -> Option<()> {
     if let NodeKind::Binary { op: 0, lhs, rhs } = ctx.g.kind(value) {
         if matches!(ctx.g.kind(*lhs), NodeKind::Ident(n) if n == name) {
+            // `t = t + str(e)` — formatage direct dans le buffer.
+            if let NodeKind::Call { func, args } = ctx.g.kind(*rhs) {
+                let one = args.len() == 1;
+                let is_str = matches!(ctx.g.kind(*func), NodeKind::Ident(f) if f == "str");
+                if one && is_str {
+                    if let Some((es, Ty::Int)) = expr(ctx, args[0]) {
+                        *w += &"  ".repeat(ind);
+                        *w += &format!("{name} = juv_sappi({name},{es});\n");
+                        return Some(());
+                    }
+                }
+            }
             let (rs, rt) = expr(ctx, *rhs)?;
             if rt == Ty::CStr {
                 *w += &"  ".repeat(ind);

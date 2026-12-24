@@ -51,12 +51,12 @@ fn builder_main_loop_no_oom() {
     let d = dir("main");
     std::fs::write(
         d.join("f.juv"),
-        "t = \"\"\nfor i in range(200000):\n    t = t + \"ab\"\nprint(len(t))\n",
+        "t = \"\"\ns = \"\"\nfor i in range(200000):\n    t = t + \"ab\"\n    s = s + str(i % 10)\nprint(len(t))\nprint(len(s))\n",
     )
     .unwrap();
     let (out, err, ok) = run(&d, &["run", "--crystal", "f.juv"], &[]);
     assert!(ok, "crash/erreur : {err}");
-    assert_eq!(out.trim(), "400000", "out: {out}");
+    assert_eq!(out, "400000\n200000\n", "out: {out}");
     assert!(err.contains("crystal") || err.contains("cristal") || ok);
 }
 
