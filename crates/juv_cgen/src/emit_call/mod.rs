@@ -1,11 +1,15 @@
 //! `f(args)` calls in the compiled subset: `len(xs)` on
-//! a list buffer, else a cross fn of the `ctx.sigs` set (same
+//! a list buffer, builtins `str`/`int`/`float`, tenseurs `n_*`
+//! (see `tensor`), else a cross fn of the `ctx.sigs` set (same
 //! crystallization pass) with arg conversion to target kinds.
+
+mod conv;
+mod tensor;
 
 use crate::emit_expr::expr;
 use crate::emit_stmt::Ctx;
 use crate::ty::Ty;
-use juv_gsp::NodeKind::{self, *};
+use juv_gsp::NodeKind::*;
 
 /// `Call { func, args }` → `(code, Ty)` ; `None` = non compilable.
 pub(crate) fn call(
@@ -35,51 +39,13 @@ pub(crate) fn call(
             Ty::Int,
         ));
     }
-    // `n_tensor([d], v)` — literal 1-D dims + Float fill → allocated
-    // f64 buffer. Int fill produces Ints in Juv → refused (the
-    // program stays interpreted, strictly identical behavior).
-    if n == "n_tensor" && args.len() == 2 {
-        let NodeKind::List(dims) = ctx.g.kind(args[0]) else {
-            return None;
-        };
-        if dims.len() != 1 {
-            return None; // 1-D only in native
-        }
-        let NodeKind::Int(d) = ctx.g.kind(dims[0]) else {
-            return None; // non-constant dims → interpreted
-        };
-        let (fs, ft) = expr(ctx, args[1])?;
-        if ft != Ty::Float {
-            return None;
-        }
-        return Some((format!("juv_nt1({d}, {fs})"), Ty::ListF));
+    // Tenseurs 1-D float (`n_tensor`/`n_mul`/`n_add`/`n_sum`).
+    if let Some(r) = tensor::tensor(ctx, n, args) {
+        return Some(r);
     }
-    // `n_mul`/`n_add`: list<float>×list<float> or scalar
-    // broadcast — `n_sum`: f64 reduction.
-    if (n == "n_mul" || n == "n_add") && args.len() == 2 {
-        let (as_, at) = expr(ctx, args[0])?;
-        let (bs, bt) = expr(ctx, args[1])?;
-        if at != Ty::ListF {
-            return None;
-        }
-        let s = match bt {
-            Ty::ListF => {
-                let f = if n == "n_mul" { "juv_nmul" } else { "juv_nadd" };
-                return Some((format!("{f}({as_}, {bs})"), Ty::ListF));
-            }
-            Ty::Float => bs,
-            Ty::Int => format!("(double)({bs})"),
-            _ => return None,
-        };
-        let m = if n == "n_mul" { 1 } else { 0 };
-        return Some((format!("juv_nmuls({as_}, {s}, {m})"), Ty::ListF));
-    }
-    if n == "n_sum" && args.len() == 1 {
-        let (as_, at) = expr(ctx, args[0])?;
-        if at != Ty::ListF {
-            return None;
-        }
-        return Some((format!("juv_nsum({as_})"), Ty::Float));
+    // Conversions `str`/`int`/`float` (subset strict).
+    if let Some(r) = conv::conv(ctx, n, args) {
+        return Some(r);
     }
     // `len(xs)` → `[err|len|cap|data]` header (len = slot 1);
     // `len(s)` on `char*` → strlen.
