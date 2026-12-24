@@ -29,6 +29,20 @@ jobs:
             echo "trop de tentatives ($ATTEMPT) — abandon"
             exit 0
           fi
+          # Anti-obsolescence : si le run n'est plus la tête de sa
+          # branche (un push plus récent l'a remplacé), ne pas le
+          # soigner — sinon on gaspille les runners macOS rares sur
+          # du code déjà dépassé. Les runs de tag n'ont pas de
+          # branche → toujours soignés.
+          BR=$(gh api "repos/$REPO/actions/runs/$RUN_ID" --jq .head_branch)
+          SHA=$(gh api "repos/$REPO/actions/runs/$RUN_ID" --jq .head_sha)
+          if [ -n "$BR" ] && [ "$BR" != "null" ]; then
+            HEAD=$(gh api "repos/$REPO/branches/$BR" --jq .commit.sha 2>/dev/null || echo "")
+            if [ -n "$HEAD" ] && [ "$HEAD" != "$SHA" ]; then
+              echo "run obsolète (tête=$HEAD) — pas de re-run"
+              exit 0
+            fi
+          fi
           cancelled=$(gh api "repos/$REPO/actions/runs/$RUN_ID/jobs?per_page=100" \
             --jq '[.jobs[] | select(.conclusion == "cancelled" or .conclusion == "timed_out") | .id] | .[]')
           if [ -z "$cancelled" ]; then
