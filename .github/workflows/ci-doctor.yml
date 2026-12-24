@@ -1,0 +1,41 @@
+name: ci-doctor
+# Auto-guérison des files macOS : quand un run `ci` ou
+# `release-packages` se termine avec des jobs `cancelled`
+# (runner jamais décroché, tué après ~15 min de file), les
+# relance automatiquement — job par job. Ne touche JAMAIS un
+# vrai `failure` (bug de code = un humain doit regarder).
+# Plafond : run_attempt >= 8 → on arrête (pool vraiment mort).
+on:
+  workflow_run:
+    workflows: [ci, release-packages]
+    types: [completed]
+
+permissions:
+  actions: write
+
+jobs:
+  heal:
+    runs-on: ubuntu-latest
+    if: ${{ github.event.workflow_run.conclusion != 'success' }}
+    steps:
+      - env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -e
+          if [ "$ATTEMPT" -ge 8 ]; then
+            echo "trop de tentatives ($ATTEMPT) — abandon"
+            exit 0
+          fi
+          cancelled=$(gh api "repos/$REPO/actions/runs/$RUN_ID/jobs?per_page=100" \
+            --jq '[.jobs[] | select(.conclusion == "cancelled" or .conclusion == "timed_out") | .id] | .[]')
+          if [ -z "$cancelled" ]; then
+            echo "aucun job annulé (échec réel ou déjà vert) — rien à faire"
+            exit 0
+          fi
+          for id in $cancelled; do
+            echo "re-run job $id"
+            gh api -X POST "repos/$REPO/actions/jobs/$id/rerun" || true
+          done
