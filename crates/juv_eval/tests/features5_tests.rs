@@ -4,6 +4,8 @@
 use juv_eval::Session;
 
 fn eval_str(src: &str) -> String {
+    // i18n'd messages — pin English regardless of user config.
+    std::env::set_var("JUV_LANG", "en");
     let mut s = Session::new();
     s.eval_source(&format!("result = {src}\n")).unwrap();
     s.eval_source("result\n").unwrap().unwrap_or_else(|| "none".into())

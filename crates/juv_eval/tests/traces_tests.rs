@@ -8,6 +8,8 @@ use juv_eval::{run_module, set_tracing, Session};
 use juv_gsp::{lower_module, Graph};
 
 fn run_src(src: &str) {
+    // i18n'd messages — pin English regardless of user config.
+    std::env::set_var("JUV_LANG", "en");
     let m = juv_syntax::parse_source(src).unwrap();
     let mut g = Graph::new();
     let root = lower_module(&mut g, &m);

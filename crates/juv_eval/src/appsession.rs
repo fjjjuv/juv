@@ -8,7 +8,7 @@ use std::path::Path;
 use std::sync::mpsc;
 use std::thread;
 
-use juv_gsp::{lower_module, Graph, NodeKind};
+use juv_gsp::{Graph, NodeKind};
 
 use crate::env::Env;
 use crate::error::EvalError;
@@ -80,7 +80,8 @@ fn app_boot(dir: &Path, main: &str) -> Result<(Ctx<'static>, Env), EvalError> {
     let module = juv_syntax::parse_source(&src)
         .map_err(|e| EvalError::new(format!("{e:?}"), 0))?;
     let mut g = Graph::new();
-    let root = lower_module(&mut g, &module);
+    let fi = g.file_idx(&p.to_string_lossy());
+    let root = juv_gsp::lower_module_at(&mut g, &module, fi);
     let mut rt = crate::rt::Rt::new();
     // Pré-passe d'imports — miroir de `run_module_at`.
     if let NodeKind::Module(stmts) = g.kind(root).clone() {

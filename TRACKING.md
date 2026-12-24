@@ -80,11 +80,20 @@ Ordre logique de la feuille de route langage : diagnostics → LSP
 palier = une release + une vidéo. Issues #2–#10, milestone
 « Language roadmap ».
 
-- [ ] **D1 Diagnostics filaire** (#2) — `fichier:ligne:col` + extrait
-  source + caret + suggestion « did you mean » (Levenshtein ~40 l.,
-  zéro-dep). Propager le span lexer jusqu'aux erreurs runtime — le
-  « line 0 » actuel = span par défaut perdu en route. Cibles :
-  parser, eval, build, permissions.
+- [x] **D1 Diagnostics filaire** (#2, PR #11) — `fichier:ligne:col`
+  + extrait source + caret + « did you mean » (Damerau-Levenshtein,
+  transposition=1) dans les DEUX moteurs (VM `Compiled.locs` +
+  interpréteur via `patch_loc`). Bilingue FR/EN via `terr!`/`juv
+  lang`. Table `Graph.files` → erreur dans un import nomme le bon
+  fichier. Livré : `Loc{file,line,col}` sur chaque nœud,
+  `intern_stmt` (stmts non-dedup), `suggest.rs`, `diag.rs` rendu.
+  Bonus : régression perf VM du dispatch D1 trouvée et corrigée
+  (match direct + `locs` paresseux — parité master) ; stress
+  `stress3` 8/8 + e2e binaire `diag_e2e` 6/6 ; Danger clean
+  (tous fichiers ≤149). Reste : merge PR → release v0.1.7.
+  Feuille de route perf « 4 leviers » consignée en commentaire
+  #2 (crystal ABI pointeurs, auto-crystal, micro-opts VM,
+  par/GPU/AOT).
 - [ ] **`juv lsp`** (#3) — serveur de langage embarqué (stdio JSON-RPC,
   protocole standard → tous les IDE) ; l'extension `juv ide`
   devient client léger. Palier 1 : sync documents + diagnostics

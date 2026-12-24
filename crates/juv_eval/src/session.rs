@@ -12,7 +12,7 @@ use crate::eval_stmt::{
     build_resolve, collect_fns_pub as collect_fns, register_fn_values, run_block,
 };
 use crate::value::Value;
-use juv_gsp::{lower_module, Graph, NodeId, NodeKind};
+use juv_gsp::{Graph, NodeId, NodeKind};
 
 /// A session: cumulative graph + persistent global scope.
 pub struct Session {
@@ -58,7 +58,8 @@ impl Session {
             &mut self.rt.roots,
         )
         .map_err(|e| e.to_string())?;
-        let root = lower_module(&mut self.g, &module);
+        let fi = self.g.file_idx("<session>");
+        let root = juv_gsp::lower_module_at(&mut self.g, &module, fi);
         let fns = collect_fns(&self.g);
         register_fn_values(&self.env, &self.g, &fns);
         let resolve = build_resolve(&self.g, &fns);

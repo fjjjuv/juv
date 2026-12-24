@@ -7,8 +7,11 @@ use crate::vm::Instr;
 use juv_gsp::{Graph, NodeId, NodeKind};
 
 impl crate::vmc::C {
+    /// Emits an op tagged with `cur` (the compiled node's span) —
+    /// `locs` stays index-parallel to `ops`, peephole included.
     pub fn emit(&mut self, i: Instr) -> u32 {
         self.ops.push(i);
+        self.locs.push(self.cur);
         (self.ops.len() - 1) as u32
     }
     /// Writes the target of an emitted jump (Jmp/JmpIf*/Next).

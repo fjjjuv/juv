@@ -31,7 +31,13 @@ pub fn test(dir: Option<&String>) -> i32 {
             eprintln!("SKIP {name} {}", crate::lang::t("(no .expected)", "(pas de .expected)"));
             continue;
         };
-        let out = Command::new(&exe).arg("trace").arg(&path).output();
+        // `.expected` are written in English — pin the child's
+        // language so the comparison ignores `juv lang` config.
+        let out = Command::new(&exe)
+            .arg("trace")
+            .arg(&path)
+            .env("JUV_LANG", "en")
+            .output();
         let passed = out
             .map(|o| {
                 String::from_utf8_lossy(&o.stdout).replace("\r\n", "\n")

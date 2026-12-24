@@ -5,7 +5,7 @@
 //! it appears 10 times in the source — minimal memory, structural
 //! equality = O(1).
 
-use crate::node::{Node, NodeId, NodeKind};
+use crate::node::{Loc, Node, NodeId, NodeKind};
 use std::collections::HashMap;
 
 /// Semantic graph: node table + dedup index.
@@ -16,6 +16,10 @@ pub struct Graph {
     index: HashMap<NodeKind, NodeId>,
     /// root of the current module
     pub root: Option<NodeId>,
+    /// Source files table — `Loc.file` indexes here (`0` = unknown
+    /// or `<input>`). Lowered `import`s register their path, so an
+    /// error in a dependency names the right file.
+    pub files: Vec<String>,
     /// Execution traces persisted with the graph (M4):
     /// fn → observed signatures. Feeds crystallization.
     pub traces: std::collections::BTreeMap<
@@ -50,15 +54,58 @@ impl Graph {
     }
 
     /// Inserts a node or returns the id of the existing identical
-    /// node. NB: the span does not enter dedup (pure semantics).
+    /// node. NB: the span does not enter dedup (pure semantics) —
+    /// for dedup'd exprs the FIRST occurrence's span wins.
     pub fn intern(&mut self, kind: NodeKind, line: u32) -> NodeId {
+        self.intern_at(kind, Loc::line(line))
+    }
+
+    /// `intern` with a full position (file + line + col).
+    pub fn intern_at(&mut self, kind: NodeKind, span: Loc) -> NodeId {
         if let Some(&id) = self.index.get(&kind) {
             return id;
         }
         let id = self.nodes.len() as NodeId;
-        self.nodes.push(Node::new(kind.clone(), line));
+        self.nodes.push(Node::new(kind.clone(), span));
         self.index.insert(kind, id);
         id
+    }
+
+    /// Statement-level intern: NO dedup. Two identical statements
+    /// must keep distinct NodeIds — otherwise an error on the 2nd
+    /// occurrence would report the 1st's position (`x = 0` twice).
+    /// The dedup index is untouched (stmts are not expr keys).
+    pub fn intern_stmt(&mut self, kind: NodeKind, span: Loc) -> NodeId {
+        let id = self.nodes.len() as NodeId;
+        self.nodes.push(Node::new(kind, span));
+        id
+    }
+
+    /// Persist decode: ONE node per serialized record — the file
+    /// is already dedup'd, so the graph rebuilds 1:1 (two `pass`
+    /// at different lines stay distinct). The index maps kind →
+    /// first occurrence, matching `intern`'s first-wins rule.
+    pub fn restore(&mut self, kind: NodeKind, line: u32) -> NodeId {
+        let id = self.nodes.len() as NodeId;
+        self.index.entry(kind.clone()).or_insert(id);
+        self.nodes.push(Node::new(kind, Loc::line(line)));
+        id
+    }
+
+    /// Registers a source file → `Loc.file` index (dedup'd by path).
+    pub fn file_idx(&mut self, path: &str) -> u32 {
+        match self.files.iter().position(|f| f == path) {
+            Some(i) => i as u32,
+            None => {
+                self.files.push(path.to_string());
+                (self.files.len() - 1) as u32
+            }
+        }
+    }
+
+    /// `Loc.file` → path (empty string when unknown/out of range).
+    pub fn file_of(&self, idx: u32) -> &str {
+        self.files.get(idx as usize).map(String::as_str).unwrap_or("")
     }
 
     /// Node access.
@@ -79,40 +126,11 @@ impl Graph {
         self.nodes.is_empty()
     }
 
-    /// Dedup ratio: 1.0 = no duplicates removed.
-    /// >1 = the graph compressed the program.
-    pub fn dedup_ratio(&self, inserted: usize) -> f64 {
-        if self.nodes.is_empty() {
-            1.0
-        } else {
-            inserted as f64 / self.nodes.len() as f64
-        }
-    }
-
-    /// Proof rings: `src` (newest) concatenated AFTER the events
-    /// already kept — the mask keeps the last 64 in order
-    /// (new events evict old ones).
-    pub fn merge_pwin(
-        &mut self,
-        src: &std::collections::BTreeMap<(String, String), (u64, u64)>,
-    ) {
-        for (k, &(nn, nm)) in src {
-            let e = self.pwins.entry(k.clone()).or_default();
-            let keep = nn.min(64);
-            e.1 = if keep >= 64 {
-                nm
-            } else {
-                (e.1 << keep) | (nm & ((1u64 << keep) - 1))
-            };
-            e.0 = e.0.saturating_add(nn);
-        }
-    }
-
     /// Text dump of the graph (debug / `juv graph`).
     pub fn dump(&self) -> String {
         let mut s = String::new();
         for (i, n) in self.nodes.iter().enumerate() {
-            s.push_str(&format!("%{i:4} L{}  {:?}\n", n.line, n.kind));
+            s.push_str(&format!("%{i:4} L{}  {:?}\n", n.span.line, n.kind));
         }
         s
     }

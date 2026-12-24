@@ -43,7 +43,7 @@ impl EClasses {
             let pick = best.get(&rep).copied().unwrap_or(rep);
             let kind =
                 map_children(g.kind(pick), &mut |c| map[self.find(c) as usize]);
-            map[i as usize] = out.intern(kind, g.get(pick).line);
+            map[i as usize] = out.intern_at(kind, g.get(pick).span);
         }
         out.root = g.root.map(|r| map[self.find(r) as usize]);
         (out, map)

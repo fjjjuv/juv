@@ -40,6 +40,8 @@ fn exn_wasm() -> Vec<u8> {
 
 #[test]
 fn try_table_throw() {
+    // i18n'd messages — pin English regardless of user config.
+    std::env::set_var("JUV_LANG", "en");
     let d = std::env::temp_dir()
         .join(format!("juv_wasm6_{}", std::process::id()));
     std::fs::create_dir_all(&d).unwrap();
@@ -90,6 +92,7 @@ fn mm_wasm() -> Vec<u8> {
 
 #[test]
 fn multi_memory() {
+    std::env::set_var("JUV_LANG", "en");
     let d = std::env::temp_dir()
         .join(format!("juv_wasm6m_{}", std::process::id()));
     std::fs::create_dir_all(&d).unwrap();

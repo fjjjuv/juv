@@ -4,6 +4,8 @@ use juv_eval::{run_module, Session};
 use juv_gsp::lower_module;
 
 fn eval_str(src: &str) -> String {
+    // i18n'd messages — pin English regardless of user config.
+    std::env::set_var("JUV_LANG", "en");
     let mut s = Session::new();
     s.eval_source(&format!("result = {src}\n")).unwrap();
     // `none` does not echo at the REPL → render "none" explicitly

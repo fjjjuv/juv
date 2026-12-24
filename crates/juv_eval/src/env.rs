@@ -109,10 +109,16 @@ impl Env {
     /// Lookup walking up the scope chain (read lock per frame).
     pub fn get(&self, name: &str) -> Option<Value> {
         let v = self.frame.vars.read().unwrap().get(name).cloned();
-        match v {
-            Some(val) => Some(val),
-            None => self.frame.parent.as_ref()?.get(name),
+        v.or_else(|| self.frame.parent.as_ref()?.get(name))
+    }
+
+    /// All bound names in scope — "did you mean" candidates.
+    pub fn names(&self) -> Vec<String> {
+        let mut out: Vec<String> = self.frame.vars.read().unwrap().keys().cloned().collect();
+        if let Some(p) = &self.frame.parent {
+            out.extend(p.names());
         }
+        out
     }
 
     /// Writes in the frame owning the name, else in the current one.
@@ -135,14 +141,9 @@ impl Env {
                 return;
             }
         }
-        if let Some(p) = &self.frame.parent {
-            if p.get(name).is_some() {
-                p.assign(name, v);
-            } else {
-                self.set(name, v);
-            }
-        } else {
-            self.set(name, v);
+        match &self.frame.parent {
+            Some(p) if p.get(name).is_some() => p.assign(name, v),
+            _ => self.set(name, v),
         }
     }
 }

@@ -10,7 +10,17 @@ use juv_gsp::{Graph, NodeId, NodeKind};
 use juv_syntax::UnOp;
 
 impl C {
+    /// Expression compile wrapper: `cur` = this expr's span,
+    /// restored on exit (the parent's emits keep ITS span).
     pub(crate) fn expr(&mut self, g: &Graph, id: NodeId, home: &Env) -> Option<()> {
+        let prev = self.cur;
+        self.cur = g.get(id).span;
+        let r = self.expr_in(g, id, home);
+        self.cur = prev;
+        r
+    }
+
+    fn expr_in(&mut self, g: &Graph, id: NodeId, home: &Env) -> Option<()> {
         match g.kind(id).clone() {
             NodeKind::Int(v) => {
                 self.emit(Instr::Push(Value::Int(v)));
