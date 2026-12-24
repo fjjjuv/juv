@@ -49,6 +49,7 @@ pub fn emit_main(g: &Graph, root: NodeId, sigs: &Sigs) -> Option<String> {
         ret: None,
         ens: Vec::new(),
         reads: std::cell::RefCell::new(std::collections::BTreeSet::new()),
+        builders: std::collections::BTreeSet::new(),
     };
     for s in &exec {
         if crate::emit_vars::collect_vars(&mut ctx, *s).is_none() {
@@ -58,10 +59,12 @@ pub fn emit_main(g: &Graph, root: NodeId, sigs: &Sigs) -> Option<String> {
             return None;
         }
     }
+    ctx.builders = crate::emit_build::builder_vars(g, &exec, &ctx.vars);
     let mut w = String::from("int64_t juv_main() {\n");
     for (n, t) in &ctx.vars {
         let ct = if *t == Ty::Float { "double" } else { "int64_t" };
-        w += &format!("  {ct} {n};\n");
+        let z = if ctx.builders.contains(n) { " = 0" } else { "" };
+        w += &format!("  {ct} {n}{z};\n");
     }
     for s in &exec {
         if stmts(&mut ctx, *s, &mut w, 1).is_none() {

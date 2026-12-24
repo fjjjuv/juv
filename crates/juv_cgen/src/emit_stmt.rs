@@ -18,6 +18,7 @@ pub(crate) struct Ctx<'a> {
     /// refused if the var was read in Int phase — display parity).
     /// `RefCell`: `expr` only takes `&Ctx`.
     pub reads: std::cell::RefCell<std::collections::BTreeSet<String>>,
+    pub builders: std::collections::BTreeSet<String>, // vars string-builder (emit_build)
 }
 
 fn pad(w: &mut String, n: usize) {
@@ -58,13 +59,13 @@ pub(crate) fn stmts(
             return crate::emit_tail::ret_val(ctx, *e, w, ind);
         }
         Assign { name, value, .. } => {
+            if ctx.builders.contains(name) {
+                return crate::emit_build::assign(ctx, name, *value, w, ind);
+            }
             let (s, t) = expr(ctx, *value)?;
             pad(w, ind);
-            if t == Ty::CStr {
-                *w += &format!("{name} = (int64_t){s};\n"); // char*
-            } else {
-                *w += &format!("{name} = {s};\n");
-            }
+            let c = if t == Ty::CStr { "(int64_t)" } else { "" }; // char*
+            *w += &format!("{name} = {c}{s};\n");
         }
         ExprStmt(e) => {
             // `xs.push(v)` — write into the buffer (MethodCall).

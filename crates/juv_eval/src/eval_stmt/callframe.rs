@@ -39,6 +39,7 @@ pub(crate) fn call_func(
                 let sig =
                     args.iter().map(sig_name).collect::<Vec<_>>().join(",");
                 crate::traces::record_call(&fd.name, sig.clone());
+                crate::cgen_hot::learn_sig(&fd.name, &sig);
                 match &r {
                     Ok(_) => crate::traces::record_proof(&fd.name, &sig),
                     Err(e) if !e.propagate => {
@@ -60,6 +61,7 @@ pub(crate) fn call_func(
         .collect::<Vec<_>>()
         .join(",");
     let r = call_func_in(ctx, env, i, args, named, line, home, skey, &sig);
+    crate::cgen_hot::learn_sig(&name, &sig);
     match &r {
         Ok(_) => crate::traces::record_proof(&name, &sig),
         Err(e) if !e.propagate => {
