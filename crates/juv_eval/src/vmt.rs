@@ -64,6 +64,11 @@ pub(super) fn call(
         let no_crys = !crate::traces::crystal_on()
             || !crate::traces::crystal_known(&ctx.fns[i as usize].name);
         if no_crys {
+            // Auto-crystal: sig observée → LEARNED + preuve.
+            crate::cgen_hot::learn_call(
+                &ctx.fns[i as usize].name,
+                &fr.v[fpos + 1..fpos + 1 + n],
+            );
             if let Some(c2) = compiled(ctx, i, env)
                 .filter(|c2| n <= c2.nslots as usize)
             {
@@ -112,6 +117,7 @@ pub(super) fn tcall(
         let no_crys = !crate::traces::crystal_on()
             || !crate::traces::crystal_known(&ctx.fns[i as usize].name);
         let c2 = if no_crys {
+            crate::cgen_hot::learn_call(&ctx.fns[i as usize].name, &fr.v[fpos + 1..fpos + 1 + n]);
             compiled(ctx, i, env).filter(|c2| n <= c2.nslots as usize)
         } else {
             None

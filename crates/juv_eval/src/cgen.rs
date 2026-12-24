@@ -32,7 +32,12 @@ pub(crate) fn hot() -> u64 {
 pub fn crystal_codegen(g: &Graph, root: NodeId, lib_path: &Path) -> usize {
     crate::cgen_prescan::prescan_structs(g);
     let fns = collect_fns_pub(g);
-    let crystal = crate::traces::crystal_map();
+    // Signatures : `.gspdb`/`.juvtraces` ∪ celles apprises à
+    // chaud ce run (auto-crystal — `LEARNED` vide sans ça).
+    let mut crystal = crate::traces::crystal_map();
+    for (n, ss) in crate::cgen_hot::learned_map() {
+        crystal.entry(n).or_default().extend(ss);
+    }
     // Candidates: simple structure + a single observed signature,
     // fully numeric (int/float/bool — the rest is refused)
     // **and HOT**: crystallization must be earned — under `HOT`
@@ -113,7 +118,16 @@ pub fn crystal_codegen(g: &Graph, root: NodeId, lib_path: &Path) -> usize {
             break;
         }
     }
-    crate::cgen_fin::finish_lib(
+    let got = crate::cgen_fin::finish_lib(
         g, root, lib_path, &alive, &emitted, &ptys, &ret, dbg,
-    )
+    );
+    // Post-sweep : fns émises → `CRYSTAL` (dispatch natif +
+    // deopt gate) ; candidates refusées → `DEAD` (fin d'apprent.).
+    if got > 0 {
+        crate::cgen_hot::adopt_all(&crystal, &alive);
+    }
+    crate::cgen_hot::mark_dead(
+        ptys.keys().filter(|n| !alive.contains(*n)),
+    );
+    got
 }

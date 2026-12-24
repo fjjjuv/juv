@@ -23,9 +23,15 @@ pub fn run(args: &[String]) -> i32 {
     let gp = Path::new(&f.file).with_extension("gspdb");
     let tp = Path::new(&f.file).with_extension("juvtraces");
     let crystal = f.crystal || (!f.no_crystal && gp.exists());
-    // I-6: proof counting only matters persisted — enabled
-    // only if a `.gspdb` already exists (`PON` atomic, ~0 else).
-    juv_eval::set_proofs(gp.exists());
+    // I-6 + auto-crystal : preuves actives si `.gspdb` OU
+    // mode auto (sauf `--no-crystal` / `JUV_CRYSTAL_AUTO=0`).
+    let auto = !f.no_crystal && juv_eval::cgen_hot::auto_enabled();
+    juv_eval::set_proofs(gp.exists() || auto);
+    if auto && !crystal {
+        // Watcher armé sans `.gspdb` : les sigs apprises à
+        // chaud cristallisent les fns HOT en tâche de fond.
+        juv_eval::cgen_hot::arm(juv_cgen::lib_path_for(Path::new(&f.file)));
+    }
     if crystal {
         // Garanties graduées : traces du GSP persisté (`.gspdb`) en
         // priority — the graph is what carries memory (M4);
