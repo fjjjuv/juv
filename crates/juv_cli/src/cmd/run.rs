@@ -60,7 +60,7 @@ pub fn run(args: &[String]) -> i32 {
                     juv_eval::capcost_load(&g.capcosts);
                     loaded = true;
                 }
-                Err(e) => eprintln!("gspdb: {e}"),
+                Err(e) => eprintln!("{}", juv_rt::terr!("gspdb: {e}", "gspdb : {e}")),
             }
         }
         if !loaded && tp.exists() {

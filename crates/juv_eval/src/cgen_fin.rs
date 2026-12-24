@@ -58,7 +58,7 @@ pub(crate) fn finish_lib(
     let was_fresh = crate::cgsha::fresh(lib_path, &c);
     if !was_fresh {
         if let Err(e) = juv_cgen::build_lib(&c, lib_path) {
-            eprintln!("cristal: compilation C : {e}");
+            eprintln!("{}", juv_rt::terr!("crystal: C compilation failed: {e}", "cristal : compilation C : {e}"));
             return 0;
         }
         crate::cgsha::stamp(lib_path, &c);
