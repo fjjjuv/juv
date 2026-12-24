@@ -1,4 +1,7 @@
 name: ci-doctor
+# Nom lisible : "doctor · ci #34 · cancelled" — on voit tout de
+# suite QUEL run est soigné et pourquoi.
+run-name: "doctor · ${{ github.event.workflow_run.name }} #${{ github.event.workflow_run.run_number }} · ${{ github.event.workflow_run.conclusion }}"
 # Auto-guérison des files macOS : quand un run `ci` ou
 # `release-packages` se termine avec des jobs `cancelled`
 # (runner jamais décroché, tué après ~15 min de file), les
