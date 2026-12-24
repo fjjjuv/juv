@@ -22,11 +22,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # macos-15 (arm64) épinglé : `macos-latest` pointe désormais
-        # vers macos-26 dont le pool de runners est réduit → jobs
-        # bloqués 15 min en file puis annulés. macos-15 = GA stable,
-        # parc large. macos-13 (Intel) retiré, macos-14 idem (2026).
-        os: [windows-latest, ubuntu-latest, macos-15]
+        # macos-latest = macos-26 (arm64, GA depuis fév. 2026 —
+        # migration achevée juillet 2026 → pool principale).
+        # macos-15 resté en file >15 min puis annulé à répétition
+        # (déc. 2026) ; macos-13/14 retirés (nov. 2026).
+        os: [windows-latest, ubuntu-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
