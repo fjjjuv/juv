@@ -27,7 +27,7 @@ jobs:
 
             const AUTO_LABELS = [
               "severity/critical", "severity/major", "severity/minor",
-              "severity/cosmetic", "severity/untriaged", "breaking-change",
+              "severity/cosmetic", "severity/untriaged", "breaking-change", "triage/needs-info",
               "area/language", "area/builtin", "area/runtime", "area/cli",
               "area/codegen", "area/interop", "area/packaging", "area/ide",
               "area/docs", "area/perf",
@@ -76,6 +76,11 @@ jobs:
             };
             const kind = section("Kind of issue");
             if (docKind[kind]) labels.push(docKind[kind]);
+
+            // Neutral "À définir / not sure" answers -> needs-info badge
+            if (/à définir|a definir|pas encore sûr|pas encore sur|not sure|je ne sais pas/i.test(body)) {
+              labels.push("triage/needs-info");
+            }
 
             // Remove stale auto-labels, then apply the computed ones (idempotent on edit)
             const { owner, repo } = context.repo;
