@@ -1,0 +1,101 @@
+name: Issue triage
+
+on:
+  issues:
+    types: [opened, reopened]
+  issue_comment:
+    types: [created, edited]
+
+permissions:
+  issues: write
+
+jobs:
+  post-triage-comment:
+    if: github.event_name == 'issues'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Post clickable triage checklist
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const marker = "<!-- juv-triage -->";
+            const { owner, repo } = context.repo;
+            const issue_number = context.issue.number;
+
+            const comments = await github.rest.issues.listComments({
+              owner, repo, issue_number, per_page: 100,
+            });
+            if (comments.data.some(c => c.body && c.body.includes(marker))) {
+              core.info("Triage comment already present, skipping.");
+              return;
+            }
+
+            const body = [
+              marker,
+              "### 🛠️ Triage — clique une case pour appliquer le badge",
+              "",
+              "- [ ] ✅ **Vérifié** — je prends en charge",
+              "- [ ] 🕐 **En attente** — à revoir plus tard",
+              "- [ ] ❓ **Explication à améliorer** — la demande n'est pas claire",
+              "- [ ] ✏️ **Reformulation demandée** — le formulaire doit être réécrit",
+              "- [ ] 📄 **Incomplet** — il manque des informations",
+              "- [ ] ❌ **Pas pertinent** — doublon, hors scope ou invalide",
+              "",
+              "_Coche une ou plusieurs cases : les badges se mettent à jour automatiquement._",
+            ].join("\n");
+
+            await github.rest.issues.createComment({ owner, repo, issue_number, body });
+
+  apply-status:
+    if: github.event_name == 'issue_comment' && github.event.issue.pull_request == null
+    runs-on: ubuntu-latest
+    steps:
+      - name: Apply status badge from checked boxes
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const marker = "<!-- juv-triage -->";
+            const comment = context.payload.comment;
+            const issue = context.payload.issue;
+
+            if (!comment.body || !comment.body.includes(marker)) return;
+            if (!["OWNER", "MEMBER", "COLLABORATOR"].includes(comment.author_association)) return;
+
+            const { owner, repo } = context.repo;
+            const issue_number = issue.number;
+
+            // Only checked boxes count; first matching rule per line wins
+            const rules = [
+              [/vérifié|verifie|✅/, "status/verified"],
+              [/attente|🕐/, "status/waiting"],
+              [/explication|❓/, "status/needs-clarification"],
+              [/reformulation|✏️/, "status/reformulation"],
+              [/incomplet|📄/, "status/incomplete"],
+              [/pas pertinent|❌/, "status/not-relevant"],
+            ];
+            const STATUS_LABELS = rules.map(r => r[1]);
+
+            const checked = comment.body
+              .split("\n")
+              .filter(l => /^- \[[xX]\]/.test(l.trim()));
+
+            const labels = [];
+            for (const line of checked) {
+              for (const [re, label] of rules) {
+                if (re.test(line)) { labels.push(label); break; }
+              }
+            }
+            labels = [...new Set(labels)];
+
+            // Replace previous status labels with the new selection
+            const current = issue.labels.map(l => l.name);
+            const stale = current.filter(n => STATUS_LABELS.includes(n));
+            if (stale.length) {
+              try {
+                await github.rest.issues.removeLabel({ owner, repo, issue_number, labels: stale });
+              } catch (e) { /* already gone */ }
+            }
+            if (labels.length) {
+              await github.rest.issues.addLabels({ owner, repo, issue_number, labels });
+            }
+            core.info("Status labels: " + (labels.join(", ") || "(none — all boxes unchecked)"));
