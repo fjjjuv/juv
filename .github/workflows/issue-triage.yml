@@ -44,7 +44,17 @@ jobs:
               "_Coche une ou plusieurs cases : les badges se mettent à jour automatiquement._",
             ].join("\n");
 
-            await github.rest.issues.createComment({ owner, repo, issue_number, body });
+            const { data: comment } = await github.rest.issues.createComment({ owner, repo, issue_number, body });
+
+            // Keep the public issue clean: collapse the triage panel by default
+            await github.graphql(
+              `mutation($id: ID!) {
+                minimizeComment(input: { classifier: LOW_RELEVANCE, subjectId: $id }) {
+                  minimizedComment { isMinimized }
+                }
+              }`,
+              { id: comment.node_id }
+            );
 
   apply-status:
     if: github.event_name == 'issue_comment' && github.event.issue.pull_request == null
