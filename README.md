@@ -77,14 +77,14 @@ package per OS, click to download:
 
 | OS | Package | Install |
 |---|---|---|
-| Windows | [Juv-Setup-0.2.0.exe](https://github.com/fjjjuv/juv/releases/latest/download/Juv-Setup-0.2.0.exe) | GUI wizard: license → PATH → IDE |
+| Windows | [Juv-Setup-0.2.1.exe](https://github.com/fjjjuv/juv/releases/latest/download/Juv-Setup-0.2.1.exe) | GUI wizard: license → PATH → IDE |
 | Windows | [juv.exe](https://github.com/fjjjuv/juv/releases/latest/download/juv.exe) | standalone — runs `.juv` with nothing else |
-| Linux x86_64 | [juv-0.2.0-linux-x86_64.run](https://github.com/fjjjuv/juv/releases/latest/download/juv-0.2.0-linux-x86_64.run) | `sh juv-*.run` → `~/.local/bin` + PATH |
-| Linux ARM64 | [juv-0.2.0-linux-aarch64.run](https://github.com/fjjjuv/juv/releases/latest/download/juv-0.2.0-linux-aarch64.run) | same — Raspberry Pi, ARM servers |
-| Debian/Ubuntu | [amd64.deb](https://github.com/fjjjuv/juv/releases/latest/download/juv_0.2.0_amd64.deb) / [arm64.deb](https://github.com/fjjjuv/juv/releases/latest/download/juv_0.2.0_arm64.deb) | double-click → Software, or `sudo dpkg -i` |
-| macOS Apple Silicon | [.pkg](https://github.com/fjjjuv/juv/releases/latest/download/juv-0.2.0-macos-arm64.pkg) | double-click → installs to `/usr/local/bin` (unsigned — right-click → Open if Gatekeeper blocks; [tar.gz](https://github.com/fjjjuv/juv/releases/latest/download/juv-0.2.0-macos-arm64.tar.gz) also available) |
-| macOS Intel | [.pkg](https://github.com/fjjjuv/juv/releases/latest/download/juv-0.2.0-macos-x86_64.pkg) | same — or build from source: `cargo build --release` ([tar.gz](https://github.com/fjjjuv/juv/releases/latest/download/juv-0.2.0-macos-x86_64.tar.gz)) |
-| Linux (archives) | [.tar.gz x86_64](https://github.com/fjjjuv/juv/releases/latest/download/juv-0.2.0-linux-x86_64.tar.gz) / [.tar.gz ARM64](https://github.com/fjjjuv/juv/releases/latest/download/juv-0.2.0-linux-aarch64.tar.gz) / [install.sh](https://github.com/fjjjuv/juv/releases/latest/download/install.sh) | rustup/deno style |
+| Linux x86_64 | [juv-0.2.1-linux-x86_64.run](https://github.com/fjjjuv/juv/releases/latest/download/juv-0.2.1-linux-x86_64.run) | `sh juv-*.run` → `~/.local/bin` + PATH |
+| Linux ARM64 | [juv-0.2.1-linux-aarch64.run](https://github.com/fjjjuv/juv/releases/latest/download/juv-0.2.1-linux-aarch64.run) | same — Raspberry Pi, ARM servers |
+| Debian/Ubuntu | [amd64.deb](https://github.com/fjjjuv/juv/releases/latest/download/juv_0.2.1_amd64.deb) / [arm64.deb](https://github.com/fjjjuv/juv/releases/latest/download/juv_0.2.1_arm64.deb) | double-click → Software, or `sudo dpkg -i` |
+| macOS Apple Silicon | [.pkg](https://github.com/fjjjuv/juv/releases/latest/download/juv-0.2.1-macos-arm64.pkg) | double-click → installs to `/usr/local/bin` (unsigned — right-click → Open if Gatekeeper blocks; [tar.gz](https://github.com/fjjjuv/juv/releases/latest/download/juv-0.2.1-macos-arm64.tar.gz) also available) |
+| macOS Intel | [.pkg](https://github.com/fjjjuv/juv/releases/latest/download/juv-0.2.1-macos-x86_64.pkg) | same — or build from source: `cargo build --release` ([tar.gz](https://github.com/fjjjuv/juv/releases/latest/download/juv-0.2.1-macos-x86_64.tar.gz)) |
+| Linux (archives) | [.tar.gz x86_64](https://github.com/fjjjuv/juv/releases/latest/download/juv-0.2.1-linux-x86_64.tar.gz) / [.tar.gz ARM64](https://github.com/fjjjuv/juv/releases/latest/download/juv-0.2.1-linux-aarch64.tar.gz) / [install.sh](https://github.com/fjjjuv/juv/releases/latest/download/install.sh) | rustup/deno style |
 | Homebrew (macOS/Linux) | `brew tap fjjjuv/juv && brew install juv` | [fjjjuv/homebrew-juv](https://github.com/fjjjuv/homebrew-juv) — installs to the brew prefix, `brew upgrade` for updates |
 
 > 🔧 Maintainers: cutting a release? See [RELEASING.md](RELEASING.md) — site, README links, `juv update` and Homebrew all auto-update from the release assets.
