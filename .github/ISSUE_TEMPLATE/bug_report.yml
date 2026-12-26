@@ -64,6 +64,19 @@ body:
     validations:
       required: true
 
+  - type: dropdown
+    id: severity
+    attributes:
+      label: How severe is this bug?
+      description: Rate how much it blocks real work — helps prioritize.
+      options:
+        - "🔴 Critical — crash or wrong results on common code"
+        - "🟠 Major — blocks a normal workflow"
+        - "🟡 Minor — a workaround exists"
+        - "⚪ Cosmetic — polish only"
+    validations:
+      required: true
+
   - type: textarea
     id: expected
     attributes:
