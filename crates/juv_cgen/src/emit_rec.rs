@@ -1,5 +1,5 @@
 //! Anti-overflow guard for self-recursive fns: the emitted body
-//! is renamed `juvimpl_<n>` and `juv_<n>` becomes a wrapper that
+//! is renamed `juvimpl_<n>` and `juvf_<n>` becomes a wrapper that
 //! counts depth (`juv_d`, thread-local — pmap-safe);
 //! overflow → `juv_err=9` (interpreter ceiling: 5000).
 
@@ -32,7 +32,7 @@ fn hits_call(g: &Graph, id: NodeId, name: &str) -> bool {
 /// guard AT ITS ENTRY (inc+test, dec via `cleanup` — covers
 /// every `return`), and its self-calls call `juvimpl_<n>`
 /// DIRECTLY (1 call layer per recursion instead of 2).
-/// `juv_<n>` remains as a simple relay for external callers.
+/// `juvf_<n>` remains as a simple relay for external callers.
 pub(crate) fn wrap_if_rec(
     g: &Graph,
     name: &str,

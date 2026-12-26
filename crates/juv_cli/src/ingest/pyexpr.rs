@@ -101,7 +101,12 @@ pub fn expr(j: &Json) -> Result<String, String> {
                 "os.path.isdir" => "is_dir",
                 "os.path.exists" => "exists",
                 "os.system" => "sh",
-                _ => f.as_str(),
+                _ => {
+                    if f.starts_with("os.") || f == "os" {
+                        eprintln!("{}", juv_rt::terr!("ingest : os call unmapped: {f}", "ingest : appel os non mappé : {f}"));
+                    }
+                    f.as_str()
+                }
             };
             format!("{f}({})", ps.join(", "))
         }
