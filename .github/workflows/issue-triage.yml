@@ -40,12 +40,12 @@ jobs:
                 "severity/untriaged",
               ];
               const stale = current.filter(n => managed.includes(n));
-              if (stale.length) {
-                await github.rest.issues.removeLabel({ owner, repo, issue_number, labels: stale });
+              for (const name of stale) {
+                try {
+                  await github.rest.issues.removeLabel({ owner, repo, issue_number, name });
+                } catch (e) { /* label already gone */ }
               }
-              await github.rest.reactions.createForIssueComment({
-                owner, repo, comment_id: comment.id, content: "eyes",
-              });
+              await github.rest.issues.deleteComment({ owner, repo, comment_id: comment.id });
               core.info("All managed badges cleared.");
               return;
             }
@@ -126,8 +126,10 @@ jobs:
               await github.rest.issues.removeAssignees({ owner, repo, issue_number, assignees: ["fjjjuv"] });
             }
 
-            if (toRemove.length) {
-              await github.rest.issues.removeLabel({ owner, repo, issue_number, labels: [...new Set(toRemove)] });
+            for (const name of [...new Set(toRemove)]) {
+              try {
+                await github.rest.issues.removeLabel({ owner, repo, issue_number, name });
+              } catch (e) { /* label already gone */ }
             }
             if (toAdd.length) {
               await github.rest.issues.addLabels({ owner, repo, issue_number, labels: [...new Set(toAdd)] });
@@ -135,8 +137,6 @@ jobs:
 
             const didSomething = toAdd.length || toRemove.length || /\/(moi|libre|assign|prends|take|unassign)\b/.test(body);
             if (didSomething) {
-              await github.rest.reactions.createForIssueComment({
-                owner, repo, comment_id: comment.id, content: "+1",
-              });
+              await github.rest.issues.deleteComment({ owner, repo, comment_id: comment.id });
             }
             core.info("Added: " + [...new Set(toAdd)].join(", ") + " | Removed: " + [...new Set(toRemove)].join(", "));
