@@ -29,6 +29,7 @@ mod corefns;
 mod dictfns;
 mod fscsv;
 mod fsfns;
+mod fswalk;
 mod httpc;
 mod httpfns;
 mod httpw;

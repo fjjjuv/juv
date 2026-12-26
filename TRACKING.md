@@ -18,6 +18,13 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
 
 ## État de session
 
+- **Chantier en cours (branche `fix/issue-15`)** : issue #15 —
+  codegen C réparé (cast `(int64_t)` sur temp `char*` de
+  `print(str)` ; module runner renommé `juv_module_main` —
+  `def main` ne collisionne plus), nouveau builtin `walk(dir[,pat])`
+  (forme `os.walk`, récursif trié), `juv ingest` mappe les
+  `os.*` usuels vers les builtins. Tests : emit + features11 +
+  ingest.
 - **Dernier commit** : **2 bugs VM corrigés + examples en projets** —
   peephole n'absorbe plus jamais une cible de saut (`Jmp` du
   ternaire tombait sur `SBin2St` → branche then exécutait le

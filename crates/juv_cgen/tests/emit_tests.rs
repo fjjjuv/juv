@@ -296,3 +296,37 @@ fn emits_arity_over_8() {
     assert!(c.contains("(int64_t* a)"), "{c}");
     assert!(c.contains("int64_t a = a[0];") && c.contains("a[9];"), "{c}");
 }
+
+/// `print("lit")` — le littéral `char*` est casté avant le
+/// store dans le temp `int64_t` (GCC ≥14 refuse sinon).
+#[test]
+fn print_cstr_arg_casts_to_i64() {
+    let (c, _) = emit("def f():\n    return print(\"hi\")\n", &[]).unwrap();
+    assert!(c.contains("(int64_t)(\"hi\")"), "missing cast:\n{c}");
+}
+
+/// `def main` utilisateur + module runner : deux symboles
+/// distincts (`juv_main` vs `juv_module_main`) — avant, les
+/// deux émettaient `juv_main` → redefinition gcc (issue #15).
+#[test]
+fn def_main_no_symbol_collision() {
+    let m = parse_source("def main():\n    return 0\nmain()\n").unwrap();
+    let mut g = Graph::new();
+    lower_module(&mut g, &m);
+    let sigs: Sigs = BTreeMap::from([("main".to_string(), (vec![], Ty::Int))]);
+    let (fc, _) = (0..g.len())
+        .find_map(|i| {
+            if let NodeKind::FnDef { name, params, body, .. } = g.kind(i as u32) {
+                emit_fn(&g, name, params, &[], body, &sigs)
+            } else {
+                None
+            }
+        })
+        .unwrap_or_else(|| panic!("def main should emit"));
+    let mc = juv_cgen::emit_main(&g, g.root.unwrap(), &sigs)
+        .unwrap_or_else(|| panic!("module should compile"));
+    assert!(fc.contains("int64_t juv_main("), "{fc}");
+    assert!(mc.contains("int64_t juv_module_main("), "{mc}");
+    assert!(!mc.contains("int64_t juv_main("), "{mc}");
+    assert!(mc.contains("juv_main()"), "{mc}");
+}

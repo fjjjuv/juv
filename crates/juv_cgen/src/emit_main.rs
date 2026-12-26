@@ -1,4 +1,4 @@
-//! `juv_main` — the WHOLE module compiled: if every top-level
+//! `juv_module_main` — the WHOLE module compiled: if every top-level
 //! executable statement fits the crystal scope,
 //! `juv run` delegates the entire program to native code (zero
 //! dispatch, zero per-call marshalling — internal calls
@@ -11,7 +11,7 @@ use juv_gsp::{Graph, NodeId, NodeKind};
 use std::collections::BTreeMap;
 
 /// Pure declaration (no observable effect at load) → skip;
-/// side-effecting declaration → refusal: `juv_main` won't run it.
+/// side-effecting declaration → refusal: `juv_module_main` won't run it.
 fn decl(g: &Graph, id: NodeId) -> Option<bool> {
     use NodeKind::*;
     Some(match g.kind(id) {
@@ -24,7 +24,7 @@ fn decl(g: &Graph, id: NodeId) -> Option<bool> {
     })
 }
 
-/// Emits `int64_t juv_main()` — `None` if an executable statement
+/// Emits `int64_t juv_module_main()` — `None` if an executable statement
 /// leaves the scope (the module stays interpreted, fns keep
 /// their individual crystal).
 pub fn emit_main(g: &Graph, root: NodeId, sigs: &Sigs) -> Option<String> {
@@ -60,7 +60,7 @@ pub fn emit_main(g: &Graph, root: NodeId, sigs: &Sigs) -> Option<String> {
         }
     }
     ctx.builders = crate::emit_build::builder_vars(g, &exec, &ctx.vars);
-    let mut w = String::from("int64_t juv_main() {\n");
+    let mut w = String::from("int64_t juv_module_main() {\n");
     for (n, t) in &ctx.vars {
         let ct = if *t == Ty::Float { "double" } else { "int64_t" };
         let z = if ctx.builders.contains(n) { " = 0" } else { "" };

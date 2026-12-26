@@ -68,7 +68,7 @@ pub(crate) fn finish_lib(
         .map(|n| (n.clone(), juv_cgen::c_name(n), ptys[n].clone(), ret[n]))
         .collect();
     if has_main {
-        syms.push(("__main".into(), "juv_main".into(), Vec::new(), Ty::Int));
+        syms.push(("__main".into(), "juv_module_main".into(), Vec::new(), Ty::Int));
     }
     let got = juv_cgen::load_and_register(lib_path, &syms);
     // "fresh" dll but missing symbols = corrupt or
