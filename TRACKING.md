@@ -30,11 +30,14 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
   mappe les `os.*` usuels vers les builtins + warning sur les
   `os.*` non mappés. Tests : emit + features11 + ingest + golden
   17/17 + e2e 35 noms réservés.
-- **Reste après v0.2.1** : assets macOS (.pkg/.tar.gz) en file
-  sur `release-packages` (runners macOS rares) ; formule
-  homebrew `fjjjuv/homebrew-juv` à bumper (sha256 des 4 tar.gz)
-  dès que les tarballs macOS existent ; site juv-site déjà
-  bumpé v0.2.1 (commit 5f4317e).
+- **v0.2.1 COMPLÈTE** : 13/13 assets (macOS .pkg+.tar.gz via
+  release-packages, jobs relancés après annulation runners),
+  notes EN+résumé FR, README/README_FR bumpés par workflow,
+  site juv-site bumpé (5f4317e) + **déployé SSH** (`id_rsa_o2s`,
+  passphrase `paraphrase-ssh` de ftp.txt — attention : elle se
+  termine par `6m`, le `_` était un collage `_ftp_mobile.py` ;
+  creds FTP 530 mortes → SSH seul), formule `homebrew-juv`
+  0.2.1 poussée (`5c95f30`, 4 sha256 réels). `juv` local 0.2.1.
 - **Dernier commit** : **2 bugs VM corrigés + examples en projets** —
   peephole n'absorbe plus jamais une cible de saut (`Jmp` du
   ternaire tombait sur `SBin2St` → branche then exécutait le
