@@ -128,19 +128,3 @@ body:
         Anything else useful — `juv trace`/`juv metrics` output,
         `.gspdb` present?, compiler used (gcc/clang), related
         issue numbers.
-  - type: markdown
-    attributes:
-      value: |
-        <details>
-        <summary>🛠️ Commandes de triage (mainteneur)</summary>
-
-        **Statut** (un seul) : `/verify` `/attente` `/en-cours` `/bloque` `/incomplet` `/needsinfo` `/reformulation` `/paspertinent`
-        **Priorité** (une seule) : `/urgent` `/haute` `/basse`
-        **Sévérité bug** (une seule) : `/critique` `/majeur` `/mineur` `/cosmetique`
-        **Type** : `/bug` `/feature` `/doc` `/question`
-        **Assignation** : `/moi` (m'assigner) `/libre` (me retirer)
-        **Reset** : `/reset` (enlève tous les badges gérés)
-
-        Toutes les commandes sont des toggles : relancer la même commande enlève le badge.
-
-        </details>
