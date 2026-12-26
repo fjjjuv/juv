@@ -19,6 +19,7 @@ body:
       options:
         - "Yes — searched issues and TRACKING.md"
         - "No — this is new to me"
+        - "🤷 À définir — pas encore sûr"
     validations:
       required: true
 
@@ -38,6 +39,7 @@ body:
         - Documentation
         - Performance
         - Other
+        - "🤷 À définir — pas encore sûr"
     validations:
       required: true
 
@@ -73,5 +75,6 @@ body:
         - No — purely additive
         - Possibly — needs a migration path
         - Yes — a breaking change (justify it)
+        - "🤷 À définir — pas encore sûr"
     validations:
       required: true
