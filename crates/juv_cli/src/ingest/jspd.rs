@@ -120,7 +120,7 @@ fn rhs_named(p: &mut P, nm: &str) -> Result<Vec<Json>, String> {
                 return Ok(vec![super::jsp2::fn_named(nm, args, defs, star, p)?]);
             }
             if !defs.is_empty() || star.is_some() {
-                return Err("défauts/rest en lambda v0 — 'let f = (…)=>{}'".into());
+                return Err(juv_rt::terr!("defaults/rest in lambda v0 — 'let f = (…)=>{{}}'", "défauts/rest en lambda v0 — 'let f = (…)=>{{}}'"));
             }
             let v = expr(p)?;
             return Ok(vec![assign(

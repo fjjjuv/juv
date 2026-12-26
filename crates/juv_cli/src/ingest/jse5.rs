@@ -59,7 +59,7 @@ fn lambda(p: &mut P, args: Vec<String>, defs: &[Json]) -> Result<Json, String> {
         return Err(juv_rt::terr!("block-bodied arrow outside 'let f =' v0", "flèche à bloc hors 'let f =' v0"));
     }
     if !defs.is_empty() {
-        return Err("défauts en lambda v0 — utiliser 'let f ='".into());
+        return Err(juv_rt::terr!("defaults in lambda v0 — use 'let f ='", "défauts en lambda v0 — utiliser 'let f ='"));
     }
     let v = expr(p)?;
     Ok(obj(

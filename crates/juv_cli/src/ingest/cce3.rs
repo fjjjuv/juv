@@ -60,7 +60,7 @@ fn to_assign(l: Json, o: &str, v: Json) -> Result<Json, String> {
         if arr.len() != 2 || super::pyexpr::tag(&l) != "Call"
             || super::pyexpr::s(pe(&l, "f").unwrap_or(&Json::Null), "id") != "jget"
         {
-            return Err("대입 불가 대상".into());
+            return Err(juv_rt::terr!("not assignable", "cible non assignable"));
         }
         let mut args = arr;
         args.push(extra);
@@ -77,11 +77,11 @@ fn to_assign(l: Json, o: &str, v: Json) -> Result<Json, String> {
         "+=" => "Add", "-=" => "Sub", "*=" => "Mult", "/=" => "Div",
         "%=" => "Mod", "&=" => "BitAnd", "|=" => "BitOr",
         "^=" => "BitXor", "<<=" => "LShift", ">>=" => "RShift",
-        _ => return Err(format!("대입 연산자 `{o}` 미지원")),
+        _ => return Err(juv_rt::terr!("assignment operator `{o}` not supported", "opérateur d'affectation `{o}` non supporté")),
     };
     if super::pyexpr::tag(&l) == "Call" {
         // `s.f += e` → `s.f = jadd`류 대신 load-op-store가 필요 → 거부.
-        return Err("멤버 복합대입 `op=` 미지원 (v0)".into());
+        return Err(juv_rt::terr!("member compound-assign `op=` not supported (v0)", "`op=` composé sur membre non supporté (v0)"));
     }
     Ok(aug(l, op, v))
 }

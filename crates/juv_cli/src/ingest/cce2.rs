@@ -41,7 +41,7 @@ pub(super) fn atom(p: &mut P) -> Result<Json, String> {
             p.p(b')')?;
             Ok(e)
         }
-        t => Err(format!("C 표현식 시작 불가: {t:?}")),
+        t => Err(juv_rt::terr!("C cannot start an expression: {t:?}", "C : début d'expression impossible : {t:?}")),
     }
 }
 
@@ -71,7 +71,7 @@ pub(super) fn postfix(p: &mut P, mut v: Json) -> Result<Json, String> {
         } else if p.at_op(".") || p.at_op("->") {
             p.i += 1;
             let T::Id(m) = p.bump() else {
-                return Err("멤버 이름 기대".into());
+                return Err(juv_rt::terr!("member name expected", "nom de membre attendu"));
             };
             v = call(name("jget"), vec![v, cstr(&m)]);
         } else if p.at_op("++") || p.at_op("--") {
@@ -79,7 +79,7 @@ pub(super) fn postfix(p: &mut P, mut v: Json) -> Result<Json, String> {
             p.i += 1;
             let n = super::pyexpr::s(&v, "id").to_string();
             if super::pyexpr::tag(&v) != "Name" {
-                return Err("후위 ++/--는 변수에만 가능".into());
+                return Err(juv_rt::terr!("postfix ++/-- requires a variable", "++/-- postfixe exige une variable"));
             }
             v = walrus(&n, up, true);
         } else {
@@ -103,7 +103,7 @@ fn call_of(_p: &P, f: Json, a: Vec<Json>) -> Result<Json, String> {
                 return Ok(call(name("print"), a));
             }
             "scanf" | "malloc" | "calloc" | "realloc" | "free" =>
-                return Err("`stdio`/`malloc` 계열은 v0 미지원".into()),
+                return Err(juv_rt::terr!("`stdio`/`malloc` family not supported (v0)", "famille `stdio`/`malloc` non supportée (v0)")),
             _ => {}
         }
     }

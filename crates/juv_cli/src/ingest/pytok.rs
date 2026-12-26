@@ -120,7 +120,7 @@ impl Lx<'_> {
                 self.out.push(T::Ded);
             }
             if col != *self.inds.last().unwrap_or(&0) {
-                return Err("indentation incohérente".into());
+                return Err(juv_rt::terr!("inconsistent indentation", "indentation incohérente"));
             }
         }
         self.bol = false;

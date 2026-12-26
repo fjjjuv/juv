@@ -175,13 +175,13 @@ pub fn ingest(path: Option<&String>, run: bool) -> i32 {
     } {
         Ok(j) => j,
         Err(m) => {
-            eprintln!("{m}");
+            eprintln!("{path}: {m}");
             return 2;
         }
     };
     let mut out = vec![format!("# ingesté depuis {path} (X1 v0)")];
     if let Err(e) = stmt::stmts(&j, 0, &mut out) {
-        eprintln!("ingest : {e}");
+        eprintln!("ingest : {path}: {e}");
         return 2;
     }
     let jp = format!("{}.juv", path.rsplit_once('.').map(|(s, _)| s).unwrap_or(path));

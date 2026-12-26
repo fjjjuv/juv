@@ -107,7 +107,7 @@ pub(super) fn stmt(j: &Json, d: usize, out: &mut Vec<String>) -> Result<(), Stri
             out.push(format!("{pad}while {}:", expr(get(j, "test").unwrap())?));
             body(j, d, out)?;
             if !arr(j, "ore").is_empty() {
-                eprintln!("ingest : while..else ignoré");
+                eprintln!("{}", juv_rt::terr!("ingest: while..else skipped", "ingest : while..else ignoré"));
             }
         }
         "For" => {
@@ -116,7 +116,7 @@ pub(super) fn stmt(j: &Json, d: usize, out: &mut Vec<String>) -> Result<(), Stri
             out.push(format!("{pad}for {tgs} in {}:", expr(get(j, "it").unwrap())?));
             body(j, d, out)?;
             if !arr(j, "ore").is_empty() {
-                eprintln!("ingest : for..else ignoré");
+                eprintln!("{}", juv_rt::terr!("ingest: for..else skipped", "ingest : for..else ignoré"));
             }
         }
         "Break" | "Continue" | "Pass" => out.push(format!("{pad}{}", tag(j).to_lowercase())),

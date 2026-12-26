@@ -118,7 +118,7 @@ pub fn method(
 /// `v.m(…)` in place → `Walrus` (`v = <expr>` — `Name` target).
 fn self_assign(v: Json, w: Json) -> Result<Json, String> {
     if super::pyexpr::tag(&v) != "Name" {
-        return Err("méthode en place : cible `Name` requise (v0)".into());
+        return Err(juv_rt::terr!("in-place method: `Name` target required (v0)", "méthode en place : cible `Name` requise (v0)"));
     }
     let n = super::pyexpr::s(&v, "id");
     Ok(obj("Walrus", &[("n", js(n)), ("v", w)]))

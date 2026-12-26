@@ -101,7 +101,7 @@ fn unary(p: &mut P) -> Result<Json, String> {
         let up = p.at_op("++");
         p.i += 1;
         let T::Id(n) = p.bump() else {
-            return Err("전위 ++/--는 변수에만 가능".into());
+            return Err(juv_rt::terr!("prefix ++/-- requires a variable", "++/-- préfixe exige une variable"));
         };
         return Ok(super::cce2::walrus(&n, up, false));
     }

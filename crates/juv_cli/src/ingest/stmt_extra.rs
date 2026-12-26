@@ -49,7 +49,7 @@ pub(super) fn extra(
                 body(&fake(&h[2]), d, out)?;
             }
             if !arr(j, "ore").is_empty() {
-                eprintln!("ingest : try..else ignoré");
+                eprintln!("{}", juv_rt::terr!("ingest: try..else skipped", "ingest : try..else ignoré"));
             }
             if !arr(j, "fin").is_empty() {
                 out.push(format!("{pad}finally:"));

@@ -8,7 +8,7 @@ use super::jsl::{lex, Pt, T};
 /// `\x` escape → bytes into `out`.
 fn esc(b: &[u8], i: &mut usize, out: &mut Vec<u8>) -> Result<(), String> {
     *i += 1;
-    let Some(&c) = b.get(*i) else { return Err("échappement tronqué".into()) };
+    let Some(&c) = b.get(*i) else { return Err(juv_rt::terr!("truncated escape", "échappement tronqué")) };
     *i += 1;
     let s = match c {
         b'n' => "\n", b't' => "\t", b'r' => "\r", b'\\' => "\\",
@@ -17,7 +17,7 @@ fn esc(b: &[u8], i: &mut usize, out: &mut Vec<u8>) -> Result<(), String> {
         b'x' | b'u' => {
             let w = if c == b'x' { 2 } else { 4 };
             if *i + w > b.len() {
-                return Err("échappement hex court".into());
+                return Err(juv_rt::terr!("short hex escape", "échappement hex court"));
             }
             let h = std::str::from_utf8(&b[*i..*i + w]).map_err(|_| "hex")?;
             let v = u32::from_str_radix(h, 16).map_err(|_| juv_rt::terr!("hex invalid", "hex invalide"))?;

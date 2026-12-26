@@ -62,7 +62,7 @@ fn hex(s: &[u8], n: usize, out: &mut String) -> Result<usize, String> {
 fn push_char(s: &[u8], out: &mut String) -> Result<usize, String> {
     let n = utf8_len(s[0]);
     out.push_str(
-        std::str::from_utf8(s.get(..n).ok_or("utf8 tronqué")?)
+        std::str::from_utf8(s.get(..n).ok_or(juv_rt::terr!("truncated utf8", "utf8 tronqué"))?)
             .map_err(|_| "utf8")?,
     );
     Ok(n)
