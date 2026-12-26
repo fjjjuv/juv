@@ -4,7 +4,7 @@ version = 4
 
 [[package]]
 name = "juv_cgen"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "juv_gsp",
  "juv_rt",
@@ -13,7 +13,7 @@ dependencies = [
 
 [[package]]
 name = "juv_cli"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "juv_cgen",
  "juv_eval",
@@ -24,7 +24,7 @@ dependencies = [
 
 [[package]]
 name = "juv_eval"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "juv_cgen",
  "juv_gsp",
@@ -34,26 +34,26 @@ dependencies = [
 
 [[package]]
 name = "juv_ffi"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "juv_eval",
 ]
 
 [[package]]
 name = "juv_gsp"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "juv_syntax",
 ]
 
 [[package]]
 name = "juv_rt"
-version = "0.2.0"
+version = "0.2.1"
 
 [[package]]
 name = "juv_setup"
-version = "0.2.0"
+version = "0.2.1"
 
 [[package]]
 name = "juv_syntax"
-version = "0.2.0"
+version = "0.2.1"
