@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 
 fn read_manifest(dir: &Path) -> Result<bman::Manifest, i32> {
     let p = dir.join("app.juv");
-    let src = std::fs::read_to_string(&p).map_err(|_| {
+    let src = juv_eval::read_source(&p).map_err(|_| {
         eprintln!("{}", juv_rt::terr!("{}: unreadable — an app.juv file is required", "{}: illisible — un fichier app.juv est requis", p.display()));
         2
     })?;

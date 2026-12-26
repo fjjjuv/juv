@@ -205,7 +205,7 @@ fn ast(path: &str) -> Result<Json, String> {
     if std::env::var_os("JUV_INGEST_PY").is_some() {
         return py_path(path);
     }
-    let src = std::fs::read_to_string(path)
+    let src = juv_eval::read_source(std::path::Path::new(path))
         .map_err(|_| juv_rt::terr!("ingest : {path} unreadable", "ingest : {path} illisible"))?;
     match pyp::file(&src) {
         Ok(j) => Ok(j),
@@ -216,7 +216,7 @@ fn ast(path: &str) -> Result<Json, String> {
 
 /// `.c`/`.h`: C parser v0 `cc::file` — same Json AST shape.
 fn ast_c(path: &str) -> Result<Json, String> {
-    let src = std::fs::read_to_string(path)
+    let src = juv_eval::read_source(std::path::Path::new(path))
         .map_err(|_| juv_rt::terr!("ingest : {path} unreadable", "ingest : {path} illisible"))?;
     cc::file(&src)
 }
@@ -224,27 +224,27 @@ fn ast_c(path: &str) -> Result<Json, String> {
 /// `.js`: house parser `jsp::file` — same Python-AST Json shape
 /// → same `stmt::stmts` emitter. Zero deps (no node).
 fn ast_rs(path: &str) -> Result<Json, String> {
-    let src = std::fs::read_to_string(path)
+    let src = juv_eval::read_source(std::path::Path::new(path))
         .map_err(|_| juv_rt::terr!("ingest : {path} unreadable", "ingest : {path} illisible"))?;
     rc::file(&src)
 }
 
 fn ast_lua(path: &str) -> Result<Json, String> {
-    let src = std::fs::read_to_string(path)
+    let src = juv_eval::read_source(std::path::Path::new(path))
         .map_err(|_| juv_rt::terr!("ingest : {path} unreadable", "ingest : {path} illisible"))?;
     lp::file(&src)
 }
 
 /// `.jl`: Julia parser v0 `jlp::file` (T3) — same Json shape.
 fn ast_jl(path: &str) -> Result<Json, String> {
-    let src = std::fs::read_to_string(path)
+    let src = juv_eval::read_source(std::path::Path::new(path))
         .map_err(|_| juv_rt::terr!("ingest : {path} unreadable", "ingest : {path} illisible"))?;
     jlp::file(&src)
 }
 
 /// `.r`/`.R` : parseur R v0 `rrp::file` (T3).
 fn ast_r(path: &str) -> Result<Json, String> {
-    let src = std::fs::read_to_string(path)
+    let src = juv_eval::read_source(std::path::Path::new(path))
         .map_err(|_| juv_rt::terr!("ingest : {path} unreadable", "ingest : {path} illisible"))?;
     let j = rrp::file(&src)?;
     if std::env::var("JUV_AST").is_ok() {
@@ -255,7 +255,7 @@ fn ast_r(path: &str) -> Result<Json, String> {
 
 /// `.ex`/`.exs` : parseur Elixir v0 `elp::file` (T3-BEAM).
 fn ast_ex(path: &str) -> Result<Json, String> {
-    let src = std::fs::read_to_string(path)
+    let src = juv_eval::read_source(std::path::Path::new(path))
         .map_err(|_| juv_rt::terr!("ingest : {path} unreadable", "ingest : {path} illisible"))?;
     let j = elp::file(&src)?;
     if std::env::var("JUV_AST").is_ok() {
@@ -265,7 +265,7 @@ fn ast_ex(path: &str) -> Result<Json, String> {
 }
 
 fn ast_js(path: &str) -> Result<Json, String> {
-    let src = std::fs::read_to_string(path)
+    let src = juv_eval::read_source(std::path::Path::new(path))
         .map_err(|_| juv_rt::terr!("ingest : {path} unreadable", "ingest : {path} illisible"))?;
     let dir = std::path::Path::new(path).parent()
         .unwrap_or(std::path::Path::new("."));

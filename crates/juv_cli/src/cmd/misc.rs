@@ -59,7 +59,7 @@ pub fn lex(path: Option<&String>) -> i32 {
         eprintln!("{}", crate::lang::t(".juv file missing", "fichier .juv manquant"));
         return 2;
     };
-    let Ok(src) = std::fs::read_to_string(path) else {
+    let Ok(src) = juv_eval::read_source(std::path::Path::new(path)) else {
         eprintln!("{}", juv_rt::terr!("cannot read '{path}'", "impossible de lire '{path}'"));
         return 2;
     };

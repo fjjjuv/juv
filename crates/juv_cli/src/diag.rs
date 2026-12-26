@@ -69,7 +69,7 @@ fn print_hint(hint: Option<&str>) {
 /// failure (missing file, out of range): the header still shows
 /// the position.
 fn read_line(file: &str, n: u32) -> Option<String> {
-    std::fs::read_to_string(file)
+    juv_eval::read_source(std::path::Path::new(file))
         .ok()?
         .lines()
         .nth((n - 1) as usize)

@@ -10,6 +10,9 @@ use crate::{Span, SyntaxError};
 
 /// Lexes a whole source file into tokens.
 pub fn lex(src: &str) -> Result<Vec<Token>, SyntaxError> {
+    // A leading BOM (`\uFEFF`, default of Windows editors) is not
+    // a source character — skip it instead of erroring.
+    let src = src.trim_start_matches('\u{feff}');
     let mut tokens = Vec::new();
     let mut indents: Vec<u32> = vec![0];
     let mut last = 1u32;

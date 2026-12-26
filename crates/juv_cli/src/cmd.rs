@@ -22,7 +22,7 @@ pub use trace::trace;
 /// Loads a file, parses and lowers it into the GSP.
 /// Returns (graph, root) or an error code.
 pub(crate) fn load(path: &str) -> Result<(Graph, NodeId), i32> {
-    let src = std::fs::read_to_string(Path::new(path)).map_err(|e| {
+    let src = juv_eval::read_source(Path::new(path)).map_err(|e| {
         eprintln!("{} '{path}': {e}", crate::lang::t("cannot read", "impossible de lire"));
         2
     })?;

@@ -64,7 +64,7 @@ fn resolve_file(
     if let Some(&root) = roots.get(&key) {
         return Ok(root); // already imported (cycle or dup)
     }
-    let src = std::fs::read_to_string(&canon).map_err(|e| {
+    let src = crate::read_source(&canon).map_err(|e| {
         EvalError::new(juv_rt::terr!("import '{rel}' unreadable: {e}", "import '{rel}' illisible : {e}"), line)
     })?;
     let module = juv_syntax::parse_source(&src)
