@@ -50,3 +50,13 @@ body:
     attributes:
       label: Suggested fix (optional)
       description: Proposed wording, structure or content.
+
+  - type: markdown
+    attributes:
+      value: |
+        <details>
+        <summary>🛠️ Commandes de triage (mainteneur)</summary>
+
+        Dans un commentaire d'issue : `/verify` `/attente` `/incomplet` `/reformulation` `/needsinfo` `/paspertinent` `/reset`
+
+        </details>
