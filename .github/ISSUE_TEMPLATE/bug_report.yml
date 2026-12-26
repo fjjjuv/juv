@@ -114,3 +114,13 @@ body:
         Anything else useful — `juv trace`/`juv metrics` output,
         `.gspdb` present?, compiler used (gcc/clang), related
         issue numbers.
+
+  - type: markdown
+    attributes:
+      value: |
+        <details>
+        <summary>🛠️ Commandes de triage (mainteneur)</summary>
+
+        Dans un commentaire d'issue : `/verify` `/attente` `/incomplet` `/reformulation` `/needsinfo` `/paspertinent` `/reset`
+
+        </details>
