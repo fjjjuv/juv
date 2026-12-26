@@ -18,16 +18,23 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
 
 ## État de session
 
-- **Chantier en cours (branche `fix/issue-15`)** : issue #15 —
-  codegen C réparé (cast `(int64_t)` sur temp `char*` de
-  `print(str)` ; **toute la classe de collision réglée** — les
-  fns utilisateur émettent `juvf_*`, plus jamais de clash avec
-  `juv_*`/`juvimpl_*`/`juv_module_main` : `def main`/`pint`/`err`/
-  `sin`/`d2i`/`module_main` tous compilables), nouveau builtin
+- **Issue #15 → LIVRÉE dans v0.2.1** (PR #16 mergée, tag poussé,
+  release GitHub + 9 assets publiés, gist `latest.json` à jour,
+  issue fermée `status/traite`) : codegen C réparé (cast
+  `(int64_t)` sur temp `char*` de `print(str)` ; **toute la
+  classe de collision réglée** — les fns utilisateur émettent
+  `juvf_*`, plus jamais de clash avec `juv_*`/`juvimpl_*`/
+  `juv_module_main` : `def main`/`pint`/`err`/`sin`/`d2i`/
+  `module_main` tous compilables), nouveau builtin
   `walk(dir[,pat])` (forme `os.walk`, récursif trié), `juv ingest`
   mappe les `os.*` usuels vers les builtins + warning sur les
   `os.*` non mappés. Tests : emit + features11 + ingest + golden
   17/17 + e2e 35 noms réservés.
+- **Reste après v0.2.1** : assets macOS (.pkg/.tar.gz) en file
+  sur `release-packages` (runners macOS rares) ; formule
+  homebrew `fjjjuv/homebrew-juv` à bumper (sha256 des 4 tar.gz)
+  dès que les tarballs macOS existent ; site juv-site déjà
+  bumpé v0.2.1 (commit 5f4317e).
 - **Dernier commit** : **2 bugs VM corrigés + examples en projets** —
   peephole n'absorbe plus jamais une cible de saut (`Jmp` du
   ternaire tombait sur `SBin2St` → branche then exécutait le
