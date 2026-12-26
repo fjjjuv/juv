@@ -40,7 +40,7 @@ jobs:
             const sev = section("How severe is this bug?").toLowerCase();
             if (sev) {
               let l = null;
-              if (/critical|bloquant|très grave|tres grave|grave|crash|data loss|perte de données|perte de donnees|sécurité|securite|security|showstopper|empêche tout|empeche tout/.test(sev)) l = "severity/critical";
+              if (/critical|critique|bloquant|très grave|tres grave|grave|crash|data loss|perte de données|perte de donnees|sécurité|securite|security|showstopper|empêche tout|empeche tout/.test(sev)) l = "severity/critical";
               else if (/major|majeur|bloque|blocks?|empêche|empeche|important|sérieux|serieux|frustrant/.test(sev)) l = "severity/major";
               else if (/minor|mineur|workaround|contournement|annoying|gênant|genant|gêne|gene\b/.test(sev)) l = "severity/minor";
               else if (/cosmetic|cosmétique|cosmetique|polish|détail|detail|typo|affichage/.test(sev)) l = "severity/cosmetic";
