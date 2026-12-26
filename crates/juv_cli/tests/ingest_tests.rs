@@ -68,6 +68,29 @@ fn maison_exprs_stmts() {
     }
 }
 
+/// `import os` droppé mais les appels `os.*` usuels mappent
+/// vers les builtins (issue #15 — `os.walk` → `walk`).
+#[test]
+fn os_calls_map_to_builtins() {
+    let d = dir("osmap");
+    let (code, out) = ingest(
+        &d,
+        "import os\n\
+         for root, dirs, files in os.walk(\".\"):\n\
+         \x20   print(root)\n\
+         if os.path.exists(\"f\"):\n\
+         \x20   os.remove(\"f\")\n",
+    );
+    assert_eq!(code, 0, "ingest failed: {out}");
+    for want in ["walk(\".\")", "exists(\"f\")", "rm(\"f\")"] {
+        assert!(out.contains(want), "missing `{want}` in:\n{out}");
+    }
+    assert!(
+        !out.contains("os.walk") && !out.contains("os.remove"),
+        "os.* leaked:\n{out}"
+    );
+}
+
 /// `match`/`case`: soft keyword, kwd/sequence/guard patterns.
 #[test]
 fn maison_match() {

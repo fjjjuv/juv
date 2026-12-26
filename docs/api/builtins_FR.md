@@ -15,7 +15,7 @@ ABI i64, utilisable tel quel par `foreign`).
 | `sum/min/max/abs`, `reverse`, `join(l, sep)` | agrégation |
 | `map/filter/reduce/any/all` | HOF |
 | `upper/lower/split/strip/lstrip/rstrip/replace` | chaînes |
-| `startswith/endswith/find/count` | recherche chaîne |
+| `startswith/endswith/find/count` | recherche chaîne (`find` → index ou -1) |
 | `isinstance/getattr/setattr/hasattr` | objets |
 | `now/clock/sleep` | temps |
 | `add/discard/union/inter/diff` | sets |
@@ -87,6 +87,7 @@ auto est conservé entre eux. `JUV_GPUDEBUG=1` affiche le probe.
 | `join_path(a, b, …)` | chemin portable (séparateur OS) |
 | `mkdir/rm/cp/mv` | dossiers récursifs, copie, déplacement cross-fs |
 | `ls(pat)` | entrées de dossier — glob `*`/`?` maison |
+| `walk(dir[, pat])` | `os.walk` — `[dos, [sous-dos], [fichiers]]` par niveau, récursif |
 | `is_dir` | test dossier |
 | `csv_read/csv_write` | CSV (guillemets/`""`, delim opt.) → `list<list>` |
 | `run_cmd(exe, [args])` | spawn → `{out, err, code}` (sans shell) |

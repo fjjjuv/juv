@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 
 pub const FS_FNS: &[&str] = &[
     "basename", "dirname", "extname", "join_path",
-    "mkdir", "rm", "cp", "mv", "ls", "is_dir",
+    "mkdir", "rm", "cp", "mv", "ls", "is_dir", "walk",
 ];
 
 fn p1(name: &str, args: &[RtValue]) -> Result<String, String> {
@@ -32,7 +32,7 @@ fn comp(p: &str, f: impl Fn(&Path) -> Option<&std::ffi::OsStr>) -> String {
 }
 
 /// `*` = any sequence (home-grown glob, no dependency).
-fn star(pat: &str, s: &str) -> bool {
+pub(crate) fn star(pat: &str, s: &str) -> bool {
     let (p, b) = (pat.as_bytes(), s.as_bytes());
     let (mut i, mut j, mut m, mut st) = (0usize, 0usize, 0usize, usize::MAX);
     while j < b.len() {
@@ -121,6 +121,16 @@ pub fn call_fs(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
             r.map(|_| RtValue::None).map_err(|e| format!("mv({a},{b}): {e}"))
         }
         "ls" => Ok(RtValue::list(ls(&p1(name, args)?)?)),
+        "walk" => {
+            let (dir, pat) = match args {
+                [RtValue::Str(d)] => (d.clone(), String::from("*")),
+                [RtValue::Str(d), RtValue::Str(p)] => (d.clone(), p.clone()),
+                [_, _] => return Err(crate::terr!("walk expects (str, str)", "walk attend (str, str)")),
+                [v] => return Err(crate::terr!("walk expects str, not {}", "walk attend str, pas {}", v.type_name())),
+                _ => return Err(crate::terr!("walk expects 1..2 args, got {}", "walk attend 1..2 args, reçu {}", args.len())),
+            };
+            Ok(RtValue::list(crate::fswalk::walk(&dir, &pat)?))
+        }
         "is_dir" => Ok(RtValue::Bool(Path::new(&p1(name, args)?).is_dir())),
         _ => Err(crate::terr!("unknown fs: {name}", "fs inconnu: {name}")),
     }

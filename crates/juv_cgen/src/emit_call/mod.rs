@@ -34,8 +34,13 @@ pub(crate) fn call(
             _ => return None,
         };
         let arg = if t == Ty::CStr { "(char*)__v" } else { "__v" };
+        let init = if t == Ty::CStr {
+            format!("(int64_t)({s})")
+        } else {
+            s
+        };
         return Some((
-            format!("({{{v} __v={s};juv_err?0LL:({f}({arg}),0LL);}})"),
+            format!("({{{v} __v={init};juv_err?0LL:({f}({arg}),0LL);}})"),
             Ty::Int,
         ));
     }

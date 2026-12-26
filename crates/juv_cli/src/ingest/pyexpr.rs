@@ -88,7 +88,22 @@ pub fn expr(j: &Json) -> Result<String, String> {
                     ps.push(format!("{}={}", item(&kv[0]), expr(&kv[1])?));
                 }
             }
-            format!("{}({})", expr(get(j, "f").unwrap())?, ps.join(", "))
+            let f = expr(get(j, "f").unwrap())?;
+            let f = match f.as_str() {
+                "os.walk" => "walk",
+                "os.listdir" => "ls",
+                "os.mkdir" | "os.makedirs" => "mkdir",
+                "os.remove" | "os.unlink" | "os.rmdir" => "rm",
+                "os.rename" => "mv",
+                "os.path.join" => "join_path",
+                "os.path.basename" => "basename",
+                "os.path.dirname" => "dirname",
+                "os.path.isdir" => "is_dir",
+                "os.path.exists" => "exists",
+                "os.system" => "sh",
+                _ => f.as_str(),
+            };
+            format!("{f}({})", ps.join(", "))
         }
         "Attr" => format!("{}.{}", atom(get(j, "v").unwrap())?, s(j, "a")),
         "List" => {

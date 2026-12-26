@@ -59,6 +59,40 @@ fn write_bad_type_errors() {
         .is_err());
 }
 
+/// `walk` (issue #15) — `os.walk` shape `[dir,[dirs],[files]]`
+/// per level, recursive; `pat` filters file names.
+#[test]
+fn walk_lists_tree() {
+    let d = std::env::temp_dir().join("juv_walk_test");
+    std::fs::remove_dir_all(&d).ok();
+    std::fs::create_dir_all(d.join("sub")).unwrap();
+    std::fs::write(d.join("a.txt"), "x").unwrap();
+    std::fs::write(d.join("sub").join("b.py"), "y").unwrap();
+    let mut s = Session::at(d.clone());
+    // fs builtins resolve on the process cwd → absolute path
+    // (forward slashes are fine on Windows too).
+    let w = d.to_string_lossy().replace('\\', "/");
+    // 2 levels: root (sub + a.txt) then sub (b.py).
+    assert_eq!(
+        evals_in(&mut s, &format!("len(walk(\"{w}\"))")).unwrap(),
+        "2"
+    );
+    let all = evals_in(&mut s, &format!("walk(\"{w}\")")).unwrap();
+    assert!(all.contains("sub"), "{all}");
+    assert!(all.contains("a.txt"), "{all}");
+    assert!(all.contains("b.py"), "{all}");
+    // name filter: only `*.py` files, dirs still listed.
+    let py = evals_in(&mut s, &format!("walk(\"{w}\", \"*.py\")")).unwrap();
+    assert!(py.contains("b.py"), "{py}");
+    assert!(!py.contains("a.txt"), "{py}");
+    // unpack like `os.walk`: for root, dirs, files in walk(d).
+    assert_eq!(
+        evals_in(&mut s, &format!("r = \"\"\nfor root, dirs, files in walk(\"{w}\"):\n    for f in files:\n        r = f\nr")).unwrap(),
+        "b.py"
+    );
+    std::fs::remove_dir_all(&d).ok();
+}
+
 #[test]
 fn object_default_display() {
     let mut s = Session::new();

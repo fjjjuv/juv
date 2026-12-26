@@ -30,7 +30,7 @@ pub const BUILTINS: &[&str] = &[
     "read_file", "write_file", "append_file", "read_lines",
     "exists", "env_var", "sys_args", "eprint",
     "basename", "dirname", "extname", "join_path",
-    "mkdir", "rm", "cp", "mv", "ls", "is_dir",
+    "mkdir", "rm", "cp", "mv", "ls", "is_dir", "walk",
     "csv_read", "csv_write",
     "run_cmd", "sh", "date", "fmt_time", "read_stdin",
     "http_get", "http_post",

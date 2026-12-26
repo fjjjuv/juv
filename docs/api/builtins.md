@@ -15,7 +15,7 @@ import; runtime errors are in English (French via `juv lang fr`).
 | `sum/min/max/abs`, `reverse`, `join(l, sep)` | aggregation |
 | `map/filter/reduce/any/all` | HOF |
 | `upper/lower/split/strip/lstrip/rstrip/replace` | strings |
-| `startswith/endswith/find/count` | string search |
+| `startswith/endswith/find/count` | string search (`find` → index or -1) |
 | `isinstance/getattr/setattr/hasattr` | objects |
 | `now/clock/sleep` | time |
 | `add/discard/union/inter/diff` | sets |
@@ -87,6 +87,7 @@ is preserved among them. `JUV_GPUDEBUG=1` shows the probe.
 | `join_path(a, b, …)` | portable path (OS separator) |
 | `mkdir/rm/cp/mv` | recursive dirs, copy, cross-fs move |
 | `ls(pat)` | dir entries — home-grown `*`/`?` glob |
+| `walk(dir[, pat])` | `os.walk` — `[dir, [dirs], [files]]` per level, recursive |
 | `is_dir` | dir test |
 | `csv_read/csv_write` | CSV (quotes/`""`, opt. delim) → `list<list>` |
 | `run_cmd(exe, [args])` | spawn → `{out, err, code}` (no shell) |
