@@ -67,15 +67,29 @@ body:
     validations:
       required: true
 
-  - type: textarea
+  - type: dropdown
     id: severity
     attributes:
       label: How severe is this bug?
-      description: In your own words — how much does it block real
-        work? No preset scale, just tell us honestly.
-      placeholder: "e.g. blocks my whole scripting workflow / annoying but I have a workaround / just cosmetic"
+      description: Pick honestly — the matching badge is applied
+        automatically. Not sure? Choose "À définir" rather than guessing.
+      options:
+        - "🔴 Critique — crash, perte de données, ou bloque tout"
+        - "🟠 Majeur — bloque un workflow normal, pas de contournement simple"
+        - "🟡 Mineur — un contournement existe"
+        - "⚪ Cosmétique — polish uniquement"
+        - "🤷 À définir — pas encore sûr"
     validations:
       required: true
+
+  - type: textarea
+    id: severity_detail
+    attributes:
+      label: Severity details (optional)
+      description: Anything to add — context, frequency, who is impacted.
+        Leave empty if the level above says it all.
+    validations:
+      required: false
 
   - type: textarea
     id: expected
