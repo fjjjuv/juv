@@ -9,6 +9,7 @@ body:
       options:
         - "Yes — searched issues"
         - "No — this is new to me"
+        - "🤷 À définir — pas encore sûr"
     validations:
       required: true
 
@@ -31,6 +32,7 @@ body:
         - Unclear / could be improved
         - Translation missing (`_FR` mirror or EN canonical)
         - Outdated (describes removed behavior)
+        - "🤷 À définir — pas encore sûr"
     validations:
       required: true
 
