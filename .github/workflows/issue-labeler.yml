@@ -19,7 +19,8 @@ jobs:
 
             // Extract the answer under a "### <form field label>" heading
             const section = (label) => {
-              const re = new RegExp("### " + label.replace(/[.*+?^${}()|[\]\]/g, "\$&") + "\s*\n+([\s\S]*?)(?=\n### |$)");
+              const escaped = label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+              const re = new RegExp("### " + escaped + "\\s*\\n+([\\s\\S]*?)(?=\\n### |$)");
               const m = body.match(re);
               return m ? m[1].trim() : "";
             };
@@ -35,14 +36,14 @@ jobs:
 
             const labels = [];
 
-            // ---- Bug report : severity (free text → keyword match FR/EN) ----
+            // ---- Bug report : severity (free text -> keyword match FR/EN) ----
             const sev = section("How severe is this bug?").toLowerCase();
             if (sev) {
               let l = null;
               if (/critical|bloquant|très grave|tres grave|grave|crash|data loss|perte de données|perte de donnees|sécurité|securite|security|showstopper|empêche tout|empeche tout/.test(sev)) l = "severity/critical";
               else if (/major|majeur|bloque|blocks?|empêche|empeche|important|sérieux|serieux|frustrant/.test(sev)) l = "severity/major";
-              else if (/minor|mineur|workaround|contournement|annoying|gênant|genant|gêne|gene/.test(sev)) l = "severity/minor";
-              else if (/cosmetic|cosmétique|cosmetique|polish|détail|detail|typo|affichage|cosmetic/.test(sev)) l = "severity/cosmetic";
+              else if (/minor|mineur|workaround|contournement|annoying|gênant|genant|gêne|gene\b/.test(sev)) l = "severity/minor";
+              else if (/cosmetic|cosmétique|cosmetique|polish|détail|detail|typo|affichage/.test(sev)) l = "severity/cosmetic";
               labels.push(l || "severity/untriaged");
             }
 
@@ -51,7 +52,7 @@ jobs:
               "Language syntax / semantics": "area/language",
               "Builtin function": "area/builtin",
               "Runtime (parallelism, causal model)": "area/runtime",
-              "CLI tool (`juv run/graph/opt/trace/build/…`)": "area/cli",
+              "CLI tool (`juv run/graph/opt/trace/build/…)": "area/cli",
               "Codegen / native compilation": "area/codegen",
               "Interop (`foreign`, ingest, wasm)": "area/interop",
               "Packaging (`juv build` targets)": "area/packaging",
