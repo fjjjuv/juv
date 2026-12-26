@@ -38,7 +38,7 @@ fn emits_fib_recursion() {
     assert!(c.contains("if ((n < 2LL))"));
     assert!(c.contains("juvimpl_fib((n - 1LL)) + juvimpl_fib((n - 2LL))"));
     assert!(c.contains("++juv_d>5000"));
-    assert!(c.contains("int64_t juv_fib(int64_t n){return juvimpl_fib(n);}"));
+    assert!(c.contains("int64_t juvf_fib(int64_t n){return juvimpl_fib(n);}"));
 }
 
 #[test]
@@ -260,7 +260,7 @@ fn calls_convert_arg_kinds() {
     )]);
     let (c, _) =
         emit_fn(&g, "f", &params, &[Ty::Int], &body, &sigs).unwrap();
-    assert!(c.contains("juv_g(n)"));
+    assert!(c.contains("juvf_g(n)"));
     // g : float→float → arg int converti en bits
     let sigs: Sigs = BTreeMap::from([(
         "g".to_string(),
@@ -270,7 +270,7 @@ fn calls_convert_arg_kinds() {
         emit_fn(&g, "f", &params, &[Ty::Int], &body, &sigs).unwrap();
     assert_eq!(ret, Ty::Float); // float + int → float
     assert!(c.contains("juv_d2i((double)(n))"));
-    assert!(c.contains("juv_i2d(juv_g("));
+    assert!(c.contains("juv_i2d(juvf_g("));
 }
 
 /// `str` natif : param `char*`, `==` strcmp, `len` → `juv_ulen`,
@@ -306,7 +306,7 @@ fn print_cstr_arg_casts_to_i64() {
 }
 
 /// `def main` utilisateur + module runner : deux symboles
-/// distincts (`juv_main` vs `juv_module_main`) — avant, les
+/// distincts (`juvf_main` vs `juv_module_main`) — avant, les
 /// deux émettaient `juv_main` → redefinition gcc (issue #15).
 #[test]
 fn def_main_no_symbol_collision() {
@@ -325,8 +325,8 @@ fn def_main_no_symbol_collision() {
         .unwrap_or_else(|| panic!("def main should emit"));
     let mc = juv_cgen::emit_main(&g, g.root.unwrap(), &sigs)
         .unwrap_or_else(|| panic!("module should compile"));
-    assert!(fc.contains("int64_t juv_main("), "{fc}");
+    assert!(fc.contains("int64_t juvf_main("), "{fc}");
     assert!(mc.contains("int64_t juv_module_main("), "{mc}");
-    assert!(!mc.contains("int64_t juv_main("), "{mc}");
-    assert!(mc.contains("juv_main()"), "{mc}");
+    assert!(!mc.contains("int64_t juvf_main("), "{mc}");
+    assert!(mc.contains("juvf_main()"), "{mc}");
 }

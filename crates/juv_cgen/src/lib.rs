@@ -100,9 +100,13 @@ pub use native_call::{call as native_call, last_err};
 pub use sig::parse_sig;
 pub use ty::{dkv, parse_foreign_ret, Ty};
 
-/// Safe C name for a Juv fn: `juv_` + alnum/underscore preserved.
+/// Safe C name for a Juv fn: `juvf_` + alnum/underscore preserved.
+/// The `juvf_` prefix can never collide with the C-level
+/// internals (`juv_*` helpers, `juvimpl_*` recursion impls,
+/// `juv_module_main`) — a user `def pint`/`main`/`err` stays
+/// compilable (issue #15).
 pub fn c_name(juv_name: &str) -> String {
-    let mut s = String::from("juv_");
+    let mut s = String::from("juvf_");
     for c in juv_name.chars() {
         s.push(if c.is_ascii_alphanumeric() || c == '_' {
             c
