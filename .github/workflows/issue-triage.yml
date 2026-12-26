@@ -49,7 +49,7 @@ jobs:
             // Keep the public issue clean: collapse the triage panel by default
             await github.graphql(
               `mutation($id: ID!) {
-                minimizeComment(input: { classifier: LOW_RELEVANCE, subjectId: $id }) {
+                minimizeComment(input: { classifier: LOW_QUALITY, subjectId: $id }) {
                   minimizedComment { isMinimized }
                 }
               }`,
