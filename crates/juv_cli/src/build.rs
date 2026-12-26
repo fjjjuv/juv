@@ -48,7 +48,7 @@ fn desktop(m: &bman::Manifest, dir: &Path, target: &str, jb: &Path) -> i32 {
                  \x20 sur une machine {target} (le .juvbuild/ est prêt ici)"
             )
         );
-        return 0;
+        return 1; // no artifact produced — abstention ≠ success
     }
     let exe = std::env::current_exe().expect("current_exe");
     let out = jb.join(format!(
@@ -69,9 +69,39 @@ fn desktop(m: &bman::Manifest, dir: &Path, target: &str, jb: &Path) -> i32 {
 }
 
 /// Entrée `juv build`.
+/// `juv build <os> [dir]` — ou `juv build <os> --dir <p>`
+/// (et `--dir=<p>`). Une option `--x` inconnue est une erreur
+/// d'usage, jamais avalée comme nom de dossier.
 pub fn build(args: &[String]) -> i32 {
-    let target = args.first().map(String::as_str).unwrap_or("");
-    let dir = PathBuf::from(args.get(1).map(String::as_str).unwrap_or("."));
+    let mut target = "";
+    let mut dir = PathBuf::from(".");
+    let mut pos = 0u8;
+    let mut it = args.iter().peekable();
+    while let Some(a) = it.next() {
+        if let Some(v) = a.strip_prefix("--dir=") {
+            dir = PathBuf::from(v);
+        } else if a == "--dir" {
+            match it.next() {
+                Some(v) => dir = PathBuf::from(v),
+                None => {
+                    eprintln!("{}", juv_rt::terr!("--dir expects a path", "--dir attend un chemin"));
+                    return 2;
+                }
+            }
+        } else if a.starts_with("--") {
+            eprintln!("{}", juv_rt::terr!("unknown option '{a}'", "option inconnue '{a}'"));
+            return 2;
+        } else if pos == 0 {
+            target = a;
+            pos = 1;
+        } else if pos == 1 {
+            dir = PathBuf::from(a);
+            pos = 2;
+        } else {
+            eprintln!("{}", juv_rt::terr!("unexpected argument '{a}'", "argument inattendu '{a}'"));
+            return 2;
+        }
+    }
     if !matches!(target, "windows" | "linux" | "macos" | "android" | "ios") {
         eprintln!("{}", juv_rt::terr!("target expected : windows|linux|macos|android|ios", "cible attendue : windows|linux|macos|android|ios"));
         return 2;
@@ -121,12 +151,14 @@ pub fn run_payload(files: &[(String, Vec<u8>)]) -> i32 {
         .map(|m| m.main);
     let main = from_manifest
         .map(|n| dir.join(&n))
-        .filter(|p| p.exists())
+        // `main` absent du manifeste → "" → join("") = le dossier
+        // (exists mais pas exécutable) : on exige un vrai fichier.
+        .filter(|p| p.is_file())
         .or_else(|| {
             ["main.juv", "src/main.juv"]
                 .iter()
                 .map(|n| dir.join(n))
-                .find(|p| p.exists())
+                .find(|p| p.is_file())
         })
         .unwrap_or_else(|| dir.join("main.juv"));
     crate::cmd::run(&[main.to_string_lossy().into_owned()])

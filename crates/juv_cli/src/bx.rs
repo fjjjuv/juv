@@ -93,16 +93,18 @@ fn cross_bin(triple: &str, name: &str, files: &[(String, Vec<u8>)], jb: &Path) -
 /// `juv build linux` from any OS: tries self-contained musl
 /// targets → real ELF; else named abstention.
 pub fn try_linux(m: &crate::bman::Manifest, files: &[(String, Vec<u8>)], jb: &Path) -> i32 {
+    let mut made = false;
     for (tag, triple) in SELF_CONTAINED {
         eprintln!("  [cross] {tag} → cargo --target {triple} …");
         match cross_bin(triple, &m.name.replace(' ', "_"), files, jb) {
             Ok(out) => {
                 eprintln!("  [ok] {} — binaire Linux réel (ELF musl statique)", out.display());
+                made = true;
             }
             Err(e) => {
                 eprintln!("  [abstention] {tag} : {e}");
             }
         }
     }
-    0
+    if made { 0 } else { 1 } // aucun ELF produit = échec
 }
