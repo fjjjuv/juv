@@ -60,13 +60,16 @@ jobs:
             }
             if (!labels.length) return; // not a triage command
 
-            // Replace previous status labels with the new selection
+            // Toggle: command removes the badge if present, adds it if absent
             const current = issue.labels.map(l => l.name);
-            const stale = current.filter(n => STATUS_LABELS.includes(n) && !labels.includes(n));
-            if (stale.length) {
-              await github.rest.issues.removeLabel({ owner, repo, issue_number, labels: stale });
+            const toRemove = labels.filter(n => current.includes(n));
+            const toAdd = labels.filter(n => !current.includes(n));
+            if (toRemove.length) {
+              await github.rest.issues.removeLabel({ owner, repo, issue_number, labels: toRemove });
             }
-            await github.rest.issues.addLabels({ owner, repo, issue_number, labels: [...new Set(labels)] });
+            if (toAdd.length) {
+              await github.rest.issues.addLabels({ owner, repo, issue_number, labels: toAdd });
+            }
 
             // Acknowledge with a reaction — no comment noise
             await github.rest.reactions.createForIssueComment({
