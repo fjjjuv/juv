@@ -1,0 +1,93 @@
+name: Issue labeler
+
+on:
+  issues:
+    types: [opened, reopened, edited]
+
+permissions:
+  issues: write
+
+jobs:
+  auto-label:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Label issue from form answers
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const body = context.payload.issue.body || "";
+
+            // Extract the answer under a "### <form field label>" heading
+            const section = (label) => {
+              const re = new RegExp("### " + label.replace(/[.*+?^${}()|[\]\]/g, "\$&") + "\s*\n+([\s\S]*?)(?=\n### |$)");
+              const m = body.match(re);
+              return m ? m[1].trim() : "";
+            };
+
+            const AUTO_LABELS = [
+              "severity/critical", "severity/major", "severity/minor",
+              "severity/cosmetic", "severity/untriaged", "breaking-change",
+              "area/language", "area/builtin", "area/runtime", "area/cli",
+              "area/codegen", "area/interop", "area/packaging", "area/ide",
+              "area/docs", "area/perf",
+              "doc/incorrect", "doc/missing", "doc/unclear", "doc/i18n", "doc/outdated",
+            ];
+
+            const labels = [];
+
+            // ---- Bug report : severity (free text → keyword match FR/EN) ----
+            const sev = section("How severe is this bug?").toLowerCase();
+            if (sev) {
+              let l = null;
+              if (/critical|bloquant|très grave|tres grave|grave|crash|data loss|perte de données|perte de donnees|sécurité|securite|security|showstopper|empêche tout|empeche tout/.test(sev)) l = "severity/critical";
+              else if (/major|majeur|bloque|blocks?|empêche|empeche|important|sérieux|serieux|frustrant/.test(sev)) l = "severity/major";
+              else if (/minor|mineur|workaround|contournement|annoying|gênant|genant|gêne|gene/.test(sev)) l = "severity/minor";
+              else if (/cosmetic|cosmétique|cosmetique|polish|détail|detail|typo|affichage|cosmetic/.test(sev)) l = "severity/cosmetic";
+              labels.push(l || "severity/untriaged");
+            }
+
+            // ---- Feature request : area + breaking ----
+            const areaMap = {
+              "Language syntax / semantics": "area/language",
+              "Builtin function": "area/builtin",
+              "Runtime (parallelism, causal model)": "area/runtime",
+              "CLI tool (`juv run/graph/opt/trace/build/…`)": "area/cli",
+              "Codegen / native compilation": "area/codegen",
+              "Interop (`foreign`, ingest, wasm)": "area/interop",
+              "Packaging (`juv build` targets)": "area/packaging",
+              "IDE / editor support": "area/ide",
+              "Documentation": "area/docs",
+              "Performance": "area/perf",
+            };
+            const area = section("Area");
+            if (areaMap[area]) labels.push(areaMap[area]);
+            if (/^yes/i.test(section("Would this break existing code?"))) {
+              labels.push("breaking-change");
+            }
+
+            // ---- Documentation issue : kind ----
+            const docKind = {
+              "Wrong information": "doc/incorrect",
+              "Missing documentation": "doc/missing",
+              "Unclear / could be improved": "doc/unclear",
+              "Translation missing (`_FR` mirror or EN canonical)": "doc/i18n",
+              "Outdated (describes removed behavior)": "doc/outdated",
+            };
+            const kind = section("Kind of issue");
+            if (docKind[kind]) labels.push(docKind[kind]);
+
+            // Remove stale auto-labels, then apply the computed ones (idempotent on edit)
+            const { owner, repo } = context.repo;
+            const issue_number = context.issue.number;
+            const current = context.payload.issue.labels.map(l => l.name);
+            const stale = current.filter(n => AUTO_LABELS.includes(n));
+            if (stale.length) {
+              try {
+                await github.rest.issues.removeLabel({ owner, repo, issue_number, labels: stale });
+              } catch (e) { /* label already gone */ }
+            }
+            const fresh = [...new Set(labels)];
+            if (fresh.length) {
+              await github.rest.issues.addLabels({ owner, repo, issue_number, labels: fresh });
+            }
+            core.info("Applied labels: " + (fresh.join(", ") || "(none)"));
