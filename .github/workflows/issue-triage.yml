@@ -45,7 +45,9 @@ jobs:
                   await github.rest.issues.removeLabel({ owner, repo, issue_number, name });
                 } catch (e) { /* label already gone */ }
               }
-              await github.rest.issues.deleteComment({ owner, repo, comment_id: comment.id });
+              await github.rest.issues.updateComment({
+                owner, repo, comment_id: comment.id, body: "✓ badges effacés",
+              });
               core.info("All managed badges cleared.");
               return;
             }
@@ -137,6 +139,10 @@ jobs:
 
             const didSomething = toAdd.length || toRemove.length || /\/(moi|libre|assign|prends|take|unassign)\b/.test(body);
             if (didSomething) {
-              await github.rest.issues.deleteComment({ owner, repo, comment_id: comment.id });
+              const applied = [...new Set(toAdd)];
+              const summary = applied.length ? applied.join(", ") : "ok";
+              await github.rest.issues.updateComment({
+                owner, repo, comment_id: comment.id, body: "✓ " + summary,
+              });
             }
             core.info("Added: " + [...new Set(toAdd)].join(", ") + " | Removed: " + [...new Set(toRemove)].join(", "));
