@@ -78,3 +78,13 @@ body:
         - "🤷 À définir — pas encore sûr"
     validations:
       required: true
+
+  - type: markdown
+    attributes:
+      value: |
+        <details>
+        <summary>🛠️ Commandes de triage (mainteneur)</summary>
+
+        Dans un commentaire d'issue : `/verify` `/attente` `/incomplet` `/reformulation` `/needsinfo` `/paspertinent` `/reset`
+
+        </details>
