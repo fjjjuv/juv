@@ -36,6 +36,7 @@ mod pkg;
 mod zipw;
 mod repl;
 mod testcmd;
+mod testdiff;
 mod upd;
 mod upda;
 mod updp;
