@@ -12,7 +12,7 @@ jobs:
     if: github.event.issue.pull_request == null
     runs-on: ubuntu-latest
     steps:
-      - name: Apply status labels from slash commands
+      - name: Apply labels from slash commands
         uses: actions/github-script@v7
         with:
           script: |
@@ -25,54 +25,118 @@ jobs:
 
             const { owner, repo } = context.repo;
             const issue_number = issue.number;
+            const current = issue.labels.map(l => l.name);
 
-            const STATUS_LABELS = [
-              "status/verified", "status/waiting", "status/needs-clarification",
-              "status/reformulation", "status/incomplete", "status/not-relevant",
-            ];
+            const has = (l) => current.includes(l);
 
-            // /reset or /clear removes every status badge
+            // ---------- /reset : wipe every workflow-managed badge ----------
             if (/\/(reset|clear|aucun|none)\b/.test(body)) {
-              const current = issue.labels.map(l => l.name);
-              const stale = current.filter(n => STATUS_LABELS.includes(n));
+              const managed = [
+                "status/verified","status/waiting","status/in-progress","status/blocked",
+                "status/needs-clarification","status/reformulation","status/incomplete",
+                "status/not-relevant","triage/needs-info",
+                "priority/urgent","priority/high","priority/low",
+                "severity/critical","severity/major","severity/minor","severity/cosmetic",
+                "severity/untriaged",
+              ];
+              const stale = current.filter(n => managed.includes(n));
               if (stale.length) {
                 await github.rest.issues.removeLabel({ owner, repo, issue_number, labels: stale });
               }
               await github.rest.reactions.createForIssueComment({
                 owner, repo, comment_id: comment.id, content: "eyes",
               });
-              core.info("Status labels cleared.");
+              core.info("All managed badges cleared.");
               return;
             }
 
+            // ---------- command tables ----------
+            // [regex, label, family?]  family => mutually exclusive group
             const commands = [
-              [/\/(verifie|verify|valide|approuve)\b/, "status/verified"],
-              [/\/(attente|waiting|later|plus tard|todo)\b/, "status/waiting"],
-              [/\/(incomplet|incomplete|manque|missing)\b/, "status/incomplete"],
-              [/\/(reformulation|reformuler|rephrase|rewrite)\b/, "status/reformulation"],
-              [/\/(needsinfo|needs-info|brouillon|unclear|pas clair)\b/, "status/needs-clarification"],
-              [/\/(paspertinent|pas pertinent|reject|doublon|duplicate|invalid|hors scope)\b/, "status/not-relevant"],
+              // --- status (one at a time) ---
+              [/\/(verifie|verify|valide|approuve)\b/, "status/verified", "status"],
+              [/\/(attente|waiting|later|todo)\b/, "status/waiting", "status"],
+              [/\/(en-cours|encours|in-progress|inprogress|wip)\b/, "status/in-progress", "status"],
+              [/\/(bloque|blocked|blocker)\b/, "status/blocked", "status"],
+              [/\/(incomplet|incomplete|manque|missing)\b/, "status/incomplete", "status"],
+              [/\/(needsinfo|needs-info|brouillon|unclear|pas clair)\b/, "status/needs-clarification", "status"],
+              [/\/(reformulation|reformuler|rephrase|rewrite)\b/, "status/reformulation", "status"],
+              [/\/(paspertinent|pas pertinent|reject|doublon|duplicate|invalid|hors scope)\b/, "status/not-relevant", "status"],
+              // --- priority (one at a time) ---
+              [/\/(urgent|p0|priorite-max)\b/, "priority/urgent", "priority"],
+              [/\/(haute|high|p1)\b/, "priority/high", "priority"],
+              [/\/(basse|low|p2)\b/, "priority/low", "priority"],
+              // --- severity for bugs (one at a time) ---
+              [/\/(critique|critical|grave|bloquant)\b/, "severity/critical", "severity"],
+              [/\/(majeur|major)\b/, "severity/major", "severity"],
+              [/\/(mineur|minor)\b/, "severity/minor", "severity"],
+              [/\/(cosmetique|cosmetic)\b/, "severity/cosmetic", "severity"],
+              // --- standalone toggles ---
+              [/\/(question|faq|doute)\b/, "question", null],
+              [/\/(bug|bugfix)\b/, "bug", null],
+              [/\/(feature|enhancement|amelioration)\b/, "enhancement", null],
+              [/\/(doc|documentation)\b/, "documentation", null],
             ];
 
-            const labels = [];
-            for (const [re, label] of commands) {
-              if (re.test(body)) labels.push(label);
-            }
-            if (!labels.length) return; // not a triage command
+            const FAMILIES = {
+              status: ["status/verified","status/waiting","status/in-progress","status/blocked",
+                       "status/needs-clarification","status/reformulation","status/incomplete","status/not-relevant"],
+              priority: ["priority/urgent","priority/high","priority/low"],
+              severity: ["severity/critical","severity/major","severity/minor","severity/cosmetic","severity/untriaged"],
+            };
 
-            // Toggle: command removes the badge if present, adds it if absent
-            const current = issue.labels.map(l => l.name);
-            const toRemove = labels.filter(n => current.includes(n));
-            const toAdd = labels.filter(n => !current.includes(n));
+            // First match wins inside each exclusive family
+            const picked = {};   // family -> label
+            const toggles = [];  // standalone labels
+            for (const [re, label, family] of commands) {
+              if (!re.test(body)) continue;
+              if (family) {
+                if (!(family in picked)) picked[family] = label;
+              } else {
+                toggles.push(label);
+              }
+            }
+
+            const toAdd = [];
+            const toRemove = [];
+
+            // Exclusive families: set-or-toggle semantics
+            for (const [family, label] of Object.entries(picked)) {
+              const familyLabels = FAMILIES[family];
+              const present = familyLabels.filter(l => has(l));
+              if (present.length === 1 && present[0] === label) {
+                // toggled off
+                toRemove.push(label);
+              } else {
+                toRemove.push(...present.filter(l => l !== label));
+                if (!has(label)) toAdd.push(label);
+              }
+            }
+
+            // Standalone toggles
+            for (const label of toggles) {
+              if (has(label)) toRemove.push(label); else toAdd.push(label);
+            }
+
+            // /moi -> assign to self ; /libre -> unassign
+            if (/\/(moi|assign|prends|take)\b/.test(body)) {
+              await github.rest.issues.addAssignees({ owner, repo, issue_number, assignees: ["fjjjuv"] });
+            }
+            if (/\/(libre|unassign)\b/.test(body)) {
+              await github.rest.issues.removeAssignees({ owner, repo, issue_number, assignees: ["fjjjuv"] });
+            }
+
             if (toRemove.length) {
-              await github.rest.issues.removeLabel({ owner, repo, issue_number, labels: toRemove });
+              await github.rest.issues.removeLabel({ owner, repo, issue_number, labels: [...new Set(toRemove)] });
             }
             if (toAdd.length) {
-              await github.rest.issues.addLabels({ owner, repo, issue_number, labels: toAdd });
+              await github.rest.issues.addLabels({ owner, repo, issue_number, labels: [...new Set(toAdd)] });
             }
 
-            // Acknowledge with a reaction — no comment noise
-            await github.rest.reactions.createForIssueComment({
-              owner, repo, comment_id: comment.id, content: "+1",
-            });
-            core.info("Applied: " + [...new Set(labels)].join(", "));
+            const didSomething = toAdd.length || toRemove.length || /\/(moi|libre|assign|prends|take|unassign)\b/.test(body);
+            if (didSomething) {
+              await github.rest.reactions.createForIssueComment({
+                owner, repo, comment_id: comment.id, content: "+1",
+              });
+            }
+            core.info("Added: " + [...new Set(toAdd)].join(", ") + " | Removed: " + [...new Set(toRemove)].join(", "));
