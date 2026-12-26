@@ -78,13 +78,19 @@ body:
         - "🤷 À définir — pas encore sûr"
     validations:
       required: true
-
   - type: markdown
     attributes:
       value: |
         <details>
         <summary>🛠️ Commandes de triage (mainteneur)</summary>
 
-        Dans un commentaire d'issue : `/verify` `/attente` `/incomplet` `/reformulation` `/needsinfo` `/paspertinent` `/reset`
+        **Statut** (un seul) : `/verify` `/attente` `/en-cours` `/bloque` `/incomplet` `/needsinfo` `/reformulation` `/paspertinent`
+        **Priorité** (une seule) : `/urgent` `/haute` `/basse`
+        **Sévérité bug** (une seule) : `/critique` `/majeur` `/mineur` `/cosmetique`
+        **Type** : `/bug` `/feature` `/doc` `/question`
+        **Assignation** : `/moi` (m'assigner) `/libre` (me retirer)
+        **Reset** : `/reset` (enlève tous les badges gérés)
+
+        Toutes les commandes sont des toggles : relancer la même commande enlève le badge.
 
         </details>
