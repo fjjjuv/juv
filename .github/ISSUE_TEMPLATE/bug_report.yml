@@ -23,6 +23,7 @@ body:
       options:
         - "Yes — searched issues and TRACKING.md"
         - "No — this is new to me"
+        - "🤷 À définir — pas encore sûr"
     validations:
       required: true
 
@@ -45,6 +46,7 @@ body:
         - macOS
         - Android
         - Other
+        - "🤷 À définir — pas encore sûr"
     validations:
       required: true
 
@@ -61,6 +63,7 @@ body:
         - "`juv repl`"
         - "`juv test`"
         - "Other / not sure"
+        - "🤷 À définir — pas encore sûr"
     validations:
       required: true
 
