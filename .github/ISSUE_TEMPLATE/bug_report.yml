@@ -64,16 +64,13 @@ body:
     validations:
       required: true
 
-  - type: dropdown
+  - type: textarea
     id: severity
     attributes:
       label: How severe is this bug?
-      description: Rate how much it blocks real work — helps prioritize.
-      options:
-        - "🔴 Critical — crash or wrong results on common code"
-        - "🟠 Major — blocks a normal workflow"
-        - "🟡 Minor — a workaround exists"
-        - "⚪ Cosmetic — polish only"
+      description: In your own words — how much does it block real
+        work? No preset scale, just tell us honestly.
+      placeholder: "e.g. blocks my whole scripting workflow / annoying but I have a workaround / just cosmetic"
     validations:
       required: true
 
