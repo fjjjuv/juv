@@ -98,6 +98,7 @@ mod lp;
 mod lpf;
 mod lpe;
 mod lpe2;
+mod lmod;
 mod lps;
 mod lps2;
 mod lps3;
