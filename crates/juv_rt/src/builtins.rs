@@ -24,7 +24,7 @@ pub const BUILTINS: &[&str] = &[
     "jgen", "jnext", "jvalues",
     "jsym", "jsym_for", "jsym_key",
     "lget", "lset", "cprintf",
-    "rprintln", "rprint", "reprintln", "reprint", "rformat",
+    "rprintln", "rprint", "reprintln", "reprint", "rformat", "jfmt",
     "rassert", "rpanic", "rdbg", "runwrap", "rerr", "risok", "riserr",
     "rremove", "rinsert", "rclear", "rparse",
     "read_file", "write_file", "append_file", "read_lines",

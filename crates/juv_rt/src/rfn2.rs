@@ -46,17 +46,19 @@ pub(crate) fn fmt_args(args: &[RtValue]) -> Result<String, String> {
                 }
                 let spec = &f[j..k];
                 // `{N}` = explicit index; `{}`/`{:…}`/`{name}` = next.
-                let pos = spec
-                    .split(':')
-                    .next()
-                    .unwrap_or("")
-                    .parse::<usize>()
-                    .unwrap_or(ai);
+                let (idx, fspec) = match spec.split_once(':') {
+                    Some((i, s)) => (i, Some(s)),
+                    None => (spec, None),
+                };
+                let pos = idx.parse::<usize>().unwrap_or(ai);
                 let a = args
                     .get(pos + 1)
                     .ok_or(crate::terr!("Rust format: missing argument", "format Rust : argument manquant"))?;
                 ai = pos + 1;
-                out.push_str(&a.to_string());
+                out.push_str(&match fspec {
+                    Some(s) if !s.is_empty() => crate::rfmt::apply_spec(a, s)?,
+                    _ => a.to_string(),
+                });
                 i = k + 1;
             }
             c => {
