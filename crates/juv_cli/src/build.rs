@@ -9,6 +9,9 @@ fn read_manifest(dir: &Path) -> Result<bman::Manifest, i32> {
     let p = dir.join("app.juv");
     let src = juv_eval::read_source(&p).map_err(|_| {
         eprintln!("{}", juv_rt::terr!("{}: unreadable — an app.juv file is required", "{}: illisible — un fichier app.juv est requis", p.display()));
+        eprintln!("{}", juv_rt::terr!(
+            "expected manifest: app {{ name = \"…\", id = \"com.x.y\", main = \"src/main.juv\" }}",
+            "manifeste attendu : app {{ name = \"…\", id = \"com.x.y\", main = \"src/main.juv\" }}"));
         2
     })?;
     bman::parse(&src).map_err(|e| {
