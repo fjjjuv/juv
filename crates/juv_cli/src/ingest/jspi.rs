@@ -5,21 +5,49 @@
 use super::jsj::{js, obj, P};
 use super::jsl::T;
 use juv_eval::json_parse::Json;
-/// `'mod'` ou `'./a/b'` → `a/b.juv` (extension ajoutée ; `.js`
-/// becomes `.juv`, an already-present `.juv` is kept).
+/// Noyaux Node reconnus (`fs`, `path`, `os`, `node:*`, `fs/promises`).
+const NODE_CORE: &[&str] = &[
+    "fs", "path", "os", "http", "https", "url", "util", "events",
+    "stream", "crypto", "process", "child_process", "querystring",
+    "zlib", "assert", "buffer", "net", "readline", "dns", "vm",
+    "cluster", "worker_threads", "timers", "console", "module", "sys",
+    "tty", "dgram", "string_decoder", "perf_hooks", "async_hooks",
+    "inspector", "trace_events", "v8", "wasi", "repl", "domain",
+    "punycode",
+];
+
+/// Specifier → `"local"` (`./`, `../`, `/`), `"core"` (noyau Node,
+/// appels mappés par `jsm4`) ou `"npm"` (package — gate `jsimp`).
+pub(super) fn mod_kind(spec: &str) -> &'static str {
+    let s = spec.strip_prefix("node:").unwrap_or(spec);
+    if s.starts_with("./") || s.starts_with("../") || s.starts_with('/') {
+        return "local";
+    }
+    let first = s.split('/').next().unwrap_or(s);
+    if NODE_CORE.contains(&first) { "core" } else { "npm" }
+}
+
+/// Specifier local → chemin `.juv` (`./x.js` → `x.juv`).
+pub(super) fn local_path(spec: &str) -> String {
+    let m = spec.trim_start_matches("./").trim_end_matches(".js");
+    if m.ends_with(".juv") { m.into() } else { format!("{m}.juv") }
+}
+
+/// `'mod'` — specifier brut ; la conversion `.juv` se fait à
+/// l'émission (`local_path`) selon `mod_kind`.
 fn mod_path(p: &mut P) -> Result<String, String> {
     p.nl();
     let T::Str(m) = p.bump() else {
         return Err(juv_rt::terr!("module path expected", "chemin de module attendu"));
     };
-    let m = m.trim_start_matches("./").trim_end_matches(".js");
-    Ok(if m.ends_with(".juv") { m.into() } else { format!("{m}.juv") })
+    Ok(m)
 }
 
-/// `JImport{ m, as, names:[[src, dst]] }` → stmt Json.
+/// `JImport{ m, k, as, names:[[src, dst]] }` → stmt Json.
 pub(super) fn jimp(m: &str, alias: &str, names: Vec<(String, String)>) -> Json {
     obj("JImport", &[
         ("m", js(m)),
+        ("k", js(mod_kind(m))),
         ("as", js(alias)),
         ("names", Json::Arr(names.iter()
             .map(|(s, d)| Json::Arr(vec![js(s), js(d)])).collect()))])

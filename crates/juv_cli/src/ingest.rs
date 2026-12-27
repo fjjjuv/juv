@@ -125,6 +125,7 @@ mod jspd;
 mod jspd2;
 mod jspf;
 mod jspf2;
+mod jsimp;
 mod jspi;
 mod pat;
 mod pyast;
@@ -180,6 +181,7 @@ pub fn ingest(path: Option<&String>, run: bool) -> i32 {
             return 2;
         }
     };
+    let is_js = path.ends_with(".js");
     let is_py = !(path.ends_with(".js")
         || path.ends_with(".lua")
         || path.ends_with(".c")
@@ -210,6 +212,12 @@ pub fn ingest(path: Option<&String>, run: bool) -> i32 {
                 eprintln!("{path}: {e}");
                 return 2;
             }
+        }
+    }
+    if is_js {
+        if let Err(e) = jsimp::check(path, &j) {
+            eprintln!("{path}: {e}");
+            return 2;
         }
     }
     if let Err(e) = stmt::stmts(&j, 0, &mut out) {
