@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 
 pub const COLL_FNS: &[&str] =
-    &["insert", "remove", "extend", "sort", "setdefault", "update", "dmerge", "clear"];
+    &["insert", "remove", "extend", "sort", "setdefault", "update", "dmerge", "clear", "copy"];
 
 pub fn call_coll(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
     match name {
@@ -86,6 +86,8 @@ pub fn call_coll(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
         },
         // `clear(c)` — vide list/dict/set en place
         "clear" => crate::collfns2::clear(args),
+        // `copy(c)` — copie superficielle
+        "copy" => crate::collfns2::copy(args),
         // `setdefault(d, k, v)` — reads k or inserts v and returns it
         "setdefault" => match args {
             [RtValue::Dict(d), k, v] => {

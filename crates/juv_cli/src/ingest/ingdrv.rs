@@ -10,7 +10,12 @@ pub fn ingest(path: Option<&String>, run: bool, strict: bool) -> i32 {
         eprintln!("{}", juv_rt::terr!(".py/.js file missing", "fichier .py/.js manquant"));
         return 2;
     };
-    let j = match if path.ends_with(".js") {
+    let j = match if path.ends_with(".js") || path.ends_with(".ts")
+        || path.ends_with(".tsx") || path.ends_with(".mjs")
+        || path.ends_with(".cjs")
+    {
+        // TypeScript/ESM/CJS → parseur JS (annotations de type
+        // refusées proprement plutôt qu'erreur Python).
         ast_js(path)
     } else if path.ends_with(".lua") {
         ast_lua(path)
@@ -30,6 +35,11 @@ pub fn ingest(path: Option<&String>, run: bool, strict: bool) -> i32 {
         Ok(j) => j,
         Err(m) => {
             eprintln!("{path}: {m}");
+            if path.ends_with(".ts") || path.ends_with(".tsx") {
+                eprintln!("{}", juv_rt::terr!(
+                    "note: TypeScript type annotations are not supported",
+                    "note : les annotations de type TypeScript ne sont pas supportées"));
+            }
             // Erreur localisée `N: …` → extrait de la ligne fautive.
             if let Some((n, _)) = m.split_once(':')
                 .filter(|(n, _)| !n.is_empty()
@@ -46,8 +56,10 @@ pub fn ingest(path: Option<&String>, run: bool, strict: bool) -> i32 {
             return 2;
         }
     };
-    let is_js = path.ends_with(".js");
-    let is_py = !(path.ends_with(".js")
+    let is_js = path.ends_with(".js") || path.ends_with(".ts")
+        || path.ends_with(".tsx") || path.ends_with(".mjs")
+        || path.ends_with(".cjs");
+    let is_py = !(is_js
         || path.ends_with(".lua")
         || path.ends_with(".c")
         || path.ends_with(".h")

@@ -60,6 +60,26 @@ fn string(
             Some('\\') => match cur.next() {
                 Some('n') => s.push('\n'),
                 Some('t') => s.push('\t'),
+                Some('r') => s.push('\r'),
+                Some('0') => s.push('\0'),
+                // `\xNN` — échappement hex (2 chiffres requis).
+                Some('x') => {
+                    let h: String =
+                        (0..2).filter_map(|_| cur.next()).collect();
+                    match u32::from_str_radix(&h, 16)
+                        .ok()
+                        .filter(|_| h.len() == 2)
+                        .and_then(char::from_u32)
+                    {
+                        Some(c) => s.push(c),
+                        None => {
+                            return Err(SyntaxError {
+                                msg: "invalid \\xNN escape".into(),
+                                span: Span::new(line, col0 + cur.col),
+                            })
+                        }
+                    }
+                }
                 Some(c) => s.push(c),
                 None => break,
             },

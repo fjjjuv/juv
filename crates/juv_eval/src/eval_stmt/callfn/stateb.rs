@@ -12,6 +12,28 @@ pub(crate) fn call(
 ) -> Result<Value, EvalError> {
             match name {
                 "getattr" | "setattr" | "hasattr" => {
+                    // `hasattr(xs, "append")` : hors objets, la
+                    // méthode existe ssi le builtin `append` est
+                    // résolvable (sucre `xs.m` → `m(xs)`).
+                    if name == "hasattr" {
+                        if let (Some(v), Some(Value::Str(n))) =
+                            (args.first(), args.get(1))
+                        {
+                            if let Value::Class(c) = v {
+                                return Ok(Value::Bool(
+                                    crate::eval_class::class_member(
+                                        ctx, *c, n,
+                                    )
+                                    .is_some(),
+                                ));
+                            }
+                            if !matches!(v, Value::Object(_)) {
+                                return Ok(Value::Bool(
+                                    juv_rt::BUILTINS.contains(&n.as_str()),
+                                ));
+                            }
+                        }
+                    }
                     let (Some(Value::Object(o)), Some(Value::Str(n))) =
                         (args.first(), args.get(1))
                     else {

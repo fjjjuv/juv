@@ -48,7 +48,7 @@ pub const BUILTINS: &[&str] = &[
     "index", "title", "zfill", "ljust", "rjust", "center",
     "isdigit", "isalpha", "isspace", "isalnum", "swapcase", "capitalize",
     "insert", "remove", "extend", "sort", "setdefault", "update", "dmerge",
-    "clear",
+    "clear", "copy",
     "now", "clock", "sleep",
     "set", "add", "discard", "union", "inter", "diff",
     "buf_write", "buf_read", "buf_info",

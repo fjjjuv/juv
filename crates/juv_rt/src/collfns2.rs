@@ -31,6 +31,24 @@ pub fn pop_key(
     }
 }
 
+/// `copy(c)` — copie superficielle list/dict/set ; scalaires →
+/// identité (`copy.copy` Python).
+pub fn copy(args: &[RtValue]) -> Result<RtValue, String> {
+    Ok(match args {
+        [RtValue::List(l)] => RtValue::list(l.lock().unwrap().clone()),
+        [RtValue::Dict(d)] => RtValue::dict(d.lock().unwrap().clone()),
+        [RtValue::Set(s)] => RtValue::set(s.lock().unwrap().clone()),
+        [v] => v.clone(),
+        _ => {
+            return Err(crate::terr!(
+                "copy expects 1 arg, got {}",
+                "copy attend 1 arg, reçu {}",
+                args.len()
+            ))
+        }
+    })
+}
+
 /// `clear(c)` — vide la liste/dict/set en place (renvoie none).
 pub fn clear(args: &[RtValue]) -> Result<RtValue, String> {
     match args {
