@@ -93,7 +93,15 @@ pub fn req(method: &str, u: &Url, body: Option<&str>) -> Result<RtValue, String>
         (c.info)(h, CURLOPT_RESPONSE_CODE, &mut code as *mut i64 as *mut c_void);
         (c.clean)(h);
         if rc != 0 {
-            return Err(crate::terr!("http: request refused (curl err {rc})", "http: requête refusée (curl err {rc})"));
+            let n = match rc {
+                3 => " (URL malformée)",
+                6 => " (DNS/résolution impossible)",
+                7 => " (connexion impossible)",
+                28 => " (timeout)",
+                35 => " (TLS/SSL)",
+                _ => "",
+            };
+            return Err(crate::terr!("http: request refused (curl err {rc}{n})", "http: requête refusée (curl err {rc}{n})"));
         }
         Ok(resp(code, data))
     }

@@ -73,8 +73,9 @@ pub fn req(method: &str, u: &Url, body: Option<&str>) -> Result<RtValue, String>
         }
         let cn = (w.conn)(ses, cs(&u.host).as_ptr(), u.port, std::ptr::null(), std::ptr::null(), 3, 0, 0);
         if cn.is_null() {
+            let e = werr();
             (w.close)(ses);
-            return Err(crate::terr!("http: cannot connect to {}:{}", "http: connexion {}:{} impossible", u.host, u.port));
+            return Err(crate::terr!("http: cannot connect to {}:{} ({})", "http: connexion {}:{} impossible ({})", u.host, u.port, e));
         }
         let fl = FLAG_RELOAD | if u.tls { FLAG_SECURE } else { 0 };
         let rq = (w.req)(cn, cs(method).as_ptr(), cs(&u.path).as_ptr(), std::ptr::null(), std::ptr::null(), std::ptr::null(), fl, 0);
@@ -86,10 +87,11 @@ pub fn req(method: &str, u: &Url, body: Option<&str>) -> Result<RtValue, String>
         let (bptr, blen) = body.map(|b| (b.as_ptr() as *const c_void, b.len() as u32)).unwrap_or((std::ptr::null(), 0));
         let hdr = if body.is_some() { "Content-Type: text/plain\r\n" } else { "" };
         if (w.send)(rq, cs(hdr).as_ptr(), hdr.len() as u32, bptr, blen) == 0 {
+            let e = werr();
             (w.close)(rq);
             (w.close)(cn);
             (w.close)(ses);
-            return Err(crate::terr!("http: request send refused", "http: envoi de la requête refusé"));
+            return Err(crate::terr!("http: request send refused ({})", "http: envoi de la requête refusé ({})", e));
         }
         let mut code: u32 = 0;
         let (mut n, mut idx) = (4u32, 0u32);
@@ -99,10 +101,11 @@ pub fn req(method: &str, u: &Url, body: Option<&str>) -> Result<RtValue, String>
         loop {
             let mut got = 0u32;
             if (w.read)(rq, buf.as_mut_ptr() as *mut c_void, buf.len() as u32, &mut got) == 0 {
+                let e = werr();
                 (w.close)(rq);
                 (w.close)(cn);
                 (w.close)(ses);
-                return Err(crate::terr!("http: response read interrupted", "http: lecture de la réponse interrompue"));
+                return Err(crate::terr!("http: response read interrupted ({})", "http: lecture de la réponse interrompue ({})", e));
             }
             if got == 0 {
                 break;
@@ -113,5 +116,24 @@ pub fn req(method: &str, u: &Url, body: Option<&str>) -> Result<RtValue, String>
         (w.close)(cn);
         (w.close)(ses);
         Ok(resp(code as i64, body))
+    }
+}
+
+/// `GetLastError` + nom WinINet courant → `code N (nom)`.
+fn werr() -> String {
+    let c = std::io::Error::last_os_error().raw_os_error().unwrap_or(0);
+    let n = match c {
+        12002 => "timeout",
+        12005 | 12006 => "URL invalide",
+        12007 => "DNS/résolution impossible",
+        12029 => "connexion impossible",
+        12152 => "réponse invalide",
+        12157 => "TLS/SSL",
+        _ => "",
+    };
+    if n.is_empty() {
+        format!("code {c}")
+    } else {
+        format!("code {c} ({n})")
     }
 }
