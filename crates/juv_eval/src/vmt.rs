@@ -69,6 +69,10 @@ pub(super) fn call(
                 &ctx.fns[i as usize].name,
                 &fr.v[fpos + 1..fpos + 1 + n],
             );
+        }
+        // BoundFn stays interpreted — `compiled` caches per fn
+        // index: `Store` slots must not cross captured envs.
+        if no_crys && cap.is_none() {
             if let Some(c2) = compiled(ctx, i, env)
                 .filter(|c2| n <= c2.nslots as usize)
             {
@@ -116,7 +120,7 @@ pub(super) fn tcall(
         // Target in the crystal map → `call_fn` (deopt to honor).
         let no_crys = !crate::traces::crystal_on()
             || !crate::traces::crystal_known(&ctx.fns[i as usize].name);
-        let c2 = if no_crys {
+        let c2 = if no_crys && cap.is_none() {
             crate::cgen_hot::learn_call(&ctx.fns[i as usize].name, &fr.v[fpos + 1..fpos + 1 + n]);
             compiled(ctx, i, env).filter(|c2| n <= c2.nslots as usize)
         } else {

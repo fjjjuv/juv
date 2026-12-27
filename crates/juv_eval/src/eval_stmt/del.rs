@@ -1,4 +1,5 @@
 //! `del x` / `del t[i]` — unbinding + container slot removal.
+//! `nonlocal a, b` — validation marker (assign writes through).
 
 use super::*;
 
@@ -28,6 +29,26 @@ pub(crate) fn run_del(
                     .map_err(|e| EvalError::new(e, line))?;
             }
             _ => unreachable!("del targets are names or indexes"),
+        }
+    }
+    Ok(Flow::Normal(Value::None))
+}
+
+/// `nonlocal a, b` — each name must be bound in an enclosing fn
+/// scope already (non-root ancestor). Juv's `assign` writes to
+/// the nearest owning frame by default, so the marker is pure
+/// validation (Python-compatible errors).
+pub(crate) fn run_nonlocal(
+    env: &Env,
+    names: &[String],
+    line: u32,
+) -> Result<Flow, EvalError> {
+    for n in names {
+        if !env.declare_nonlocal(n) {
+            return Err(EvalError::new(
+                juv_rt::terr!("nonlocal: no binding for '{n}'", "nonlocal : aucune liaison englobante pour '{n}'"),
+                line,
+            ));
         }
     }
     Ok(Flow::Normal(Value::None))

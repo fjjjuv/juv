@@ -11,6 +11,7 @@ mod stmt_kw;
 mod stmt_kw2;
 mod stmt_kw3;
 mod stmt_kw4;
+mod stmt_nlist;
 
 use crate::token::{Token, TokenKind};
 use crate::{Module, Span, SyntaxError};

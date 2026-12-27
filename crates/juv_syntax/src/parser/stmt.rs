@@ -3,6 +3,7 @@
 
 use super::expr::{parse_expr, parse_expr_or_tuple};
 use super::stmt_assign::{parse_assign, parse_expr_stmt, parse_unpack};
+use super::stmt_nlist::{parse_global, parse_nonlocal};
 use super::stmt_kw::*;
 use super::stmt_kw2::*;
 use super::stmt_kw3::*;
@@ -65,20 +66,8 @@ fn parse_stmt(p: &mut Parser) -> Result<Stmt, SyntaxError> {
         TokenKind::At => parse_decorated(p)?,
         TokenKind::Match => return parse_match(p),
         TokenKind::With => return parse_with(p),
-        TokenKind::Global => {
-            p.bump();
-            let mut names = Vec::new();
-            loop {
-                match p.bump() {
-                    TokenKind::Ident(n) => names.push(n),
-                    _ => return Err(p.err("expected identifier after global")),
-                }
-                if !p.eat(&TokenKind::Comma) {
-                    break;
-                }
-            }
-            StmtKind::Global(names)
-        }
+        TokenKind::Global => parse_global(p)?,
+        TokenKind::Nonlocal => parse_nonlocal(p)?,
         TokenKind::If => return parse_if(p),
         TokenKind::While => return parse_while(p),
         TokenKind::For => return parse_for(p),

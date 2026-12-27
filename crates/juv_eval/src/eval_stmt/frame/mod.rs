@@ -63,7 +63,10 @@ pub(crate) fn frame(
     // Fns arrive as `Closure(BoundFn)` (each `def` binds
     // its home) — no skey filter: the VM compiles by fn index
     // and gets `home` (= captured env) for globals.
-    if crate::vm::enabled() && cur_named.is_empty() && stas.is_empty() {
+    // BoundFn (`home` = captured env): same guard as `call_func` —
+    // closures keep the interpreter so `x = v` writes through
+    // to the owning captured frame.
+    if crate::vm::enabled() && cur_named.is_empty() && stas.is_empty() && home.is_none() {
         if let Some(r) = crate::vm::call_vm(
             ctx,
             i,

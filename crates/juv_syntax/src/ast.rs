@@ -80,6 +80,9 @@ pub enum StmtKind {
     AttrAssign { obj: Expr, name: String, value: Expr },
     /// `global a, b` — following assignments go to module scope
     Global(Vec<String>),
+    /// `nonlocal a, b` — declares names bound in the enclosing fn
+    /// scope (validation marker: writes already walk the chain).
+    Nonlocal(Vec<String>),
     /// `with expr [as name]:` — calls `enter()`/`exit(err)` on the
     /// value (dunder protocol); exit receives any error and can
     /// swallow it by returning truthy (like Python __exit__).

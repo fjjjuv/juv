@@ -73,6 +73,7 @@ fn run_stmt_inner(ctx: &Ctx, env: &Env, id: NodeId) -> Result<Flow, EvalError> {
             names.iter().for_each(|n| env.declare_global(n));
             Ok(Flow::Normal(Value::None))
         }
+        NodeKind::Nonlocal(names) => run_nonlocal(env, names, node.line),
         NodeKind::With { expr, name, body } => {
             run_with(ctx, env, *expr, name, body, node.line)
         }

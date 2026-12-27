@@ -25,6 +25,10 @@ pub(super) fn encode_stmt(k: &NodeKind) -> String {
             let ns: Vec<String> = names.iter().map(|n| esc(n)).collect();
             format!("GLB|{}", ns.join(","))
         }
+        Nonlocal(names) => {
+            let ns: Vec<String> = names.iter().map(|n| esc(n)).collect();
+            format!("NLC|{}", ns.join(","))
+        }
         With { expr, name, body } => {
             let n = name.as_deref().map(esc).unwrap_or_else(|| "~".into());
             format!("WTH|{expr}|{n}|{}", ids(body))

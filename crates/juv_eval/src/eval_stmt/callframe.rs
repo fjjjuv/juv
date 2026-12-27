@@ -22,8 +22,14 @@ pub(crate) fn call_func(
     // contracts, scope). `compile` refuses fns with contracts/state/
     // generators → they keep the full path below.
     // Signatures/proofs counted on demand (ACTIVE/PON).
+    // `home.is_none()`: a BoundFn's captured env decides which
+    // names are captured (`slot()` checks `home.get`) — the
+    // cache keys on the fn index, so a compile under one captured
+    // env must not be reused under another → closures stay
+    // interpreted (write-through to the owning frame preserved).
     if crate::vm::enabled()
         && named.is_empty()
+        && home.is_none()
         && juv_cgen::native_sig(&fd.name).is_none()
         && !crate::traces::crystal_known(&fd.name)
     {

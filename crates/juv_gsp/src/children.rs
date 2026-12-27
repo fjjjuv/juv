@@ -81,6 +81,7 @@ pub fn map_children(kind: &NodeKind, f: &mut impl FnMut(NodeId) -> NodeId) -> No
             body: mv!(body),
         },
         Global(names) => Global(names.clone()),
+        Nonlocal(names) => Nonlocal(names.clone()),
         With { expr, name, body } => With {
             expr: f(*expr),
             name: name.clone(),

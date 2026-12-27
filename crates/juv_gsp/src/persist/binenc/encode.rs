@@ -123,5 +123,6 @@ pub(super) fn encode(w: &mut W, k: &NodeKind) {
         Ensures(v) => { w.u8(58); w.ids(v); }
         State(v) => { w.u8(59); w.ids(v); }
         Del { targets } => { w.u8(61); w.ids(targets); }
+        Nonlocal(ns) => { w.u8(62); w.strs(ns); }
     }
 }

@@ -19,6 +19,7 @@ pub(super) fn lower_stmt(g: &mut Graph, s: &Stmt, file: u32) -> NodeId {
                 body: body.iter().map(|st| lower_stmt(g, st, file)).collect(),
             },
         StmtKind::Global(names) => NodeKind::Global(names.clone()),
+        StmtKind::Nonlocal(names) => NodeKind::Nonlocal(names.clone()),
         StmtKind::With { expr, name, body } => NodeKind::With {
             expr: lower_expr(g, expr, file),
             name: name.clone(),
