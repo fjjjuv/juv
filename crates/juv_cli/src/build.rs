@@ -26,8 +26,12 @@ fn host_ok(target: &str) -> bool {
 /// Desktop: manifests always generated (SDK-less snapshot),
 /// self-extracting exe if target = host OS, abstention else.
 fn desktop(m: &bman::Manifest, dir: &Path, target: &str, jb: &Path) -> i32 {
-    bmob::write_gen(&jb.join("AndroidManifest.xml"), &bgen::android_manifest(m));
-    bmob::write_gen(&jb.join("Info.plist"), &bgen::info_plist(m));
+    // F5 — seul le manifeste de la cible est émis (avant :
+    // AndroidManifest.xml + Info.plist même pour `windows`).
+    let _ = std::fs::create_dir_all(jb);
+    if target == "macos" {
+        bmob::write_gen(&jb.join("Info.plist"), &bgen::info_plist(m));
+    }
     let scan = bscan::scan(dir);
     let files = bmob::bundle(dir, &scan);
     if files.is_empty() {
