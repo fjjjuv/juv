@@ -154,7 +154,7 @@ mod stmt;
 mod stmt_extra;
 
 /// `juv ingest [--run] <f.py|f.js>` → `<f>.juv` (then `run`).
-pub fn ingest(path: Option<&String>, run: bool) -> i32 {
+pub fn ingest(path: Option<&String>, run: bool, strict: bool) -> i32 {
     let Some(path) = path else {
         eprintln!("{}", juv_rt::terr!(".py/.js file missing", "fichier .py/.js manquant"));
         return 2;
@@ -210,6 +210,14 @@ pub fn ingest(path: Option<&String>, run: bool) -> i32 {
     if is_py {
         match pyimp::check(path, &j) {
             Ok(local) => {
+                // --strict (F6) : module local = erreur, pas warning.
+                if strict && !local.is_empty() {
+                    eprintln!("{path}: {}", juv_rt::terr!(
+                        "local import(s) refused in --strict mode: {}",
+                        "import(s) local(aux) refusé(s) en --strict : {}",
+                        local.join(", ")));
+                    return 2;
+                }
                 for m in local {
                     eprintln!(
                         "{}",
@@ -229,7 +237,7 @@ pub fn ingest(path: Option<&String>, run: bool) -> i32 {
         }
     }
     if is_js {
-        if let Err(e) = jsimp::check(path, &j) {
+        if let Err(e) = jsimp::check_strict(path, &j, strict) {
             eprintln!("{path}: {e}");
             return 2;
         }

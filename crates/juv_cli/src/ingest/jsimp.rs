@@ -7,9 +7,10 @@ use std::path::Path;
 
 /// `Err` liste les packages npm sans équivalent ; `Ok` avertit pour
 /// chaque `spec.js` voisin à ingester.
-pub fn check(path: &str, j: &Json) -> Result<(), String> {
+/// `strict` (--strict, F6) : les imports locaux aussi → erreur.
+pub fn check_strict(path: &str, j: &Json, strict: bool) -> Result<(), String> {
     let mut found = Vec::new();
-    walk(j, &mut found);
+    walk(j, &mut found, strict);
     if found.is_empty() {
         return Ok(());
     }
@@ -20,7 +21,7 @@ pub fn check(path: &str, j: &Json) -> Result<(), String> {
     let mut bad = Vec::new();
     for spec in found {
         let first = spec.split('/').next().unwrap_or(&spec);
-        if dir.join(format!("{first}.js")).is_file() {
+        if dir.join(format!("{first}.js")).is_file() && !strict {
             eprintln!(
                 "{}",
                 juv_rt::terr!(
@@ -37,30 +38,31 @@ pub fn check(path: &str, j: &Json) -> Result<(), String> {
         bad.sort();
         bad.dedup();
         return Err(juv_rt::terr!(
-            "unsupported JS import(s): {list} — npm package, no juv equivalent (v0)",
-            "import(s) JS non supporté(s) : {list} — package npm sans équivalent juv (v0)",
+            "unsupported JS import(s): {list} — npm package or strict-mode local import (v0)",
+            "import(s) JS non supporté(s) : {list} — package npm ou import local en mode --strict (v0)",
             list = bad.join(", ")
         ));
     }
     Ok(())
 }
 
-/// `JImport` npm → specifier brut.
-fn walk(j: &Json, out: &mut Vec<String>) {
+/// `JImport` npm → specifier brut ; `strict` : `local` aussi.
+fn walk(j: &Json, out: &mut Vec<String>, strict: bool) {
     match j {
         Json::Obj(m) => {
             let is_imp = matches!(m.get("t"), Some(Json::Str(t)) if t == "JImport")
-                && matches!(m.get("k"), Some(Json::Str(k)) if k == "npm");
+                && matches!(m.get("k"), Some(Json::Str(k))
+                    if k == "npm" || (strict && k == "local"));
             if is_imp {
                 if let Some(Json::Str(s)) = m.get("m") {
                     out.push(s.clone());
                 }
             }
             for v in m.values() {
-                walk(v, out);
+                walk(v, out, strict);
             }
         }
-        Json::Arr(vs) => vs.iter().for_each(|v| walk(v, out)),
+        Json::Arr(vs) => vs.iter().for_each(|v| walk(v, out, strict)),
         _ => {}
     }
 }
