@@ -31,23 +31,44 @@ pub fn atom(p: &mut P) -> Result<Json, String> {
     }
     if p.at_op("&") {
         p.i += 1;
-        let e = atom(p)?;
-        // `&f/N` capture → `lambda _a0.._aN-1: f(_a*)` (routé).
-        if p.at_op("/") && matches!(p.at(1), T::Num(_)) {
+        // `&N` — paramètre positionnel de capture → `Name(_aN)`.
+        if let T::Num(n) = p.peek().clone() {
             p.i += 1;
-            let ar = match p.bump() {
-                T::Num(n) => n as usize,
-                _ => 1,
-            };
-            let args: Vec<Json> = (0..ar)
+            return Ok(name(&format!("_a{}", n as usize)));
+        }
+        let e = super::elpe::expr(p, 0)?;
+        // `& (&1 + &2)` → `lambda _a1.._amax: e` (B32).
+        let mx = super::elpe4::max_cap(&e);
+        if mx > 0 {
+            let args: Vec<Json> = (1..=mx)
                 .map(|i| js(&format!("_a{i}")))
                 .collect();
-            let a: Vec<Json> = (0..ar)
-                .map(|i| name(&format!("_a{i}")))
-                .collect();
-            let v = super::elpe4::call_of(&e, a)?;
             return Ok(obj("Lambda",
-                &[("args", Json::Arr(args)), ("v", v)]));
+                &[("args", Json::Arr(args)), ("v", e)]));
+        }
+        // `&f/N` (lu comme `f/N` Div) → `lambda _a0.._aN-1: f(_a*)`.
+        if super::pyexpr::tag(&e) == "BinOp"
+            && super::pyexpr::s(&e, "op") == "Div"
+        {
+            let r = super::pyexpr::get(&e, "r").unwrap_or(&Json::Null);
+            if super::pyexpr::tag(r) == "Const" {
+                let n = match super::pyexpr::get(r, "v") {
+                    Some(Json::Num(x)) => *x as usize,
+                    _ => 1,
+                };
+                let l = super::pyexpr::get(&e, "l")
+                    .cloned()
+                    .unwrap_or(Json::Null);
+                let args: Vec<Json> = (0..n)
+                    .map(|i| js(&format!("_a{i}")))
+                    .collect();
+                let a: Vec<Json> = (0..n)
+                    .map(|i| name(&format!("_a{i}")))
+                    .collect();
+                let v = super::elpe4::call_of(&l, a)?;
+                return Ok(obj("Lambda",
+                    &[("args", Json::Arr(args)), ("v", v)]));
+            }
         }
         return Ok(e);
     }
@@ -58,7 +79,7 @@ pub fn atom(p: &mut P) -> Result<Json, String> {
     }
     let e = match p.bump() {
         T::Num(n) => obj("Const", &[("v", jn(n))]),
-        T::Str(s) => super::elpe2b::interp(&s)?,
+        T::Str(s) => super::elpe2b::interp(&s, &p.mods)?,
         T::Id(s) => id_or_kw(p, &s)?,
         T::P(b'(') => {
             let e = super::elpe::expr(p, 0)?;

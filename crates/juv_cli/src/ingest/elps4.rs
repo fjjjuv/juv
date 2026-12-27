@@ -65,6 +65,11 @@ pub fn merge_clauses(
             }
             binds.extend(b);
         }
+        // `r` lié par pattern → son accès dans le guard (le guard
+        // précède les binds du corps — B32).
+        if let Some(gx) = g.as_mut() {
+            super::elps9::guard_subst(gx, &binds);
+        }
         let c = match (cond, &g) {
             (Some(c), Some(g)) => obj("BoolOp", &[("op", js("And")),
                 ("vals", Json::Arr(vec![c, g.clone()]))]),
