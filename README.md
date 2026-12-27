@@ -242,6 +242,13 @@ emitting broken juv. npm packages and unmapped module calls are
 refused; `juv ingest --strict` turns local-import warnings into
 errors too.
 
+| Front-end | Translated | Refused with a located error |
+|---|---|---|
+| Python | `os/math/json/sys` common calls, `except E as e`, `with open(f)` (read mode), list/dict/set comprehensions + genexp args, `__*__` dunders → Juv protocol names (`init`, `str`, `len`, `add`, `eq`…), `super()`, `@staticmethod`, sci/hex/bin/oct literals, `None/True/False`, walrus `:=`, Python list methods (`append`, `pop(i)`, `count`…) | `with` on non-`open` managers, `open` write modes, unmapped module attrs/calls (unmapped `__*__` names stay verbatim → clean error at run) |
+| JS + TS | functions, classes (+`static` → `@staticmethod`), arrow fns, `for-of`, spread, template literals, `require`, `Math`/`console`, `fetch(url)`; accepts `.js .ts .tsx .mjs .cjs` | `Promise`, timers, `.then/.catch/.finally`, `fetch` + options, npm packages, TS type annotations |
+| Rust | `r*` shim incl. `rformat` (`{:.N}` = Rust decimals) | enum-variant patterns (`Ok(n) =>`), `{:?}` |
+| C, Lua, Julia, R, Elixir | mapped stdlib calls + common idioms | unmapped calls → located error |
+
 ### Develop
 
 ```bash

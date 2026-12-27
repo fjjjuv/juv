@@ -250,6 +250,13 @@ juv cassé. Les paquets npm et les appels de modules non mappés
 sont refusés ; `juv ingest --strict` transforme aussi les
 avertissements d'imports locaux en erreurs.
 
+| Front-end | Traduit | Refusé avec erreur localisée |
+|---|---|---|
+| Python | appels courants `os/math/json/sys`, `except E as e`, `with open(f)` (lecture), compréhensions liste/dict/set + genexp en argument, dunders `__*__` → noms de protocole juv (`init`, `str`, `len`, `add`, `eq`…), `super()`, `@staticmethod`, littéraux sci/hex/bin/oct, `None/True/False`, walrus `:=`, méthodes de liste Python (`append`, `pop(i)`, `count`…) | `with` hors `open`, `open` en écriture, attributs/appels de modules non mappés (les `__*__` non mappés restent verbatim → erreur propre au run) |
+| JS + TS | fonctions, classes (+`static` → `@staticmethod`), flèches, `for-of`, spread, gabarits, `require`, `Math`/`console`, `fetch(url)` ; accepte `.js .ts .tsx .mjs .cjs` | `Promise`, timers, `.then/.catch/.finally`, `fetch` + options, paquets npm, annotations de type TS |
+| Rust | shim `r*` dont `rformat` (`{:.N}` = décimales Rust) | patterns de variantes (`Ok(n) =>`), `{:?}` |
+| C, Lua, Julia, R, Elixir | appels stdlib mappés + idiomes courants | appels non mappés → erreur localisée |
+
 ### Développer
 
 ```bash

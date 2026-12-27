@@ -145,15 +145,18 @@ def fib(n):
     if n < 2: n
     else: fib(n-1) + fib(n-2)      # retour implicite — pas de `return`
 
-x = 10 ; mut count = 0           # `mut` = variable mutable
-l = [1, 2, 3] ; d = {"a" = 1}    # liste + dict (`=` dans les dicts)
+x = 10                           # une instruction par ligne — pas de `;`
+mut count = 0                    # `mut` = variable mutable
+l = [1, 2, 3]
+d = {"a" = 1}                    # liste + dict (`=` dans les dicts)
 for k, v in d: print(k, v)
 if "a" in d: print("trouvé")
 s = f"fib(10) = {fib(10)}"       # f-strings
 
 class Point:
     def init(self, x, y):
-        self.x = x ; self.y = y
+        self.x = x
+        self.y = y
 
 match cmd:
     case ["add", a, b]: print(a + b)
@@ -184,6 +187,24 @@ Groupes de builtins (référence complète :
 | GPU/tenseurs | famille `n_*`, `gpu_probe gpu_device` |
 | Permissions | `has_permission ask_permission` + `wired_open/read/write/close` |
 | Hooks cycle de vie | `on_start on_pause on_resume on_usb` |
+
+Tu viens de Python — différences notables :
+
+- **Une instruction par ligne** — `;` est refusé
+  (`unexpected character ';'`) ; pas de walrus `:=`. Les
+  comparaisons chaînées `1 < x < 10` fonctionnent.
+- **Closures** : réassigner une variable capturée exige
+  `nonlocal n` (même mot-clé qu'en Python).
+- **Classes** : les méthodes prennent `self` explicitement ;
+  `super()` et `@staticmethod` sont supportés. Les méthodes de
+  protocole ont des noms nus (pas de `__*__`) : `init str len
+  contains getitem setitem delitem iter next call neg abs bool
+  int float enter exit` (`__repr__` → `str`), surcharges
+  d'opérateurs `add sub mul div floordiv mod pow` (+`r*`
+  réfléchies), comparaisons `eq ne lt le gt ge`.
+- **Littéraux** : `0xFF` `0b1010` `0o17` `1e3` `.5` `5.` sont
+  lexés ; `none/true/false` en minuscules ; les échappements
+  `\xNN` `\0` `\r` marchent dans les chaînes.
 
 ## 5. Exemples & parcours d'apprentissage
 
@@ -262,6 +283,8 @@ foreign "file.wasm": f(a) -> int
 Préfixes : libs C-ABI (`.dll`/`.so`), `python:`, `node:` (processus
 workers vivants), `wasm:` (hôte intégré), `java:`, `dotnet:`,
 `ruby:`, `php:`… Marshalling : int/bool/float/str/list/struct-ptr.
+Fonctions seulement — une *variable* étrangère (`pi -> float`)
+est refusée.
 
 **`juv ingest`** abaisse du *code source* étranger en Juv (X1) :
 
@@ -270,8 +293,14 @@ juv ingest script.py        # écrit script.juv
 juv ingest --run script.py  # abaisse + exécute en une étape
 ```
 
-Front-ends supportés : Python (parité stdlib complète), JavaScript
-(v1→v18), Lua, C, Rust, Julia, R, Elixir.
+Front-ends supportés : Python, JavaScript
+(`.js/.ts/.tsx/.mjs/.cjs`), Lua, C, Rust, Julia, R, Elixir.
+La couverture est volontairement honnête — appels de modules non
+mappés, `with` Python hors `open(...)`, `Promise`/timers JS,
+patterns de variantes Rust (`Ok(n) =>`) et annotations de type
+TypeScript sont *refusés avec une erreur localisée* plutôt que
+d'émettre du juv cassé ; `juv ingest --strict` transforme aussi
+les avertissements d'imports locaux en erreurs.
 
 ## 8. Inspection & commandes avancées
 
@@ -359,6 +388,7 @@ Version interactive avec recherche : [juv.exiuslab.com/docs](https://juv.exiusla
 |---|---|---|
 | `unreadable — app.juv requis` | pas dans un dossier d'app | `cd` dans le dossier contenant `app.juv` |
 | `manifeste: '=' attendu` | syntaxe du manifeste | `name = "x"` (avec `=`), pas `name "x"` |
+| `unexpected character ';'` | `;` n'est pas un séparateur | une instruction par ligne (style Python) |
 | `cargo could not find Cargo.toml` | build depuis un dossier d'app | workspace auto-détecté désormais — sinon `JUV_WS` |
 | erreurs en anglais, tu veux le français | langue par défaut | `juv lang fr` ou `JUV_LANG=fr` |
 | `unknown permission 'x'` | faute de frappe dans `perms`/`wired` | noms valides : `stockage reseau notifications serial usb camera micro gps gps_background bluetooth` |
