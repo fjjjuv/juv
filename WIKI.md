@@ -35,15 +35,16 @@ download, no runtime to install.
 
 | OS | Package (direct download) | How |
 |---|---|---|
-| Windows | [`Juv-Setup-0.1.5.exe`](https://github.com/fjjjuv/juv/releases/download/v0.1.5/Juv-Setup-0.1.5.exe) | GUI wizard — license → PATH → IDE setup, everything checked by default |
-| Windows | [`juv.exe`](https://github.com/fjjjuv/juv/releases/download/v0.1.5/juv.exe) | standalone binary, zero install — drop it anywhere and run it |
-| Linux x86_64 | [`juv-0.1.5-linux-x86_64.run`](https://github.com/fjjjuv/juv/releases/download/v0.1.5/juv-0.1.5-linux-x86_64.run) | `sh juv-*.run` → `~/.local/bin` + PATH |
-| Linux ARM64 | [`juv-0.1.5-linux-aarch64.run`](https://github.com/fjjjuv/juv/releases/download/v0.1.5/juv-0.1.5-linux-aarch64.run) | same — Raspberry Pi, ARM servers |
-| Debian/Ubuntu x86_64 | [`juv_0.1.5_amd64.deb`](https://github.com/fjjjuv/juv/releases/download/v0.1.5/juv_0.1.5_amd64.deb) | `sudo dpkg -i` → `juv` in `/usr/local/bin` |
-| Debian/Ubuntu ARM64 | [`juv_0.1.5_arm64.deb`](https://github.com/fjjjuv/juv/releases/download/v0.1.5/juv_0.1.5_arm64.deb) | same |
-| Linux x86_64 (archive) | [`tar.gz`](https://github.com/fjjjuv/juv/releases/download/v0.1.5/juv-0.1.5-linux-x86_64.tar.gz) + [`install.sh`](https://github.com/fjjjuv/juv/releases/download/v0.1.5/install.sh) | `tar -xzf` then `sh install.sh` — rustup/deno style |
-| Linux ARM64 (archive) | [`tar.gz`](https://github.com/fjjjuv/juv/releases/download/v0.1.5/juv-0.1.5-linux-aarch64.tar.gz) + [`install.sh`](https://github.com/fjjjuv/juv/releases/download/v0.1.5/install.sh) | same |
-| macOS | [`Juv.pkg`](https://github.com/fjjjuv/juv/releases/latest/download/Juv.pkg) / [`tar.gz`](https://github.com/fjjjuv/juv/releases/latest/download/juv-macos-universal.tar.gz) — *incoming* | package pipeline pending (needs a Mac runner); meanwhile build from source: `cargo build --release` — Apple SDK required |
+| Windows | [`Juv-Setup-0.2.3.exe`](https://github.com/fjjjuv/juv/releases/latest/download/Juv-Setup-0.2.3.exe) | GUI wizard — license → PATH → IDE setup, everything checked by default |
+| Windows | [`juv.exe`](https://github.com/fjjjuv/juv/releases/latest/download/juv.exe) | standalone binary, zero install — drop it anywhere and run it |
+| Linux x86_64 | [`juv-0.2.3-linux-x86_64.run`](https://github.com/fjjjuv/juv/releases/latest/download/juv-0.2.3-linux-x86_64.run) | `sh juv-*.run` → `~/.local/bin` + PATH |
+| Linux ARM64 | [`juv-0.2.3-linux-aarch64.run`](https://github.com/fjjjuv/juv/releases/latest/download/juv-0.2.3-linux-aarch64.run) | same — Raspberry Pi, ARM servers |
+| Debian/Ubuntu x86_64 | [`juv_0.2.3_amd64.deb`](https://github.com/fjjjuv/juv/releases/latest/download/juv_0.2.3_amd64.deb) | `sudo dpkg -i` → `juv` in `/usr/local/bin` |
+| Debian/Ubuntu ARM64 | [`juv_0.2.3_arm64.deb`](https://github.com/fjjjuv/juv/releases/latest/download/juv_0.2.3_arm64.deb) | same |
+| Linux x86_64 (archive) | [`tar.gz`](https://github.com/fjjjuv/juv/releases/latest/download/juv-0.2.3-linux-x86_64.tar.gz) + [`install.sh`](https://github.com/fjjjuv/juv/releases/latest/download/install.sh) | `tar -xzf` then `sh install.sh` — rustup/deno style |
+| Linux ARM64 (archive) | [`tar.gz`](https://github.com/fjjjuv/juv/releases/latest/download/juv-0.2.3-linux-aarch64.tar.gz) + [`install.sh`](https://github.com/fjjjuv/juv/releases/latest/download/install.sh) | same |
+| macOS Apple Silicon | [`.pkg`](https://github.com/fjjjuv/juv/releases/latest/download/juv-0.2.3-macos-arm64.pkg) / [`tar.gz`](https://github.com/fjjjuv/juv/releases/latest/download/juv-0.2.3-macos-arm64.tar.gz) | unsigned — right-click → Open if Gatekeeper blocks |
+| macOS Intel | [`.pkg`](https://github.com/fjjjuv/juv/releases/latest/download/juv-0.2.3-macos-x86_64.pkg) / [`tar.gz`](https://github.com/fjjjuv/juv/releases/latest/download/juv-0.2.3-macos-x86_64.tar.gz) | same — or build from source: `cargo build --release` |
 
 `install.sh` extracts `juv` to `~/.local/bin` and writes PATH into
 `.profile`/`.bashrc`/`.zshrc` — idempotent, re-runnable.
