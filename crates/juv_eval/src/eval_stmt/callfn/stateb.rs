@@ -50,16 +50,10 @@ pub(crate) fn call(
                 }
                 "isinstance" => {
                     let (v, c) = two_args(name, &args, line)?;
-                    return match (v, c) {
-                        (Value::Object(o), Value::Class(c)) => {
-                            Ok(Value::Bool(ctx.rt.is_instance(o, c)))
-                        }
-                        (_, Value::Class(_)) => Ok(Value::Bool(false)),
-                        _ => Err(EvalError::new(
-                            juv_rt::terr!("isinstance(obj, Class) expected", "isinstance(obj, Classe) attendu"),
-                            line,
-                        )),
-                    };
+                    // Classe utilisateur, builtin type (`int`…) ou
+                    // liste `[int, str]` — `member::isinst` centralise.
+                    return crate::member::isinst(ctx, &v, &c, line)
+                        .map(Value::Bool);
                 }
                 "type" => {
                     let v = one_arg(name, &args, line)?;

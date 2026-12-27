@@ -3,7 +3,7 @@
 use crate::RtValue;
 
 pub const NUM_FNS: &[&str] = &[
-    "ord", "chr", "hex", "bin", "oct", "round", "floor", "ceil",
+    "ord", "chr", "hex", "bin", "oct", "floor", "ceil",
     "divmod", "sqrt", "sign",
     "band", "bor", "bxor", "bnot", "shl", "shr", "ushr",
 ];
@@ -59,9 +59,7 @@ pub fn call_num(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
             "{:o}",
             int_of(name, one(name, args)?)?
         ))),
-        "round" => Ok(RtValue::Float(
-            float_of(one(name, args)?).round(),
-        )),
+        // `round` → numfns2 (`round(x, n)` 2-arg Python).
         "floor" => Ok(RtValue::Float(
             float_of(one(name, args)?).floor(),
         )),

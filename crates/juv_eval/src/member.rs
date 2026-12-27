@@ -66,6 +66,56 @@ pub fn call_method_named(
     call_fn_named(ctx, env, f, all, named, line)
 }
 
+/// `isinstance(v, t)` — `t` = classe utilisateur, builtin de
+/// type (`int`/`str`/`list`…), ou liste `[int, str]` (any-of).
+pub fn isinst(
+    ctx: &Ctx,
+    v: &Value,
+    t: &Value,
+    line: u32,
+) -> Result<bool, EvalError> {
+    Ok(match t {
+        Value::Class(c) => match v {
+            Value::Object(o) => ctx.rt.is_instance(*o, *c),
+            _ => false,
+        },
+        Value::Builtin(b) => {
+            let want = match *b {
+                "int" => "int",
+                "float" => "float",
+                "str" => "str",
+                "bool" => "bool",
+                "list" => "list",
+                "dict" => "dict",
+                "set" => "set",
+                _ => {
+                    return Err(EvalError::new(
+                        juv_rt::terr!("isinstance: '{b}' is not a type", "isinstance : '{b}' n'est pas un type"),
+                        line,
+                    ))
+                }
+            };
+            v.type_name() == want
+        }
+        Value::List(l) => {
+            let mut any = false;
+            for t in l.lock().unwrap().iter() {
+                if isinst(ctx, v, t, line)? {
+                    any = true;
+                    break;
+                }
+            }
+            any
+        }
+        _ => {
+            return Err(EvalError::new(
+                juv_rt::terr!("isinstance(obj, type) expected", "isinstance(obj, type) attendu"),
+                line,
+            ))
+        }
+    })
+}
+
 /// `obj.x = v` — writes into the instance's fields.
 pub fn set_field(
     ctx: &Ctx,

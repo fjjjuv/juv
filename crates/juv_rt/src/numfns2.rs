@@ -6,7 +6,7 @@ use crate::RtValue;
 pub const NUM2_FNS: &[&str] = &[
     "sin", "cos", "tan", "asin", "acos", "atan", "atan2",
     "exp", "expm1", "log", "log2", "log10", "log1p",
-    "hypot", "cbrt", "pow",
+    "hypot", "cbrt", "pow", "round", "wadd", "wsub", "wmul",
 ];
 
 fn fof(name: &str, args: &[RtValue], i: usize) -> Result<f64, String> {
@@ -26,7 +26,59 @@ fn fof(name: &str, args: &[RtValue], i: usize) -> Result<f64, String> {
     }
 }
 
+fn iof(name: &str, args: &[RtValue], i: usize) -> Result<i64, String> {
+    match args.get(i) {
+        Some(RtValue::Int(x)) => Ok(*x),
+        Some(RtValue::Bool(b)) => Ok(*b as i64),
+        Some(v) => Err(crate::terr!(
+            "{name} expects int, not {}",
+            "{name} attend int, pas {}",
+            v.type_name()
+        )),
+        None => Err(crate::terr!(
+            "{name} expects arg {}",
+            "{name} attend l'arg {}",
+            i + 1
+        )),
+    }
+}
+
 pub fn call_num2(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
+    match name {
+        // `round(x)` → float ; `round(x, n)` → n décimales (Python).
+        "round" => {
+            let p = match args.len() {
+                1 => 1.0,
+                2 => 10f64.powi(iof(name, args, 1)? as i32),
+                _ => {
+                    return Err(crate::terr!(
+                        "round expects 1-2 args, got {}",
+                        "round attend 1-2 args, reçu {}",
+                        args.len()
+                    ))
+                }
+            };
+            return Ok(RtValue::Float((fof(name, args, 0)? * p).round() / p));
+        }
+        // `wadd`/`wsub`/`wmul` — i64 WRAPPING : LCG/PRNG/FNV/
+        // checksums où le débordement est la sémantique voulue.
+        "wadd" | "wsub" | "wmul" => {
+            if args.len() != 2 {
+                return Err(crate::terr!(
+                    "{name} expects 2 args, got {}",
+                    "{name} attend 2 args, reçu {}",
+                    args.len()
+                ));
+            }
+            let (x, y) = (iof(name, args, 0)?, iof(name, args, 1)?);
+            return Ok(RtValue::Int(match name {
+                "wadd" => x.wrapping_add(y),
+                "wsub" => x.wrapping_sub(y),
+                _ => x.wrapping_mul(y),
+            }));
+        }
+        _ => {}
+    }
     let two = matches!(name, "atan2" | "hypot" | "pow");
     let want = if two { 2 } else { 1 };
     if args.len() != want {

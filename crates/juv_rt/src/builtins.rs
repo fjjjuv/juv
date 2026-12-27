@@ -39,6 +39,7 @@ pub const BUILTINS: &[&str] = &[
     "has_permission", "ask_permission",
     "wired_open", "wired_read", "wired_write", "wired_close",
     "ord", "chr", "hex", "bin", "oct", "round", "floor", "ceil",
+    "wadd", "wsub", "wmul",
     "divmod", "sqrt", "sign",
     "sin", "cos", "tan", "asin", "acos", "atan", "atan2",
     "exp", "expm1", "log", "log2", "log10", "log1p",

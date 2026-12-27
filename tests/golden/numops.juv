@@ -1,0 +1,16 @@
+# N7/N17/N19 — round(x,n), wrapping i64, isinstance builtins.
+print(round(3.14159, 2))
+print(round(2.5))
+print(round(1234.5, -2))
+s = 1
+for i in range(4):
+    s = wadd(wmul(s, 6364136223846793005), 1442695040888963407)
+print(s)
+print(wmul(9223372036854775807, 2))
+print(isinstance(1, int))
+print(isinstance(1, str))
+print(isinstance("a", [int, str]))
+class A:
+    pass
+print(isinstance(A(), A))
+print(isinstance(A(), int))
