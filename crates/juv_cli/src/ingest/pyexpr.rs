@@ -124,6 +124,25 @@ pub fn expr(j: &Json) -> Result<String, String> {
                 "json.dumps" => "jstr",
                 "sys.stdout.write" => "print",
                 "sys.stderr.write" => "eprint",
+                // `open(p)` → contenu (str) — `f.read()` devient
+                // l'identité (B33) ; mode écriture → warning.
+                "open" if ps.len() == 1
+                    || matches!(ps.get(1).map(String::as_str),
+                        Some("\"r\"") | Some("'r'")) =>
+                {
+                    let p = ps.first().cloned().unwrap_or_default();
+                    return Ok(format!("read_file({p})"));
+                }
+                "open" => {
+                    eprintln!("{}", juv_rt::terr!("ingest: open(p, mode) — use write_file/append_file", "ingest : open(p, mode) — utiliser write_file/append_file"));
+                    f.as_str()
+                }
+                // `f.read()` → `f` (open→read_file rend déjà le
+                // contenu) ; `f.close()` → `none` (B33).
+                _ if ps.is_empty() && f.ends_with(".read") =>
+                    return Ok(f[..f.len() - 5].to_string()),
+                _ if ps.is_empty() && f.ends_with(".close") =>
+                    return Ok("none".to_string()),
                 _ => {
                     if f.starts_with("os.")
                         || f.starts_with("math.")

@@ -122,11 +122,26 @@ pub(super) fn stmt(j: &Json, d: usize, out: &mut Vec<String>) -> Result<(), Stri
         "Break" | "Continue" | "Pass" => out.push(format!("{pad}{}", tag(j).to_lowercase())),
         "Raise" | "Assert" => {
             let k = if tag(j) == "Raise" { "v" } else { "test" };
-            out.push(format!(
-                "{pad}{} {}",
-                tag(j).to_lowercase(),
-                expr(get(j, k).unwrap())?
-            ))
+            let v = get(j, k).unwrap();
+            // `raise ValueError("bad")` → `raise "bad"` — les
+            // classes d'exception n'existent pas en juv (B33).
+            if tag(j) == "Raise" && tag(v) == "Call"
+                && tag(get(v, "f").unwrap()) == "Name"
+            {
+                let en = s(get(v, "f").unwrap(), "id");
+                let a = arr(v, "a");
+                if a.is_empty() {
+                    out.push(format!("{pad}raise \"{en}\""));
+                } else {
+                    out.push(format!("{pad}raise {}", expr(&a[0])?));
+                }
+            } else {
+                out.push(format!(
+                    "{pad}{} {}",
+                    tag(j).to_lowercase(),
+                    expr(v)?
+                ));
+            }
         }
         "Import" => {
             let ms: Vec<String> = arr(j, "mods")
