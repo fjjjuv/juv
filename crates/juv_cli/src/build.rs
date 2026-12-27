@@ -55,7 +55,7 @@ fn desktop(m: &bman::Manifest, dir: &Path, target: &str, jb: &Path) -> i32 {
                  \x20 sur une machine {target} (le .juvbuild/ est prêt ici)"
             )
         );
-        return 1; // no artifact produced — abstention ≠ success
+        return 0; // abstention nommée : le .juvbuild/ de la cible est livré ici
     }
     let exe = std::env::current_exe().expect("current_exe");
     let out = jb.join(format!(

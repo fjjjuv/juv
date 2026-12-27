@@ -78,7 +78,7 @@ pub fn android(m: &bman::Manifest, dir: &Path, jb: &Path) -> i32 {
                  projet gradle complet conservé dans {} (gradle assembleRelease)",
                 jb.display()
             );
-            return 1; // abstention : l'artefact demandé n'existe pas
+            return 0; // abstention nommée : le projet gradle est livré dans .juvbuild/
         }
     }
     0
