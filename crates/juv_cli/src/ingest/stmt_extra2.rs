@@ -1,7 +1,7 @@
 //! Bras `JImport`/`With`/`Match` de `stmt_extra::extra` —
 //! statements rares de `juv ingest` (suite).
 
-use super::pyexpr::{arr, expr, get, s};
+use super::pyexpr::{arr, expr, get, s, tag};
 use super::stmt::{body, stmt};
 use juv_eval::json_parse::Json;
 use std::collections::BTreeMap;
@@ -55,10 +55,23 @@ pub(super) fn jimport(j: &Json, d: usize, out: &mut Vec<String>) -> Result<(), S
 }
 
 /// `with a as b:` — chaque item émet sa ligne puis le body.
+/// Seul `with open(...) as x:` est traduisible (`read_file` rend
+/// le contenu — pas de protocole) ; autre gestionnaire Python →
+/// refus (ses `__enter__`/`__exit__` ne sont pas les dunders juv).
 pub(super) fn with_(j: &Json, d: usize, out: &mut Vec<String>) -> Result<(), String> {
     let pad = IND.repeat(d);
     for it in arr(j, "items") {
         let Json::Arr(it) = it else { continue };
+        let is_open = tag(&it[0]) == "Call"
+            && get(&it[0], "f")
+                .map(|f| s(f, "id") == "open")
+                .unwrap_or(false);
+        if !is_open {
+            return Err(juv_rt::terr!(
+                "ingest: `with` context manager not translatable (v0) — only `with open(p) as f:` is supported",
+                "ingest : `with` non traduisible (v0) — seul `with open(p) as f:` est supporté"
+            ));
+        }
         out.push(match &it[1] {
             Json::Null => format!("{pad}with {}:", expr(&it[0])?),
             v => format!("{pad}with {} as {}:", expr(&it[0])?, expr(v)?),

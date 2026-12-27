@@ -90,7 +90,9 @@ pub(crate) fn try_except(
                             ),
                             name.clone(),
                         ),
-                        _ => (true, Some(n.clone())),
+                        // `except X as e:` — X non résoluble → binding
+                        // catch-all sur `e` (le `as` prime sur le nom).
+                        _ => (true, name.clone().or_else(|| Some(n.clone()))),
                     }
                 } else {
                     match eval_expr(ctx, env, *t)? {

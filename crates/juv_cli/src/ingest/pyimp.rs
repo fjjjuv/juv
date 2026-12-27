@@ -12,6 +12,19 @@ fn mapped(m: &str) -> bool {
     ["os", "math", "json", "sys"].contains(&first)
 }
 
+/// Modules Python usuels : `os.sep`-style attr ou `os.getcwd()`-style
+/// call non mappé → refus ingest (jamais `nom inconnu` au run).
+pub fn known_mod(v: &str) -> bool {
+    let first = v.split('.').next().unwrap_or(v);
+    [
+        "os", "sys", "math", "json", "re", "time", "random",
+        "datetime", "collections", "itertools", "functools",
+        "threading", "subprocess", "pathlib", "typing", "copy",
+        "enum", "io", "abc", "pprint", "dataclasses",
+    ]
+    .contains(&first)
+}
+
 /// Recursively collects `("t":"Import")` → `(module, from?)`.
 fn walk(j: &Json, out: &mut Vec<(String, bool)>) {
     match j {

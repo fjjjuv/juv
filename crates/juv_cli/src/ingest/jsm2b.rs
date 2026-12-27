@@ -52,9 +52,8 @@ pub fn callee(f: Json, a: Vec<Json>) -> Json {
                 eprintln!("{}", juv_rt::terr!("ingest: fetch → http_get (synchronous, v0)", "ingest : fetch → http_get (synchrone, v0)"));
                 return ncall("http_get", a);
             }
-            "fetch" => {
-                eprintln!("{}", juv_rt::terr!("ingest: fetch options not supported (v0) — call kept", "ingest : options fetch non supportées (v0) — appel conservé"));
-            }
+            // `fetch(u, opts)` → refusé par `jsimp::check_strict`
+            // (walk_async) — pas de warning doublon ici.
             // CommonJS `require("m")` (B5) — même porte que `import` :
             // core → borne (receveur routé par `jsm4`), npm → refus.
             "require" if a.len() == 1 => {
