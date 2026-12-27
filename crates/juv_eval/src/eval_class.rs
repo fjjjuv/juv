@@ -95,6 +95,18 @@ pub fn eval_class(
         env: cenv,
         base: base_idx,
     });
+    // `fn → classe définissante` : curseur `super()` — la classe
+    // de DÉFINITION, pas `type(self)` (sinon `super().init()`
+    // boucle quand une sous-classe hérite de la méthode).
+    // Les `@staticmethod` sont exclues : pas de `self` → pas de
+    // curseur (parité Python, pas de `__class__` cell).
+    for &s in body {
+        if let Some(i) = fn_index_of(ctx, s) {
+            if !ctx.rt.is_static(i) {
+                ctx.rt.set_fn_class(i, idx);
+            }
+        }
+    }
     env.set(name, Value::Class(idx));
     let _ = line;
     Ok(())

@@ -21,19 +21,19 @@ pub fn func(p: &mut P, name_: Option<String>) -> Result<Json, String> {
     if gen { p.gens.push(nm.clone()); } // `g()` → `jgen` (jse2)
     let (args, defs, star) = params(p)?;
     p.nl();
-    Ok(fn_obj(&nm, args, defs, star, suite(p)?))
+    Ok(fn_obj(&nm, args, defs, star, suite(p)?, vec![]))
 }
 
 /// `let f = (a)=>{…}` — same Fn, name known in advance.
 pub fn fn_named(nm: &str, args: Vec<String>, defs: Vec<Json>,
     star: Option<String>, p: &mut P) -> Result<Json, String> {
-    Ok(fn_obj(nm, args, defs, star, suite(p)?))
+    Ok(fn_obj(nm, args, defs, star, suite(p)?, vec![]))
 }
 
 /// `{"t":"Fn",…}` — `star`/`kw` nuls si absents ; `arguments`
 /// → `*arguments` + prologue (`jsarg`).
 fn fn_obj(nm: &str, args: Vec<String>, defs: Vec<Json>,
-    star: Option<String>, body: Vec<Json>) -> Json {
+    star: Option<String>, body: Vec<Json>, decs: Vec<Json>) -> Json {
     let (args, defs, star, body) =
         super::jsarg::apply(args, defs, star, body);
     obj("Fn", &[("name", js(nm)),
@@ -41,7 +41,7 @@ fn fn_obj(nm: &str, args: Vec<String>, defs: Vec<Json>,
         ("defs", Json::Arr(defs)),
         ("star", star.map(|s| js(&s)).unwrap_or(Json::Null)),
         ("kw", Json::Null), ("body", Json::Arr(body)),
-        ("decs", Json::Arr(vec![]))])
+        ("decs", Json::Arr(decs))])
 }
 
 /// `(a, b=1, ...r)` → (args, defs, star); a default followed by a bare
@@ -138,7 +138,9 @@ pub fn class_body(p: &mut P, nm: &str,
         if !statik { args.insert(0, "self".into()) }
         p.nl();
         let nm2 = if is_ctor { "init" } else { &m };
-        body.push(fn_obj(nm2, args, defs, star, suite(p)?));
+        // `static m()` → `@staticmethod` → `obj.m(5)` sans self.
+        body.push(fn_obj(nm2, args, defs, star, suite(p)?,
+            if statik { vec![name("staticmethod")] } else { vec![] }));
     }
     Ok(obj(
         "Class",

@@ -54,4 +54,7 @@ pub struct Compiled {
     /// rewritten, and unarmed outside `home` (different caps).
     pub ic_gen: Vec<AtomicU64>,
     pub ic_val: Vec<AtomicU64>,
+    /// Classe DÉFINISSANTE (méthodes) → curseur `super()` poussé
+    /// à l'entrée de la frame (`Ck::Push`), `None` sinon.
+    pub fclass: Option<u32>,
 }

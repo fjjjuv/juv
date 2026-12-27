@@ -91,6 +91,7 @@ pub fn compile(ctx: &Ctx, i: u32, home: &Env) -> Option<Compiled> {
         home: home.clone(),
         ic_gen: (0..n_names).map(|_| std::sync::atomic::AtomicU64::new(0)).collect(),
         ic_val: (0..n_names).map(|_| std::sync::atomic::AtomicU64::new(0)).collect(),
+        fclass: ctx.rt.fn_class_of(i),
     })
 }
 

@@ -36,7 +36,12 @@ pub(super) fn call(
     // nom-interceptions sautée (foreign/hof/capable/shm/…).
     if let Some(&Value::Builtin(nm)) = fr.v.get(fpos) {
         // `len(o)`/`int(o)`/… sur Object → dunders (`builtin`).
-        if let Some(v) = crate::dunder2::builtin(ctx, env, nm, &fr.v[fpos + 1..], line)? {
+        // `slf` = slot 0 de la frame courante (arg `self` des
+        // méthodes compilées — `super()` le consulte).
+        let slf = fr.v.get(fr.base).cloned();
+        if let Some(v) =
+            crate::dunder2::builtin(ctx, env, nm, &fr.v[fpos + 1..], line, slf)?
+        {
             fr.v.truncate(fpos);
             fr.push(v);
             return Ok(Ck::Done);

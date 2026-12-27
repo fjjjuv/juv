@@ -100,7 +100,9 @@ pub(crate) fn call(
                 }
                 _ => {}
             }
-            if let Some(v) = crate::dunder2::builtin(ctx, env, name, &args, line)? {
+            if let Some(v) =
+                crate::dunder2::builtin(ctx, env, name, &args, line, None)?
+            {
                 return Ok(v);
             }
             call_builtin(name, &args).map_err(|m| EvalError::new(m, line))

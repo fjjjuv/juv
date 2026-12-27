@@ -79,6 +79,7 @@ pub(crate) fn run_at(
                         &mut fr, cur, cenv.clone().into_owned(),
                         pc + 1, fpos, c2,
                     );
+                    crate::dunder3::push_super(c2.fclass);
                     cur = c2;
                     cenv = std::borrow::Cow::Owned(fe);
                     pc = 0;
@@ -92,11 +93,15 @@ pub(crate) fn run_at(
                         if frames.0.is_empty() {
                             return Ok(x);
                         }
+                        crate::dunder3::pop_super();
                         let f = frames.ret(&mut fr, x).unwrap();
                         (cur, cenv, pc) = (f.0, f.1, f.2);
                         continue;
                     }
-                    crate::vmtc::Tc::Tail(c2, fe) => tail = Some((c2, fe)),
+                    crate::vmtc::Tc::Tail(c2, fe) => {
+                        crate::dunder3::swap_super(c2.fclass);
+                        tail = Some((c2, fe));
+                    }
                 }
             }
             Instr::Ret => {
@@ -104,6 +109,7 @@ pub(crate) fn run_at(
                 if frames.0.is_empty() {
                     return Ok(x);
                 }
+                crate::dunder3::pop_super();
                 let f = frames.ret(&mut fr, x).unwrap();
                 (cur, cenv, pc) = (f.0, f.1, f.2);
                 continue;

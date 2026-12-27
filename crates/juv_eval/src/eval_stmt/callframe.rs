@@ -99,6 +99,9 @@ pub(crate) fn call_func_in(
     // Garde anti stack-overflow : profondeur d'appels bornée.
     // Thread-local counter → correct under parallel eval too.
     let _guard = DepthGuard::enter(line)?;
+    // Curseur `super()` : la classe DÉFINISSANTE de la méthode
+    // (None pour les fns ordinaires) — dépilé par le guard.
+    let _sg = crate::dunder3::SuperGuard::enter(ctx.rt.fn_class_of(i));
     // Trampoline TCO mutuelle : `return f(args)` → `TC` → reboucle
     // HERE on the target — constant Rust stack (f↔g included).
     let mut cur = crate::error::TC { i, home, skey, args };
@@ -108,6 +111,8 @@ pub(crate) fn call_func_in(
         match frame(ctx, env, &cur, &cur_named, line, &isig)? {
             Step::Done(v) => return Ok(v),
             Step::Hop(t) => {
+                // TCO : même frame, nouvelle cible → swap du curseur.
+                crate::dunder3::swap_super(ctx.rt.fn_class_of(t.i));
                 isig =
                     t.args.iter().map(sig_name).collect::<Vec<_>>().join(",");
                 cur_named = Vec::new();

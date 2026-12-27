@@ -56,6 +56,10 @@ pub fn call_method_named(
     let f = class_member(ctx, class, name).ok_or_else(|| {
         EvalError::new(format!("méthode '{name}' inconnue"), line)
     })?;
+    // `@staticmethod` — pas d'injection de `self`.
+    if ctx.rt.fn_index_of_val(&f).is_some_and(|i| ctx.rt.is_static(i)) {
+        return call_fn_named(ctx, env, f, args, named, line);
+    }
     let mut all = Vec::with_capacity(args.len() + 1);
     all.push(Value::Object(obj_idx));
     all.extend(args);

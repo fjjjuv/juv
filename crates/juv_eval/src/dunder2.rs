@@ -4,6 +4,7 @@
 use crate::dunder::{binop_or, call};
 use crate::env::Env;
 use crate::error::EvalError;
+use crate::vm::err;
 use crate::eval_expr::Ctx;
 use crate::eval_stmt::call_fn_named;
 use crate::value::Value;
@@ -13,13 +14,31 @@ use juv_syntax::BinOp;
 /// `len/int/float/abs/list/set` sur Object → dunder (`list`/`set`
 /// consomment le rendu de `iter` via le builtin standard).
 /// `str`/`print` passent déjà par `display_value` → dunder `str`.
+/// `slf` = slot `self` du frame VM (interpréteur : `None`).
 pub(crate) fn builtin(
     ctx: &Ctx,
     env: &Env,
     name: &str,
     args: &[Value],
     line: u32,
+    slf: Option<Value>,
 ) -> Result<Option<Value>, EvalError> {
+    if name == "super" {
+        return crate::dunder3::sup(ctx, env, args, line, slf);
+    }
+    if name == "staticmethod" {
+        // Décorateur : marque le fn index → `o.m()` n'injecte pas
+        // `self` (voir `member::call_method_named`).
+        let Some(f) = args.first() else { return Ok(None) };
+        let Some(i) = ctx.rt.fn_index_of_val(f) else {
+            return Err(err(
+                juv_rt::terr!("staticmethod expects a function", "staticmethod attend une fonction"),
+                line,
+            ));
+        };
+        ctx.rt.mark_static(i);
+        return Ok(Some(f.clone()));
+    }
     let m = match name {
         "len" | "int" | "float" | "abs" => name,
         "list" | "set" => "iter",

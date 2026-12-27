@@ -17,10 +17,7 @@ pub(crate) fn attr_val(
             .and_then(|m| m.get(name))
             .ok_or_else(|| err(&juv_rt::terr!("module has no member '{name}'", "module sans membre '{name}'"), line)),
         Value::Object(i) => crate::eval_class::obj_member(ctx, i, name, line),
-        Value::Class(i) => ctx
-            .rt
-            .class_env(i)
-            .and_then(|c| c.get_local(name))
+        Value::Class(i) => crate::eval_class::class_member(ctx, i, name)
             .ok_or_else(|| err(&juv_rt::terr!("class has no member '{name}'", "classe sans membre '{name}'"), line)),
         other => crate::fobj::attr_get(&other, name, line).unwrap_or_else(|| {
             Err(err(
