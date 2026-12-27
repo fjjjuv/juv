@@ -124,9 +124,13 @@ pub(super) fn stmt(j: &Json, d: usize, out: &mut Vec<String>) -> Result<(), Stri
             let k = if tag(j) == "Raise" { "v" } else { "test" };
             let v = get(j, k).unwrap();
             // `raise ValueError("bad")` → `raise "bad"` — les
-            // classes d'exception n'existent pas en juv (B33).
+            // classes d'exception n'existent pas en juv (B33) ;
+            // sauf sentinelles internes `_Lb_*/_Lc_*` (labels JS,
+            // réels objets catchés par `except _Lx:`).
             if tag(j) == "Raise" && tag(v) == "Call"
                 && tag(get(v, "f").unwrap()) == "Name"
+                && !s(get(v, "f").unwrap(), "id")
+                    .starts_with("_L")
             {
                 let en = s(get(v, "f").unwrap(), "id");
                 let a = arr(v, "a");
