@@ -169,10 +169,14 @@ pub fn expr(j: &Json) -> Result<String, String> {
             expr(get(j, "o").unwrap())?
         ),
         "FStr" => super::pyexpr3::fstr(j)?,
+        // `k = v` (arg nommé, R `f(a, k=v)`) — pas de kwargs juv (B31).
+        "Pair" => return Err(juv_rt::terr!(
+            "named argument (k = v) not supported (v0)",
+            "argument nommé (k = v) non supporté (v0)")),
         k => match super::pyexpr2::expr_ex(k, j)? {
             Some(e) => e,
             None => {
-                return Err(juv_rt::terr!("unsupported Python expr: {k} — {j:?}", "expr Python non supportée : {k} — {j:?}"))
+                return Err(juv_rt::terr!("unsupported Python expr: {k}", "expr Python non supportée : {k}"))
             }
         },
     })
