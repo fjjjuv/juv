@@ -27,6 +27,29 @@ pub fn atom(p: &mut P) -> Result<Json, String> {
                 p.i += 1;
                 return super::jlpe4::postfix(p, obj("Const", &[("v", Json::Null)]));
             }
+            // `(k=v, …)` — tuple nommé Julia → `Dict` (B18).
+            if let T::Id(_) = p.peek() {
+                if matches!(p.t.get(p.i + 1), Some(T::Op("="))) {
+                    let (mut ks, mut vs) = (vec![], vec![]);
+                    loop {
+                        let T::Id(k) = p.bump() else {
+                            return Err(juv_rt::terr!("named tuple key expected", "clé de tuple nommé attendue"));
+                        };
+                        p.nl();
+                        p.op("=")?;
+                        p.nl();
+                        ks.push(obj("Const", &[("v", Json::Str(k))]));
+                        vs.push(super::jlpe::expr(p, 0)?);
+                        p.nl();
+                        if !p.at_op(",") { break; }
+                        p.i += 1;
+                        p.nl();
+                    }
+                    p.p(b')')?;
+                    return super::jlpe4::postfix(p, obj("Dict",
+                        &[("ks", Json::Arr(ks)), ("vs", Json::Arr(vs))]));
+                }
+            }
             let e = super::jlpe::expr(p, 0)?;
             if p.at_op(",") {
                 let mut es = vec![e];
