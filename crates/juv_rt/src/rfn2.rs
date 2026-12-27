@@ -68,3 +68,40 @@ pub(crate) fn fmt_args(args: &[RtValue]) -> Result<String, String> {
         }
     }
     Ok(out)}
+
+/// `jfmt(v, spec[, conv])` — impl du builtin (bras déplacé
+/// de `rfn::call`, règle 150) ; `conv` = `r`/`s`/`a`.
+pub(crate) fn jfmt(args: &[RtValue]) -> Result<RtValue, String> {
+    match args {
+        [v, RtValue::Str(spec)] => {
+            crate::rfmt::apply_spec(v, spec).map(RtValue::Str)
+        }
+        [v, RtValue::Str(spec), RtValue::Str(conv)]
+            if conv.is_empty() =>
+        {
+            crate::rfmt::apply_spec(v, spec).map(RtValue::Str)
+        }
+        [v, RtValue::Str(spec), RtValue::Str(conv)] => {
+            let s = match conv.as_str() {
+                "r" => repr_of(v),
+                "a" => repr_of(v).chars().flat_map(|c| {
+                    if c.is_ascii() { vec![c] } else {
+                        c.escape_unicode().collect()
+                    }
+                }).collect(),
+                _ => v.to_string(),
+            };
+            crate::rfmt::apply_spec(&RtValue::Str(s), spec)
+                .map(RtValue::Str)
+        }
+        _ => Err(crate::terr!("jfmt expects (v, spec[, conv])", "jfmt attend (v, spec[, conv])")),
+    }
+}
+
+/// `repr(v)` — `!r` f-string : strings entre quotes, reste tel quel.
+fn repr_of(v: &RtValue) -> String {
+    match v {
+        RtValue::Str(s) => format!("{s:?}"),
+        _ => v.to_string(),
+    }
+}

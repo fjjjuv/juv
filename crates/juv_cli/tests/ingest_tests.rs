@@ -62,7 +62,7 @@ fn maison_exprs_stmts() {
         "if (x > 0):",
         "elif (x == 0):",
         "for i, j in items:",
-        "with open(\"f\") as fh:",
+        "with read_file(\"f\") as fh:",
     ] {
         assert!(out.contains(want), "missing `{want}` in:\n{out}");
     }

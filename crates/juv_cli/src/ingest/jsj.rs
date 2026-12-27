@@ -115,39 +115,5 @@ impl P {
     pub fn kw(&self, s: &str) -> bool {
         matches!(self.peek(), T::Id(x) if x == s)
     }
-    pub fn at_op(&self, s: &str) -> bool {
-        matches!(self.peek(), T::Op(x) if *x == s)
-    }
-    pub fn op(&mut self, s: &str) -> Result<(), String> {
-        if self.at_op(s) {
-            self.i += 1;
-            Ok(())
-        } else {
-            Err(juv_rt::terr!("'{s}' expected (got {:?})", "'{s}' attendu (vu {:?})", self.peek()))
-        }
-    }
-    pub fn at_p(&self, c: u8) -> bool {
-        matches!(self.peek(), T::P(x) if *x == c)
-    }
-    pub fn p(&mut self, c: u8) -> Result<(), String> {
-        if self.at_p(c) {
-            self.i += 1;
-            Ok(())
-        } else {
-            Err(juv_rt::terr!("'{}' expected (got {:?})", "'{}' attendu (vu {:?})", c as char, self.peek()))
-        }
-    }
-    /// `(` or `[` in expression position: inner `Nl`s
-    /// become invisible until the close.
-    pub fn open(&mut self, c: u8) -> Result<(), String> {
-        self.p(c)?;
-        self.dp += 1;
-        self.nl();
-        Ok(())
-    }
-    pub fn close(&mut self, c: u8) -> Result<(), String> {
-        self.nl();
-        self.dp -= 1;
-        self.p(c)
-    }
+    // `at_op`/`op`/`at_p`/`p`/`open`/`close` : `jsj3.rs`.
 }

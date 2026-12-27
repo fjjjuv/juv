@@ -6,6 +6,8 @@ use super::jsj::{assign, aug, bin, call, cmp, jadd2, jn, js, name, obj, P};
 use super::jsl::T;
 use juv_eval::json_parse::Json;
 
+pub use super::jsj3::{boundary, semi, skip_line};
+
 impl P {
     /// Nl before an operator that can't start an
     /// expression → skip it (explicit line continuation).
@@ -114,36 +116,4 @@ fn unget2(t: &Json) -> Option<(Json, Json)> {
     Some((g(0), g(1)))
 }
 
-/// Skips to end of line (non-declaration import/export).
-pub fn skip_line(p: &mut P) {
-    while !matches!(p.peek(), T::Nl | T::Eof | T::P(b'}')) {
-        p.i += 1;
-    }
-}
-
-/// `Nl`/empty `;` between statements (`file`/`suite`/case body).
-pub fn semi(p: &mut P) {
-    p.nl();
-    while p.at_op(";") {
-        p.i += 1;
-        p.nl();
-    }
-}
-
-/// `;` or line break required between statements (called after
-/// each `stmt`) — also accepts an `Nl` eaten on the surface by
-/// `nl()` (`saw_nl`), then consumes it.
-pub fn boundary(p: &mut P) -> Result<(), String> {
-    // `}` backwards: a compound (if/for/fn) ends itself,
-    // `} stmt` on the same line is valid JS (ASI).
-    let closed = p.i > 0 && matches!(p.t.get(p.i - 1), Some(T::P(b'}')));
-    let ok = closed
-        || p.saw_nl
-        || matches!(p.peek(), T::Nl | T::Eof | T::P(b'}') | T::Op(";"));
-    p.saw_nl = false;
-    if ok {
-        Ok(())
-    } else {
-        Err(juv_rt::terr!("end of statement expected, got {:?}", "fin de statement attendue, vu {:?}", p.peek()))
-    }
-}
+// `skip_line`/`semi`/`boundary` : `jsj3.rs` (réexportés ci-dessus).

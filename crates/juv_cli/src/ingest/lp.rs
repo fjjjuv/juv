@@ -6,6 +6,8 @@
 use super::jsl::T;
 use super::ll::lex;
 use juv_eval::json_parse::Json;
+mod lp2;
+pub(crate) use lp2::block;
 
 pub struct P {
     pub t: Vec<T>,
@@ -89,18 +91,6 @@ pub fn file(src: &str) -> Result<Json, String> {
     // Définitions hissées (`function` anonymes) en tête.
     p.defs.extend(body);
     Ok(super::jsj::obj("Module", &[("body", Json::Arr(p.defs))]))
-}
-
-/// Stmts until `end`/`else`/`elseif`/`until`/eof (not consumed).
-pub(super) fn block(p: &mut P) -> Result<Vec<Json>, String> {
-    let mut body = vec![];
-    loop {
-        p.semi();
-        if p.at_end() {
-            return Ok(body);
-        }
-        body.extend(stmt(p)?);
-    }
 }
 
 /// Un statement → 0..n stmts Json.

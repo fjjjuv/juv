@@ -7,30 +7,8 @@ use super::jsj::*;
 use super::elp::P;
 use juv_eval::json_parse::Json;
 
-/// Plus grand `&N` (`Name(_aN)`) dans `e` — 0 sinon (capture `&`).
-pub(super) fn max_cap(j: &Json) -> usize {
-    let self_n = match j {
-        Json::Obj(o)
-            if matches!(o.get("t"), Some(Json::Str(t)) if t == "Name") =>
-        {
-            o.get("id")
-                .and_then(|i| match i {
-                    Json::Str(s) => s
-                        .strip_prefix("_a")
-                        .and_then(|d| d.parse::<usize>().ok()),
-                    _ => None,
-                })
-                .unwrap_or(0)
-        }
-        _ => 0,
-    };
-    let kids = match j {
-        Json::Obj(o) => o.values().map(max_cap).max().unwrap_or(0),
-        Json::Arr(a) => a.iter().map(max_cap).max().unwrap_or(0),
-        _ => 0,
-    };
-    self_n.max(kids)
-}
+mod elpe42;
+pub(super) use elpe42::{max_cap, name_of};
 
 /// Call argument: `k: v` → `Pair` node; else expr.
 pub fn arg(p: &mut P) -> Result<Json, String> {
@@ -45,15 +23,6 @@ pub fn arg(p: &mut P) -> Result<Json, String> {
         }
     }
     super::elpe::expr(p, 0)
-}
-
-/// Call name: direct `Name` (`M.f` already fused into atom).
-pub fn name_of(e: &Json) -> String {
-    use super::pyexpr::{s, tag};
-    if tag(e) == "Name" {
-        return s(e, "id").to_string();
-    }
-    "_call".into()
 }
 
 /// `f(args)` — `e` = callee (Name `M.f`, `jget`, lambda…).

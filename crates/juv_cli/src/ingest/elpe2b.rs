@@ -6,6 +6,8 @@ use super::jsj::*;
 use super::jsl::T;
 use super::elp::P;
 use juv_eval::json_parse::Json;
+mod elpe2b2;
+pub use elpe2b2::interp;
 
 /// `[a, b]` / `[k: v]` keyword → Dict ; `[h | t]` → `[h] ++ t`.
 pub fn list_or_kw(p: &mut P) -> Result<Json, String> {
@@ -109,42 +111,4 @@ pub fn map_lit(p: &mut P) -> Result<Json, String> {
         vs.push(st);
     }
     Ok(obj("Dict", &[("ks", Json::Arr(ks)), ("vs", Json::Arr(vs))]))
-}
-
-/// `"...#{e}…"` → concat `str(a)+str(e)+str(b)` ; `mods` = noms
-/// de `defmodule` vus (`M.f` → `f`, propagé au sous-parseur).
-pub fn interp(s: &str, mods: &[String]) -> Result<Json, String> {
-    if !s.contains("#{") {
-        return Ok(obj("Const", &[("v", Json::Str(s.into()))]));
-    }
-    let mut parts: Vec<Json> = vec![];
-    let mut rest = s;
-    while let Some(k) = rest.find("#{") {
-        if k > 0 {
-            parts.push(obj("Const",
-                &[("v", Json::Str(rest[..k].into()))]));
-        }
-        rest = &rest[k + 2..];
-        let Some(e) = rest.find('}') else {
-            return Err(juv_rt::terr!("`#{{…}}` unclosed", "`#{{…}}` non fermé"));
-        };
-        let inner = &rest[..e];
-        let mut q = super::elp::P {
-            t: super::elx::lex(inner)?,
-            i: 0,
-            mods: mods.to_vec(),
-        };
-        parts.push(call(name("str"),
-            vec![super::elpe::expr(&mut q, 0)?]));
-        rest = &rest[e + 1..];
-    }
-    if !rest.is_empty() {
-        parts.push(obj("Const", &[("v", Json::Str(rest.into()))]));
-    }
-    let mut it = parts.into_iter();
-    let mut e = call(name("str"), vec![it.next().unwrap_or(Json::Null)]);
-    for x in it {
-        e = bin(e, "Add", call(name("str"), vec![x]));
-    }
-    Ok(e)
 }

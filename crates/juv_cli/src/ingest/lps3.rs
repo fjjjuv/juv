@@ -32,7 +32,7 @@ fn setter(tg: &Json, v: Json) -> Result<Json, String> {
 /// `a = e` / `a, b = e, …` / `f(…)` call or expr statement.
 /// Missing values → `none` (Lua rule: `a, b = 1` → b=nil).
 pub fn assign_or_call(p: &mut P) -> Result<Vec<Json>, String> {
-    let tg = super::lpe::suffixed(p)?;
+    let tg = super::lpe3::suffixed(p)?;
     let sett = matches!(super::pyexpr::tag(&tg), "Name")
         || (super::pyexpr::tag(&tg) == "Call"
             && matches!(super::pyexpr::s(
@@ -44,7 +44,7 @@ pub fn assign_or_call(p: &mut P) -> Result<Vec<Json>, String> {
     let mut tgs = vec![tg];
     while p.at_op(",") {
         p.i += 1;
-        let t = super::lpe::suffixed(p)?;
+        let t = super::lpe3::suffixed(p)?;
         setter(&t, Json::Null)?; // validates the target
         tgs.push(t);
     }

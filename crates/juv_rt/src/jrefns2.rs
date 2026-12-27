@@ -117,3 +117,10 @@ pub fn jsplit(a: &[RtValue]) -> Result<RtValue, String> {
     }
     Ok(list(vec![st(s.iter().collect())]))
 }
+
+pub fn search(a: &[RtValue]) -> Result<RtValue, String> {
+    let s = s_of(arg(a, 0, "s.search(re)")?);
+    let (re, _) = re_of(arg(a, 1, "s.search(re)")?)?;
+    Ok(RtValue::Int(
+        jrem::exec(&re, &s, 0).map(|o| o.start as i64).unwrap_or(-1)))
+}

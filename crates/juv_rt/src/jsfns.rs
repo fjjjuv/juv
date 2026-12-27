@@ -10,7 +10,7 @@ pub fn call_js(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
         "jstype" => jstype(args), "jnum" => jnum(args),
         "jint" => jint(args), "jpint" => jpint(args),
         "jradix" => jradix(args), "jfixed" => jfixed(args),
-        "jrep1" => jrep1(args),
+        "jrep1" => crate::jsfns2::jrep1(args),
         "jmath" => crate::jmath::jmath(args),
         // `require("m")` non traduisible (npm/local) — erreur claire.
         "jrequire_err" => Err(crate::terr!(
@@ -137,15 +137,4 @@ fn jfixed(args: &[RtValue]) -> Result<RtValue, String> {
         _ => return Err(crate::terr!("toFixed expects a number", "toFixed attend un nombre")),
     };
     Ok(RtValue::Str(format!("{x:.n$}")))
-}
-
-/// `jrep1(s, from, to)` — JS `str.replace`: **1st** occurrence
-/// only (Juv `replace` replaces all = `replaceAll`).
-fn jrep1(args: &[RtValue]) -> Result<RtValue, String> {
-    match args {
-        [RtValue::Str(s), RtValue::Str(from), RtValue::Str(to)] => {
-            Ok(RtValue::Str(s.replacen(from.as_str(), to, 1)))
-        }
-        _ => Err(crate::terr!("replace expects (str, from, to)", "replace attend (str, de, vers)")),
-    }
 }

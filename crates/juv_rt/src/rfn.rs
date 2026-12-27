@@ -31,30 +31,7 @@ pub fn call(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
         "rformat" => crate::rfn2::fmt_args(args).map(RtValue::Str),
         // `jfmt(v, spec[, conv])` — cible des `f"{x:spec}"`/`{x!r}`
         // (juv_syntax desugar) ; `conv` = `r`/`s`/`a`.
-        "jfmt" => match args {
-            [v, RtValue::Str(spec)] => {
-                crate::rfmt::apply_spec(v, spec).map(RtValue::Str)
-            }
-            [v, RtValue::Str(spec), RtValue::Str(conv)]
-                if conv.is_empty() =>
-            {
-                crate::rfmt::apply_spec(v, spec).map(RtValue::Str)
-            }
-            [v, RtValue::Str(spec), RtValue::Str(conv)] => {
-                let s = match conv.as_str() {
-                    "r" => repr_of(v),
-                    "a" => repr_of(v).chars().flat_map(|c| {
-                        if c.is_ascii() { vec![c] } else {
-                            c.escape_unicode().collect()
-                        }
-                    }).collect(),
-                    _ => v.to_string(),
-                };
-                crate::rfmt::apply_spec(&RtValue::Str(s), spec)
-                    .map(RtValue::Str)
-            }
-            _ => Err(crate::terr!("jfmt expects (v, spec[, conv])", "jfmt attend (v, spec[, conv])")),
-        },
+        "jfmt" => crate::rfn2::jfmt(args),
         "rassert" => match args {
             [c, ..] if c.truthy() => Ok(RtValue::None),
             [_, m, ..] => Err(format!("assertion : {m}")),
@@ -160,13 +137,5 @@ pub fn call(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
             _ => Err(crate::terr!("rparse expects 1 arg", "rparse attend 1 arg")),
         },
         _ => Err(crate::terr!("unknown Rust builtin: {name}", "builtin Rust inconnu : {name}")),
-    }
-}
-
-/// `repr(v)` — `!r` f-string : strings entre quotes, reste tel quel.
-fn repr_of(v: &RtValue) -> String {
-    match v {
-        RtValue::Str(s) => format!("{s:?}"),
-        _ => v.to_string(),
     }
 }

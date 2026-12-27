@@ -20,7 +20,7 @@ pub(crate) fn ew(a: &RtValue, b: &RtValue, mul: bool) -> Option<RtValue> {
     if let Some(v) = ew_i32(a, b, mul, &sa) {
         return Some(v);
     }
-    let f = super::tensns::hooks()?.0;
+    let f = super::tenshook::hooks()?.0;
     let (fa, fb) = (tx::flat(a)?, tx::flat(b)?);
     if fa.len() != sa.iter().product::<usize>() || fa.len() != fb.len()
         || fa.is_empty()
@@ -35,7 +35,7 @@ pub(crate) fn ew(a: &RtValue, b: &RtValue, mul: bool) -> Option<RtValue> {
 /// `Float` via `build_v`: **`type()` parity with the CPU stage**
 /// (CPU `ew` always returns Floats).
 fn ew_i32(a: &RtValue, b: &RtValue, mul: bool, sa: &[usize]) -> Option<RtValue> {
-    let f = super::tensns::hooks()?.5;
+    let f = super::tenshook::hooks()?.5;
     let (fa, fb) = (crate::tensi32::flat_i32(a)?, crate::tensi32::flat_i32(b)?);
     if fa.len() != sa.iter().product::<usize>() || fa.len() != fb.len()
         || fa.is_empty()
@@ -48,7 +48,7 @@ fn ew_i32(a: &RtValue, b: &RtValue, mul: bool, sa: &[usize]) -> Option<RtValue> 
 
 /// 2-D×2-D matmul (and 1-D = 1×K·K×1) via the `mm` hook.
 pub(crate) fn dot(a: &RtValue, b: &RtValue) -> Option<RtValue> {
-    let f = super::tensns::hooks()?.3;
+    let f = super::tenshook::hooks()?.3;
     let (sa, sb) = (tx::shape(a), tx::shape(b));
     let (m, k, n) = match (sa.len(), sb.len()) {
         (2, 2) if sa[1] == sb[0] => (sa[0], sa[1], sb[1]),
@@ -68,7 +68,7 @@ pub(crate) fn dot(a: &RtValue, b: &RtValue) -> Option<RtValue> {
 
 /// `Σ t` via the multi-pass GPU reduction (`red`).
 pub(crate) fn red(a: &RtValue) -> Option<f64> {
-    let f = super::tensns::hooks()?.4;
+    let f = super::tenshook::hooks()?.4;
     let RtValue::List(_) = a else {
         return None;
     };
@@ -89,7 +89,7 @@ pub(crate) fn ew32(a: &RtValue, b: &RtValue, mul: bool) -> Option<RtValue> {
     if sa != sb || sa.is_empty() {
         return None;
     }
-    let f = super::tensns::hooks()?.6;
+    let f = super::tenshook::hooks()?.6;
     let (fa, fb) = (tx::flat(a)?, tx::flat(b)?);
     if fa.len() != sa.iter().product::<usize>() || fa.len() != fb.len()
         || fa.is_empty()
@@ -106,7 +106,7 @@ pub(crate) fn ew32(a: &RtValue, b: &RtValue, mul: bool) -> Option<RtValue> {
 
 /// `Σ t` f32 opt-in (`red f32`) — sortie f64 (parité CPU `sum32`).
 pub(crate) fn red32(a: &RtValue) -> Option<f64> {
-    let f = super::tensns::hooks()?.7;
+    let f = super::tenshook::hooks()?.7;
     let RtValue::List(_) = a else {
         return None;
     };
