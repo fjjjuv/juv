@@ -83,13 +83,24 @@ fn parse_spec(spec: &str) -> Result<Spec, String> {
 
 /// `format(x, spec)` — corps signé puis padding.
 pub(crate) fn apply_spec(v: &RtValue, spec: &str) -> Result<String, String> {
+    apply_as(v, spec, false)
+}
+
+/// `rformat` variante : `{:.N}` sur un float = N décimales
+/// (sémantique Rust `format!`) — sans type, précision fixe ;
+/// f-strings/jfmt gardent `g` (Python, chiffres significatifs).
+pub(crate) fn apply_spec_rust(v: &RtValue, spec: &str) -> Result<String, String> {
+    apply_as(v, spec, true)
+}
+
+fn apply_as(v: &RtValue, spec: &str, rust_fmt: bool) -> Result<String, String> {
     let sp = parse_spec(spec)?;
     let bad =
         || crate::terr!("invalid format spec `{spec}`", "spec de format `{spec}` invalide");
     // Corps (sans signe ni padding).
     let (mut body, numeric) = match (v, sp.ty) {
         (RtValue::Int(n), t) => super::rfmt2::int_body(*n, t, &sp)?,
-        (RtValue::Float(x), t) => super::rfmt2::flt_body(*x, t, &sp)?,
+        (RtValue::Float(x), t) => super::rfmt2::flt_body(*x, t, &sp, rust_fmt)?,
         (_, None) | (_, Some('s')) => {
             let mut s = v.to_string();
             if let Some(p) = sp.prec {
@@ -117,32 +128,5 @@ pub(crate) fn apply_spec(v: &RtValue, spec: &str) -> Result<String, String> {
         let b = body.trim_start_matches('-');
         body = format!("{sgn}{b}");
     }
-    Ok(pad(&body, &sp, numeric))
-}
-
-fn pad(s: &str, sp: &Spec, numeric: bool) -> String {
-    let w = s.chars().count();
-    if w >= sp.width {
-        return s.to_string();
-    }
-    let n = sp.width - w;
-    match sp.align {
-        '<' => format!("{s}{}", sp.fill.to_string().repeat(n)),
-        '^' => {
-            let (l, r) = (n / 2, n - n / 2);
-            format!("{}{s}{}", sp.fill.to_string().repeat(l),
-                sp.fill.to_string().repeat(r))
-        }
-        '=' if numeric => {
-            let (sgn, b) = s.split_at(if s.starts_with('-')
-                || s.starts_with('+') || s.starts_with(' ')
-            {
-                1
-            } else {
-                0
-            });
-            format!("{sgn}{}{b}", sp.fill.to_string().repeat(n))
-        }
-        _ => format!("{}{s}", sp.fill.to_string().repeat(n)),
-    }
+    Ok(super::rfmt2::pad(&body, &sp, numeric))
 }
