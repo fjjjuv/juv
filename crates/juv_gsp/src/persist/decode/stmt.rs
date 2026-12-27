@@ -71,6 +71,7 @@ pub(super) fn kind(f: &[&str]) -> NodeKind {
             mutable: fld(2) == "true",
             value: num(3),
         },
+        "DEL" => Del { targets: unids(fld(1)) },
         "SEQ" => Seq { body: unids(fld(1)) },
         "EXPR" => ExprStmt(num(1)),
         "BRK" => Break,

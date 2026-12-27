@@ -2,7 +2,7 @@
 //! Blocks rely on INDENT/DEDENT.
 
 use super::expr::{parse_expr, parse_expr_or_tuple};
-use super::stmt_assign::{parse_assign, parse_expr_stmt};
+use super::stmt_assign::{parse_assign, parse_expr_stmt, parse_unpack};
 use super::stmt_kw::*;
 use super::stmt_kw2::*;
 use super::stmt_kw3::*;
@@ -134,21 +134,14 @@ fn parse_stmt(p: &mut Parser) -> Result<Stmt, SyntaxError> {
             parse_assign(p, false)?
         }
         TokenKind::Ident(_) if matches!(p.peek_n(1), TokenKind::Comma) => {
-            // `a, b = v` — unpacking (swap: `a, b = b, a`)
-            let name = match p.bump() {
-                TokenKind::Ident(n) => n,
-                _ => unreachable!(),
-            };
-            let mut names = vec![name];
-            while p.eat(&TokenKind::Comma) {
-                match p.bump() {
-                    TokenKind::Ident(n) => names.push(n),
-                    _ => return Err(p.err("expected identifier")),
-                }
-            }
-            p.expect(&TokenKind::Assign)?;
-            // `a, b = b, a` — the RHS is a tuple (list sugar)
-            StmtKind::Unpack { names, value: parse_expr_or_tuple(p)? }
+            parse_unpack(p)?
+        }
+        // `del x` / `del d[k]` — contextual (a `del(...)` call
+        // stays a normal expression statement).
+        TokenKind::Ident(n)
+            if n == "del" && !matches!(p.peek_n(1), TokenKind::LParen) =>
+        {
+            super::stmt_kw4::parse_del(p)?
         }
         _ => parse_expr_stmt(p, sp)?,
     };

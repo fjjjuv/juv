@@ -11,6 +11,7 @@ mod binio;
 mod codec;
 mod decode;
 mod encode;
+mod encode2;
 
 pub use bindec::load_bin;
 pub use binenc::{save_bin, to_bytes};

@@ -135,4 +135,7 @@ pub enum NodeKind {
     /// `foreign "lib": struct Name(f: ty, …)` — C struct layout
     /// (`i64*` pointer FFI; fields = (name, ty) in declared order).
     ForeignStruct { lib: String, name: String, fields: Vec<(String, String)> },
+    /// `del x` / `del d[k]` — unbinds a name or removes a
+    /// container slot. Targets: `Ident` or `Index` nodes.
+    Del { targets: Vec<NodeId> },
 }

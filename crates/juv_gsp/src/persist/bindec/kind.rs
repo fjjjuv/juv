@@ -90,6 +90,7 @@ pub(super) fn decode_kind(s: &mut R) -> NodeKind {
         57 => Requires(s.ids()),
         58 => Ensures(s.ids()),
         59 => State(s.ids()),
+        61 => Del { targets: s.ids() },
         _ => {
             s.bad = true;
             NoneLit

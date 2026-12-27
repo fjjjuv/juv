@@ -8,6 +8,7 @@ use juv_syntax::{BinOp, Module, Stmt, UnOp};
 
 mod expr;
 mod stmt;
+mod stmt2;
 
 use stmt::lower_stmt;
 

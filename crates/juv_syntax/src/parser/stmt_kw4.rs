@@ -120,3 +120,26 @@ fn foreign_decl(
     };
     Ok(StmtKind::Foreign { lib, name, params, ret })
 }
+
+/// `del x` / `del d[k]` — unbinds a name or removes a container
+/// slot; comma-separated targets (name or `obj[i]` only).
+pub(crate) fn parse_del(p: &mut Parser) -> Result<StmtKind, SyntaxError> {
+    p.bump(); // del
+    let mut targets = Vec::new();
+    loop {
+        let e = super::expr::parse_expr(p)?;
+        match e.kind {
+            crate::ast::ExprKind::Ident(_) | crate::ast::ExprKind::Index { .. } => {}
+            _ => {
+                return Err(p.err(
+                    "del: expected a name or a container index (del x, del d[k])",
+                ))
+            }
+        }
+        targets.push(e);
+        if !p.eat(&TokenKind::Comma) {
+            break;
+        }
+    }
+    Ok(StmtKind::Del { targets })
+}

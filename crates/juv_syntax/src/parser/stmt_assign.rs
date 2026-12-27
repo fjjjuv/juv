@@ -95,6 +95,24 @@ pub(crate) fn parse_expr_stmt(
     Ok(StmtKind::Expr(e))
 }
 
+/// `a, b = v` — unpacking (swap: `a, b = b, a`). The RHS is a
+/// tuple (list sugar).
+pub(crate) fn parse_unpack(p: &mut Parser) -> Result<StmtKind, SyntaxError> {
+    let name = match p.bump() {
+        TokenKind::Ident(n) => n,
+        _ => unreachable!(),
+    };
+    let mut names = vec![name];
+    while p.eat(&TokenKind::Comma) {
+        match p.bump() {
+            TokenKind::Ident(n) => names.push(n),
+            _ => return Err(p.err("expected identifier")),
+        }
+    }
+    p.expect(&TokenKind::Assign)?;
+    Ok(StmtKind::Unpack { names, value: parse_expr_or_tuple(p)? })
+}
+
 /// Consumes a compound-assignment token and returns the base op.
 fn eat_aug(p: &mut Parser) -> Option<crate::ast::BinOp> {
     let op = match p.peek() {

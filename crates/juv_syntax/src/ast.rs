@@ -124,6 +124,9 @@ pub enum StmtKind {
     /// `state:` block inside a `def` — bindings persisting across
     /// calls (per-function env, initialized on first call).
     State { body: Vec<Stmt> },
+    /// `del x` / `del d[k]` / `del xs[i]` — removes a binding or
+    /// a container slot (comma-separated targets allowed).
+    Del { targets: Vec<Expr> },
     /// Expression statement (e.g. a `print(x)` call)
     Expr(Expr),
 }

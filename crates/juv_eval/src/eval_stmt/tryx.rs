@@ -122,3 +122,20 @@ pub(crate) fn try_except(
     }
     Ok(None)
 }
+
+/// `raise e` — raises an error (value → message; objects get
+/// their dunder `str` display for a nicer message).
+pub(crate) fn run_raise(
+    ctx: &Ctx,
+    env: &Env,
+    e: NodeId,
+    line: u32,
+) -> Result<Flow, EvalError> {
+    let v = eval_expr(ctx, env, e)?;
+    let mut err = EvalError::raised(v.clone(), line);
+    if matches!(v, Value::Object(_)) {
+        err.msg = display_value(ctx, env, &v, line)
+            .unwrap_or_else(|_| format!("{v}"));
+    }
+    Err(err)
+}

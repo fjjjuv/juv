@@ -10,6 +10,8 @@ use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, RwLock};
 
+mod unset;
+
 /// Global binding generation — bumped on EVERY variable
 /// write (`set`/`assign`, any scope); the VM's `LoadG`
 /// inline caches compare it to invalidate. 64 bits:
