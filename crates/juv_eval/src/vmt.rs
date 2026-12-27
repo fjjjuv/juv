@@ -1,29 +1,15 @@
-//! `Call`/`TCall` arms of the VM loop (`vm.rs`) — target
-//! resolution (`Func`/`Closure(BoundFn)` → compiled fn + its home)
-//! then frame chaining on the shared stack (zero alloc) or
-//! in-place reuse for the tail call (real TCO).
+//! `Call` arm of the VM loop (`vm.rs`) — target
+//! resolution (`Func`/`Closure(BoundFn)` → compiled fn + its home,
+//! `vmtc.rs::tgt`/`tcall` pour le tail call) then frame chaining
+//! on the shared stack (zero alloc).
 
-use crate::closures::ClosureBody;
 use crate::env::Env;
 use crate::error::EvalError;
 use crate::eval_expr::Ctx;
 use crate::eval_stmt::call_fn;
 use crate::value::Value;
 use crate::vm::{compiled, err, Compiled, Fr};
-
-/// `Func(i)`/`Closure(BoundFn i)` → (index fn, env capturé
-/// `cap` = the closure's DEFINITION env — may
-/// différer de `Compiled.home` (def imbriqué appelé ailleurs).
-fn tgt(ctx: &Ctx, v: &[Value], fpos: usize) -> Option<(u32, Option<Env>)> {
-    match v.get(fpos) {
-        Some(&Value::Func(i)) => Some((i, None)),
-        Some(&Value::Closure(ci)) => match ctx.rt.closure_body(ci) {
-            Some((ClosureBody::BoundFn(j), cap)) => Some((j, Some(cap))),
-            _ => None,
-        },
-        _ => None,
-    }
-}
+use crate::vmtc::tgt;
 
 /// Issue de `Call` : `Push` = cible compilée — l'appelant empile
 /// the current frame's state and jumps (flatten call: one
@@ -49,6 +35,12 @@ pub(super) fn call(
     // Pure builtin: args in place (slice — zero alloc),
     // nom-interceptions sautée (foreign/hof/capable/shm/…).
     if let Some(&Value::Builtin(nm)) = fr.v.get(fpos) {
+        // `len(o)`/`int(o)`/… sur Object → dunders (`builtin`).
+        if let Some(v) = crate::dunder2::builtin(ctx, env, nm, &fr.v[fpos + 1..], line)? {
+            fr.v.truncate(fpos);
+            fr.push(v);
+            return Ok(Ck::Done);
+        }
         if crate::vmg::fast_builtin(nm, n, &fr.v[fpos + 1..]) {
             let x = juv_rt::call_builtin(nm, &fr.v[fpos + 1..])
                 .map_err(|m| err(m, line))?;
@@ -94,57 +86,4 @@ pub(super) fn call(
     let f = fr.pop();
     fr.push(call_fn(ctx, env, f, argv, line)?);
     Ok(Ck::Done)
-}
-
-/// `TCall` outcome: `Tail` = frame was reused (code + env
-/// to substitute), `Ret` = slow path — `v` is the current
-/// fn's return value.
-pub(super) enum Tc {
-    Tail(&'static Compiled, Env),
-    Ret(Value),
-}
-
-/// `TCall(n)` — tail call: the frame is REUSED (args → new
-/// locals; `cur`/`cenv` swapped by the caller after the match —
-/// the scrutinee borrows `cur`).
-pub(super) fn tcall(
-    ctx: &Ctx,
-    env: &Env,
-    fr: &mut Fr,
-    n: usize,
-    base: usize,
-    line: u32,
-) -> Result<Tc, EvalError> {
-    let fpos = fr.v.len() - n - 1;
-    if let Some((i, cap)) = tgt(ctx, fr.v, fpos) {
-        // Target in the crystal map → `call_fn` (deopt to honor).
-        let no_crys = !crate::traces::crystal_on()
-            || !crate::traces::crystal_known(&ctx.fns[i as usize].name);
-        let c2 = if no_crys && cap.is_none() {
-            crate::cgen_hot::learn_call(&ctx.fns[i as usize].name, &fr.v[fpos + 1..fpos + 1 + n]);
-            compiled(ctx, i, env).filter(|c2| n <= c2.nslots as usize)
-        } else {
-            None
-        };
-        if let Some(c2) = c2 {
-            let fenv = cap.unwrap_or_else(|| c2.home.clone());
-            // Zero-copy: args are moved in place into
-            // the reused frame's slots (zero alloc).
-            for k in 0..n {
-                fr.v[base + k] =
-                    std::mem::replace(&mut fr.v[fpos + 1 + k], Value::None);
-            }
-            fr.v.truncate(base + n);
-            fr.v.resize(base + c2.nslots as usize, Value::None);
-            fr.top = base + c2.nslots as usize;
-            // Reused frame: the window's registers reset.
-            fr.regs.truncate(base);
-            fr.regs.resize(fr.top, crate::vmty::TSlot::Z);
-            fr.iters.clear();
-            return Ok(Tc::Tail(c2, fenv)); // frame réutilisée
-        }
-    }
-    let argv = fr.drain(n);
-    let f = fr.pop();
-    call_fn(ctx, env, f, argv, line).map(Tc::Ret)
 }

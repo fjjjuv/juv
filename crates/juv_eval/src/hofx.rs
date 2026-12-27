@@ -5,7 +5,7 @@
 use crate::env::Env;
 use crate::error::EvalError;
 use crate::eval_expr::Ctx;
-use crate::eval_stmt::{call_fn, iter_items};
+use crate::eval_stmt::call_fn;
 use crate::value::Value;
 
 /// `Some` if `name` is handled here (called from `call_hof`).
@@ -45,7 +45,7 @@ fn pmap(
     env: &Env,
     line: u32,
 ) -> Result<Value, EvalError> {
-    let items = iter_items(it, line, false)?;
+    let items = crate::dunder::iterate(ctx, env, it, line, false)?;
     let mut jobs = Vec::with_capacity(items.len());
     for v in items {
         let f2 = f.clone();

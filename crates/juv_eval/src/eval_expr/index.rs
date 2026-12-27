@@ -12,6 +12,9 @@ pub(crate) fn eval_index(
 ) -> Result<Value, EvalError> {
     let target = eval_expr(ctx, env, obj)?;
     let idx = eval_expr(ctx, env, index)?;
+    if let Some(v) = crate::dunder::getitem(ctx, env, &target, idx.clone(), line)? {
+        return Ok(v);
+    }
     index_val(target, idx, line)
 }
 

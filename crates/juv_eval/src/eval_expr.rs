@@ -8,7 +8,6 @@
 //! (binary/parallel/cmp/unary), `index.rs` (`o[i]`), `call.rs`
 //! (fn calls + arg unpacking), `method.rs` (attr + method calls).
 
-use crate::binop::apply_binop;
 use crate::env::Env;
 use crate::error::EvalError;
 use crate::eval_stmt::call_fn;
@@ -26,6 +25,7 @@ mod ops;
 pub(crate) use index::index_val;
 pub(crate) use inner::eval_inner;
 pub(crate) use method::{attr_val, method_val};
+pub(crate) use ops::neg;
 
 /// Evaluation context: graph + fn table + frozen
 /// global resolution map (lock-free reads under parallelism).

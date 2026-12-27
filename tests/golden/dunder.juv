@@ -1,0 +1,58 @@
+# Dunder protocols (N31) — builtins + operators routed to
+# object methods: len/contains/getitem/setitem/delitem/iter,
+# add/radd/eq/lt/neg/call + int/str conversions.
+class Vec:
+    def init(self, xs):
+        self.xs = xs
+    def len(self):
+        return len(self.xs)
+    def contains(self, x):
+        return x in self.xs
+    def getitem(self, i):
+        return self.xs[i]
+    def setitem(self, i, v):
+        self.xs[i] = v
+    def delitem(self, i):
+        del self.xs[i]
+    def iter(self):
+        return self.xs
+    def add(self, o):
+        return Vec(self.xs + o.xs)
+    def radd(self, o):
+        return Vec(o + self.xs)
+    def eq(self, o):
+        return self.xs == o.xs
+    def lt(self, o):
+        return len(self.xs) < len(o.xs)
+    def neg(self):
+        return Vec([0 - x for x in self.xs])
+    def call(self, x):
+        return Vec([x] + self.xs)
+    def int(self):
+        return len(self.xs)
+    def str(self):
+        return "Vec!"
+
+v = Vec([1, 2, 3])
+print(len(v))
+print(2 in v)
+print(9 in v)
+print(v[1])
+v[1] = 42
+print(v[1])
+del v[1]
+print(len(v))
+for x in Vec([1, 3]):
+    print(x)
+w = Vec([4, 5])
+print(v + w)
+print([10] + v)
+print(v == Vec([1, 3]))
+print(v != w)
+print(w < v)
+print(-v)
+print(v(9))
+print(int(v))
+print(list(v))
+print(set(v))
+print(str(v))

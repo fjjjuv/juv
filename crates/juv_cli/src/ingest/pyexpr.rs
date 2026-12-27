@@ -81,7 +81,7 @@ pub fn expr(j: &Json) -> Result<String, String> {
         "Call" => super::pyexpr4::call(j)?,
         "Attr" => {
             let v = atom(get(j, "v").unwrap())?;
-            let a = s(j, "a");
+            let a = super::pydunder::name(s(j, "a")).unwrap_or_else(|| s(j, "a"));
             let full = format!("{v}.{a}");
             match full.as_str() {
                 "sys.argv" => "sys_args()".to_string(),

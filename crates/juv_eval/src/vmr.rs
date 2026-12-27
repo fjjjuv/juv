@@ -21,18 +21,18 @@ pub(super) fn misc(
         // Iter/IterP/IterRange/Next/NextG/PopIter — machines `for`.
         op @ (Instr::Iter | Instr::IterP | Instr::IterRange(_)
         | Instr::Next(_, _) | Instr::NextG(_, _) | Instr::PopIter) => {
-            return crate::vmi::iter_arm(op, fr, env, c, line);
+            return crate::vmi::iter_arm(ctx, op, fr, env, c, line);
         }
         // `Interp` — module stmt outside subset → vmg.rs.
         Instr::Interp(id) => crate::vmg::interp(ctx, env, *id, line)?,
         // Unaires → vmops ; fusions peephole (vmx.rs, passe 2) →
         // vmops (same semantics as binop+jump or binop+store).
         op @ (Instr::Neg | Instr::Not | Instr::ToBool | Instr::Dup) => {
-            crate::vmops::unary(op, fr, line)?;
+            crate::vmops::unary(ctx, env, op, fr, line)?;
         }
         op @ (Instr::CmpJ(..) | Instr::CmpJK(..)
         | Instr::SBin2St(..) | Instr::SBinKSt(..)) => {
-            return crate::vmops::fused(op, fr, line);
+            return crate::vmops::fused(ctx, env, op, fr, line);
         }
         Instr::MCall(n, a) => {
             let av = fr.drain(*a as usize);
@@ -41,12 +41,16 @@ pub(super) fn misc(
         }
         Instr::Idx => {
             let (i, o) = (fr.pop(), fr.pop());
-            fr.push(index_val(o, i, line)?);
+            if let Some(v) = crate::dunder::getitem(ctx, env, &o, i.clone(), line)? {
+                fr.push(v);
+            } else {
+                fr.push(index_val(o, i, line)?);
+            }
         }
         Instr::IdxSet => {
             let (v, i) = (fr.pop(), fr.pop());
             let t = fr.pop();
-            index_set(t, i, v, line)?;
+            index_set(ctx, env, t, i, v, line)?;
         }
         Instr::List(n) => {
             let v = fr.drain(*n as usize);

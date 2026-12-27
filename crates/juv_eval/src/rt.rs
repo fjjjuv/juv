@@ -113,6 +113,16 @@ impl Rt {
             .map(|d| (d.params.clone(), d.body, d.env.clone()))
     }
 
+    /// Rebinds a registered closure's captured env — class bodies
+    /// store methods in the class env but their home must be the
+    /// ENCLOSING scope (bare names resolve globals/builtins, not
+    /// sibling members — `def len` may call builtin `len`).
+    pub fn closure_set_env(&self, i: u32, env: &Env) {
+        if let Some(d) = self.closures.lock().unwrap().get_mut(i as usize) {
+            d.env = env.clone();
+        }
+    }
+
     /// `Value::Closure(i)` → (body, captured env) — light: no
     /// params clone (VM hot path).
     pub fn closure_body(&self, i: u32) -> Option<(crate::closures::ClosureBody, Env)> {

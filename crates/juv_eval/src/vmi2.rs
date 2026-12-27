@@ -41,6 +41,7 @@ fn iter_next(fr: &mut Fr, line: u32) -> Result<Nx, EvalError> {
 
 /// Retourne `Some(saut)` ou `None` = `pc += 1`.
 pub(crate) fn iter_arm(
+    ctx: &crate::eval_expr::Ctx,
     op: &Instr,
     fr: &mut Fr,
     env: &Env,
@@ -52,7 +53,9 @@ pub(crate) fn iter_arm(
             // Same semantics as the interpreter: list/str/
             // dict (clés, ou paires si `IterP`) /set — helper partagé.
             let v = fr.pop();
-            let items = crate::eval_stmt::iter_items(
+            let items = crate::dunder::iterate(
+                ctx,
+                env,
                 &v,
                 line,
                 matches!(op, Instr::IterP),

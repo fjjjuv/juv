@@ -44,7 +44,7 @@ fn run_stmt_inner(ctx: &Ctx, env: &Env, id: NodeId) -> Result<Flow, EvalError> {
             let t = eval_expr(ctx, env, *target)?;
             let v = eval_expr(ctx, env, *value)?;
             let idx = eval_expr(ctx, env, *index)?;
-            index_set(t, idx, v, node.line).map(Flow::Normal)
+            index_set(ctx, env, t, idx, v, node.line).map(Flow::Normal)
         }
         NodeKind::Seq { body } => run_block(ctx, env, body),
         NodeKind::Match { subject, arms } => run_match(ctx, env, *subject, arms, node.line),

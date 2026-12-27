@@ -55,10 +55,10 @@ pub(crate) fn run_at(
                 crate::vmg::loadg(ctx, &cenv, &cur, *n as usize, &mut fr, 0)
                     .map_err(|e| patchd(e, cur, pc, line))?;
             }
-            Instr::Bin(op) => crate::nump::stk_bin(*op, &mut fr, 0)
+            Instr::Bin(op) => crate::dunder2::stk_bin(ctx, &cenv, *op, &mut fr, 0)
                 .map_err(|e| patchd(e, cur, pc, line))?,
-            Instr::SBinK(s, k, op) => { let r = crate::nump::slot_bin_i(*op, &fr, *s, *k, 0).map_err(|e| patchd(e, cur, pc, line))?; fr.push(r); }
-            Instr::SBin2(a, b, op) => { let r = crate::nump::slot_bin(*op, &fr, *a, *b, 0).map_err(|e| patchd(e, cur, pc, line))?; fr.push(r); }
+            Instr::SBinK(s, k, op) => { let l = fr.get(*s); let r = if matches!(l, Value::Object(_)) { crate::dunder2::sbin(ctx, &cenv, *op, l, Value::Int(*k)) } else { crate::nump::slot_bin_i(*op, &fr, *s, *k, 0) }.map_err(|e| patchd(e, cur, pc, line))?; fr.push(r); }
+            Instr::SBin2(a, b, op) => { let (l, r) = (fr.get(*a), fr.get(*b)); let r = if matches!(l, Value::Object(_)) || matches!(r, Value::Object(_)) { crate::dunder2::sbin(ctx, &cenv, *op, l, r) } else { crate::nump::slot_bin(*op, &fr, *a, *b, 0) }.map_err(|e| patchd(e, cur, pc, line))?; fr.push(r); }
             Instr::Jmp(t) => jmp = Some(*t as usize),
             Instr::JmpIfF(t) => { if !fr.pop().truthy() { jmp = Some(*t as usize); } }
             Instr::Call(n) => match crate::vmt::call(
@@ -87,8 +87,8 @@ pub(crate) fn run_at(
             },
             Instr::TCall(n) => {
                 let fb = fr.base;
-                match crate::vmt::tcall(ctx, &cenv, &mut fr, *n as usize, fb, 0).map_err(|e| patchd(e, cur, pc, line))? {
-                    crate::vmt::Tc::Ret(x) => {
+                match crate::vmtc::tcall(ctx, &cenv, &mut fr, *n as usize, fb, 0).map_err(|e| patchd(e, cur, pc, line))? {
+                    crate::vmtc::Tc::Ret(x) => {
                         if frames.0.is_empty() {
                             return Ok(x);
                         }
@@ -96,7 +96,7 @@ pub(crate) fn run_at(
                         (cur, cenv, pc) = (f.0, f.1, f.2);
                         continue;
                     }
-                    crate::vmt::Tc::Tail(c2, fe) => tail = Some((c2, fe)),
+                    crate::vmtc::Tc::Tail(c2, fe) => tail = Some((c2, fe)),
                 }
             }
             Instr::Ret => {

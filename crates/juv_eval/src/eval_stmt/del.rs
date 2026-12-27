@@ -25,8 +25,10 @@ pub(crate) fn run_del(
             NodeKind::Index { obj, index } => {
                 let o = eval_expr(ctx, env, *obj)?;
                 let i = eval_expr(ctx, env, *index)?;
-                juv_rt::call_builtin("del", &[o, i])
-                    .map_err(|e| EvalError::new(e, line))?;
+                if crate::dunder::delitem(ctx, env, &o, i.clone(), line)?.is_none() {
+                    juv_rt::call_builtin("del", &[o, i])
+                        .map_err(|e| EvalError::new(e, line))?;
+                }
             }
             _ => unreachable!("del targets are names or indexes"),
         }

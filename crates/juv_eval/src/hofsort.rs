@@ -6,7 +6,7 @@
 use crate::env::Env;
 use crate::error::EvalError;
 use crate::eval_expr::Ctx;
-use crate::eval_stmt::{call_fn, iter_items};
+use crate::eval_stmt::call_fn;
 use crate::value::Value;
 
 /// `sorted(l, key)` — positional form (2 args) from `call_hof`.
@@ -18,7 +18,7 @@ pub fn sorted_key(
     line: u32,
 ) -> Result<Value, EvalError> {
     // Decorated: (key, index, item) → stable sort by mixed
-    let items = iter_items(it, line, false)?;
+    let items = crate::dunder::iterate(ctx, env, it, line, false)?;
     let mut decorated = Vec::with_capacity(items.len());
     for (i, v) in items.into_iter().enumerate() {
         let k = call_fn(ctx, env, key.clone(), vec![v.clone()], line)?;
@@ -76,7 +76,7 @@ pub fn sorted_named(
             out
         }
         Some(k) => {
-            let items = iter_items(it, line, false)?;
+            let items = crate::dunder::iterate(ctx, env, it, line, false)?;
             let mut decorated = Vec::with_capacity(items.len());
             for (i, v) in items.into_iter().enumerate() {
                 let kk = call_fn(ctx, env, k.clone(), vec![v.clone()], line)?;
