@@ -53,27 +53,32 @@ pub fn arrow_params(p: &P) -> Option<(Vec<String>, Vec<Json>, Option<String>, us
     Some((args, defs, star, q.i + 2))
 }
 
-/// Arrow body → Lambda; `{ return e }` (un seul stmt) →
-/// `Lambda e` (B27) ; corps multi-instructions → refus propre
-/// (juv lambda = 1 expression — extraire en `let f = …`).
-fn lambda(p: &mut P, args: Vec<String>, defs: &[Json]) -> Result<Json, String> {
+/// Arrow body → Lambda; `{ stmts }` (B27) → `def _fa{N}` hissée
+/// en `p.defs` + référence nommée ; un seul `return e` → `Lambda`
+/// direct (juv lambda = 1 expression).
+fn lambda(p: &mut P, args: Vec<String>, defs: &[Json],
+    star: Option<String>) -> Result<Json, String> {
     if p.at_p(b'{') {
-        p.open(b'{')?;
-        let mut ss = vec![];
-        while !p.at_p(b'}') {
-            ss.extend(super::jsp::stmt(p)?);
-            p.nl();
+        p.anon += 1;
+        let nm = format!("_fa{}", p.anon);
+        let f = super::jsp2::fn_named(&nm, args.clone(),
+            defs.to_vec(), star, p)?;
+        // Repli en Lambda quand le corps est `return e` unique.
+        if let Some(b) = super::pyexpr::get(&f, "body") {
+            if let Json::Arr(bs) = b {
+                if let [one] = bs.as_slice() {
+                    if super::pyexpr::tag(one) == "Return" {
+                        let v = super::pyexpr::get(one, "v").cloned()
+                            .unwrap_or(Json::Null);
+                        return Ok(obj("Lambda", &[("args", Json::Arr(
+                            args.iter().map(|a| js(a)).collect())),
+                            ("v", v)]));
+                    }
+                }
+            }
         }
-        p.close(b'}')?;
-        let [one] = ss.as_slice() else {
-            return Err(juv_rt::terr!("multi-statement block arrow v0 — hoist into 'let f ='", "flèche à bloc multi-instructions v0 — extraire en 'let f ='"));
-        };
-        if super::pyexpr::tag(one) != "Return" {
-            return Err(juv_rt::terr!("block arrow without return v0 — hoist into 'let f ='", "flèche à bloc sans return v0 — extraire en 'let f ='"));
-        }
-        let v = super::pyexpr::get(one, "v").cloned().unwrap_or(Json::Null);
-        return Ok(obj("Lambda", &[("args", Json::Arr(
-            args.iter().map(|a| js(a)).collect())), ("v", v)]));
+        p.defs.push(f);
+        return Ok(super::jsj::name(&nm));
     }
     if !defs.is_empty() {
         return Err(juv_rt::terr!("defaults in lambda v0 — use 'let f ='", "défauts en lambda v0 — utiliser 'let f ='"));
@@ -91,15 +96,15 @@ pub fn arrow(p: &mut P) -> Result<Json, String> {
         if matches!(p.at(1), T::Op("=>")) {
             p.i += 2;
             p.nl();
-            return lambda(p, vec![n], &[]);
+            return lambda(p, vec![n], &[], None);
         }
     }
-    let Some((args, defs, _, ni)) = arrow_params(p) else {
+    let Some((args, defs, star, ni)) = arrow_params(p) else {
         return Err(juv_rt::terr!("arrow expected", "flèche attendue"));
     };
     p.i = ni;
     p.nl();
-    lambda(p, args, &defs)
+    lambda(p, args, &defs, star)
 }
 
 /// `new C(a)` → `C(a)` ; `new Array` : `()` → `[]`, `(n)` →

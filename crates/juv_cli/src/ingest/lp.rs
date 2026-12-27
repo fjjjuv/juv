@@ -10,6 +10,10 @@ use juv_eval::json_parse::Json;
 pub struct P {
     pub t: Vec<T>,
     pub i: usize,
+    /// `function` anonyme multi-instructions → `def _la{N}`
+    /// hissée ici (B28 — drainée en tête de module dans `file`).
+    pub defs: Vec<Json>,
+    pub anon: usize,
 }
 
 impl P {
@@ -67,7 +71,7 @@ impl P {
 
 pub fn file(src: &str) -> Result<Json, String> {
     let t = lex(src)?;
-    let mut p = P { t, i: 0 };
+    let mut p = P { t, i: 0, defs: vec![], anon: 0 };
     let mut body = vec![];
     loop {
         p.semi();
@@ -82,7 +86,9 @@ pub fn file(src: &str) -> Result<Json, String> {
             super::jsl::lerr(&p.t, p.i, e)
         })?);
     }
-    Ok(super::jsj::obj("Module", &[("body", Json::Arr(body))]))
+    // Définitions hissées (`function` anonymes) en tête.
+    p.defs.extend(body);
+    Ok(super::jsj::obj("Module", &[("body", Json::Arr(p.defs))]))
 }
 
 /// Stmts until `end`/`else`/`elseif`/`until`/eof (not consumed).

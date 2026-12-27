@@ -25,20 +25,24 @@ pub(super) fn atom(p: &mut P) -> Result<Json, String> {
             "true" => obj("Const", &[("v", Json::Bool(true))]),
             "false" => obj("Const", &[("v", Json::Bool(false))]),
             // `function(a,b) return e end` → `Lambda` (B28,
-            // comparateurs) ; corps multi-instructions → refus
-            // (juv lambda = 1 expression).
+            // comparateurs) ; corps multi-instructions → `def
+            // _la{N}` hissée au module + référence par nom
+            // (pas de capture de locals — erreur claire sinon).
             "function" => {
-                let (a, _st, b) = super::lpf::body_end(p, false)?;
-                let [one] = b.as_slice() else {
-                    return Err(juv_rt::terr!("multi-statement anonymous function v0 — name it with `local f = function`", "fonction anonyme multi-instructions v0 — nommer via `local f = function`"));
-                };
-                if super::pyexpr::tag(one) != "Return" {
-                    return Err(juv_rt::terr!("anonymous function without return v0 — name it with `local f = function`", "fonction anonyme sans return v0 — nommer via `local f = function`"));
+                let (a, st, b) = super::lpf::body_end(p, false)?;
+                if let [one] = b.as_slice() {
+                    if super::pyexpr::tag(one) == "Return" {
+                        let v = super::pyexpr::get(one, "v").cloned()
+                            .unwrap_or(Json::Null);
+                        return Ok(obj("Lambda", &[("args", Json::Arr(
+                            a.iter().map(|x| js(x)).collect())),
+                            ("v", v)]));
+                    }
                 }
-                let v = super::pyexpr::get(one, "v").cloned()
-                    .unwrap_or(Json::Null);
-                return Ok(obj("Lambda", &[("args", Json::Arr(
-                    a.iter().map(|x| js(x)).collect())), ("v", v)]));
+                p.anon += 1;
+                let nm = format!("_la{}", p.anon);
+                p.defs.push(super::lpf::fn_obj(&nm, a, st, b));
+                return Ok(name(&nm));
             }
             _ => name(&n),
         }),
@@ -82,6 +86,7 @@ pub(super) fn table(p: &mut P) -> Result<Json, String> {
             break;
         }
         p.i += 1;
+        p.nl(); // virgule traînante `,}` (tables multi-lignes)
     }
     if !p.at_p(b'}') {
         return Err(juv_rt::terr!("`}}` expected (table)", "`}}` attendu (table)"));
