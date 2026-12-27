@@ -54,8 +54,24 @@ fn find_cc() -> Option<String> {
     None
 }
 
-/// Library path for a given `.juv` (next to the source).
+/// Library path for a given `.juv` (next to the source, or under
+/// `JUV_CACHE_DIR` when set — hashed path avoids collisions).
 pub fn lib_path_for(juv: &Path) -> PathBuf {
     let ext = if cfg!(windows) { "cg.dll" } else { "cg.so" };
+    if let Ok(d) = std::env::var("JUV_CACHE_DIR") {
+        if !d.is_empty() {
+            use std::hash::{Hash, Hasher};
+            let mut h = std::collections::hash_map::DefaultHasher::new();
+            juv.canonicalize()
+                .unwrap_or_else(|_| juv.to_path_buf())
+                .hash(&mut h);
+            let stem = juv.file_stem().unwrap_or_default().to_string_lossy();
+            let _ = std::fs::create_dir_all(&d);
+            return PathBuf::from(d).join(format!(
+                "{stem}-{:08x}.{ext}",
+                h.finish() as u32
+            ));
+        }
+    }
     juv.with_extension(ext)
 }

@@ -117,7 +117,8 @@ fn print_usage() {
              \x20 juv lang   [en|fr]                      show/set display language (~/.juv/config)\n\
              \x20 juv repl                                interactive loop\n\
              \n\
-             lang: JUV_LANG=en|fr, or `juv lang fr` (default: English)\n"
+             lang: JUV_LANG=en|fr, or `juv lang fr` (default: English)\n\
+             cache: JUV_CACHE_DIR=<dir> holds `.cg*.dll` hot crystals (default: next to the source)\n"
         );
         return;
     }
@@ -145,6 +146,7 @@ fn print_usage() {
          \x20 juv lang   [en|fr]                      affiche/change la langue (~/.juv/config)\n\
          \x20 juv repl                                boucle interactive\n\
          \n\
-         langue : JUV_LANG=en|fr ou `juv lang fr` (défaut : anglais)\n"
+         langue : JUV_LANG=en|fr ou `juv lang fr` (défaut : anglais)\n\
+         cache : JUV_CACHE_DIR=<rep> héberge les cristaux `.cg*.dll` (défaut : à côté du source)\n"
     );
 }
