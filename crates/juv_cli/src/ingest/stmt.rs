@@ -107,7 +107,7 @@ pub(super) fn stmt(j: &Json, d: usize, out: &mut Vec<String>) -> Result<(), Stri
             out.push(format!("{pad}while {}:", expr(get(j, "test").unwrap())?));
             body(j, d, out)?;
             if !arr(j, "ore").is_empty() {
-                eprintln!("ingest : while..else ignoré");
+                eprintln!("{}", juv_rt::terr!("ingest: while..else skipped", "ingest : while..else ignoré"));
             }
         }
         "For" => {
@@ -116,21 +116,46 @@ pub(super) fn stmt(j: &Json, d: usize, out: &mut Vec<String>) -> Result<(), Stri
             out.push(format!("{pad}for {tgs} in {}:", expr(get(j, "it").unwrap())?));
             body(j, d, out)?;
             if !arr(j, "ore").is_empty() {
-                eprintln!("ingest : for..else ignoré");
+                eprintln!("{}", juv_rt::terr!("ingest: for..else skipped", "ingest : for..else ignoré"));
             }
         }
         "Break" | "Continue" | "Pass" => out.push(format!("{pad}{}", tag(j).to_lowercase())),
         "Raise" | "Assert" => {
             let k = if tag(j) == "Raise" { "v" } else { "test" };
-            out.push(format!(
-                "{pad}{} {}",
-                tag(j).to_lowercase(),
-                expr(get(j, k).unwrap())?
-            ))
+            let v = get(j, k).unwrap();
+            // `raise ValueError("bad")` → `raise "bad"` — les
+            // classes d'exception n'existent pas en juv (B33) ;
+            // sauf sentinelles internes `_Lb_*/_Lc_*` (labels JS,
+            // réels objets catchés par `except _Lx:`).
+            if tag(j) == "Raise" && tag(v) == "Call"
+                && tag(get(v, "f").unwrap()) == "Name"
+                && !s(get(v, "f").unwrap(), "id")
+                    .starts_with("_L")
+            {
+                let en = s(get(v, "f").unwrap(), "id");
+                let a = arr(v, "a");
+                if a.is_empty() {
+                    out.push(format!("{pad}raise \"{en}\""));
+                } else {
+                    out.push(format!("{pad}raise {}", expr(&a[0])?));
+                }
+            } else {
+                out.push(format!(
+                    "{pad}{} {}",
+                    tag(j).to_lowercase(),
+                    expr(v)?
+                ));
+            }
         }
         "Import" => {
-            eprintln!("{}", juv_rt::terr!("ingest : import ignored", "ingest : import ignoré"));
-            out.push(juv_rt::terr!("{pad}# import ignored (X1 v0)", "{pad}# import ignoré (X1 v0)"));
+            let ms: Vec<String> = arr(j, "mods")
+                .iter()
+                .filter_map(|m| match m {
+                    Json::Str(x) => Some(x.clone()),
+                    _ => None,
+                })
+                .collect();
+            out.push(format!("{pad}# import {}", ms.join(", ")));
         }
 
         k => {

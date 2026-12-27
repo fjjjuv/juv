@@ -111,8 +111,9 @@ pub fn map_lit(p: &mut P) -> Result<Json, String> {
     Ok(obj("Dict", &[("ks", Json::Arr(ks)), ("vs", Json::Arr(vs))]))
 }
 
-/// `"...#{e}…"` → concat `str(a)+str(e)+str(b)`.
-pub fn interp(s: &str) -> Result<Json, String> {
+/// `"...#{e}…"` → concat `str(a)+str(e)+str(b)` ; `mods` = noms
+/// de `defmodule` vus (`M.f` → `f`, propagé au sous-parseur).
+pub fn interp(s: &str, mods: &[String]) -> Result<Json, String> {
     if !s.contains("#{") {
         return Ok(obj("Const", &[("v", Json::Str(s.into()))]));
     }
@@ -131,7 +132,7 @@ pub fn interp(s: &str) -> Result<Json, String> {
         let mut q = super::elp::P {
             t: super::elx::lex(inner)?,
             i: 0,
-            mods: vec![],
+            mods: mods.to_vec(),
         };
         parts.push(call(name("str"),
             vec![super::elpe::expr(&mut q, 0)?]));

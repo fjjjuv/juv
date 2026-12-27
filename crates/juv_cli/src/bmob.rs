@@ -78,6 +78,7 @@ pub fn android(m: &bman::Manifest, dir: &Path, jb: &Path) -> i32 {
                  projet gradle complet conservé dans {} (gradle assembleRelease)",
                 jb.display()
             );
+            return 1; // abstention : l'artefact demandé n'existe pas
         }
     }
     0
@@ -108,9 +109,13 @@ pub fn ios(m: &bman::Manifest, dir: &Path, jb: &Path) -> i32 {
         ents.push(crate::zipw::Entry::new(format!("Payload/{app}.app/{rel}"), data.clone()));
     }
     let ipa = jb.join(format!("{app}.ipa"));
+    let mut rc = 0;
     match std::fs::write(&ipa, crate::zipw::build(&ents, 0)) {
         Ok(()) => eprintln!("{}", juv_rt::terr!("[ipa] {} (unsigned)", "  [ipa] {} (non signé)", ipa.display())),
-        Err(e) => eprintln!("{}", juv_rt::terr!("[error] ipa : {e}", "  [erreur] ipa : {e}")),
+        Err(e) => {
+            eprintln!("{}", juv_rt::terr!("[error] ipa : {e}", "  [erreur] ipa : {e}"));
+            rc = 1;
+        }
     }
     // Signing: real on macOS (xcrun clang + ad-hoc codesign);
     // elsewhere → generated `macos-14` GitHub workflow = the no-Mac solution.
@@ -123,5 +128,5 @@ pub fn ios(m: &bman::Manifest, dir: &Path, jb: &Path) -> i32 {
             eprintln!("{}", juv_rt::terr!("  → push this workflow: the `ipa-signe` artifact contains the .ipa", "  → push ce workflow : l'artifact `ipa-signe` contient le .ipa"));
         }
     }
-    0
+    rc
 }

@@ -100,7 +100,9 @@ pub fn file(src: &str) -> Result<Json, String> {
         if matches!(p.peek(), T::Eof) {
             break;
         }
-        body.extend(super::ccs::stmt(&mut p)?);
+        body.extend(super::ccs::stmt(&mut p).map_err(|e| {
+            super::jsl::lerr(&p.t, p.i, e)
+        })?);
     }
     if p.has_main {
         body.push(super::jsj::obj("ExprStmt", &[("v",

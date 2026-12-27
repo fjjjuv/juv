@@ -27,6 +27,29 @@ pub fn atom(p: &mut P) -> Result<Json, String> {
                 p.i += 1;
                 return super::jlpe4::postfix(p, obj("Const", &[("v", Json::Null)]));
             }
+            // `(k=v, …)` — tuple nommé Julia → `Dict` (B18).
+            if let T::Id(_) = p.peek() {
+                if matches!(p.t.get(p.i + 1), Some(T::Op("="))) {
+                    let (mut ks, mut vs) = (vec![], vec![]);
+                    loop {
+                        let T::Id(k) = p.bump() else {
+                            return Err(juv_rt::terr!("named tuple key expected", "clé de tuple nommé attendue"));
+                        };
+                        p.nl();
+                        p.op("=")?;
+                        p.nl();
+                        ks.push(obj("Const", &[("v", Json::Str(k))]));
+                        vs.push(super::jlpe::expr(p, 0)?);
+                        p.nl();
+                        if !p.at_op(",") { break; }
+                        p.i += 1;
+                        p.nl();
+                    }
+                    p.p(b')')?;
+                    return super::jlpe4::postfix(p, obj("Dict",
+                        &[("ks", Json::Arr(ks)), ("vs", Json::Arr(vs))]));
+                }
+            }
             let e = super::jlpe::expr(p, 0)?;
             if p.at_op(",") {
                 let mut es = vec![e];
@@ -78,6 +101,32 @@ pub fn atom(p: &mut P) -> Result<Json, String> {
                 p.nl();
                 es.push(super::jlpe::expr(p, 0)?);
                 p.nl();
+            }
+            // Matrice `[1 2; 3 4]` / multi-lignes → liste de lignes ;
+            // `,`-seul reste un vecteur plat.
+            if !p.at_p(b']') {
+                let mut rows = vec![std::mem::take(&mut es)];
+                loop {
+                    let mut brk = false;
+                    while matches!(p.peek(), T::Nl) { p.i += 1; brk = true; }
+                    if p.at_op(";") { p.i += 1; brk = true; }
+                    if brk { rows.push(vec![]); }
+                    match p.peek().clone() {
+                        T::P(b']') => { p.i += 1; break; }
+                        T::Op(o) if o == "," => {
+                            p.i += 1;
+                            rows.last_mut().unwrap().push(super::jlpe::expr(p, 0)?);
+                        }
+                        T::Eof => return Err(juv_rt::terr!("`]` expected", "`]` attendu")),
+                        _ => rows.last_mut().unwrap().push(super::jlpe::expr(p, 0)?),
+                    }
+                }
+                while rows.last().is_some_and(|r| r.is_empty()) { rows.pop(); }
+                let ls: Vec<Json> = rows.into_iter().map(|r| {
+                    obj("List", &[("elts", Json::Arr(r))])
+                }).collect();
+                return super::jlpe4::postfix(p,
+                    obj("List", &[("elts", Json::Arr(ls))]));
             }
             p.p(b']')?;
             super::jlpe4::postfix(p, obj("List", &[("elts", Json::Arr(es))]))

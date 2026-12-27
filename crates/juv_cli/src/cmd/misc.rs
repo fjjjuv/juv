@@ -59,14 +59,20 @@ pub fn lex(path: Option<&String>) -> i32 {
         eprintln!("{}", crate::lang::t(".juv file missing", "fichier .juv manquant"));
         return 2;
     };
-    let Ok(src) = std::fs::read_to_string(path) else {
+    let Ok(src) = juv_eval::read_source(std::path::Path::new(path)) else {
         eprintln!("{}", juv_rt::terr!("cannot read '{path}'", "impossible de lire '{path}'"));
         return 2;
     };
     match lex_src(&src).and_then(|t| parse(&t).map(|_| t)) {
         Ok(toks) => {
             for t in &toks {
-                println!("{}:{} {:?}", t.span.line, t.span.col, t.kind);
+                // `u32::MAX` = colonne sans sens (Newline/Eof).
+                let col = if t.span.col == u32::MAX {
+                    "-".to_string()
+                } else {
+                    t.span.col.to_string()
+                };
+                println!("{}:{col} {:?}", t.span.line, t.kind);
             }
             0
         }

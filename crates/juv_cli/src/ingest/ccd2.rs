@@ -71,7 +71,7 @@ pub fn struct_fields(p: &mut P) -> Result<Vec<String>, String> {
     while !p.at_p(b'}') {
         p.nl();
         if matches!(p.peek(), T::Eof) {
-            return Err("struct 본문 비정상 종료".into());
+            return Err(juv_rt::terr!("struct body unterminated", "corps de struct non terminé"));
         }
         skip_type(p)?;
         // `int x, y;` — 같은 타입의 declarator 나열.

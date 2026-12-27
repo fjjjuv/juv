@@ -42,7 +42,7 @@ pub(super) fn short_str(b: &[u8], q: u8, i: usize) -> Result<(String, usize), St
     while j < b.len() && b[j] != q {
         if b[j] == b'\\' {
             j += 1;
-            let c = *b.get(j).ok_or("échappement tronqué")?;
+            let c = *b.get(j).ok_or(juv_rt::terr!("truncated escape", "échappement tronqué"))?;
             s.push(match c {
                 b'n' => '\n', b't' => '\t', b'r' => '\r',
                 other => other as char,

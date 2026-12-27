@@ -147,3 +147,31 @@ pub fn lex(src: &str) -> Result<Vec<T>, String> {
     v.push(T::Eof);
     Ok(v)
 }
+
+/// Ligne 1-base du jeton `i` (compte les `Nl` avant).
+pub fn line(t: &[T], i: usize) -> usize {
+    1 + t[..i.min(t.len())].iter().filter(|x| matches!(x, T::Nl)).count()
+}
+
+/// Jeton → forme lisible dans les messages (`Id("end")` → `end`).
+pub fn disp(t: &T) -> String {
+    match t {
+        T::Id(s) => s.clone(),
+        T::Num(x) => x.to_string(),
+        T::Str(s) => format!("\"{s}\""),
+        T::Op(o) => o.to_string(),
+        T::P(c) => (*c as char).to_string(),
+        T::Nl => "newline".into(),
+        T::Eof => "fin de fichier".into(),
+        T::Re(p, f) => format!("/{p}/{f}"),
+        T::Tpl(_) => "`…`".into(),
+    }
+}
+
+/// Erreur → préfixée `{ligne}: ` sauf si déjà localisée en amont.
+pub fn lerr(t: &[T], i: usize, e: String) -> String {
+    let done = e.split_once(':').is_some_and(|(n, _)| {
+        !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit())
+    });
+    if done { e } else { format!("{}: {}", line(t, i), e) }
+}

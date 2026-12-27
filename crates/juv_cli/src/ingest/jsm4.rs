@@ -60,6 +60,26 @@ pub fn named(recv: &Json, m: &str, a: &[Json]) -> Result<Option<Json>, String> {
                 if m == "parse" { "jparse" } else { "jstr" }, v()),
             _ => return Err(format!("JSON.{m} v0")),
         },
+        // Noyaux Node (`import fs from 'fs'` → receveur `fs`).
+        _ if is_name(recv, "fs") => match m {
+            "readFileSync" => ncall("read_file", v()),
+            "writeFileSync" => ncall("write_file", v()),
+            "appendFileSync" => ncall("append_file", v()),
+            "existsSync" => ncall("exists", v()),
+            "readdirSync" => ncall("ls", v()),
+            "mkdirSync" => ncall("mkdir", v()),
+            "unlinkSync" | "rmSync" => ncall("rm", v()),
+            "renameSync" => ncall("mv", v()),
+            "copyFileSync" => ncall("cp", v()),
+            _ => return Err(format!("fs.{m} v0")),
+        },
+        _ if is_name(recv, "path") => match m {
+            "join" => ncall("join_path", v()),
+            "basename" => ncall("basename", v()),
+            "dirname" => ncall("dirname", v()),
+            "extname" => ncall("extname", v()),
+            _ => return Err(format!("path.{m} v0")),
+        },
         _ => return Ok(None),
     })
     .map(Some)

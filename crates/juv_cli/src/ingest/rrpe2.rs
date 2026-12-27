@@ -61,7 +61,7 @@ fn high(p: &mut P) -> Result<Json, String> {
     while p.at_op("^") {
         p.i += 1;
         let r = super::rrpe::expr(p, 25)?;
-        l = bin(l, "Pow", r);
+        l = call(name("n_pow"), vec![l, r]); // B19 vectorisé
     }
     Ok(l)
 }

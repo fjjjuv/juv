@@ -48,7 +48,25 @@ pub(super) fn file_and_par(args: &[String]) -> Result<RunFlags, i32> {
                 let n = s[6..].parse::<usize>().unwrap_or(0);
                 f.par = Some(if n == usize::MAX { usize::MAX - 1 } else { n });
             }
+            "--help" | "-h" => {
+                eprintln!("{}", crate::lang::t(
+                    "usage: juv run [--seq|--par=N|--time|--opt|--vm|--no-vm|--crystal|--no-crystal] <file.juv> [-- args…]",
+                    "usage : juv run [--seq|--par=N|--time|--opt|--vm|--no-vm|--crystal|--no-crystal] <fichier.juv> [-- args…]"));
+                return Err(0);
+            }
+            s if s.starts_with('-') => {
+                eprintln!("{}", juv_rt::terr!(
+                    "unknown option `{s}` — `juv run --help`",
+                    "option inconnue `{s}` — `juv run --help`"));
+                return Err(2);
+            }
             _ => {
+                if have_file {
+                    eprintln!("{}", juv_rt::terr!(
+                        "extra argument `{a}` — script args go after `--`: juv run file.juv -- arg1 …",
+                        "argument `{a}` en trop — les args du script vont après `--` : juv run fichier.juv -- arg1 …"));
+                    return Err(2);
+                }
                 f.file = a.clone();
                 have_file = true;
             }

@@ -49,7 +49,7 @@ pub(super) fn extra(
                 body(&fake(&h[2]), d, out)?;
             }
             if !arr(j, "ore").is_empty() {
-                eprintln!("ingest : try..else ignoré");
+                eprintln!("{}", juv_rt::terr!("ingest: try..else skipped", "ingest : try..else ignoré"));
             }
             if !arr(j, "fin").is_empty() {
                 out.push(format!("{pad}finally:"));
@@ -92,18 +92,42 @@ pub(super) fn extra(
             }
         }
         "JImport" => {
-            let (m, a) = (s(j, "m"), s(j, "as"));
-            if a.is_empty() {
-                out.push(format!("{pad}import \"{m}\""));
+            let (spec, a, k) = (s(j, "m"), s(j, "as"), s(j, "k"));
+            if k == "core" {
+                let mut dst0 = a;
+                for nm in arr(j, "names") {
+                    if let Json::Arr(p) = nm {
+                        if let (Some(Json::Str(src)), Some(Json::Str(d))) =
+                            (p.first(), p.get(1))
+                        {
+                            if src == "default" {
+                                dst0 = d;
+                            } else {
+                                return Err(juv_rt::terr!(
+                                    "named import `{src}` from Node core `{spec}` not supported (v0) — use `import * as ns`",
+                                    "import nommé `{src}` de `{spec}` (noyau Node) non supporté (v0) — `import * as ns` fonctionne",
+                                    src = src,
+                                    spec = spec
+                                ));
+                            }
+                        }
+                    }
+                }
+                out.push(format!("{pad}# import {dst0} from \"{spec}\" (noyau Node — appels mappés)"));
             } else {
-                out.push(format!("{pad}import \"{m}\" as {a}"));
-            }
-            for nm in arr(j, "names") {
-                if let Json::Arr(p) = nm {
-                    if let (Some(Json::Str(src)), Some(Json::Str(dst))) =
-                        (p.first(), p.get(1))
-                    {
-                        out.push(format!("{pad}{dst} = {a}.{src}"));
+                let m = super::jspi::local_path(spec);
+                if a.is_empty() {
+                    out.push(format!("{pad}import \"{m}\""));
+                } else {
+                    out.push(format!("{pad}import \"{m}\" as {a}"));
+                }
+                for nm in arr(j, "names") {
+                    if let Json::Arr(p) = nm {
+                        if let (Some(Json::Str(src)), Some(Json::Str(dst))) =
+                            (p.first(), p.get(1))
+                        {
+                            out.push(format!("{pad}{dst} = {a}.{src}"));
+                        }
                     }
                 }
             }

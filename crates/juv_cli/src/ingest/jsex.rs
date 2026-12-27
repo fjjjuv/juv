@@ -39,7 +39,7 @@ fn child_exports(p: &P, m: &str) -> Vec<(String, String)> {
         return vec![];
     }
     let f = p.dir.join(m).with_extension("js");
-    let Ok(src) = std::fs::read_to_string(&f) else {
+    let Ok(src) = juv_eval::read_source(&f) else {
         return vec![];
     };
     let Ok((_, ex)) = super::jsp::parse(&src, &p.dir, p.depth + 1)

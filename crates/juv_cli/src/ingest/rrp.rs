@@ -87,7 +87,9 @@ pub fn file(src: &str) -> Result<Json, String> {
         if p.at_p(b'}') {
             return Err(juv_rt::terr!("`}}` without opening block", "`}}` sans bloc ouvrant"));
         }
-        body.extend(super::rrpb::stmt(&mut p)?);
+        body.extend(super::rrpb::stmt(&mut p).map_err(|e| {
+            super::jsl::lerr(&p.t, p.i, e)
+        })?);
     }
     Ok(super::jsj::obj("Module", &[("body", Json::Arr(body))]))
 }

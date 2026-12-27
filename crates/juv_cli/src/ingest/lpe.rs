@@ -122,6 +122,15 @@ pub(super) fn suffixed(p: &mut P) -> Result<Json, String> {
             let T::Id(n) = p.bump() else {
                 return Err(juv_rt::terr!("ident expected after `.`", "ident après `.` attendu"));
             };
+            // `string.format`/`math.pi`… — tables de modules
+            // Lua routées sur les builtins (B22).
+            if super::pyexpr::tag(&v) == "Name" {
+                if let Some(r) = super::lmod::member(
+                    super::pyexpr::s(&v, "id"), &n) {
+                    v = r;
+                    continue;
+                }
+            }
             v = ncall("jget",
                 vec![v, obj("Const", &[("v", Json::Str(n))])]);
         } else if p.at_p(b'[') {

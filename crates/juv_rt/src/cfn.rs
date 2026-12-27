@@ -17,6 +17,15 @@ pub fn call(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
             let _ = std::io::stdout().flush();
             Ok(RtValue::None)
         }
+        // `cformat` — même mini-printf, retourne la chaîne
+        // (Lua `string.format`, B22).
+        "cformat" => {
+            let (Some(RtValue::Str(f)), rest) = (args.first(), &args[1..])
+            else {
+                return Err(crate::terr!("cformat expects (format, …)", "cformat attend (format, …)"));
+            };
+            Ok(RtValue::Str(format(f, rest)?))
+        }
         _ => Err(crate::terr!("unknown c builtin: {name}", "builtin c inconnu : {name}")),
     }
 }

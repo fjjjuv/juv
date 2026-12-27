@@ -113,12 +113,16 @@ pub fn impl_(p: &mut P) -> Result<Vec<Json>, String> {
     let T::Id(ty) = p.bump() else {
         return Err(juv_rt::terr!("type `impl` expected", "type `impl` attendu"));
     };
-    while !p.at_p(b'{') {
+    let mut is_trait = false;
+    while !p.at_p(b'{') && !matches!(p.peek(), T::Eof) {
         if p.kw("for") {
-            let _ = p.skip_bal(b'{');
-            return Ok(vec![]); // trait impl — sauté
+            is_trait = true;
         }
         p.i += 1;
+    }
+    if is_trait {
+        let _ = p.skip_bal(b'{'); // `impl T for U {…}` — sauté
+        return Ok(vec![]);
     }
     if p.structs.contains_key(&ty) {
         let _ = p.skip_bal(b'{'); // already fused to the decl

@@ -162,10 +162,10 @@ a single call — while the engine underneath stays radically simple.
 - **Zero external dependencies** — the whole workspace is ~62k
   lines of Rust across 521 files, Apache-2.0, error messages in
   English by default (French via `juv lang fr` or `JUV_LANG=fr`).
-- **Polyglot by construction** — `juv ingest` lowers Python (full
-  stdlib parity), JS, Lua, C, Rust, Julia, R, Elixir into the same
-  causal graph; `foreign` calls C directly. No walled garden, no
-  package-manager lock-in.
+- **Polyglot by construction** — `juv ingest` lowers Python, JS,
+  Lua, C, Rust, Julia, R and Elixir into the same causal graph;
+  `foreign` calls C directly. No walled garden, no package-manager
+  lock-in.
 - **Two audiences, one language** — `examples/01-premiers-pas/` gets
   a beginner running in minutes; the same runtime exposes causal
   graphs, n-dim tensors, GPU auto-dispatch and `.gspdb` native
@@ -182,7 +182,7 @@ The boring 90% of real programs is one call away:
 | Robustness | `retry`, `timeout`, `memoize`, `pmap`/`pfilter` (ordered, thread pool) |
 | Time & system | `now`/`date`/`fmt_time`, `sleep`, `run_cmd`/`sh` → `{out, err, code}` |
 | Strings & data | `split`/`strip`/`replace`, `map`/`filter`/`reduce`, sets, dicts |
-| Compute | n-dim tensors (`n_*`), **GPU auto** (Vulkan→CUDA→Metal→OpenCL, CPU fallback), bignum exact, shared memory `shm_*` zero-copy |
+| Compute | n-dim tensors (`n_*`), **GPU auto** (Vulkan→CUDA→Metal→OpenCL, CPU fallback), bignum exact (`big(n)` then `big_add`/`big_sub`/`big_mul`/`big_div`/`big_rem`/`big_cmp`; floats: `bigf_*`), shared memory `shm_*` zero-copy |
 | Interop | `foreign` C + callbacks, Python/Node bridges, own wasm host + Component Model |
 
 ### Ship real apps — `juv build`
@@ -227,9 +227,19 @@ real signatures and recompiles hot code natively.
 | `juv_ffi` | C ABI / JNI bridge (`libjuv`) |
 | `juv_cli` | `juv` command-line |
 
-Front-ends too: `juv ingest` lowers foreign code (Python with full
-stdlib parity, JS v1→v18, Lua, C, Rust, Julia, R, Elixir…) into the
-same GSP — interoperability by construction, not by binding.
+Front-ends too: `juv ingest` lowers foreign code (Python, JS,
+Lua, C, Rust, Julia, R, Elixir…) into the same GSP —
+interoperability by construction, not by binding.
+
+Ingest coverage is deliberately honest: mapped stdlib calls are
+translated (`os`/`math`/`json`/`sys`, Node `fs`/`path`, Lua
+`string`/`math`/`table`, R vectorisation…), common idioms are
+supported (async→sync warnings, `require`, arrow functions,
+anonymous functions, named tuples), and anything else fails with
+a *located* error (`file: line` + source excerpt) rather than
+emitting broken juv. npm packages and unmapped module calls are
+refused; `juv ingest --strict` turns local-import warnings into
+errors too.
 
 ### Develop
 

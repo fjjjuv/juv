@@ -75,7 +75,7 @@ impl Drop for AppSession {
 /// then runs the body (`on_start` included) before handing back.
 fn app_boot(dir: &Path, main: &str) -> Result<(Ctx<'static>, Env), EvalError> {
     let p = dir.join(main);
-    let src = std::fs::read_to_string(&p)
+    let src = crate::read_source(&p)
         .map_err(|e| EvalError::new(format!("{} : {e}", p.display()), 0))?;
     let module = juv_syntax::parse_source(&src)
         .map_err(|e| EvalError::new(format!("{e:?}"), 0))?;

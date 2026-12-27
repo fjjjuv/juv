@@ -69,6 +69,12 @@ pub struct P {
     pub exports: Vec<String>,
     /// Profondeur de résolution `export *` (anti-cycle, borne 8).
     pub depth: u8,
+    /// Warning `async/await effacé` déjà émis (une fois, B16).
+    pub wasync: bool,
+    /// Flèches à bloc hissettent des `def _fa{N}` ici (B27) —
+    /// drainées en tête de module par `jsp::file`.
+    pub defs: Vec<Json>,
+    pub anon: usize,
 }
 
 impl P {

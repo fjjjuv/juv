@@ -19,7 +19,7 @@ def cv(n):
     if t in('Break','Continue','Pass'):return{"t":t}
     if t=='Raise':return{"t":"Raise","v":cv(n.exc) if n.exc else None}
     if t=='Assert':return{"t":"Assert","test":cv(n.test)}
-    if t in('Import','ImportFrom'):return{"t":"Import"}
+    if t in('Import','ImportFrom'):return{"t":"Import","mods":[x.name for x in n.names]if t=='Import'else[n.module or''],"from":t=='ImportFrom'}
     if t=='Constant':return{"t":"Const","v":n.value}
     if t=='Name':return{"t":"Name","id":n.id}
     if t=='BinOp':return{"t":"BinOp","op":type(n.op).__name__,"l":cv(n.left),"r":cv(n.right)}

@@ -21,8 +21,10 @@ pub fn local(p: &mut P) -> Result<Vec<Json>, String> {
         return Ok(vec![super::lpf::fn_obj(&n, a, st, b)]);
     }
     let mut tgs = vec![];
+    let mut names = vec![];
     loop {
         let T::Id(n) = p.bump() else { return Err(juv_rt::terr!("ident expected", "ident attendu")) };
+        names.push(n.clone());
         tgs.push(name(&n));
         if !p.at_op(",") {
             break;
@@ -31,6 +33,12 @@ pub fn local(p: &mut P) -> Result<Vec<Json>, String> {
     }
     let v = if p.at_op("=") {
         p.i += 1;
+        // `local f = function(…)…end` → `def f` (B28).
+        if tgs.len() == 1 && p.kw("function") {
+            p.i += 1;
+            let (a, st, b) = super::lpf::body_end(p, false)?;
+            return Ok(vec![super::lpf::fn_obj(&names[0], a, st, b)]);
+        }
         super::lpe::explist1(p)?
     } else {
         obj("Const", &[("v", Json::Null)])

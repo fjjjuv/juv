@@ -23,7 +23,30 @@ pub fn jmath(args: &[RtValue]) -> Result<RtValue, String> {
             None => Err(crate::terr!("jmath: missing arg", "jmath : arg manquant")),
         }
     };
+    // `sqrt`/`floor`/`abs`/… — mêmes ops que l'ingest `Math.*` (B21),
+    // pour un appel `jmath(op, …)` direct en juv.
     let x = f(0)?;
+    if let Some(v) = match op.as_str() {
+        "sqrt" => Some(x.sqrt()),
+        "floor" => Some(x.floor()),
+        "ceil" => Some(x.ceil()),
+        "round" => Some(x.round()),
+        "trunc" => Some(x.trunc()),
+        "abs" => Some(x.abs()),
+        "sign" => Some(if x >= 0.0 { 1.0 } else { -1.0 }),
+        "pow" => Some(x.powf(f(1)?)),
+        "max" | "min" => {
+            let mut m = x;
+            for i in 1..rest.len() {
+                let v = f(i)?;
+                m = if op == "max" { m.max(v) } else { m.min(v) };
+            }
+            Some(m)
+        }
+        _ => None,
+    } {
+        return Ok(RtValue::Float(v));
+    }
     Ok(RtValue::Float(match op.as_str() {
         "log" => x.ln(),
         "log2" => x.log2(),

@@ -40,8 +40,12 @@ pub(crate) fn finish_lib(
     // `juv_main`: whole module compiled if all executable
     // top-level fits the scope (pure declarations
     // skipped, side-effect declarations → refused).
+    // `ret` contient AUSSI les fns refusées (dead) — ne garder
+    // que `alive` sinon `juvf_<dead>` est appelé sans prototype
+    // ni corps (implicit declaration — B17/B34).
     let sigs_final: Sigs = ret
         .iter()
+        .filter(|(n, _)| alive.contains(*n))
         .map(|(n, t)| (n.clone(), (ptys[n].clone(), *t)))
         .collect();
     let has_main = juv_cgen::emit_main(g, g.root.unwrap_or(root), &sigs_final)

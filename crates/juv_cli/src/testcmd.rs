@@ -27,7 +27,7 @@ pub fn test(dir: Option<&String>) -> i32 {
         }
         let name = path.display().to_string();
         let exp_path = path.with_extension("expected");
-        let Ok(expected) = std::fs::read_to_string(&exp_path) else {
+        let Ok(expected) = juv_eval::read_source(&exp_path) else {
             eprintln!("SKIP {name} {}", crate::lang::t("(no .expected)", "(pas de .expected)"));
             continue;
         };
@@ -38,12 +38,13 @@ pub fn test(dir: Option<&String>) -> i32 {
             .arg(&path)
             .env("JUV_LANG", "en")
             .output();
+        let actual = out
+            .as_ref()
+            .map(|o| String::from_utf8_lossy(&o.stdout).replace("\r\n", "\n"))
+            .unwrap_or_default();
         let passed = out
-            .map(|o| {
-                String::from_utf8_lossy(&o.stdout).replace("\r\n", "\n")
-                    == expected.replace("\r\n", "\n")
-                    && o.status.success()
-            })
+            .as_ref()
+            .map(|o| actual == expected.replace("\r\n", "\n") && o.status.success())
             .unwrap_or(false);
         if passed {
             println!("PASS {name}");
@@ -51,9 +52,23 @@ pub fn test(dir: Option<&String>) -> i32 {
         } else {
             println!("FAIL {name}");
             ko += 1;
+            // Show why: expected path, line diff, then the child's
+            // stderr — a FAIL without context is undebuggable.
+            eprintln!("  {}", crate::lang::t(
+                &format!("expected: {}", exp_path.display()),
+                &format!("attendu : {}", exp_path.display())));
+            for l in crate::testdiff::diff(&expected.replace("\r\n", "\n"), &actual) {
+                eprintln!("  {l}");
+            }
+            if let Ok(o) = &out {
+                let se = String::from_utf8_lossy(&o.stderr);
+                if !se.trim().is_empty() {
+                    eprint!("{se}");
+                }
+            }
         }
     }
-    println!("{}", crate::lang::t(&format!("{ok} passés, {ko} échoués"), &format!("{ok} passed, {ko} failed")));
+    println!("{}", crate::lang::t(&format!("{ok} passed, {ko} failed"), &format!("{ok} passés, {ko} échoués")));
     if ko == 0 { 0 } else { 1 }
 }
 

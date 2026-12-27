@@ -41,6 +41,9 @@ fn ingest(dir: &std::path::Path, src: &str) -> (i32, String, std::path::PathBuf)
 /// `function`+tailify, `for i in 1:n` (incluses), `lget`/`lset`,
 /// `c()`→List, `c(k=v)`→Dict, `paste`, ternary `if` expr,
 /// `sapply` (reversed args→`map`), left assoc `-`/`/`.
+/// B19 : `+`/`-`/`*`/`/`/`^` → `n_*` broadcast (sémantique
+/// vectorielle R) — résultats Float (contrat `n_*`), d'où les
+/// `.0` dans la sortie.
 #[test]
 fn r_v0_core() {
     let d = dir("core");
@@ -82,9 +85,9 @@ fn r_v0_core() {
         "{\"a\": 1, \"b\": 2}",
         "jset(d, \"c\", 3)",
         "(\"big\" if (x > 40) else \"small\")",
-        "map((lambda t: (t * t)), range(1, (5 + 1)))",
-        "((10 - 3) - 2)",
-        "((10 / 2) / 5)",
+        "map((lambda t: n_mul(t, t)), range(1, (5 + 1)))",
+        "n_sub(n_sub(10, 3), 2)",
+        "n_div(n_div(10, 2), 5)",
     ] {
         assert!(out.contains(want), "missing `{want}` in:\n{out}");
     }
@@ -92,8 +95,8 @@ fn r_v0_core() {
     assert!(r.status.success(), "run : {}", String::from_utf8_lossy(&r.stderr));
     assert_eq!(
         String::from_utf8_lossy(&r.stdout),
-        "fib(20) = 6765 \nsum = 55 \n1   4   4 \n1   3   true \n\
-         a b c   5 \nbig \n[1, 4, 9, 16, 25] \n5   1.0 \n",
+        "fib(20) = 6765.0 \nsum = 55.0 \n1   4   4 \n1   3   true \n\
+         a b c   5 \nbig \n[1.0, 4.0, 9.0, 16.0, 25.0] \n5.0   1.0 \n",
         "unexpected output"
     );
 }
@@ -162,9 +165,9 @@ fn r_v0_items() {
     assert!(r.status.success(), "run : {}", String::from_utf8_lossy(&r.stderr));
     assert_eq!(
         String::from_utf8_lossy(&r.stdout),
-        "3 \nonce\nb \nmid\n1 \n18 \nx1 \n[1, 3, 5, 7, 9] \n\
+        "3.0 \nonce\nb \nmid\n1 \n18.0 \nx1 \n[1, 3, 5, 7, 9] \n\
          [1, 2, 1, 2, 1, 2] \n[5, 6]   [11, 12]   [7, 8, 9] \n\
-         ell \ntrue true true \n42 \n3 2 \n42 \n5 \n\
+         ell \ntrue true true \n42.0 \n3 2 \n42.0 \n5.0 \n\
          1.7320508075688772\n",
         "unexpected output"
     );

@@ -11,7 +11,7 @@ use std::sync::RwLock;
 pub const T_FNS: &[&str] = &[
     "n_tensor", "n_shape", "n_get", "n_set", "n_add", "n_mul", "n_dot",
     "n_sum", "n_add32", "n_mul32", "n_sum32", "n_add_async",
-    "n_mul_async", "n_await",
+    "n_mul_async", "n_await", "n_sub", "n_div", "n_pow",
 ];
 
 /// f64 kernels + probes injected by `juv_eval` (Vulkan GPU via
@@ -96,6 +96,18 @@ pub fn call_t(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
                 Some(v) => Ok(v),
                 None => crate::tensops::ew(a, b, mul),
             }
+        }
+        // `n_sub`/`n_div`/`n_pow` — broadcast élémentaire non
+        // commutatif (B19 : vectorisation R, CPU seul — pas de
+        // hook GPU pour ces ops).
+        "n_sub" | "n_div" | "n_pow" => {
+            let (Some(a), Some(b)) = (args.first(), args.get(1)) else {
+                return Err(crate::terr!("{name}(t, t|scalar) expected", "{name}(t, t|scalaire) attendu"));
+            };
+            let op = match name {
+                "n_sub" => "-", "n_div" => "/", _ => "^",
+            };
+            crate::tensops::ew_op(a, b, op)
         }
         "n_dot" => {
             let (Some(a), Some(b)) = (args.first(), args.get(1)) else {

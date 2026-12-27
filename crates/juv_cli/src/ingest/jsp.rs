@@ -20,14 +20,17 @@ pub(super) fn parse(
 ) -> Result<(Json, Vec<String>), String> {
     let t = lex(src)?;
     let mut p = P { t, i: 0, dp: 0, saw_nl: false, oc: 0, im: vec![],
-        gens: vec![], dir: dir.into(), exports: vec![], depth };
+        gens: vec![], dir: dir.into(), exports: vec![], depth,
+        wasync: false, defs: vec![], anon: 0 };
     let mut body = vec![];
     loop {
         semi(&mut p);
         if matches!(p.peek(), T::Eof) {
             break;
         }
-        body.extend(stmt(&mut p)?);
+        body.extend(stmt(&mut p).map_err(|e| {
+            super::jsl::lerr(&p.t, p.i, e)
+        })?);
         boundary(&mut p)?;
     }
     // `continue` en case → `raise _Lc_JCnt` : boucles enrobées
@@ -36,7 +39,10 @@ pub(super) fn parse(
     if super::jscnt::wrap_loops(&mut body) {
         body.insert(0, super::jscnt::jcnt_class());
     }
+    // `def _fa{N}` hissées (flèches à bloc) en tête de module.
+    p.defs.extend(body);
     let ex = p.exports.clone();
+    let body = p.defs;
     Ok((obj("Module", &[("body", Json::Arr(body))]), ex))
 }
 

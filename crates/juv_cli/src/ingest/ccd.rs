@@ -75,7 +75,7 @@ pub fn decl(p: &mut P) -> Result<Vec<Json>, String> {
         while p.at_p(b'[') {
             p.i += 1;
             if dim.is_some() {
-                return Err("다차원 배열은 v0 미지원".into());
+                return Err(juv_rt::terr!("multi-dimensional arrays not supported (v0)", "tableaux multi-dim non supportés (v0)"));
             }
             dim = if p.at_p(b']') { None } else { Some(super::cce::expr(p)?) };
             p.p(b']')?;

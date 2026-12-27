@@ -101,16 +101,72 @@ pub fn expr(j: &Json) -> Result<String, String> {
                 "os.path.isdir" => "is_dir",
                 "os.path.exists" => "exists",
                 "os.system" => "sh",
+                "math.sqrt" => "sqrt",
+                "math.fabs" => "abs",
+                "math.floor" => "floor",
+                "math.ceil" | "math.ceiling" => "ceil",
+                "math.sin" => "sin",
+                "math.cos" => "cos",
+                "math.tan" => "tan",
+                "math.asin" => "asin",
+                "math.acos" => "acos",
+                "math.atan" => "atan",
+                "math.atan2" => "atan2",
+                "math.exp" => "exp",
+                "math.expm1" => "expm1",
+                "math.log" => "log",
+                "math.log2" => "log2",
+                "math.log10" => "log10",
+                "math.log1p" => "log1p",
+                "math.hypot" => "hypot",
+                "math.cbrt" => "cbrt",
+                "json.loads" => "jparse",
+                "json.dumps" => "jstr",
+                "sys.stdout.write" => "print",
+                "sys.stderr.write" => "eprint",
+                // `open(p)` → contenu (str) — `f.read()` devient
+                // l'identité (B33) ; mode écriture → warning.
+                "open" if ps.len() == 1
+                    || matches!(ps.get(1).map(String::as_str),
+                        Some("\"r\"") | Some("'r'")) =>
+                {
+                    let p = ps.first().cloned().unwrap_or_default();
+                    return Ok(format!("read_file({p})"));
+                }
+                "open" => {
+                    eprintln!("{}", juv_rt::terr!("ingest: open(p, mode) — use write_file/append_file", "ingest : open(p, mode) — utiliser write_file/append_file"));
+                    f.as_str()
+                }
+                // `f.read()` → `f` (open→read_file rend déjà le
+                // contenu) ; `f.close()` → `none` (B33).
+                _ if ps.is_empty() && f.ends_with(".read") =>
+                    return Ok(f[..f.len() - 5].to_string()),
+                _ if ps.is_empty() && f.ends_with(".close") =>
+                    return Ok("none".to_string()),
                 _ => {
-                    if f.starts_with("os.") || f == "os" {
-                        eprintln!("{}", juv_rt::terr!("ingest : os call unmapped: {f}", "ingest : appel os non mappé : {f}"));
+                    if f.starts_with("os.")
+                        || f.starts_with("math.")
+                        || f.starts_with("json.")
+                        || f.starts_with("sys.")
+                    {
+                        eprintln!("{}", juv_rt::terr!("ingest: unmapped module call: {f}", "ingest : appel de module non mappé : {f}"));
                     }
                     f.as_str()
                 }
             };
             format!("{f}({})", ps.join(", "))
         }
-        "Attr" => format!("{}.{}", atom(get(j, "v").unwrap())?, s(j, "a")),
+        "Attr" => {
+            let v = atom(get(j, "v").unwrap())?;
+            let a = s(j, "a");
+            match format!("{v}.{a}").as_str() {
+                "sys.argv" => "sys_args()".to_string(),
+                "math.pi" => "3.141592653589793".to_string(),
+                "math.e" => "2.718281828459045".to_string(),
+                "math.tau" => "6.283185307179586".to_string(),
+                _ => format!("{v}.{a}"),
+            }
+        }
         "List" => {
             let ps: Result<Vec<String>, String> = arr(j, "elts").iter().map(expr).collect();
             format!("[{}]", ps?.join(", "))
@@ -132,10 +188,14 @@ pub fn expr(j: &Json) -> Result<String, String> {
             expr(get(j, "o").unwrap())?
         ),
         "FStr" => super::pyexpr3::fstr(j)?,
+        // `k = v` (arg nommé, R `f(a, k=v)`) — pas de kwargs juv (B31).
+        "Pair" => return Err(juv_rt::terr!(
+            "named argument (k = v) not supported (v0)",
+            "argument nommé (k = v) non supporté (v0)")),
         k => match super::pyexpr2::expr_ex(k, j)? {
             Some(e) => e,
             None => {
-                return Err(juv_rt::terr!("unsupported Python expr: {k} — {j:?}", "expr Python non supportée : {k} — {j:?}"))
+                return Err(juv_rt::terr!("unsupported Python expr: {k}", "expr Python non supportée : {k}"))
             }
         },
     })

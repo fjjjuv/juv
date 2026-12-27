@@ -20,11 +20,13 @@ pub fn infix(o: &str, l: Json, r: Json) -> Result<Json, String> {
             &[("op", js("Or")), ("vals", Json::Arr(vec![l, r]))]),
         "&" | "&&" => obj("BoolOp",
             &[("op", js("And")), ("vals", Json::Arr(vec![l, r]))]),
-        "+" => bin(l, "Add", r),
-        "-" => bin(l, "Sub", r),
-        "*" => bin(l, "Mult", r),
-        "/" => bin(l, "Div", r),
-        "^" => bin(l, "Pow", r),
+        // Vectorisation R (B19) : `+`/`-`/`*`/`/`/`^` passent par
+        // les builtins broadcast `n_*` (scalaire = vecteur de 1).
+        "+" => call(name("n_add"), vec![l, r]),
+        "-" => call(name("n_sub"), vec![l, r]),
+        "*" => call(name("n_mul"), vec![l, r]),
+        "/" => call(name("n_div"), vec![l, r]),
+        "^" => call(name("n_pow"), vec![l, r]),
         "|>" => return pipe(l, r),
         "~" => return Err(juv_rt::terr!("`~` formula not supported (v0)", "`~` formule non supporté (v0)")),
         c => {

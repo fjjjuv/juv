@@ -47,6 +47,38 @@ pub fn callee(f: Json, a: Vec<Json>) -> Json {
             "Date" => return ncall("now", vec![]),
             "RegExp" => return ncall("jre_new", a),
             "Symbol" => return ncall("jsym", a),
+            // `fetch(u)` → `http_get(u)` — synchrone (B16). Options
+            // (`{method:…}`) non traduites : nom gardé → erreur claire.
+            "fetch" if a.len() == 1 => {
+                eprintln!("{}", juv_rt::terr!("ingest: fetch → http_get (synchronous, v0)", "ingest : fetch → http_get (synchrone, v0)"));
+                return ncall("http_get", a);
+            }
+            "fetch" => {
+                eprintln!("{}", juv_rt::terr!("ingest: fetch options not supported (v0) — call kept", "ingest : options fetch non supportées (v0) — appel conservé"));
+            }
+            // CommonJS `require("m")` (B5) — même porte que `import` :
+            // core → borne (receveur routé par `jsm4`), npm → refus.
+            "require" if a.len() == 1 => {
+                let m = a.first().and_then(|c| {
+                    if super::pyexpr::tag(c) == "Const" {
+                        match super::pyexpr::get(c, "v") {
+                            Some(Json::Str(m)) => Some(m.clone()),
+                            _ => None,
+                        }
+                    } else { None }
+                });
+                if let Some(m) = m {
+                    match super::jspi::mod_kind(&m) {
+                        "core" => return obj("Const",
+                            &[("v", Json::Str(m.clone()))]),
+                        // npm/local — `jrequire_err` échoue au run
+                        // avec le vrai message (callee ne peut pas
+                        // propager d'erreur à l'ingest).
+                        _ => return ncall("jrequire_err",
+                            vec![obj("Const", &[("v", Json::Str(m))])]),
+                    }
+                }
+            }
             _ => {}
         }
     }

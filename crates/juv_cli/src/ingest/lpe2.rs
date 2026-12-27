@@ -3,7 +3,7 @@
 //! `k=v`/`[e]=v` → `Dict`, mixte → `Dict` clés num 1..n — Lua
 //! indexes from 1).
 
-use super::jsj::{name, obj};
+use super::jsj::{js, name, obj};
 use super::jsl::T;
 use super::lp::P;
 use juv_eval::json_parse::Json;
@@ -24,8 +24,26 @@ pub(super) fn atom(p: &mut P) -> Result<Json, String> {
             "nil" => obj("Const", &[("v", Json::Null)]),
             "true" => obj("Const", &[("v", Json::Bool(true))]),
             "false" => obj("Const", &[("v", Json::Bool(false))]),
-            "function" => return Err(
-                juv_rt::terr!("anonymous function v0 — `local f = function`", "fonction anonyme v0 — `local f = function`")),
+            // `function(a,b) return e end` → `Lambda` (B28,
+            // comparateurs) ; corps multi-instructions → `def
+            // _la{N}` hissée au module + référence par nom
+            // (pas de capture de locals — erreur claire sinon).
+            "function" => {
+                let (a, st, b) = super::lpf::body_end(p, false)?;
+                if let [one] = b.as_slice() {
+                    if super::pyexpr::tag(one) == "Return" {
+                        let v = super::pyexpr::get(one, "v").cloned()
+                            .unwrap_or(Json::Null);
+                        return Ok(obj("Lambda", &[("args", Json::Arr(
+                            a.iter().map(|x| js(x)).collect())),
+                            ("v", v)]));
+                    }
+                }
+                p.anon += 1;
+                let nm = format!("_la{}", p.anon);
+                p.defs.push(super::lpf::fn_obj(&nm, a, st, b));
+                return Ok(name(&nm));
+            }
             _ => name(&n),
         }),
         t => Err(juv_rt::terr!("expression expected, got {t:?}", "expression attendue, vu {t:?}")),
@@ -68,6 +86,7 @@ pub(super) fn table(p: &mut P) -> Result<Json, String> {
             break;
         }
         p.i += 1;
+        p.nl(); // virgule traînante `,}` (tables multi-lignes)
     }
     if !p.at_p(b'}') {
         return Err(juv_rt::terr!("`}}` expected (table)", "`}}` attendu (table)"));

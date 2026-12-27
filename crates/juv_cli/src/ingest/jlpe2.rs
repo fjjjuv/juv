@@ -110,6 +110,13 @@ pub fn call_of(_p: &mut P, n: &str, a: Vec<Json>) -> Result<Json, String> {
             const1(), bin(call(name("len"), vec![v.clone()]), "Add", const1()),
         ])),
         ("size", [v]) => Ok(call(name("n_shape"), vec![v.clone()])),
+        ("iseven" | "isodd", [v]) => {
+            // `iseven(x)` → `x % 2 == 0` (`isodd` → `!= 0`).
+            let m = bin(v.clone(), "Mod",
+                super::jlpe::const_n(2.0));
+            Ok(cmp(m, if n == "iseven" { "Eq" } else { "NotEq" },
+                const0f()))
+        }
         ("range", _) => Ok(call(name("range"), a)),
         ("Dict", _) => Ok(dict_of(a)),
         ("Pair", _) => Ok(a.into_iter().next().unwrap_or(Json::Null)),

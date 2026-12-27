@@ -102,6 +102,9 @@ pub fn postfix(p: &mut P, mut e: Json) -> Result<Json, String> {
                 let x = super::jlpe::expr(p, 0)?;
                 p.p(b')')?;
                 e = call(name("map"), vec![e, x]);
+            } else if let T::Op(o) = p.peek() {
+                // `A .+ b` broadcasting — refus clair (v0).
+                return Err(juv_rt::terr!("broadcast `.{o}` not supported (v0)", "broadcast `.{o}` non supporté (v0)"));
             } else {
                 let f = ident(p)?;
                 e = call(name("jget"), vec![e, obj("Const",

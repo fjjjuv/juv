@@ -93,10 +93,46 @@ pub fn small(p: &mut P) -> Result<Json, String> {
                 o(&[("t", s("Global")), ("names", a(names))])
             }
             "import" | "from" => {
+                let from = w == "from";
+                p.i += 1;
+                let mut mods: Vec<Json> = Vec::new();
+                let dotted = |p: &mut P| -> Result<String, String> {
+                    let mut full = p.ident()?;
+                    while p.eat_op(".") {
+                        if let Ok(x) = p.ident() {
+                            full.push('.');
+                            full.push_str(&x);
+                        }
+                    }
+                    Ok(full)
+                };
+                if from {
+                    if let Ok(m) = dotted(p) {
+                        mods.push(s(&m));
+                    }
+                } else {
+                    while !p.at_eol() && !p.is_op(";") {
+                        if let Ok(m) = dotted(p) {
+                            mods.push(s(&m));
+                            if p.eat_id("as") {
+                                let _ = p.ident();
+                            }
+                        } else {
+                            p.i += 1;
+                        }
+                        if !p.eat_op(",") {
+                            break;
+                        }
+                    }
+                }
                 while !p.at_eol() && !p.is_op(";") {
                     p.i += 1;
                 }
-                o(&[("t", s("Import"))])
+                o(&[
+                    ("t", s("Import")),
+                    ("mods", a(mods)),
+                    ("from", Json::Bool(from)),
+                ])
             }
             "pass" | "break" | "continue" => {
                 p.i += 1;
