@@ -23,7 +23,7 @@ pub fn call_re(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
         "jre_all" => all(args),
         "jmatch" => jmatch(args, false),
         "jmatchall" => jmatch(args, true),
-        "jsearch" => search(args),
+        "jsearch" => crate::jrefns2::search(args),
         "jreplace" => crate::jrefns2::replace(args, false),
         "jreplaceall" => crate::jrefns2::replace(args, true),
         "jsplit" => crate::jrefns2::jsplit(args),
@@ -140,11 +140,4 @@ fn jmatch(a: &[RtValue], all_g: bool) -> Result<RtValue, String> {
         Some(o) => Ok(RtValue::List(Arc::new(Mutex::new(out_list(&o, &s))))),
         None => Ok(RtValue::None),
     }
-}
-
-fn search(a: &[RtValue]) -> Result<RtValue, String> {
-    let s = s_of(arg(a, 0, "s.search(re)")?);
-    let (re, _) = re_of(arg(a, 1, "s.search(re)")?)?;
-    Ok(RtValue::Int(
-        jrem::exec(&re, &s, 0).map(|o| o.start as i64).unwrap_or(-1)))
 }

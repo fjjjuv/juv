@@ -26,7 +26,7 @@ pub fn ew_async(a: &RtValue, b: &RtValue, mul: bool) -> Result<RtValue, String> 
         return Err("n_*_async : formes incompatibles".into());
     }
     // GPU dispo → soumission non-bloquante, jeton fence.
-    if let Some(hk) = super::tensns::hooks() {
+    if let Some(hk) = super::tenshook::hooks() {
         let submit = hk.8;
         let (fa, fb) = (tx::flat(a), tx::flat(b));
         if let (Some(fa), Some(fb)) = (fa, fb) {
@@ -55,7 +55,7 @@ pub fn await_j(h: i64) -> Result<RtValue, String> {
     match j {
         JobV::Ready(r) => r,
         JobV::Gpu(tok, sa) => {
-            let Some(hk) = super::tensns::hooks() else {
+            let Some(hk) = super::tenshook::hooks() else {
                 return Err("hooks GPU absents".into());
             };
             match (hk.9)(tok) {

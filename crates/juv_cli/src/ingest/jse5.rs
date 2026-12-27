@@ -6,9 +6,11 @@
 
 use super::jse::expr;
 use super::jse4::primary;
-use super::jsj::{call, js, obj, P};
+use super::jsj::{call, obj, P};
 use super::jsl::T;
 use juv_eval::json_parse::Json;
+
+mod jse52;
 
 /// Params of an arrow `(a, b=1, ...r)` — `None` = paren
 /// ordinaire (ne consomme rien). Retourne `(args, defs, star, i')`
@@ -53,50 +55,13 @@ pub fn arrow_params(p: &P) -> Option<(Vec<String>, Vec<Json>, Option<String>, us
     Some((args, defs, star, q.i + 2))
 }
 
-/// Arrow body → Lambda; `{ stmts }` (B27) → `def _fa{N}` hissée
-/// en `p.defs` + référence nommée ; un seul `return e` → `Lambda`
-/// direct (juv lambda = 1 expression).
-fn lambda(p: &mut P, args: Vec<String>, defs: &[Json],
-    star: Option<String>) -> Result<Json, String> {
-    if p.at_p(b'{') {
-        p.anon += 1;
-        let nm = format!("_fa{}", p.anon);
-        let f = super::jsp2::fn_named(&nm, args.clone(),
-            defs.to_vec(), star, p)?;
-        // Repli en Lambda quand le corps est `return e` unique.
-        if let Some(b) = super::pyexpr::get(&f, "body") {
-            if let Json::Arr(bs) = b {
-                if let [one] = bs.as_slice() {
-                    if super::pyexpr::tag(one) == "Return" {
-                        let v = super::pyexpr::get(one, "v").cloned()
-                            .unwrap_or(Json::Null);
-                        return Ok(obj("Lambda", &[("args", Json::Arr(
-                            args.iter().map(|a| js(a)).collect())),
-                            ("v", v)]));
-                    }
-                }
-            }
-        }
-        p.defs.push(f);
-        return Ok(super::jsj::name(&nm));
-    }
-    if !defs.is_empty() {
-        return Err(juv_rt::terr!("defaults in lambda v0 — use 'let f ='", "défauts en lambda v0 — utiliser 'let f ='"));
-    }
-    let v = expr(p)?;
-    Ok(obj(
-        "Lambda",
-        &[("args", Json::Arr(args.iter().map(|a| js(a)).collect())), ("v", v)],
-    ))
-}
-
 /// `x => e` and `(a,b) => e` — called once `=>` is confirmed.
 pub fn arrow(p: &mut P) -> Result<Json, String> {
     if let T::Id(n) = p.peek().clone() {
         if matches!(p.at(1), T::Op("=>")) {
             p.i += 2;
             p.nl();
-            return lambda(p, vec![n], &[], None);
+            return jse52::lambda(p, vec![n], &[], None);
         }
     }
     let Some((args, defs, star, ni)) = arrow_params(p) else {
@@ -104,7 +69,7 @@ pub fn arrow(p: &mut P) -> Result<Json, String> {
     };
     p.i = ni;
     p.nl();
-    lambda(p, args, &defs, star)
+    jse52::lambda(p, args, &defs, star)
 }
 
 /// `new C(a)` → `C(a)` ; `new Array` : `()` → `[]`, `(n)` →

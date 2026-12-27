@@ -25,42 +25,7 @@ pub(super) fn body(j: &Json, d: usize, out: &mut Vec<String>) -> Result<(), Stri
 pub(super) fn stmt(j: &Json, d: usize, out: &mut Vec<String>) -> Result<(), String> {
     let pad = IND.repeat(d);
     match tag(j) {
-        "Fn" => {
-            let defs = arr(j, "defs");
-            let names: Vec<String> = arr(j, "args")
-                .iter()
-                .filter_map(|a| if let Json::Str(s) = a { Some(s.clone()) } else { None })
-                .collect();
-            let ps: Result<Vec<String>, String> = names
-                .iter()
-                .enumerate()
-                .map(|(i, n)| {
-                    Ok(if i >= names.len() - defs.len() {
-                        format!("{n}={}", expr(&defs[i - (names.len() - defs.len())])?)
-                    } else {
-                        n.clone()
-                    })
-                })
-                .collect();
-            let mut ps = ps?;
-            if let Json::Str(st) = get(j, "star").unwrap_or(&Json::Null) {
-                ps.push(format!("*{st}"));
-            }
-            if let Json::Str(kw) = get(j, "kw").unwrap_or(&Json::Null) {
-                ps.push(format!("**{kw}"));
-            }
-            // dunders Python → conventions Juv (`init`, `str`)
-            let nm = match s(j, "name") {
-                "__init__" => "init",
-                "__str__" | "__repr__" => "str",
-                n => n,
-            };
-            for dc in arr(j, "decs") {
-                out.push(format!("{pad}@{}", expr(dc)?));
-            }
-            out.push(format!("{pad}def {nm}({}):", ps.join(", ")));
-            body(j, d, out)?;
-        }
+        "Fn" => super::stmt2::fndef(j, d, out)?,
         "Return" => match get(j, "v") {
             Some(v) if !matches!(v, Json::Null) => {
                 out.push(format!("{pad}return {}", expr(v)?))
@@ -120,33 +85,7 @@ pub(super) fn stmt(j: &Json, d: usize, out: &mut Vec<String>) -> Result<(), Stri
             }
         }
         "Break" | "Continue" | "Pass" => out.push(format!("{pad}{}", tag(j).to_lowercase())),
-        "Raise" | "Assert" => {
-            let k = if tag(j) == "Raise" { "v" } else { "test" };
-            let v = get(j, k).unwrap();
-            // `raise ValueError("bad")` → `raise "bad"` — les
-            // classes d'exception n'existent pas en juv (B33) ;
-            // sauf sentinelles internes `_Lb_*/_Lc_*` (labels JS,
-            // réels objets catchés par `except _Lx:`).
-            if tag(j) == "Raise" && tag(v) == "Call"
-                && tag(get(v, "f").unwrap()) == "Name"
-                && !s(get(v, "f").unwrap(), "id")
-                    .starts_with("_L")
-            {
-                let en = s(get(v, "f").unwrap(), "id");
-                let a = arr(v, "a");
-                if a.is_empty() {
-                    out.push(format!("{pad}raise \"{en}\""));
-                } else {
-                    out.push(format!("{pad}raise {}", expr(&a[0])?));
-                }
-            } else {
-                out.push(format!(
-                    "{pad}{} {}",
-                    tag(j).to_lowercase(),
-                    expr(v)?
-                ));
-            }
-        }
+        "Raise" | "Assert" => super::stmt2::raise_assert(j, d, out)?,
         "Import" => {
             let ms: Vec<String> = arr(j, "mods")
                 .iter()

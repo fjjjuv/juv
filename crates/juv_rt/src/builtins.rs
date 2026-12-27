@@ -104,8 +104,8 @@ pub fn call_builtin(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
     if crate::setfns::SET_FNS.contains(&name) {
         return crate::setfns::call_set(name, args);
     }
-    if crate::tensns::GPU_FNS.contains(&name) {
-        return crate::tensns::call_gpu(name, args);
+    if crate::tenshook::GPU_FNS.contains(&name) {
+        return crate::tenshook::call_gpu(name, args);
     }
     if crate::tensns::T_FNS.contains(&name) {
         return crate::tensns::call_t(name, args);

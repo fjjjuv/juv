@@ -107,7 +107,7 @@ pub(super) fn stmt(p: &mut P) -> Result<Vec<Json>, String> {
         _ if p.kw("try") => Ok(vec![super::jsp4::try_(p)?]),
         _ if p.kw("switch") => Ok(vec![super::jsp5::switch_(p)?]),
         _ if p.kw("import") => Ok(vec![super::jspi::import_(p)?]),
-        _ if p.kw("export") => super::jspi::export_(p),
+        _ if p.kw("export") => super::jspi2::export_(p),
         _ if p.kw("debugger") => { p.i += 1; Ok(vec![]) }
         _ if p.kw("delete") => super::jsp5::del_stmt(p),
         _ if p.at_op("++") || p.at_op("--") => {
