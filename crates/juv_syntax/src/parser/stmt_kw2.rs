@@ -9,8 +9,10 @@ use crate::SyntaxError;
 /// `import "lib.juv" [as name]` — loads and binds a module.
 pub(crate) fn parse_import(p: &mut Parser) -> Result<StmtKind, SyntaxError> {
     p.bump(); // import
-    let path = match p.bump() {
-        TokenKind::Str(s) => s,
+    let (path, implicit) = match p.bump() {
+        TokenKind::Str(s) => (s, None),
+        // `import modA` — raccourci : `modA.juv`, alias = `modA` (B24).
+        TokenKind::Ident(n) => (format!("{n}.juv"), Some(n)),
         other => {
             return Err(p.err(&format!("expected \"..juv\" path, got {other:?}")))
         }
@@ -21,7 +23,7 @@ pub(crate) fn parse_import(p: &mut Parser) -> Result<StmtKind, SyntaxError> {
             other => return Err(p.err(&format!("expected alias, got {other:?}"))),
         }
     } else {
-        None
+        implicit
     };
     Ok(StmtKind::Import { path, alias })
 }
@@ -31,6 +33,8 @@ pub(crate) fn parse_from(p: &mut Parser) -> Result<StmtKind, SyntaxError> {
     p.bump(); // from
     let path = match p.bump() {
         TokenKind::Str(s) => s,
+        // `from modA import f` — même raccourci (B24).
+        TokenKind::Ident(n) => format!("{n}.juv"),
         other => {
             return Err(p.err(&format!("expected \"..juv\" path, got {other:?}")))
         }
