@@ -126,8 +126,16 @@ fn unary(p: &mut P) -> Result<Json, String> {
         }
         return Ok(call(name("jstype"), vec![v]));
     }
-    // `await`/`async` transparent — synchronous bridges (like X1).
-    if p.kw("await") || p.kw("async") { p.i += 1; return unary(p) }
+    // `await`/`async` transparent — synchronous bridges (like X1) ;
+    // averti une fois (B16 : le nom rendu à l'exécution sinon).
+    if p.kw("await") || p.kw("async") {
+        p.i += 1;
+        if !p.wasync {
+            p.wasync = true;
+            eprintln!("{}", juv_rt::terr!("ingest: async/await erased — juv is synchronous (v0)", "ingest : async/await effacé — juv est synchrone (v0)"));
+        }
+        return unary(p)
+    }
     if p.kw("delete") { p.i += 1; return delete_of(unary(p)?) }
     if p.kw("void") {
         p.i += 1; // `void e` : évalue e, rend `none`.

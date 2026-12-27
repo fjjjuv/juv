@@ -47,6 +47,15 @@ pub fn callee(f: Json, a: Vec<Json>) -> Json {
             "Date" => return ncall("now", vec![]),
             "RegExp" => return ncall("jre_new", a),
             "Symbol" => return ncall("jsym", a),
+            // `fetch(u)` → `http_get(u)` — synchrone (B16). Options
+            // (`{method:…}`) non traduites : nom gardé → erreur claire.
+            "fetch" if a.len() == 1 => {
+                eprintln!("{}", juv_rt::terr!("ingest: fetch → http_get (synchronous, v0)", "ingest : fetch → http_get (synchrone, v0)"));
+                return ncall("http_get", a);
+            }
+            "fetch" => {
+                eprintln!("{}", juv_rt::terr!("ingest: fetch options not supported (v0) — call kept", "ingest : options fetch non supportées (v0) — appel conservé"));
+            }
             _ => {}
         }
     }

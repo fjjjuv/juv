@@ -20,7 +20,8 @@ pub(super) fn parse(
 ) -> Result<(Json, Vec<String>), String> {
     let t = lex(src)?;
     let mut p = P { t, i: 0, dp: 0, saw_nl: false, oc: 0, im: vec![],
-        gens: vec![], dir: dir.into(), exports: vec![], depth };
+        gens: vec![], dir: dir.into(), exports: vec![], depth,
+        wasync: false };
     let mut body = vec![];
     loop {
         semi(&mut p);

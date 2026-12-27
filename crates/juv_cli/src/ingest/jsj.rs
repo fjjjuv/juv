@@ -69,6 +69,8 @@ pub struct P {
     pub exports: Vec<String>,
     /// Profondeur de résolution `export *` (anti-cycle, borne 8).
     pub depth: u8,
+    /// Warning `async/await effacé` déjà émis (une fois, B16).
+    pub wasync: bool,
 }
 
 impl P {

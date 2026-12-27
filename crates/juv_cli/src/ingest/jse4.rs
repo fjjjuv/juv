@@ -29,7 +29,8 @@ pub fn primary(p: &mut P) -> Result<Json, String> {
                     Pt::Ex(toks) => {
                         let mut q = P { t: toks, i: 0, dp: 0, saw_nl: false, oc: 0,
                             im: vec![], gens: vec![], dir: p.dir.clone(),
-                            exports: vec![], depth: p.depth };
+                            exports: vec![], depth: p.depth,
+                            wasync: p.wasync };
                         vals.push(obj("FV", &[("v", expr(&mut q)?)]));
                     }
                 }
