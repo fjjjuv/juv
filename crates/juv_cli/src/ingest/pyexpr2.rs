@@ -59,6 +59,8 @@ pub(super) fn expr_ex(k: &str, j: &Json) -> Result<Option<String>, String> {
                 _ => Ok(Vec::new()),
             };
             let cond = ifs?.join(" and ");
+            // set-comp → `set([…])` : juv n'a pas de `{e for}` ;
+            // dict-comp `{k: v for}` et list-comp `[e for]` natifs.
             let (o, c, e) = if tag(j) == "DComp" {
                 (
                     "{",
@@ -70,7 +72,7 @@ pub(super) fn expr_ex(k: &str, j: &Json) -> Result<Option<String>, String> {
                     ),
                 )
             } else if matches!(get(j, "set"), Some(Json::Bool(true))) {
-                ("{", "}", expr(get(j, "e").unwrap())?)
+                ("set([", "])", expr(get(j, "e").unwrap())?)
             } else {
                 ("[", "]", expr(get(j, "e").unwrap())?)
             };

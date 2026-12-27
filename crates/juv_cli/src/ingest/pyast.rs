@@ -36,7 +36,7 @@ def cv(n):
     if t=='JoinedStr':return{"t":"FStr","vals":[cv(x) for x in n.values]}
     if t=='FormattedValue':return{"t":"FV","v":cv(n.value)}
     if t in('ListComp','SetComp','GeneratorExp'):
-        return{"t":"Comp","set":t!='ListComp',"e":cv(n.elt),"gs":[[cv(g.target),cv(g.iter),[cv(i) for i in g.ifs]] for g in n.generators]}
+        return{"t":"Comp","set":t=='SetComp',"e":cv(n.elt),"gs":[[cv(g.target),cv(g.iter),[cv(i) for i in g.ifs]] for g in n.generators]}
     if t=='DictComp':
         return{"t":"DComp","k":cv(n.key),"v":cv(n.value),"gs":[[cv(g.target),cv(g.iter),[cv(i) for i in g.ifs]] for g in n.generators]}
     if t=='Lambda':return{"t":"Lambda","args":[a.arg for a in n.args.args],"v":cv(n.body)}
