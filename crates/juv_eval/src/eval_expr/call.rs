@@ -41,7 +41,7 @@ pub(crate) fn eval_args(
             NodeKind::Spread(e) => {
                 let v = eval_expr(ctx, env, *e)?;
                 for item in
-                    crate::eval_stmt::iter_items(&v, ctx.g.get(*e).line, false)?
+                    crate::dunder::iterate(ctx, env, &v, ctx.g.get(*e).line, false)?
                 {
                     pos.push(item);
                 }

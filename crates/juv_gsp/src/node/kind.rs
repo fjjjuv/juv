@@ -64,6 +64,8 @@ pub enum NodeKind {
     FnDef { name: String, params: Vec<String>, defaults: Vec<Option<NodeId>>, star: Option<String>, kw: Option<String>, decorators: Vec<NodeId>, body: Vec<NodeId> },
     /// `global a, b` — declares names written at module scope
     Global(Vec<String>),
+    /// `nonlocal a, b` — declares names bound in an enclosing fn
+    Nonlocal(Vec<String>),
     /// `with expr [as name]:` — enter()/exit(err) on the value
     With { expr: NodeId, name: Option<String>, body: Vec<NodeId> },
     Return(NodeId),
@@ -135,4 +137,7 @@ pub enum NodeKind {
     /// `foreign "lib": struct Name(f: ty, …)` — C struct layout
     /// (`i64*` pointer FFI; fields = (name, ty) in declared order).
     ForeignStruct { lib: String, name: String, fields: Vec<(String, String)> },
+    /// `del x` / `del d[k]` — unbinds a name or removes a
+    /// container slot. Targets: `Ident` or `Index` nodes.
+    Del { targets: Vec<NodeId> },
 }

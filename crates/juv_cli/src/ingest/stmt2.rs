@@ -34,12 +34,8 @@ pub(super) fn fndef(j: &Json, d: usize, out: &mut Vec<String>) -> Result<(), Str
     if let Json::Str(kw) = get(j, "kw").unwrap_or(&Json::Null) {
         ps.push(format!("**{kw}"));
     }
-    // dunders Python → conventions Juv (`init`, `str`)
-    let nm = match s(j, "name") {
-        "__init__" => "init",
-        "__str__" | "__repr__" => "str",
-        n => n,
-    };
+    // dunders Python → conventions Juv (`init`, `str`, `len`…)
+    let nm = super::pydunder::name(s(j, "name")).unwrap_or_else(|| s(j, "name"));
     for dc in arr(j, "decs") {
         out.push(format!("{pad}@{}", expr(dc)?));
     }

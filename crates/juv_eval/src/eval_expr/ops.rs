@@ -41,7 +41,7 @@ pub(crate) fn eval_binary(
             }
             let l = eval_expr(ctx, env, lhs)?;
             let r = eval_expr(ctx, env, rhs)?;
-            apply_binop(op, l, r, line)
+            crate::dunder::binop_or(ctx, env, op, l, r, line)
         }
     }
 }
@@ -65,7 +65,7 @@ pub(crate) fn eval_par(
     let Some(h) = h else {
         let l = eval_expr(ctx, env, lhs)?;
         let r = eval_expr(ctx, env, rhs)?;
-        return apply_binop(op, l, r, line);
+        return crate::dunder::binop_or(ctx, env, op, l, r, line);
     };
     // An lhs panic would short-circuit the recv → borrows
     // would escape: catch_unwind guarantees the join.
@@ -77,7 +77,7 @@ pub(crate) fn eval_par(
         Ok(v) => v,
         Err(p) => std::panic::resume_unwind(p),
     };
-    apply_binop(op, l?, r?, line)
+    crate::dunder::binop_or(ctx, env, op, l?, r?, line)
 }
 
 /// `a < b < c` — each middle operand is evaluated only once
@@ -95,7 +95,7 @@ pub(crate) fn eval_cmp_chain(
     for (op, rhs_id) in ops {
         let op = BinOp::try_from(*op).map_err(|_| err("op binaire ?", line))?;
         let rhs = eval_expr(ctx, env, *rhs_id)?;
-        if !apply_binop(op, lhs.clone(), rhs.clone(), line)?.truthy() {
+        if !crate::dunder::binop_or(ctx, env, op, lhs.clone(), rhs.clone(), line)?.truthy() {
             return Ok(Value::Bool(false));
         }
         lhs = rhs;

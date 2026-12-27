@@ -19,6 +19,7 @@ pub(super) fn lower_stmt(g: &mut Graph, s: &Stmt, file: u32) -> NodeId {
                 body: body.iter().map(|st| lower_stmt(g, st, file)).collect(),
             },
         StmtKind::Global(names) => NodeKind::Global(names.clone()),
+        StmtKind::Nonlocal(names) => NodeKind::Nonlocal(names.clone()),
         StmtKind::With { expr, name, body } => NodeKind::With {
             expr: lower_expr(g, expr, file),
             name: name.clone(),
@@ -127,22 +128,7 @@ pub(super) fn lower_stmt(g: &mut Graph, s: &Stmt, file: u32) -> NodeId {
             path: path.clone(),
             alias: alias.clone(),
         },
-        StmtKind::ForeignStruct { lib, name, fields } => {
-            NodeKind::ForeignStruct {
-                lib: lib.clone(),
-                name: name.clone(),
-                fields: fields.clone(),
-            }
-        }
-        StmtKind::Foreign { lib, name, params, ret } => NodeKind::Foreign {
-            lib: lib.clone(),
-            name: name.clone(),
-            params: params.clone(),
-            ret: ret.clone(),
-        },
-        StmtKind::Requires { body } => NodeKind::Requires(block(g, body, file)),
-        StmtKind::Ensures { body } => NodeKind::Ensures(block(g, body, file)),
-        StmtKind::State { body } => NodeKind::State(block(g, body, file)),
+        _ => return super::stmt2::lower_tail(g, s, file),
     };
     g.intern_stmt(kind, loc)
 }

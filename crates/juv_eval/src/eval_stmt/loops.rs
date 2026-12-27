@@ -70,7 +70,7 @@ pub(crate) fn run_for(
         return Ok(Flow::Normal(Value::None));
     }
     let v = eval_expr(ctx, env, iter)?;
-    let items = iter_items(&v, line, vars.len() > 1)?;
+    let items = crate::dunder::iterate(ctx, env, &v, line, vars.len() > 1)?;
     let mut broke = false;
     for item in items {
         // Loop variables are bound in the CURRENT scope:

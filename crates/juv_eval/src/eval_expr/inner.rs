@@ -8,7 +8,7 @@ use super::*;
 use super::call::eval_call;
 use super::index::eval_index;
 use super::method::{attr_val, eval_method_call};
-use super::ops::{eval_binary, eval_cmp_chain, neg};
+use super::ops::{eval_binary, eval_cmp_chain};
 
 pub(crate) fn eval_inner(ctx: &Ctx, env: &Env, id: NodeId) -> Result<Value, EvalError> {
     let node = ctx.g.get(id);
@@ -94,7 +94,7 @@ pub(crate) fn eval_inner(ctx: &Ctx, env: &Env, id: NodeId) -> Result<Value, Eval
         NodeKind::Unary { op, operand } => {
             let v = eval_expr(ctx, env, *operand)?;
             match UnOp::try_from(*op).map_err(|_| err("op unaire ?", node.line))? {
-                UnOp::Neg => neg(v, node.line),
+                UnOp::Neg => crate::dunder2::neg_or(ctx, env, v, node.line),
                 UnOp::Not => Ok(Value::Bool(!v.truthy())),
             }
         }

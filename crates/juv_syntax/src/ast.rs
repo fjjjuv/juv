@@ -80,6 +80,9 @@ pub enum StmtKind {
     AttrAssign { obj: Expr, name: String, value: Expr },
     /// `global a, b` — following assignments go to module scope
     Global(Vec<String>),
+    /// `nonlocal a, b` — declares names bound in the enclosing fn
+    /// scope (validation marker: writes already walk the chain).
+    Nonlocal(Vec<String>),
     /// `with expr [as name]:` — calls `enter()`/`exit(err)` on the
     /// value (dunder protocol); exit receives any error and can
     /// swallow it by returning truthy (like Python __exit__).
@@ -124,6 +127,9 @@ pub enum StmtKind {
     /// `state:` block inside a `def` — bindings persisting across
     /// calls (per-function env, initialized on first call).
     State { body: Vec<Stmt> },
+    /// `del x` / `del d[k]` / `del xs[i]` — removes a binding or
+    /// a container slot (comma-separated targets allowed).
+    Del { targets: Vec<Expr> },
     /// Expression statement (e.g. a `print(x)` call)
     Expr(Expr),
 }

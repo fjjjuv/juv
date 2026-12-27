@@ -6,7 +6,7 @@
 use crate::env::Env;
 use crate::error::EvalError;
 use crate::eval_expr::Ctx;
-use crate::eval_stmt::{call_fn, iter_items};
+use crate::eval_stmt::call_fn;
 use crate::value::Value;
 
 /// `Some(result)` if `name` is a HOF handled here, `None` else (the
@@ -36,7 +36,7 @@ fn hof(
 ) -> Result<Value, EvalError> {
     match (name, args) {
         ("map", [f, it]) => {
-            let items = iter_items(it, line, false)?;
+            let items = crate::dunder::iterate(ctx, env, it, line, false)?;
             let mut out = Vec::with_capacity(items.len());
             for v in items {
                 out.push(call_fn(ctx, env, f.clone(), vec![v], line)?);
@@ -44,7 +44,7 @@ fn hof(
             Ok(Value::list(out))
         }
         ("filter", [f, it]) => {
-            let items = iter_items(it, line, false)?;
+            let items = crate::dunder::iterate(ctx, env, it, line, false)?;
             let mut out = Vec::new();
             for v in items {
                 let keep = call_fn(ctx, env, f.clone(), vec![v.clone()], line)?.truthy();
@@ -55,7 +55,7 @@ fn hof(
             Ok(Value::list(out))
         }
         ("reduce", [f, it, init]) => {
-            let items = iter_items(it, line, false)?;
+            let items = crate::dunder::iterate(ctx, env, it, line, false)?;
             let mut acc = init.clone();
             for v in items {
                 acc = call_fn(ctx, env, f.clone(), vec![acc, v], line)?;
@@ -64,7 +64,7 @@ fn hof(
         }
         ("reduce", [f, it]) => {
             // no init: first element = acc
-            let items = iter_items(it, line, false)?;
+            let items = crate::dunder::iterate(ctx, env, it, line, false)?;
             let mut it2 = items.into_iter();
             let mut acc = it2
                 .next()

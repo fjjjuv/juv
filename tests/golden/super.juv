@@ -1,0 +1,36 @@
+# `super()` + `@staticmethod` — vue « base » + curseur classe.
+class A:
+    def init(self):
+        self.a = 1
+    def hello(self):
+        return "A"
+
+class B(A):
+    def init(self):
+        super().init()
+        self.b = 2
+    def hello(self):
+        return "B+" + super().hello()
+
+class C(B):
+    def init(self):
+        super().init()
+        self.c = 3
+
+b = B()
+print(b.hello())
+c = C()
+print(c.a, c.b, c.c)
+print(super(B, c).hello())
+
+class M:
+    @staticmethod
+    def double(x):
+        return x * 2
+    def who(self):
+        return "inst"
+
+print(M.double(21))
+m = M()
+print(m.double(21))
+print(m.who())

@@ -81,11 +81,24 @@ pub fn match_stmt(p: &mut P) -> Result<Json, String> {
 }
 
 /// `with ctx [as v], ctx2:` — items `(ctx, optvars|null)`.
+/// Seul `with open(...) as x:` est traduisible (read_file donne
+/// le contenu — pas de protocole) ; tout autre gestionnaire de
+/// contexte Python (`__enter__`/`__exit__` ≠ dunders juv) → refus.
 pub fn with_stmt(p: &mut P) -> Result<Json, String> {
     p.i += 1;
     let mut items = Vec::new();
     loop {
         let ctx = super::pypexpr::expr(p)?;
+        let is_open = super::pyexpr::tag(&ctx) == "Call"
+            && super::pyexpr::get(&ctx, "f")
+                .map(|f| super::pyexpr::s(f, "id") == "open")
+                .unwrap_or(false);
+        if !is_open {
+            return p.err(&juv_rt::terr!(
+                "ingest: `with` context manager not translatable (v0) — only `with open(p) as f:` is supported",
+                "ingest : `with` non traduisible (v0) — seul `with open(p) as f:` est supporté"
+            ));
+        }
         let var = if p.eat_id("as") {
             super::pypexpr::testlist(p)?
         } else {

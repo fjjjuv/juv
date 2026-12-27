@@ -90,7 +90,9 @@ pub(crate) fn try_except(
                             ),
                             name.clone(),
                         ),
-                        _ => (true, Some(n.clone())),
+                        // `except X as e:` — X non résoluble → binding
+                        // catch-all sur `e` (le `as` prime sur le nom).
+                        _ => (true, name.clone().or_else(|| Some(n.clone()))),
                     }
                 } else {
                     match eval_expr(ctx, env, *t)? {
@@ -121,4 +123,21 @@ pub(crate) fn try_except(
         return Ok(Some(run_block(ctx, &env.child(), body)?));
     }
     Ok(None)
+}
+
+/// `raise e` — raises an error (value → message; objects get
+/// their dunder `str` display for a nicer message).
+pub(crate) fn run_raise(
+    ctx: &Ctx,
+    env: &Env,
+    e: NodeId,
+    line: u32,
+) -> Result<Flow, EvalError> {
+    let v = eval_expr(ctx, env, e)?;
+    let mut err = EvalError::raised(v.clone(), line);
+    if matches!(v, Value::Object(_)) {
+        err.msg = display_value(ctx, env, &v, line)
+            .unwrap_or_else(|_| format!("{v}"));
+    }
+    Err(err)
 }

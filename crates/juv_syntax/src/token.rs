@@ -46,6 +46,7 @@ pub enum TokenKind {
     Class,
     Match,
     Global,
+    Nonlocal,
     With,
     Case,
     /// `foreign "lib": f(a) -> ty` — FFI declaration (B8)

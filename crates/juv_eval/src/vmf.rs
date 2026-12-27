@@ -99,7 +99,12 @@ pub(crate) fn run_compiled(
             v.resize(base + c.nslots as usize, Value::None);
             rg.truncate(base);
             rg.resize(base + c.nslots as usize, crate::vmty::TSlot::Z);
+            // `super()` : curseur de la fn compilée + repli à la
+            // profondeur d'entrée (Ok ET Err — sinon pile souillée).
+            let m = crate::dunder3::mark_super();
+            crate::dunder3::push_super(c.fclass);
             let r = run_at(ctx, env, c, base, &mut v, &mut rg, 0, line);
+            crate::dunder3::trunc_super(m);
             v.truncate(base);
             rg.truncate(base);
             let mut cell = s.borrow_mut();

@@ -37,18 +37,23 @@ fn truthiness(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
 /// `sorted(list)` — new sorted list (original untouched).
 /// Homogeneous sort: mixed int/float OK, str among themselves OK.
 fn sorted(args: &[RtValue]) -> Result<RtValue, String> {
-    match args {
-        [RtValue::List(l)] => {
-            let mut v = l.lock().unwrap().clone();
-            v.sort_by(|a, b| cmp_vals(a, b).unwrap_or(Ordering::Equal));
-            if v.windows(2).any(|w| cmp_vals(&w[0], &w[1]).is_none()) {
-                return Err(crate::terr!("sorted: unsortable heterogeneous elements", "sorted : éléments hétérogènes non triables"));
+    // list → clone ; set/dict/str → via `list()` (clés/caractères).
+    let mut v = match args {
+        [RtValue::List(l)] => l.lock().unwrap().clone(),
+        [RtValue::Set(_) | RtValue::Dict(_) | RtValue::Str(_)] => {
+            match crate::corefns::call_core("list", args)? {
+                RtValue::List(l) => l.lock().unwrap().clone(),
+                _ => unreachable!(),
             }
-            Ok(RtValue::list(v))
         }
-        [v] => Err(crate::terr!("sorted expects list, got {}", "sorted attend list, reçu {}", v.type_name())),
-        _ => Err(crate::terr!("sorted expects 1 arg", "sorted attend 1 arg")),
+        [v] => return Err(crate::terr!("sorted expects list, got {}", "sorted attend list, reçu {}", v.type_name())),
+        _ => return Err(crate::terr!("sorted expects 1 arg", "sorted attend 1 arg")),
+    };
+    v.sort_by(|a, b| cmp_vals(a, b).unwrap_or(Ordering::Equal));
+    if v.windows(2).any(|w| cmp_vals(&w[0], &w[1]).is_none()) {
+        return Err(crate::terr!("sorted: unsortable heterogeneous elements", "sorted : éléments hétérogènes non triables"));
     }
+    Ok(RtValue::list(v))
 }
 
 /// Cross-type comparison: numerics among themselves, str among themselves.

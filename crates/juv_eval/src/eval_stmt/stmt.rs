@@ -44,7 +44,7 @@ fn run_stmt_inner(ctx: &Ctx, env: &Env, id: NodeId) -> Result<Flow, EvalError> {
             let t = eval_expr(ctx, env, *target)?;
             let v = eval_expr(ctx, env, *value)?;
             let idx = eval_expr(ctx, env, *index)?;
-            index_set(t, idx, v, node.line).map(Flow::Normal)
+            index_set(ctx, env, t, idx, v, node.line).map(Flow::Normal)
         }
         NodeKind::Seq { body } => run_block(ctx, env, body),
         NodeKind::Match { subject, arms } => run_match(ctx, env, *subject, arms, node.line),
@@ -52,16 +52,8 @@ fn run_stmt_inner(ctx: &Ctx, env: &Env, id: NodeId) -> Result<Flow, EvalError> {
         NodeKind::Break => Ok(Flow::Break),
         NodeKind::Continue => Ok(Flow::Continue),
         NodeKind::Pass => Ok(Flow::Normal(Value::None)),
-        NodeKind::Raise(e) => {
-            let v = eval_expr(ctx, env, *e)?;
-            let mut err = EvalError::raised(v.clone(), node.line);
-            // nicer message for objects (`<A>` vs `<object>`)
-            if matches!(v, Value::Object(_)) {
-                err.msg = display_value(ctx, env, &v, node.line)
-                    .unwrap_or_else(|_| format!("{v}"));
-            }
-            Err(err)
-        }
+        NodeKind::Raise(e) => run_raise(ctx, env, *e, node.line),
+        NodeKind::Del { targets } => run_del(ctx, env, targets, node.line),
         // `yield e` — produces a value to the enclosing generator
         NodeKind::Yield(e) => {
             let v = eval_expr(ctx, env, *e)?;
@@ -81,6 +73,7 @@ fn run_stmt_inner(ctx: &Ctx, env: &Env, id: NodeId) -> Result<Flow, EvalError> {
             names.iter().for_each(|n| env.declare_global(n));
             Ok(Flow::Normal(Value::None))
         }
+        NodeKind::Nonlocal(names) => run_nonlocal(env, names, node.line),
         NodeKind::With { expr, name, body } => {
             run_with(ctx, env, *expr, name, body, node.line)
         }

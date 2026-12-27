@@ -20,7 +20,11 @@ pub(crate) fn lex_line(
             ' ' | '\t' | '\r' => {
                 cur.next();
             }
-            '0'..='9' => out.push(Token::new(number(&mut cur, line_no, col0)?, sp)),
+            '0'..='9' => out.push(Token::new(super::num::number(&mut cur, line_no, col0)?, sp)),
+            // `.5` — float commençant par le point.
+            '.' if cur.peek_second().is_some_and(|d| d.is_ascii_digit()) => {
+                out.push(Token::new(super::num::number(&mut cur, line_no, col0)?, sp))
+            }
             '"' | '\'' => {
                 out.push(Token::new(string(&mut cur, c, false, line_no, col0)?, sp))
             }
@@ -36,34 +40,6 @@ pub(crate) fn lex_line(
         }
     }
     Ok(())
-}
-
-fn number(cur: &mut Cursor, line: u32, col0: u32) -> Result<TokenKind, SyntaxError> {
-    let mut s = String::new();
-    let mut is_float = false;
-    while let Some(c) = cur.peek() {
-        if c.is_ascii_digit() || c == '_' {
-            cur.next();
-            if c != '_' {
-                s.push(c);
-            }
-        } else if c == '.' && cur.peek_second().is_some_and(|d| d.is_ascii_digit()) {
-            is_float = true;
-            cur.next();
-            s.push('.');
-        } else {
-            break;
-        }
-    }
-    let err = |m: &str| SyntaxError {
-        msg: m.into(),
-        span: Span::new(line, col0 + cur.col),
-    };
-    if is_float {
-        s.parse().map(TokenKind::Float).map_err(|_| err("invalid float"))
-    } else {
-        s.parse().map(TokenKind::Int).map_err(|_| err("invalid integer"))
-    }
 }
 
 /// `'`/`"` string; if `fstring`, produces `TokenKind::FStr`.
@@ -84,6 +60,26 @@ fn string(
             Some('\\') => match cur.next() {
                 Some('n') => s.push('\n'),
                 Some('t') => s.push('\t'),
+                Some('r') => s.push('\r'),
+                Some('0') => s.push('\0'),
+                // `\xNN` — échappement hex (2 chiffres requis).
+                Some('x') => {
+                    let h: String =
+                        (0..2).filter_map(|_| cur.next()).collect();
+                    match u32::from_str_radix(&h, 16)
+                        .ok()
+                        .filter(|_| h.len() == 2)
+                        .and_then(char::from_u32)
+                    {
+                        Some(c) => s.push(c),
+                        None => {
+                            return Err(SyntaxError {
+                                msg: "invalid \\xNN escape".into(),
+                                span: Span::new(line, col0 + cur.col),
+                            })
+                        }
+                    }
+                }
                 Some(c) => s.push(c),
                 None => break,
             },

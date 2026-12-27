@@ -3,6 +3,7 @@
 
 mod cursor;
 mod line;
+mod num;
 mod scan;
 mod words;
 

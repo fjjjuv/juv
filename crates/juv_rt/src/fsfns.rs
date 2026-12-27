@@ -6,7 +6,7 @@ use crate::RtValue;
 use std::path::{Path, PathBuf};
 
 pub const FS_FNS: &[&str] = &[
-    "basename", "dirname", "extname", "join_path",
+    "basename", "dirname", "extname", "join_path", "cwd",
     "mkdir", "rm", "cp", "mv", "ls", "is_dir", "walk",
 ];
 
@@ -132,6 +132,13 @@ pub fn call_fs(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
             Ok(RtValue::list(crate::fswalk::walk(&dir, &pat)?))
         }
         "is_dir" => Ok(RtValue::Bool(Path::new(&p1(name, args)?).is_dir())),
+        // `cwd()` — répertoire courant (`os.getcwd` Python).
+        "cwd" => match args {
+            [] => std::env::current_dir()
+                .map(|p| RtValue::Str(p.to_string_lossy().into_owned()))
+                .map_err(|e| crate::terr!("cwd: {e}", "cwd : {e}")),
+            _ => Err(crate::terr!("cwd expects 0 args", "cwd sans argument")),
+        },
         _ => Err(crate::terr!("unknown fs: {name}", "fs inconnu: {name}")),
     }
 }

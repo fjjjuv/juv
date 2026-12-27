@@ -86,11 +86,16 @@ pub(crate) fn attr_set(
 
 /// `t[idx] = v` on values — shared interpreter/VM (E2).
 pub(crate) fn index_set(
+    ctx: &Ctx,
+    env: &Env,
     t: Value,
     idx: Value,
     v: Value,
     line: u32,
 ) -> Result<Value, EvalError> {
+    if let Some(r) = crate::dunder::setitem(ctx, env, &t, idx.clone(), v.clone(), line)? {
+        return Ok(r);
+    }
     match t {
         // `d[k] = v` — key insert/update (before int index)
         Value::Dict(d) => {

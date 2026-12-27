@@ -8,7 +8,7 @@ use std::io::Read;
 use std::process::Command;
 
 pub const SYS_FNS: &[&str] = &[
-    "run_cmd", "sh", "date", "fmt_time", "read_stdin",
+    "run_cmd", "sh", "date", "fmt_time", "read_stdin", "exit",
 ];
 
 /// dict {out, err, code}.
@@ -104,6 +104,19 @@ pub fn call_sys(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
             Some(v) => Err(crate::terr!("run_cmd expects str, not {}", "run_cmd attend str, pas {}", v.type_name())),
             None => Err(crate::terr!("run_cmd expects 1-2 args", "run_cmd attend 1-2 args")),
         },
+        // `exit()` / `exit(code)` / `exit(msg)` — `sys.exit` Python.
+        "exit" => {
+            let code = match args {
+                [] | [RtValue::None] => 0,
+                [RtValue::Int(i)] => *i as i32,
+                [v] => {
+                    eprintln!("{v}");
+                    1
+                }
+                _ => 2,
+            };
+            std::process::exit(code)
+        }
         // `sh("git status")` — through the OS shell.
         "sh" => match args {
             [RtValue::Str(c)] => {

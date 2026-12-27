@@ -11,7 +11,7 @@
 use crate::closures::ClosureDef;
 use crate::env::Env;
 use juv_gsp::NodeId;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::Mutex;
 
 /// Une classe évaluée : nom + namespace de méthodes/attributs de classe
@@ -53,6 +53,11 @@ pub struct Rt {
     /// `fn | (closure_idx+1)<<32` for closures (each executed `def`
     /// carries its own state — per-instance counter).
     states: Mutex<HashMap<u64, (Env, bool)>>,
+    /// `fn_index → class_idx` : la classe DÉFINISSANTE d'une
+    /// méthode (curseur `super()`, pendant du `__class__` cell).
+    pub(crate) fn_class: Mutex<HashMap<u32, u32>>,
+    /// `@staticmethod` — le fn ne reçoit pas `self` injecté.
+    pub(crate) static_fns: Mutex<HashSet<u32>>,
 }
 
 impl Rt {
@@ -67,6 +72,8 @@ impl Rt {
             yields: Mutex::new(Vec::new()),
             closures: Mutex::new(Vec::new()),
             states: Mutex::new(HashMap::new()),
+            fn_class: Mutex::new(HashMap::new()),
+            static_fns: Mutex::new(HashSet::new()),
         }
     }
 
@@ -111,6 +118,16 @@ impl Rt {
             .unwrap()
             .get(i as usize)
             .map(|d| (d.params.clone(), d.body, d.env.clone()))
+    }
+
+    /// Rebinds a registered closure's captured env — class bodies
+    /// store methods in the class env but their home must be the
+    /// ENCLOSING scope (bare names resolve globals/builtins, not
+    /// sibling members — `def len` may call builtin `len`).
+    pub fn closure_set_env(&self, i: u32, env: &Env) {
+        if let Some(d) = self.closures.lock().unwrap().get_mut(i as usize) {
+            d.env = env.clone();
+        }
     }
 
     /// `Value::Closure(i)` → (body, captured env) — light: no

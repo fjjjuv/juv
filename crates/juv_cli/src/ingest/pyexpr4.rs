@@ -14,7 +14,49 @@ pub(super) fn call(j: &Json) -> Result<String, String> {
         }
     }
     let f = expr(get(j, "f").unwrap())?;
-    let f = match f.as_str() {
+    let f = match mapped_call(&f) {
+        Some(m) => m,
+        None => match f.as_str() {
+        // `open(p)` → contenu (str) — `f.read()` devient
+        // l'identité (B33) ; mode écriture → refus propre.
+        "open" if ps.len() == 1
+            || matches!(ps.get(1).map(String::as_str),
+                Some("\"r\"") | Some("'r'")) =>
+        {
+            let p = ps.first().cloned().unwrap_or_default();
+            return Ok(format!("read_file({p})"));
+        }
+        "open" => {
+            return Err(juv_rt::terr!("ingest: open(p, mode) unsupported — use write_file/append_file", "ingest : open(p, mode) non supporté — utiliser write_file/append_file"));
+        }
+        // `f.read()` → `f` (open→read_file rend déjà le
+        // contenu) ; `f.close()` → `none` (B33).
+        _ if ps.is_empty() && f.ends_with(".read") =>
+            return Ok(f[..f.len() - 5].to_string()),
+        _ if ps.is_empty() && f.ends_with(".close") =>
+            return Ok("none".to_string()),
+        _ => {
+            // Module Python connu, appel non mappé → refus
+            // (jamais de `nom inconnu` au run).
+            let root = f.split('.').next().unwrap_or(&f);
+            if f.contains('.') && super::pyimp::known_mod(root) {
+                return Err(juv_rt::terr!(
+                    "ingest: `{f}(...)` unsupported — no juv equivalent (v0)",
+                    "ingest : `{f}(...)` non supporté — pas d'équivalent juv (v0)"
+                ));
+            }
+            f.as_str()
+        }
+        }
+    };
+    Ok(format!("{f}({})", ps.join(", ")))
+}
+
+/// Nom d'appel `os.*`/`math.*`/`json.*`/`sys.*` → builtin juv.
+/// `None` = non mappé. Partagé avec `Attr` (pyexpr) : un attribut
+/// de module connu qui n'est pas un appel mappé → refus ingest.
+pub(super) fn mapped_call(f: &str) -> Option<&'static str> {
+    Some(match f {
         "os.walk" => "walk",
         "os.listdir" => "ls",
         "os.mkdir" | "os.makedirs" => "mkdir",
@@ -26,6 +68,9 @@ pub(super) fn call(j: &Json) -> Result<String, String> {
         "os.path.isdir" => "is_dir",
         "os.path.exists" => "exists",
         "os.system" => "sh",
+        "os.getcwd" => "cwd",
+        "os.getenv" | "os.environ.get" => "env_var",
+        "sys.exit" => "exit",
         "math.sqrt" => "sqrt",
         "math.fabs" => "abs",
         "math.floor" => "floor",
@@ -45,39 +90,11 @@ pub(super) fn call(j: &Json) -> Result<String, String> {
         "math.log1p" => "log1p",
         "math.hypot" => "hypot",
         "math.cbrt" => "cbrt",
+        "math.pow" => "pow",
         "json.loads" => "jparse",
         "json.dumps" => "jstr",
         "sys.stdout.write" => "print",
         "sys.stderr.write" => "eprint",
-        // `open(p)` → contenu (str) — `f.read()` devient
-        // l'identité (B33) ; mode écriture → warning.
-        "open" if ps.len() == 1
-            || matches!(ps.get(1).map(String::as_str),
-                Some("\"r\"") | Some("'r'")) =>
-        {
-            let p = ps.first().cloned().unwrap_or_default();
-            return Ok(format!("read_file({p})"));
-        }
-        "open" => {
-            eprintln!("{}", juv_rt::terr!("ingest: open(p, mode) — use write_file/append_file", "ingest : open(p, mode) — utiliser write_file/append_file"));
-            f.as_str()
-        }
-        // `f.read()` → `f` (open→read_file rend déjà le
-        // contenu) ; `f.close()` → `none` (B33).
-        _ if ps.is_empty() && f.ends_with(".read") =>
-            return Ok(f[..f.len() - 5].to_string()),
-        _ if ps.is_empty() && f.ends_with(".close") =>
-            return Ok("none".to_string()),
-        _ => {
-            if f.starts_with("os.")
-                || f.starts_with("math.")
-                || f.starts_with("json.")
-                || f.starts_with("sys.")
-            {
-                eprintln!("{}", juv_rt::terr!("ingest: unmapped module call: {f}", "ingest : appel de module non mappé : {f}"));
-            }
-            f.as_str()
-        }
-    };
-    Ok(format!("{f}({})", ps.join(", ")))
+        _ => return None,
+    })
 }

@@ -99,3 +99,17 @@ fn builtins_work() {
     run("print(len([1,2,3]), abs(-2), str(9), int(4.7), type(1))\n").unwrap();
 }
 
+
+#[test]
+fn n7_n17_n19_num_builtins() {
+    // N7 — round(x, n) 2-arg Python.
+    run("print(round(3.14159, 2))\nprint(round(1234.5, -2))\n").unwrap();
+    // N17 — wrapping i64 : PRNG/LCG/checksums.
+    run("s = wadd(wmul(1, 6364136223846793005), 1442695040888963407)\nprint(s)\nprint(wmul(9223372036854775807, 2))\n").unwrap();
+    // N19 — isinstance builtins + liste de types + classes.
+    run("print(isinstance(1, int), isinstance('a', str), isinstance(1, [int, str]))\nclass A:\n    pass\nprint(isinstance(A(), A), isinstance(A(), int))\n").unwrap();
+    // Erreurs propres.
+    assert!(run("print(round(1, 2, 3))\n").is_err());
+    assert!(run("print(isinstance(1, print))\n").is_err());
+    assert!(run("print(wadd(1))\n").is_err());
+}

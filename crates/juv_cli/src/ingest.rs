@@ -29,6 +29,7 @@ mod jsm; mod jsm2; mod jsm2b; mod jsm3; mod jsm3b; mod jsm4; mod jsm4b; mod jsm5
 mod jsp; mod jsp2; mod jsp3; mod jsp4; mod jsp5; mod jspd; mod jspd2; mod jspf; mod jspf2;
 mod jsimp; mod jspi; mod jspi2;
 mod pat; mod pyast; mod pyp; mod pypat; mod pypat2; mod pyimp;
+mod pydunder;
 mod pyexpr; mod pyexpr2; mod pyexpr3; mod pyexpr4;
 mod pypexpr; mod pypexpr2; mod pypexpr3; mod pypexpr4; mod pypexpr5;
 mod pypstmt; mod pypstmt2; mod pypstmt3; mod pypstmt4;

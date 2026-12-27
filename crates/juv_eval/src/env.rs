@@ -10,6 +10,8 @@ use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, RwLock};
 
+mod unset;
+
 /// Global binding generation — bumped on EVERY variable
 /// write (`set`/`assign`, any scope); the VM's `LoadG`
 /// inline caches compare it to invalidate. 64 bits:
@@ -110,15 +112,6 @@ impl Env {
     pub fn get(&self, name: &str) -> Option<Value> {
         let v = self.frame.vars.read().unwrap().get(name).cloned();
         v.or_else(|| self.frame.parent.as_ref()?.get(name))
-    }
-
-    /// All bound names in scope — "did you mean" candidates.
-    pub fn names(&self) -> Vec<String> {
-        let mut out: Vec<String> = self.frame.vars.read().unwrap().keys().cloned().collect();
-        if let Some(p) = &self.frame.parent {
-            out.extend(p.names());
-        }
-        out
     }
 
     /// Writes in the frame owning the name, else in the current one.

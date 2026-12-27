@@ -57,6 +57,7 @@ pub(crate) fn compile_module(
         home: home.clone(),
         ic_gen: (0..n_names).map(|_| std::sync::atomic::AtomicU64::new(0)).collect(),
         ic_val: (0..n_names).map(|_| std::sync::atomic::AtomicU64::new(0)).collect(),
+        fclass: None, // module top-level — pas une méthode
     })
 }
 

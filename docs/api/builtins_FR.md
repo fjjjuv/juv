@@ -9,15 +9,23 @@ ABI i64, utilisable tel quel par `foreign`).
 | Builtin | Rôle |
 |---|---|
 | `print(…)`, `input()` | I/O console |
-| `len(x)`, `range(n)`, `enumerate(l)`, `zip(a,b)`, `sorted(l)` | itération |
-| `str/int/float/type(x)`, `list(x)` | conversion + introspection |
+| `len(x)`, `range(n)`, `enumerate(l)`, `zip(a,b)`, `sorted(x)` | itération (`sorted` aussi sets/dicts/chaînes) |
+| `str/int/float/type(x)`, `list(x)`, `set(x)` | conversion + introspection |
 | `push/pop/get/del/at/has/keys/values/items` | listes & dicts |
-| `sum/min/max/abs`, `reverse`, `join(l, sep)` | agrégation |
+| `append/insert/remove/extend/sort/count`, `pop(l[,i])` `pop(d,k[,def])` | méthodes de liste à la Python |
+| `clear(c)`, `copy(c)` | vide en place / copie superficielle (list/dict/set ; scalaire → identité) |
+| `sum/min/max/abs`, `reverse`, `join(l, sep)` | agrégation (`xs.reverse()` mute en place) |
 | `map/filter/reduce/any/all` | HOF |
 | `upper/lower/split/strip/lstrip/rstrip/replace` | chaînes |
 | `startswith/endswith/find/count` | recherche chaîne (`find` → index ou -1) |
-| `isinstance/getattr/setattr/hasattr` | objets |
-| `now/clock/sleep` | temps |
+| `round(x[,n])`, `floor/ceil` | arrondi — 2e arg = décimales |
+| `wadd/wsub/wmul` | arith i64 **wrapping** (constantes LCG/PRNG/hash) |
+| `sin cos tan asin acos atan atan2 exp expm1 log log2 log10 log1p hypot cbrt pow` | maths sur floats |
+| `ord/chr/hex/bin/oct`, `band bor bxor bnot shl shr ushr` | int/char + ops bit |
+| `isinstance(x, t)` | classes utilisateur **et** noms builtins `int str float list dict set bool fn module class object` (ou une liste) |
+| `getattr/setattr/hasattr` | champs d'objets — `hasattr(v,"m")` sur valeurs builtin teste le sucre `v.m()` |
+| `super()`, `staticmethod` | vue classe-mère (méthodes) + décorateur sans `self` |
+| `now/clock/sleep`, `cwd()`, `exit([code])`, `env_var(k[,def])` | temps + processus |
 | `add/discard/union/inter/diff` | sets |
 | `buf_write/buf_read/buf_info` | buffers bruts |
 | `refondre(f)` | trace + cristal natif (M4) |
@@ -32,6 +40,11 @@ regex maison `jre_new/jre_test/jre_exec/jre_all/jmatch/jmatchall/
 jsearch/jreplace/jreplaceall/jsplit`, générateurs `jgen/jnext/
 jvalues`, symboles `jsym/jsym_for/jsym_key`, `lget/lset`.
 
+`jsearch(s, re)` = `String.search` JS : `re` est une **regex**
+(pas une sous-chaîne) → index du premier match ou −1.
+`jreplace(s, re, rep)` et `jreplaceall` partagent l'ordre
+`(s, re, rep)`.
+
 ## Shim Rust (`r*`) — X1
 
 `rprintln/rprint/reprintln/reprint/rformat/rassert/rpanic/rdbg/
@@ -42,8 +55,8 @@ runwrap/rerr/risok`, `cprintf` (C).
 | Builtin | Rôle |
 |---|---|
 | `shm_init(nom, cellules)` | crée/attache un segment nommé |
-| `shm_put/get(nom, i, v)` | cellule i64 ou bloc `[len|data]` |
-| `shm_put/getlist` | bloc liste int zéro-sérialisation |
+| `shm_put(nom, i, v)` / `shm_get(nom, i)` | **cellule** i64 seule — sur un offset de bloc, `shm_get` rend la cellule d'en-tête `[len]`, pas les données |
+| `shm_put(nom, off, xs)` / `shm_getlist(nom, off)` | bloc liste int `[len|data…]` zéro-sérialisation |
 | `shm_put_t(nom, off, tensor)` | bloc typé `['TM'|dtype|ndim|dims|data]` |
 | `shm_get_t(nom, off)` | relit la liste imbriquée (auto-descriptif) |
 | **`shm_tptr(nom, off)`** | **pointeur brut sur les données — `foreign` indexe dans le segment, zéro copie** |
@@ -135,3 +148,8 @@ SDK/Xcode. `juv dev` : probe `adb` + message nommé.
 : f(…) -> ty` — couches d'ABI : C-ABI, workers persistants,
 hôte wasm maison, JVM/.NET/BEAM. Marshalling : int/bool/float/
 str/list/struct-ptr ; `p` = pointeur brut transmis tel quel.
+
+`foreign` ne déclare que des **fonctions** — une variable
+étrangère (`pi -> float`) est refusée au parse (`expected
+LParen`). Lire les constantes via un getter (`_ -> float`) ou les
+inliner en Juv.

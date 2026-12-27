@@ -56,7 +56,7 @@ pub(crate) fn fmt_args(args: &[RtValue]) -> Result<String, String> {
                     .ok_or(crate::terr!("Rust format: missing argument", "format Rust : argument manquant"))?;
                 ai = pos + 1;
                 out.push_str(&match fspec {
-                    Some(s) if !s.is_empty() => crate::rfmt::apply_spec(a, s)?,
+                    Some(s) if !s.is_empty() => crate::rfmt::apply_spec_rust(a, s)?,
                     _ => a.to_string(),
                 });
                 i = k + 1;

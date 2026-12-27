@@ -56,7 +56,10 @@ pub fn eval_class(
             if let Some(i) = fn_index_of(ctx, s) {
                 let v = Value::Func(i);
                 cenv.set(m, v);
-                ctx.rt.set_home(i, &cenv);
+                // Home = scope ENGLOBANT, pas cenv : sinon `len`
+                // inside `def len` resolves to the method itself
+                // (récursion). Membres : via `self`/`C.attr`.
+                ctx.rt.set_home(i, env);
             }
         }
     }
@@ -71,6 +74,20 @@ pub fn eval_class(
             cenv.set(m, v);
         } else {
             run_stmt(ctx, &cenv, s)?;
+            // `def` exécuté dans cenv → BoundFn a capturé cenv ;
+            // on re-lie à l'env englobant (même raison que
+            // `set_home` ci-dessus). Un décorateur peut avoir
+            // remplacé la valeur — on ne touche qu'au BoundFn.
+            if let juv_gsp::NodeKind::FnDef { name: m, .. } = ctx.g.kind(s) {
+                if let Some(Value::Closure(ci)) = cenv.get_local(m) {
+                    if let Some((crate::closures::ClosureBody::BoundFn(i), _)) =
+                        ctx.rt.closure_body(ci)
+                    {
+                        ctx.rt.closure_set_env(ci, env);
+                        ctx.rt.set_home(i, env);
+                    }
+                }
+            }
         }
     }
     let idx = ctx.rt.push_class(ClassDef {
@@ -78,6 +95,18 @@ pub fn eval_class(
         env: cenv,
         base: base_idx,
     });
+    // `fn → classe définissante` : curseur `super()` — la classe
+    // de DÉFINITION, pas `type(self)` (sinon `super().init()`
+    // boucle quand une sous-classe hérite de la méthode).
+    // Les `@staticmethod` sont exclues : pas de `self` → pas de
+    // curseur (parité Python, pas de `__class__` cell).
+    for &s in body {
+        if let Some(i) = fn_index_of(ctx, s) {
+            if !ctx.rt.is_static(i) {
+                ctx.rt.set_fn_class(i, idx);
+            }
+        }
+    }
     env.set(name, Value::Class(idx));
     let _ = line;
     Ok(())

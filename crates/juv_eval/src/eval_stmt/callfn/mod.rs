@@ -141,6 +141,7 @@ pub(crate) fn call_fn_named(
             Some(r) => r,
             None => Err(EvalError::new(juv_rt::terr!("dict not callable", "dict non appelable"), line)),
         },
+        o @ Value::Object(_) => crate::dunder2::obj_call(ctx, env, o, args, named, line),
         other => Err(EvalError::new(
             juv_rt::terr!("{} not callable", "{} non appelable", other.type_name()),
             line,

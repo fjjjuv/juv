@@ -47,6 +47,7 @@ pub fn word(cur: &mut Cursor) -> TokenKind {
         "match" => TokenKind::Match,
         "case" => TokenKind::Case,
         "global" => TokenKind::Global,
+        "nonlocal" => TokenKind::Nonlocal,
         "with" => TokenKind::With,
         "foreign" => TokenKind::Foreign,
         "true" => TokenKind::Bool(true),

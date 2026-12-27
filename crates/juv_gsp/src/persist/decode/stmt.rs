@@ -29,6 +29,9 @@ pub(super) fn kind(f: &[&str]) -> NodeKind {
         "GLB" => Global(
             fld(1).split(',').filter(|x| !x.is_empty()).map(unesc).collect(),
         ),
+        "NLC" => Nonlocal(
+            fld(1).split(',').filter(|x| !x.is_empty()).map(unesc).collect(),
+        ),
         "WTH" => With {
             expr: num(1),
             name: if fld(2) == "~" { None } else { Some(unesc(fld(2))) },
@@ -71,6 +74,7 @@ pub(super) fn kind(f: &[&str]) -> NodeKind {
             mutable: fld(2) == "true",
             value: num(3),
         },
+        "DEL" => Del { targets: unids(fld(1)) },
         "SEQ" => Seq { body: unids(fld(1)) },
         "EXPR" => ExprStmt(num(1)),
         "BRK" => Break,

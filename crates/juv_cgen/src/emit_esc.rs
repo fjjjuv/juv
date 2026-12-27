@@ -49,6 +49,9 @@ pub(crate) fn bound_elsewhere(
         Global(names) => {
             out.extend(names.iter().cloned());
         }
+        Nonlocal(names) => {
+            out.extend(names.iter().cloned());
+        }
         _ => {
             juv_gsp::children::map_children(g.kind(id), &mut |c| {
                 bound_elsewhere(g, c, out);

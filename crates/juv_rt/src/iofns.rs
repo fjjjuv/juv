@@ -85,11 +85,16 @@ pub fn call_io(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
             let p = one_path(name, args)?;
             Ok(RtValue::Bool(std::path::Path::new(&p).exists()))
         }
+        // `env_var(k)` / `env_var(k, défaut)` — `os.getenv` Python.
         "env_var" => {
-            let n = one_path(name, args)?;
+            let n = match args.first() {
+                Some(RtValue::Str(p)) => p.clone(),
+                Some(v) => return Err(crate::terr!("env_var expects str, not {}", "env_var attend str, pas {}", v.type_name())),
+                None => return Err(crate::terr!("env_var expects 1-2 args", "env_var attend 1-2 args")),
+            };
             match std::env::var(&n) {
                 Ok(v) => Ok(RtValue::Str(v)),
-                Err(_) => Ok(RtValue::None),
+                Err(_) => Ok(args.get(1).cloned().unwrap_or(RtValue::None)),
             }
         }
         "sys_args" => {

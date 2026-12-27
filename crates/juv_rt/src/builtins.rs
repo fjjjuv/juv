@@ -5,7 +5,9 @@ use crate::RtValue;
 
 /// Builtin names, bound in the global scope by juv_eval.
 pub const BUILTINS: &[&str] = &[
-    "print", "len", "range", "str", "int", "float", "type", "push", "pop", "abs",
+    "print", "len", "range", "str", "int", "float", "type", "push", "append",
+    "super", "staticmethod",
+    "pop", "abs",
     "jstype", "jnum", "jparse", "jstr", "jint",
     "jpint", "jradix", "jfixed", "jrep1", "jshift", "junshift",
     "jtype", "jseq",
@@ -29,19 +31,24 @@ pub const BUILTINS: &[&str] = &[
     "rremove", "rinsert", "rclear", "rparse",
     "read_file", "write_file", "append_file", "read_lines",
     "exists", "env_var", "sys_args", "eprint",
-    "basename", "dirname", "extname", "join_path",
+    "basename", "dirname", "extname", "join_path", "cwd",
     "mkdir", "rm", "cp", "mv", "ls", "is_dir", "walk",
     "csv_read", "csv_write",
-    "run_cmd", "sh", "date", "fmt_time", "read_stdin",
+    "run_cmd", "sh", "date", "fmt_time", "read_stdin", "exit",
     "http_get", "http_post",
     "has_permission", "ask_permission",
     "wired_open", "wired_read", "wired_write", "wired_close",
     "ord", "chr", "hex", "bin", "oct", "round", "floor", "ceil",
+    "wadd", "wsub", "wmul",
     "divmod", "sqrt", "sign",
+    "sin", "cos", "tan", "asin", "acos", "atan", "atan2",
+    "exp", "expm1", "log", "log2", "log10", "log1p",
+    "hypot", "cbrt", "pow",
     "band", "bor", "bxor", "bnot", "shl", "shr", "ushr",
     "index", "title", "zfill", "ljust", "rjust", "center",
     "isdigit", "isalpha", "isspace", "isalnum", "swapcase", "capitalize",
     "insert", "remove", "extend", "sort", "setdefault", "update", "dmerge",
+    "clear", "copy",
     "now", "clock", "sleep",
     "set", "add", "discard", "union", "inter", "diff",
     "buf_write", "buf_read", "buf_info",
@@ -94,6 +101,9 @@ pub fn call_builtin(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
     }
     if crate::numfns::NUM_FNS.contains(&name) {
         return crate::numfns::call_num(name, args);
+    }
+    if crate::numfns2::NUM2_FNS.contains(&name) {
+        return crate::numfns2::call_num2(name, args);
     }
     if crate::strfns2::STR2_FNS.contains(&name) {
         return crate::strfns2::call_str2(name, args);

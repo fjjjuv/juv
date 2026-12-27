@@ -81,13 +81,30 @@ pub fn expr(j: &Json) -> Result<String, String> {
         "Call" => super::pyexpr4::call(j)?,
         "Attr" => {
             let v = atom(get(j, "v").unwrap())?;
-            let a = s(j, "a");
-            match format!("{v}.{a}").as_str() {
+            let a = super::pydunder::name(s(j, "a")).unwrap_or_else(|| s(j, "a"));
+            let full = format!("{v}.{a}");
+            match full.as_str() {
                 "sys.argv" => "sys_args()".to_string(),
                 "math.pi" => "3.141592653589793".to_string(),
                 "math.e" => "2.718281828459045".to_string(),
                 "math.tau" => "6.283185307179586".to_string(),
-                _ => format!("{v}.{a}"),
+                "math.inf" => "float(\"inf\")".to_string(),
+                "math.nan" => "float(\"nan\")".to_string(),
+                // `os.path` = pur espace-nom (sert dans les appels).
+                "os.path" => full,
+                _ => {
+                    // Attribut de module connu qui n'est pas un
+                    // appel mappé → refus (jamais `nom inconnu`).
+                    if super::pyimp::known_mod(&v)
+                        && super::pyexpr4::mapped_call(&full).is_none()
+                    {
+                        return Err(juv_rt::terr!(
+                            "ingest: `{full}` unsupported — no juv equivalent (v0)",
+                            "ingest : `{full}` non supporté — pas d'équivalent juv (v0)"
+                        ));
+                    }
+                    full
+                }
             }
         }
         "List" => {

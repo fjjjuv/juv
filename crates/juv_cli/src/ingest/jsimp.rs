@@ -8,7 +8,21 @@ use std::path::Path;
 /// `Err` liste les packages npm sans équivalent ; `Ok` avertit pour
 /// chaque `spec.js` voisin à ingester.
 /// `strict` (--strict, F6) : les imports locaux aussi → erreur.
+/// Refuse aussi toute référence async/DOM non traduisible
+/// (`Promise`, `setTimeout`, `.then`…) — juv est synchrone :
+/// jamais de `nom inconnu` au run.
 pub fn check_strict(path: &str, j: &Json, strict: bool) -> Result<(), String> {
+    let mut asyncs = Vec::new();
+    walk_async(j, &mut asyncs);
+    if !asyncs.is_empty() {
+        asyncs.sort();
+        asyncs.dedup();
+        return Err(juv_rt::terr!(
+            "unsupported JS async/DOM reference(s): {list} — juv is synchronous (v0)",
+            "référence(s) async/DOM JS non supportée(s) : {list} — juv est synchrone (v0)",
+            list = asyncs.join(", ")
+        ));
+    }
     let mut found = Vec::new();
     walk(j, &mut found, strict);
     if found.is_empty() {
@@ -44,6 +58,59 @@ pub fn check_strict(path: &str, j: &Json, strict: bool) -> Result<(), String> {
         ));
     }
     Ok(())
+}
+
+/// Collecte les références injouables en juv synchrone :
+/// `Name` async/DOM (`Promise`, timers, sockets…) et appels
+/// `.then`/`.catch`/`.finally` (chaînes Promise) + `fetch` à options.
+fn walk_async(j: &Json, out: &mut Vec<String>) {
+    const ASYNC: &[&str] = &[
+        "Promise", "setTimeout", "setInterval", "clearTimeout",
+        "clearInterval", "queueMicrotask", "requestAnimationFrame",
+        "XMLHttpRequest", "WebSocket", "EventSource", "Worker",
+        "localStorage", "sessionStorage",
+    ];
+    fn s(v: Option<&Json>) -> Option<&str> {
+        match v {
+            Some(Json::Str(x)) => Some(x.as_str()),
+            _ => None,
+        }
+    }
+    if let Json::Obj(m) = j {
+        match s(m.get("t")) {
+            Some("Name") => {
+                if let Some(id) = s(m.get("id")) {
+                    if ASYNC.contains(&id) {
+                        out.push(id.to_string());
+                    }
+                }
+            }
+            Some("Call") => {
+                if let Some(Json::Obj(f)) = m.get("f") {
+                    if s(f.get("t")) == Some("Attr") {
+                        if let Some(a @ ("then" | "catch" | "finally")) =
+                            s(f.get("a"))
+                        {
+                            out.push(format!(".{a}(…)"));
+                        }
+                    }
+                    if s(f.get("t")) == Some("Name")
+                        && s(f.get("id")) == Some("fetch")
+                        && matches!(m.get("a"),
+                            Some(Json::Arr(a)) if a.len() > 1)
+                    {
+                        out.push("fetch(…, options)".to_string());
+                    }
+                }
+            }
+            _ => {}
+        }
+        for v in m.values() {
+            walk_async(v, out);
+        }
+    } else if let Json::Arr(vs) = j {
+        vs.iter().for_each(|v| walk_async(v, out));
+    }
 }
 
 /// `JImport` npm → specifier brut ; `strict` : `local` aussi.

@@ -12,6 +12,28 @@ pub(crate) fn call(
 ) -> Result<Value, EvalError> {
             match name {
                 "getattr" | "setattr" | "hasattr" => {
+                    // `hasattr(xs, "append")` : hors objets, la
+                    // méthode existe ssi le builtin `append` est
+                    // résolvable (sucre `xs.m` → `m(xs)`).
+                    if name == "hasattr" {
+                        if let (Some(v), Some(Value::Str(n))) =
+                            (args.first(), args.get(1))
+                        {
+                            if let Value::Class(c) = v {
+                                return Ok(Value::Bool(
+                                    crate::eval_class::class_member(
+                                        ctx, *c, n,
+                                    )
+                                    .is_some(),
+                                ));
+                            }
+                            if !matches!(v, Value::Object(_)) {
+                                return Ok(Value::Bool(
+                                    juv_rt::BUILTINS.contains(&n.as_str()),
+                                ));
+                            }
+                        }
+                    }
                     let (Some(Value::Object(o)), Some(Value::Str(n))) =
                         (args.first(), args.get(1))
                     else {
@@ -50,16 +72,10 @@ pub(crate) fn call(
                 }
                 "isinstance" => {
                     let (v, c) = two_args(name, &args, line)?;
-                    return match (v, c) {
-                        (Value::Object(o), Value::Class(c)) => {
-                            Ok(Value::Bool(ctx.rt.is_instance(o, c)))
-                        }
-                        (_, Value::Class(_)) => Ok(Value::Bool(false)),
-                        _ => Err(EvalError::new(
-                            juv_rt::terr!("isinstance(obj, Class) expected", "isinstance(obj, Classe) attendu"),
-                            line,
-                        )),
-                    };
+                    // Classe utilisateur, builtin type (`int`…) ou
+                    // liste `[int, str]` — `member::isinst` centralise.
+                    return crate::member::isinst(ctx, &v, &c, line)
+                        .map(Value::Bool);
                 }
                 "type" => {
                     let v = one_arg(name, &args, line)?;
@@ -99,6 +115,11 @@ pub(crate) fn call(
                     }
                 }
                 _ => {}
+            }
+            if let Some(v) =
+                crate::dunder2::builtin(ctx, env, name, &args, line, None)?
+            {
+                return Ok(v);
             }
             call_builtin(name, &args).map_err(|m| EvalError::new(m, line))
         }
