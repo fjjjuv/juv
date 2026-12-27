@@ -86,18 +86,32 @@ fn js_corpus_e2e() {
     );
 }
 
-/// Clean v0 refusals: arrow block outside `let f =`, assign on
-/// `?.` (labels/`static {}` supported since v13/v14).
+/// Clean v0 refusals: assign on `?.` (labels/`static {}`
+/// supported since v13/v14 ; block arrows hoisted since B27 —
+/// `f = (a) => { return a }` → lambda, multi-statement → `def`).
 #[test]
 fn js_refus() {
     let d = dir("err");
     for src in [
-        "f = (a) => { return a }",
         "o?.x = 1",
     ] {
         let (code, out, _) = ingest(&d, src);
         assert_eq!(code, 2, "should refuse `{src}` → {out}");
     }
+    // B27 : bloc à un seul `return` → Lambda ; multi-instructions
+    // → `def _fa1` hissée.
+    let (_, out, _) = ingest(&d, "f = (a) => { return a }");
+    assert!(out.contains("lambda a: a"), "{out}");
+    let (_, out, _) = ingest(
+        &d,
+        "let g = (a) => { let y = a * 2; return y + 1 }",
+    );
+    assert!(out.contains("def g(a):"), "{out}");
+    let (_, out, _) = ingest(
+        &d,
+        "xs.map((a) => { let y = a * 2; return y })",
+    );
+    assert!(out.contains("def _fa1"), "{out}");
 }
 
 /// v14 : `function` en valeur d'objet + IIFE `(function(){})()`
