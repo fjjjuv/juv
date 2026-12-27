@@ -5,7 +5,8 @@ use crate::RtValue;
 
 /// Builtin names, bound in the global scope by juv_eval.
 pub const BUILTINS: &[&str] = &[
-    "print", "len", "range", "str", "int", "float", "type", "push", "pop", "abs",
+    "print", "len", "range", "str", "int", "float", "type", "push", "append",
+    "pop", "abs",
     "jstype", "jnum", "jparse", "jstr", "jint",
     "jpint", "jradix", "jfixed", "jrep1", "jshift", "junshift",
     "jtype", "jseq",
@@ -42,6 +43,7 @@ pub const BUILTINS: &[&str] = &[
     "index", "title", "zfill", "ljust", "rjust", "center",
     "isdigit", "isalpha", "isspace", "isalnum", "swapcase", "capitalize",
     "insert", "remove", "extend", "sort", "setdefault", "update", "dmerge",
+    "clear",
     "now", "clock", "sleep",
     "set", "add", "discard", "union", "inter", "diff",
     "buf_write", "buf_read", "buf_info",

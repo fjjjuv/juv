@@ -4,7 +4,7 @@ use crate::RtValue;
 
 pub const CORE_FNS: &[&str] = &[
     "print", "len", "range", "str", "int", "float", "type", "push",
-    "pop", "abs", "at", "input", "list", "jstype", "jnum",
+    "append", "pop", "abs", "at", "input", "list", "jstype", "jnum",
     "jparse", "jstr", "jint", "jpint", "jradix", "jfixed",
     "jrep1", "jshift", "junshift", "jsplice", "jfill", "jlindex", "jmath", "jrequire_err",
     "jrest", "jtype", "jseq", "jre_new", "jre_test",
@@ -62,18 +62,24 @@ pub fn call_core(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
             | "rassert" | "rpanic" | "rdbg" | "runwrap" | "rerr" | "risok"
             | "riserr" | "rremove" | "rinsert" | "rclear" | "rparse") =>
             crate::rfn::call(n, args),
-        "push" => match args {
+        "push" | "append" => match args {
             [RtValue::List(l), v] => {
                 l.lock().unwrap().push(v.clone());
                 Ok(RtValue::None)
             }
             _ => Err(crate::terr!("push expects (list, value)", "push attend (list, valeur)")),
         },
+        // `pop(l)` / `pop(l, i)` (négatifs OK) / `pop(d, k[, défaut])`
         "pop" => match args {
             [RtValue::List(l)] => {
                 Ok(l.lock().unwrap().pop().unwrap_or(RtValue::None))
             }
-            _ => Err(crate::terr!("pop expects (list)", "pop attend (list)")),
+            [RtValue::List(l), RtValue::Int(i)] => crate::collfns2::pop_at(l, *i),
+            [RtValue::Dict(d), k] => crate::collfns2::pop_key(d, k, None),
+            [RtValue::Dict(d), k, def] => {
+                crate::collfns2::pop_key(d, k, Some(def.clone()))
+            }
+            _ => Err(crate::terr!("pop expects (list, index?)", "pop attend (list, index?)")),
         },
         "abs" => match args {
             [RtValue::Int(v)] => Ok(RtValue::Int(v.abs())),

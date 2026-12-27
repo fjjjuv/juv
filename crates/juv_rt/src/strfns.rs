@@ -33,6 +33,9 @@ pub fn call_strfn(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
             } else {
                 s.matches(sub.as_str()).count() as i64
             })),
+            [RtValue::List(l), v] => Ok(RtValue::Int(
+                l.lock().unwrap().iter().filter(|x| *x == v).count() as i64,
+            )),
             _ => Err(crate::terr!("count expects (str, str)", "count attend (str, str)")),
         },
         _ => Err(crate::terr!("unknown strfn '{name}'", "strfn inconnu '{name}'")),

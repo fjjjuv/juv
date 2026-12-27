@@ -85,6 +85,17 @@ pub(crate) fn method_val(
     if let Some(r) = crate::fobj::call_method(&o, name, &vals, &named, line) {
         return r; // remote handle → worker call (kwargs included)
     }
+    // `xs.reverse()` — en place comme Python ; le builtin `reverse`
+    // (pur, renvoie une copie) reste inchangé pour `reverse(xs)`.
+    if name == "reverse" {
+        if let Value::List(l) = &o {
+            if !vals.is_empty() {
+                return Err(err(&juv_rt::terr!("reverse() takes no arguments", "reverse() sans argument"), line));
+            }
+            l.lock().unwrap().reverse();
+            return Ok(Value::None);
+        }
+    }
     if !named.is_empty() {
         return Err(err(&juv_rt::terr!("kwargs on desugared method '{name}'", "kwargs sur la méthode-desucrée '{name}'"), line));
     }

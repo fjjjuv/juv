@@ -29,6 +29,7 @@ mod rfmt2;
 mod rfn;
 mod rfn2;
 mod collfns;
+mod collfns2;
 mod corefns;
 mod corefns2;
 mod dictfns;
