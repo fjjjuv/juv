@@ -165,11 +165,11 @@ simple.
   travail indépendant ; `seq` est le *seul* mot-clé d'ordre explicite.
 - **Un seul binaire fait tout** — exécuter des scripts, tester,
   packager des apps pour 5 OS, self-update, configurer l'IDE.
-- **Zéro dépendance externe** — tout le workspace tient en ~62k
-  lignes de Rust sur 521 fichiers, Apache-2.0, messages d'erreur
+- **Zéro dépendance externe** — tout le workspace tient en ~67k
+  lignes de Rust sur 637 fichiers, Apache-2.0, messages d'erreur
   en anglais par défaut (français via `juv lang fr` ou `JUV_LANG=fr`).
-- **Polyglotte par construction** — `juv ingest` abaisse Python
-  (parité stdlib complète), JS, Lua, C, Rust, Julia, R, Elixir dans
+- **Polyglotte par construction** — `juv ingest` abaisse Python,
+  JS, Lua, C, Rust, Julia, R et Elixir dans
   le même graphe causal ; `foreign` appelle le C directement. Pas de
   jardin clos, pas de dépendance à un gestionnaire de paquets.
 - **Deux publics, un langage** — `examples/01-premiers-pas/` met un
@@ -233,11 +233,22 @@ réelles et recompile le code chaud en natif.
 | `juv_cgen` | codegen C natif |
 | `juv_ffi` | pont ABI C / JNI (`libjuv`) |
 | `juv_cli` | ligne de commande `juv` |
+| `juv_setup` | installateur GUI Windows (embarque `juv.exe`) |
 
-Et des front-ends : `juv ingest` abaisse du code étranger (Python
-avec parité stdlib complète, JS v1→v18, Lua, C, Rust, Julia, R,
-Elixir…) dans le même GSP — l'interopérabilité par construction,
-pas par binding.
+Et des front-ends : `juv ingest` abaisse du code étranger (Python,
+JS, Lua, C, Rust, Julia, R, Elixir…) dans le même GSP —
+l'interopérabilité par construction, pas par binding.
+
+La couverture d'ingest est volontairement honnête : les appels
+stdlib mappés sont traduits (`os`/`math`/`json`/`sys`, `fs`/`path`
+de Node, `string`/`math`/`table` de Lua, vectorisation R…), les
+idiomes courants sont supportés (avertissements async→sync,
+`require`, fonctions flèches, fonctions anonymes, tuples nommés),
+et tout le reste échoue avec une erreur *localisée*
+(`fichier : ligne` + extrait du source) plutôt que d'émettre du
+juv cassé. Les paquets npm et les appels de modules non mappés
+sont refusés ; `juv ingest --strict` transforme aussi les
+avertissements d'imports locaux en erreurs.
 
 ### Développer
 
@@ -279,9 +290,9 @@ la maison.
 
 ### Projet
 
-- **~62 000 lignes de Rust** dans 521 fichiers, 7 crates — parseur,
+- **~67 000 lignes de Rust** dans 637 fichiers, 8 crates — parseur,
   évaluateur/VM, builtins runtime, noyau GSP, codegen C, CLI,
-  pont FFI — plus ~2 900 lignes d'exemples et tests `.juv`.
+  pont FFI — plus ~1 000 lignes d'exemples et tests `.juv`.
 - Chaque push est validé par la CI sur windows/ubuntu/macos
   (+ windows-gnu) : `cargo test`, 3 moteurs d'exécution, 17 golden
   e2e, `juv build` natif et cross.

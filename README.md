@@ -159,8 +159,8 @@ a single call — while the engine underneath stays radically simple.
   work on its own; `seq` is the *only* explicit ordering keyword.
 - **One binary does everything** — run scripts, run tests, package
   apps for 5 OSes, self-update, configure your IDE.
-- **Zero external dependencies** — the whole workspace is ~62k
-  lines of Rust across 521 files, Apache-2.0, error messages in
+- **Zero external dependencies** — the whole workspace is ~67k
+  lines of Rust across 637 files, Apache-2.0, error messages in
   English by default (French via `juv lang fr` or `JUV_LANG=fr`).
 - **Polyglot by construction** — `juv ingest` lowers Python, JS,
   Lua, C, Rust, Julia, R and Elixir into the same causal graph;
@@ -226,6 +226,7 @@ real signatures and recompiles hot code natively.
 | `juv_cgen` | native C codegen |
 | `juv_ffi` | C ABI / JNI bridge (`libjuv`) |
 | `juv_cli` | `juv` command-line |
+| `juv_setup` | Windows GUI installer (embeds `juv.exe`) |
 
 Front-ends too: `juv ingest` lowers foreign code (Python, JS,
 Lua, C, Rust, Julia, R, Elixir…) into the same GSP —
@@ -278,9 +279,9 @@ see [CONTRIBUTING.md](CONTRIBUTING.md) for the house rules.
 
 ### Project
 
-- **~62 000 lines of Rust** in 521 files, 7 crates — parser,
+- **~67 000 lines of Rust** in 637 files, 8 crates — parser,
   evaluator/VM, runtime builtins, GSP kernel, C codegen, CLI,
-  FFI bridge — plus ~2 900 lines of `.juv` examples and tests.
+  FFI bridge — plus ~1 000 lines of `.juv` examples and tests.
 - Every push is validated by CI on windows/ubuntu/macos
   (+ windows-gnu): `cargo test`, 3 run engines, 17 golden e2e,
   native and cross `juv build`.
