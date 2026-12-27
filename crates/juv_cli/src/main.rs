@@ -97,7 +97,7 @@ fn print_usage() {
             "juv — causal meta-language\n\
              \n\
              usage:\n\
-             \x20 juv run   [--seq|--par=N|--vm] <file.juv>   run\n\
+             \x20 juv run   [--seq|--par=N|--vm] <file.juv> [-- args…]   run\n\
              \x20 juv graph <file.juv>                    print the semantic graph\n\
              \x20 juv opt   <file.juv>                    print the optimized graph\n\
              \x20 juv trace [--text|--vm] <file.juv>      run + traces → .gspdb (JUVG2, --text=JUVG1, --vm=VM)\n\
@@ -125,7 +125,7 @@ fn print_usage() {
         "juv — méta-langage causal\n\
          \n\
          usage:\n\
-         \x20 juv run   [--seq|--par=N|--vm] <file.juv>   exécute\n\
+         \x20 juv run   [--seq|--par=N|--vm] <file.juv> [-- args…]   exécute\n\
          \x20 juv graph <file.juv>                    affiche le graphe sémantique\n\
          \x20 juv opt   <file.juv>                    affiche le graphe optimisé\n\
          \x20 juv trace [--text|--vm] <file.juv>      exécute + traces → .gspdb (JUVG2, --text=JUVG1, --vm=VM)\n\
