@@ -143,6 +143,7 @@ mod pypstmt;
 mod pypstmt2;
 mod pypstmt3;
 mod pypstmt4;
+mod pyimp;
 mod pytok;
 mod pytoke;
 mod pytokf;
@@ -179,7 +180,38 @@ pub fn ingest(path: Option<&String>, run: bool) -> i32 {
             return 2;
         }
     };
+    let is_py = !(path.ends_with(".js")
+        || path.ends_with(".lua")
+        || path.ends_with(".c")
+        || path.ends_with(".h")
+        || path.ends_with(".rs")
+        || path.ends_with(".jl")
+        || path.ends_with(".r")
+        || path.ends_with(".R")
+        || path.ends_with(".ex")
+        || path.ends_with(".exs"));
     let mut out = vec![format!("# ingesté depuis {path} (X1 v0)")];
+    if is_py {
+        match pyimp::check(path, &j) {
+            Ok(local) => {
+                for m in local {
+                    eprintln!(
+                        "{}",
+                        juv_rt::terr!(
+                            "ingest: local module `{m}` — run `juv ingest {m}.py` first",
+                            "ingest : module local `{m}` — lancez `juv ingest {m}.py` d'abord",
+                            m = m
+                        )
+                    );
+                    out.push(format!("import \"{m}.juv\" as {m}"));
+                }
+            }
+            Err(e) => {
+                eprintln!("{path}: {e}");
+                return 2;
+            }
+        }
+    }
     if let Err(e) = stmt::stmts(&j, 0, &mut out) {
         eprintln!("ingest : {path}: {e}");
         return 2;

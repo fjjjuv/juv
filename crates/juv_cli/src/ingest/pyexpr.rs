@@ -101,16 +101,53 @@ pub fn expr(j: &Json) -> Result<String, String> {
                 "os.path.isdir" => "is_dir",
                 "os.path.exists" => "exists",
                 "os.system" => "sh",
+                "math.sqrt" => "sqrt",
+                "math.fabs" => "abs",
+                "math.floor" => "floor",
+                "math.ceil" | "math.ceiling" => "ceil",
+                "math.sin" => "sin",
+                "math.cos" => "cos",
+                "math.tan" => "tan",
+                "math.asin" => "asin",
+                "math.acos" => "acos",
+                "math.atan" => "atan",
+                "math.atan2" => "atan2",
+                "math.exp" => "exp",
+                "math.expm1" => "expm1",
+                "math.log" => "log",
+                "math.log2" => "log2",
+                "math.log10" => "log10",
+                "math.log1p" => "log1p",
+                "math.hypot" => "hypot",
+                "math.cbrt" => "cbrt",
+                "json.loads" => "jparse",
+                "json.dumps" => "jstr",
+                "sys.stdout.write" => "print",
+                "sys.stderr.write" => "eprint",
                 _ => {
-                    if f.starts_with("os.") || f == "os" {
-                        eprintln!("{}", juv_rt::terr!("ingest : os call unmapped: {f}", "ingest : appel os non mappé : {f}"));
+                    if f.starts_with("os.")
+                        || f.starts_with("math.")
+                        || f.starts_with("json.")
+                        || f.starts_with("sys.")
+                    {
+                        eprintln!("{}", juv_rt::terr!("ingest: unmapped module call: {f}", "ingest : appel de module non mappé : {f}"));
                     }
                     f.as_str()
                 }
             };
             format!("{f}({})", ps.join(", "))
         }
-        "Attr" => format!("{}.{}", atom(get(j, "v").unwrap())?, s(j, "a")),
+        "Attr" => {
+            let v = atom(get(j, "v").unwrap())?;
+            let a = s(j, "a");
+            match format!("{v}.{a}").as_str() {
+                "sys.argv" => "sys_args()".to_string(),
+                "math.pi" => "3.141592653589793".to_string(),
+                "math.e" => "2.718281828459045".to_string(),
+                "math.tau" => "6.283185307179586".to_string(),
+                _ => format!("{v}.{a}"),
+            }
+        }
         "List" => {
             let ps: Result<Vec<String>, String> = arr(j, "elts").iter().map(expr).collect();
             format!("[{}]", ps?.join(", "))

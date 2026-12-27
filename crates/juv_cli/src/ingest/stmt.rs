@@ -129,8 +129,14 @@ pub(super) fn stmt(j: &Json, d: usize, out: &mut Vec<String>) -> Result<(), Stri
             ))
         }
         "Import" => {
-            eprintln!("{}", juv_rt::terr!("ingest : import ignored", "ingest : import ignoré"));
-            out.push(juv_rt::terr!("{pad}# import ignored (X1 v0)", "{pad}# import ignoré (X1 v0)"));
+            let ms: Vec<String> = arr(j, "mods")
+                .iter()
+                .filter_map(|m| match m {
+                    Json::Str(x) => Some(x.clone()),
+                    _ => None,
+                })
+                .collect();
+            out.push(format!("{pad}# import {}", ms.join(", ")));
         }
 
         k => {
