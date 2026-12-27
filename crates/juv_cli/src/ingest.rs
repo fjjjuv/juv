@@ -224,7 +224,32 @@ pub fn ingest(path: Option<&String>, run: bool) -> i32 {
         eprintln!("ingest : {path}: {e}");
         return 2;
     }
-    let jp = format!("{}.juv", path.rsplit_once('.').map(|(s, _)| s).unwrap_or(path));
+    let mut jp = format!("{}.juv", path.rsplit_once('.').map(|(s, _)| s).unwrap_or(path));
+    // B25 : `dur.juv` venu d'une AUTRE source (`dur.js`…) → écrire
+    // `dur.c.juv` plutôt qu'écraser silencieusement.
+    if std::path::Path::new(&jp).is_file() {
+        let same = std::fs::read_to_string(&jp)
+            .map(|t| t.starts_with(&format!("# ingesté depuis {path} ")))
+            .unwrap_or(false);
+        if !same {
+            if let Some(ext) = path.rsplit_once('.').map(|(_, e)| e) {
+                let jp2 = format!(
+                    "{}.{ext}.juv",
+                    path.rsplit_once('.').map(|(s, _)| s).unwrap_or(path)
+                );
+                eprintln!(
+                    "{}",
+                    juv_rt::terr!(
+                        "ingest: {jp} exists (different source) — writing {jp2}",
+                        "ingest : {jp} existe (autre source) — écriture dans {jp2}",
+                        jp = jp,
+                        jp2 = jp2
+                    )
+                );
+                jp = jp2;
+            }
+        }
+    }
     if std::fs::write(&jp, out.join("\n") + "\n").is_err() {
         eprintln!("{}", juv_rt::terr!("ingest: cannot write {jp}", "ingest : écriture de {jp} impossible"));
         return 2;
