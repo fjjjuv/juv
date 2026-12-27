@@ -66,7 +66,13 @@ pub fn lex(path: Option<&String>) -> i32 {
     match lex_src(&src).and_then(|t| parse(&t).map(|_| t)) {
         Ok(toks) => {
             for t in &toks {
-                println!("{}:{} {:?}", t.span.line, t.span.col, t.kind);
+                // `u32::MAX` = colonne sans sens (Newline/Eof).
+                let col = if t.span.col == u32::MAX {
+                    "-".to_string()
+                } else {
+                    t.span.col.to_string()
+                };
+                println!("{}:{col} {:?}", t.span.line, t.kind);
             }
             0
         }
