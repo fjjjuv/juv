@@ -52,9 +52,23 @@ pub fn did_you_mean(name: &str) -> String {
     juv_rt::terr!("did you mean '{name}'?", "vouliez-vous dire '{name}' ?")
 }
 
+/// Alias exacts Python/autres → juv : prioritaires sur la
+/// distance d'édition (`None` → `none`, pas une faute de frappe).
+const ALIASES: &[(&str, &str)] = &[
+    ("None", "none"),
+    ("True", "true"),
+    ("False", "false"),
+    ("xrange", "range"),
+    ("raw_input", "input"),
+    ("printf", "print"),
+];
+
 /// One-liner for error sites: attach a did-you-mean hint when a
 /// candidate is close enough, else return the error untouched.
 pub fn hint(e: crate::EvalError, name: &str, cands: Vec<String>) -> crate::EvalError {
+    if let Some((_, a)) = ALIASES.iter().find(|(n, _)| *n == name) {
+        return e.with_hint(did_you_mean(a));
+    }
     match closest(name, cands.iter().map(String::as_str)) {
         Some(c) => e.with_hint(did_you_mean(&c)),
         None => e,
@@ -66,6 +80,9 @@ pub fn hint(e: crate::EvalError, name: &str, cands: Vec<String>) -> crate::EvalE
 pub fn candidates(ctx: &crate::eval_expr::Ctx, env: &crate::Env) -> Vec<String> {
     let mut v = env.names();
     v.extend(ctx.resolve.keys().cloned());
+    // Les littéraux (`none`/`true`/`false`) ne sont pas des noms
+    // d'env — à la piscine pour `nnoe`→`none` & co.
+    v.extend(["none", "true", "false"].iter().map(|s| s.to_string()));
     v
 }
 
@@ -79,5 +96,16 @@ mod tests {
         assert_eq!(closest("lenght", ["len", "length", "lit"]), Some("length".into()));
         assert_eq!(closest("zzz_unknown", ["print", "len"]), None);
         assert_eq!(closest("ab", ["abc", "xyz"]), Some("abc".into()));
+    }
+
+    #[test]
+    fn python_aliases_win() {
+        // `None`/`True`/`False` — alias exact, pas distance.
+        let e = crate::EvalError::new("x", 0);
+        let h = hint(e, "None", vec!["nope".to_string()]);
+        assert!(h.hint.as_deref().unwrap_or("").contains("none"));
+        let h = hint(crate::EvalError::new("x", 0), "nnoe",
+            vec!["none".to_string(), "node".to_string()]);
+        assert!(h.hint.as_deref().unwrap_or("").contains("none"));
     }
 }
