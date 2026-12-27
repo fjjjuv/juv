@@ -70,7 +70,9 @@ pub fn apply_binop(op: BinOp, l: Value, r: Value, line: u32) -> Result<Value, Ev
 pub(crate) fn int_op(op: BinOp, a: i64, b: i64, line: u32) -> Result<Value, EvalError> {
     use juv_rt::RtValue::*;
     // Overflow → clean error, never silent wrap.
-    let ovf = |what: &str| EvalError::new(format!("débordement i64 ({what})"), line);
+    let ovf = |what: &str| EvalError::new(juv_rt::terr!(
+        "i64 overflow ({what}) — use `big(n)` for big integers",
+        "débordement i64 ({what}) — `big(n)` pour les grands entiers"), line);
     Ok(match op {
         BinOp::Add => Int(a.checked_add(b).ok_or_else(|| ovf("add"))?),
         BinOp::Sub => Int(a.checked_sub(b).ok_or_else(|| ovf("sub"))?),

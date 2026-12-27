@@ -12,7 +12,9 @@ pub(super) fn unary(op: &Instr, fr: &mut Fr, line: u32) -> Result<(), crate::err
                 Value::Int(i) => match i.checked_neg() {
                     Some(v) => Value::Int(v),
                     None => {
-                        return Err(err("débordement i64 (neg)", line))
+                        return Err(err(&juv_rt::terr!(
+                            "i64 overflow (neg) — use `big(n)` for big integers",
+                            "débordement i64 (neg) — `big(n)` pour les grands entiers"), line))
                     }
                 },
                 Value::Float(f) => Value::Float(-f),

@@ -108,7 +108,9 @@ pub(crate) fn neg(v: Value, line: u32) -> Result<Value, EvalError> {
         Value::Int(i) => i
             .checked_neg()
             .map(Value::Int)
-            .ok_or_else(|| err("débordement i64 (neg)", line)),
+            .ok_or_else(|| err(&juv_rt::terr!(
+                "i64 overflow (neg) — use `big(n)` for big integers",
+                "débordement i64 (neg) — `big(n)` pour les grands entiers"), line)),
         Value::Float(f) => Ok(Value::Float(-f)),
         other => Err(err(&juv_rt::terr!("-{t} not possible", "-{t} impossible", t = other.type_name()), line)),
     }
