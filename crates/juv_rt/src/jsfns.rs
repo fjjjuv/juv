@@ -12,6 +12,14 @@ pub fn call_js(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
         "jradix" => jradix(args), "jfixed" => jfixed(args),
         "jrep1" => jrep1(args),
         "jmath" => crate::jmath::jmath(args),
+        // `require("m")` non traduisible (npm/local) — erreur claire.
+        "jrequire_err" => Err(crate::terr!(
+            "require(\"{}\"): npm/local module without juv equivalent — use `import x from \"./x.js\"` (v0)",
+            "require(\"{}\") : module npm/local sans équivalent juv — utiliser `import x from \"./x.js\"` (v0)",
+            match args.first() {
+                Some(RtValue::Str(s)) => s.clone(),
+                _ => "?".into(),
+            })),
         _ if crate::jrefns::RE_FNS.contains(&name) => {
             crate::jrefns::call_re(name, args)
         }

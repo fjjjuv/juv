@@ -6,12 +6,12 @@ pub const CORE_FNS: &[&str] = &[
     "print", "len", "range", "str", "int", "float", "type", "push",
     "pop", "abs", "at", "input", "list", "jstype", "jnum",
     "jparse", "jstr", "jint", "jpint", "jradix", "jfixed",
-    "jrep1", "jshift", "junshift", "jsplice", "jfill", "jlindex", "jmath",
+    "jrep1", "jshift", "junshift", "jsplice", "jfill", "jlindex", "jmath", "jrequire_err",
     "jrest", "jtype", "jseq", "jre_new", "jre_test",
     "jre_exec", "jre_all", "jmatch", "jmatchall", "jsearch",
     "jgen", "jnext", "jvalues",
     "jsym", "jsym_for", "jsym_key",
-    "lget", "lset", "cprintf",
+    "lget", "lset", "cprintf", "cformat",
     "rprintln", "rprint", "reprintln", "reprint", "rformat", "jfmt",
     "rassert", "rpanic", "rdbg", "runwrap", "rerr", "risok", "riserr",
     "rremove", "rinsert", "rclear", "rparse",
@@ -57,7 +57,7 @@ pub fn call_core(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
         "jparse" => crate::jsonfns::jparse(args), "jstr" => crate::jstrfns::jstr(args),
         n if n.starts_with('j') => crate::jsfns::call_js(n, args),
         n @ ("lget" | "lset") => crate::lfn::call(n, args),
-        n @ "cprintf" => crate::cfn::call(n, args),
+        n @ ("cprintf" | "cformat") => crate::cfn::call(n, args),
         n @ ("rprintln" | "rprint" | "reprintln" | "reprint" | "rformat"
             | "rassert" | "rpanic" | "rdbg" | "runwrap" | "rerr" | "risok"
             | "riserr" | "rremove" | "rinsert" | "rclear" | "rparse") =>
