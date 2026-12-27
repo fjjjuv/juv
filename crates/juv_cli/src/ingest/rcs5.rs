@@ -41,6 +41,9 @@ pub(super) fn one_pat(p: &mut P, m: &Json) -> Result<Option<Json>, String> {
             if n.chars().next().is_some_and(|c| c.is_uppercase()) =>
         {
             p.i += 1;
+            if p.at_p(b'(') {
+                return Err(juv_rt::terr!("variant pattern `{n}(…)` not supported (v0)", "pattern de variante `{n}(…)` non supporté (v0)"));
+            }
             Ok(Some(cmp(m.clone(), "Eq", name(&n))))
         }
         T::Id(n) if !n.starts_with('\'') => {

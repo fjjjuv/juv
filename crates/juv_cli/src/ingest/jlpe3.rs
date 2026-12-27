@@ -79,6 +79,32 @@ pub fn atom(p: &mut P) -> Result<Json, String> {
                 es.push(super::jlpe::expr(p, 0)?);
                 p.nl();
             }
+            // Matrice `[1 2; 3 4]` / multi-lignes → liste de lignes ;
+            // `,`-seul reste un vecteur plat.
+            if !p.at_p(b']') {
+                let mut rows = vec![std::mem::take(&mut es)];
+                loop {
+                    let mut brk = false;
+                    while matches!(p.peek(), T::Nl) { p.i += 1; brk = true; }
+                    if p.at_op(";") { p.i += 1; brk = true; }
+                    if brk { rows.push(vec![]); }
+                    match p.peek().clone() {
+                        T::P(b']') => { p.i += 1; break; }
+                        T::Op(o) if o == "," => {
+                            p.i += 1;
+                            rows.last_mut().unwrap().push(super::jlpe::expr(p, 0)?);
+                        }
+                        T::Eof => return Err(juv_rt::terr!("`]` expected", "`]` attendu")),
+                        _ => rows.last_mut().unwrap().push(super::jlpe::expr(p, 0)?),
+                    }
+                }
+                while rows.last().is_some_and(|r| r.is_empty()) { rows.pop(); }
+                let ls: Vec<Json> = rows.into_iter().map(|r| {
+                    obj("List", &[("elts", Json::Arr(r))])
+                }).collect();
+                return super::jlpe4::postfix(p,
+                    obj("List", &[("elts", Json::Arr(ls))]));
+            }
             p.p(b']')?;
             super::jlpe4::postfix(p, obj("List", &[("elts", Json::Arr(es))]))
         }

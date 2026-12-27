@@ -64,6 +64,16 @@ pub fn lex(src: &str) -> Result<Vec<T>, String> {
                 i = j;
             }
             b'"' | b'\'' => {
+                // `x'` (adjoint) après une valeur → refus clair (v0).
+                if b[i] == b'\''
+                    && matches!(t.last(),
+                        Some(T::Id(_) | T::Num(_) | T::Str(_)
+                            | T::P(b')' | b']')))
+                {
+                    return Err(juv_rt::terr!(
+                        "adjoint `'` (transpose) not supported (v0)",
+                        "adjoint `'` (transposée) non supporté (v0)"));
+                }
                 let (s, j) = str(b, i)?;
                 t.push(T::Str(s));
                 i = j;
