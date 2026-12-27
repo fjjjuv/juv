@@ -1,0 +1,12 @@
+# Littéraux numériques (N11/N12/N13) : sci, bases, points.
+print(1e18)
+print(2.5e-3)
+print(1E5)
+print(0xFF)
+print(0b1010)
+print(0o17)
+print(0xDead_Beef)
+print(.5)
+print(5.)
+print(1_000.5)
+print(-0x10)

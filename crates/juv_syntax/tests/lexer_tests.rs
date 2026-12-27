@@ -70,3 +70,28 @@ fn floats_and_keywords() {
     assert!(k.contains(&T::Bool(true)));
     assert!(k.contains(&T::Ident("pass2".into())));
 }
+
+#[test]
+fn numeric_literals_n11_n12_n13() {
+    // N11 — notation scientifique.
+    let k = kinds("a = 1e18\nb = 2.5e-3\nc = 1E5\n");
+    assert!(k.contains(&T::Float(1e18)));
+    assert!(k.contains(&T::Float(2.5e-3)));
+    assert!(k.contains(&T::Float(1e5)));
+    // N12 — hex/bin/oct.
+    let k = kinds("h = 0xFF\nb = 0b1010\no = 0o17\n");
+    assert!(k.contains(&T::Int(255)));
+    assert!(k.contains(&T::Int(10)));
+    assert!(k.contains(&T::Int(15)));
+    // N13 — floats sans chiffre d'un côté du point.
+    let k = kinds("x = .5\ny = 5.\n");
+    assert!(k.contains(&T::Float(0.5)));
+    assert!(k.contains(&T::Float(5.0)));
+    // `5.foo` reste membre ; `1_000` séparateurs ; erreurs.
+    let k = kinds("print(5.foo if false else 5)\n");
+    assert!(k.contains(&T::Int(5)));
+    let k = kinds("n = 1_000.5\n");
+    assert!(k.contains(&T::Float(1000.5)));
+    assert!(lex("x = 0xG\n").is_err());
+    assert!(lex("x = 1e+\n").is_err());
+}
