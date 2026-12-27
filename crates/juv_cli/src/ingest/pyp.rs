@@ -38,7 +38,9 @@ pub fn file(src: &str) -> Result<Json, String> {
     let mut body = Vec::new();
     p.nls();
     while !p.at_eof() {
-        body.push(super::pypstmt::stmt(&mut p)?);
+        body.push(super::pypstmt::stmt(&mut p).map_err(|e| {
+            super::pytok::lerr(&p.t, p.i, e)
+        })?);
         p.nls();
     }
     Ok(o(&[("t", s("Module")), ("body", a(body))]))

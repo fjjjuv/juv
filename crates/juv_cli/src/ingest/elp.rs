@@ -91,9 +91,11 @@ impl P {
 pub fn file(src: &str) -> Result<Json, String> {
     let t = super::elx::lex(src)?;
     let mut p = P { t, i: 0, mods: vec![] };
-    let body = super::elpb::block(&mut p, false)?;
+    let body = super::elpb::block(&mut p, false).map_err(|e| {
+        super::jsl::lerr(&p.t, p.i, e)
+    })?;
     if !matches!(p.peek(), T::Eof) {
-        return Err(juv_rt::terr!("unparsed remainder: {:?}", "reste non parsé : {:?}", p.peek()));
+        return Err(juv_rt::terr!("unparsed remainder: {}", "reste non parsé : {}", super::jsl::disp(p.peek())));
     }
     Ok(super::jsj::obj("Module", &[("body", Json::Arr(body))]))
 }

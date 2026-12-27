@@ -28,7 +28,9 @@ pub(super) fn parse(
         if matches!(p.peek(), T::Eof) {
             break;
         }
-        body.extend(stmt(&mut p)?);
+        body.extend(stmt(&mut p).map_err(|e| {
+            super::jsl::lerr(&p.t, p.i, e)
+        })?);
         boundary(&mut p)?;
     }
     // `continue` en case → `raise _Lc_JCnt` : boucles enrobées

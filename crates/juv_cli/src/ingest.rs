@@ -178,6 +178,19 @@ pub fn ingest(path: Option<&String>, run: bool) -> i32 {
         Ok(j) => j,
         Err(m) => {
             eprintln!("{path}: {m}");
+            // Erreur localisée `N: …` → extrait de la ligne fautive.
+            if let Some((n, _)) = m.split_once(':')
+                .filter(|(n, _)| !n.is_empty()
+                    && n.bytes().all(|b| b.is_ascii_digit()))
+            {
+                if let Ok(src) = juv_eval::read_source(std::path::Path::new(path)) {
+                    if let Some(l) = src.lines().nth(n.trim().parse::<usize>()
+                        .unwrap_or(0).saturating_sub(1))
+                    {
+                        eprintln!("  | {}", l.trim());
+                    }
+                }
+            }
             return 2;
         }
     };

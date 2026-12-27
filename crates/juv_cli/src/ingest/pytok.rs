@@ -146,3 +146,16 @@ impl Lx<'_> {
         }
     }
 }
+
+/// Ligne 1-base du jeton `i` (compte les `Nl` avant).
+pub fn line(t: &[T], i: usize) -> usize {
+    1 + t[..i.min(t.len())].iter().filter(|x| matches!(x, T::Nl)).count()
+}
+
+/// Erreur → préfixée `{ligne}: ` sauf si déjà localisée en amont.
+pub fn lerr(t: &[T], i: usize, e: String) -> String {
+    let done = e.split_once(':').is_some_and(|(n, _)| {
+        !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit())
+    });
+    if done { e } else { format!("{}: {}", line(t, i), e) }
+}
