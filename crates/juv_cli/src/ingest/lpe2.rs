@@ -3,7 +3,7 @@
 //! `k=v`/`[e]=v` → `Dict`, mixte → `Dict` clés num 1..n — Lua
 //! indexes from 1).
 
-use super::jsj::{name, obj};
+use super::jsj::{js, name, obj};
 use super::jsl::T;
 use super::lp::P;
 use juv_eval::json_parse::Json;
@@ -24,8 +24,22 @@ pub(super) fn atom(p: &mut P) -> Result<Json, String> {
             "nil" => obj("Const", &[("v", Json::Null)]),
             "true" => obj("Const", &[("v", Json::Bool(true))]),
             "false" => obj("Const", &[("v", Json::Bool(false))]),
-            "function" => return Err(
-                juv_rt::terr!("anonymous function v0 — `local f = function`", "fonction anonyme v0 — `local f = function`")),
+            // `function(a,b) return e end` → `Lambda` (B28,
+            // comparateurs) ; corps multi-instructions → refus
+            // (juv lambda = 1 expression).
+            "function" => {
+                let (a, _st, b) = super::lpf::body_end(p, false)?;
+                let [one] = b.as_slice() else {
+                    return Err(juv_rt::terr!("multi-statement anonymous function v0 — name it with `local f = function`", "fonction anonyme multi-instructions v0 — nommer via `local f = function`"));
+                };
+                if super::pyexpr::tag(one) != "Return" {
+                    return Err(juv_rt::terr!("anonymous function without return v0 — name it with `local f = function`", "fonction anonyme sans return v0 — nommer via `local f = function`"));
+                }
+                let v = super::pyexpr::get(one, "v").cloned()
+                    .unwrap_or(Json::Null);
+                return Ok(obj("Lambda", &[("args", Json::Arr(
+                    a.iter().map(|x| js(x)).collect())), ("v", v)]));
+            }
             _ => name(&n),
         }),
         t => Err(juv_rt::terr!("expression expected, got {t:?}", "expression attendue, vu {t:?}")),

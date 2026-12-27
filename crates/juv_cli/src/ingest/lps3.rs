@@ -49,6 +49,14 @@ pub fn assign_or_call(p: &mut P) -> Result<Vec<Json>, String> {
         tgs.push(t);
     }
     p.op("=")?;
+    // `f = function(…)…end` → `def f` (B28, cible Name unique).
+    if tgs.len() == 1 && p.kw("function")
+        && super::pyexpr::tag(&tgs[0]) == "Name" {
+        let nm = super::pyexpr::s(&tgs[0], "id").to_string();
+        p.i += 1;
+        let (a, st, b) = super::lpf::body_end(p, false)?;
+        return Ok(vec![super::lpf::fn_obj(&nm, a, st, b)]);
+    }
     let mut vs = super::lpe::explist(p)?;
     while vs.len() < tgs.len() {
         vs.push(obj("Const", &[("v", Json::Null)]));
