@@ -12,7 +12,9 @@ script mesure le travail réel, les résultats sont reproductibles.
 | 2M appels (nop en boucle) | `calls.juv` | `py_calls.py` | `js_calls.mjs` | `rs_calls.rs` |
 | boucle 2M itérations | `loop.juv` | `py_loop.py` | `js_loop.mjs` | `rs_loop.rs` |
 | tenseur 100k ×20 ops | `tens.juv` | `py_tens.py` | `js_tens.mjs` | `rs_tens.rs` |
-| pmap 8×fib(25) | `par.juv` | `py_par.py` (multiprocessing) | — | — |
+| pmap 8×fib(25) | `par.juv` | `py_par.py` (multiprocessing) | `js_par.mjs` (worker_threads) | — |
+
+Derniers chiffres mesurés : [RESULTS_FR.md](RESULTS_FR.md) (v0.2.4, 28/12/2026).
 
 Protocole (3 runs à chaud chacun) :
 

@@ -12,7 +12,9 @@ measures the actual work, results are reproducible by anyone.
 | 2M calls (nop in loop) | `calls.juv` | `py_calls.py` | `js_calls.mjs` | `rs_calls.rs` |
 | 2M-iteration loop | `loop.juv` | `py_loop.py` | `js_loop.mjs` | `rs_loop.rs` |
 | 100k tensor ×20 ops | `tens.juv` | `py_tens.py` | `js_tens.mjs` | `rs_tens.rs` |
-| pmap 8×fib(25) | `par.juv` | `py_par.py` (multiprocessing) | — | — |
+| pmap 8×fib(25) | `par.juv` | `py_par.py` (multiprocessing) | `js_par.mjs` (worker_threads) | — |
+
+Latest measured numbers: [RESULTS.md](RESULTS.md) (v0.2.4, 2026-12-28).
 
 Protocol (3 warm runs each):
 
