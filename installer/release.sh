@@ -58,8 +58,39 @@ sh installer/mk_deb.sh target/x86_64-unknown-linux-musl/release/juv amd64
 sh installer/mk_deb.sh target/aarch64-unknown-linux-musl/release/juv arm64
 
 # -- 3. tag + release GitHub --------------------------------------------------
+# Badge "Verified" : il suit le COMMIT tagge — seuls les commits produits
+# cote GitHub (merge de PR via API/web UI) sont signes par la cle web-flow
+# B5690EEEBB952194. Un `git tag` pousse depuis un commit local ne l'est
+# jamais. Donc : branche release/v$VER + notes (docs/releases/v$VER.md)
+# -> PR -> merge API (commit signe) -> tag sur le merge.
 if ! git rev-parse "v$VER" >/dev/null 2>&1; then
-    git tag -a "v$VER" -m "v$VER" && git push origin "v$VER"
+    git fetch -q origin master
+    HEAD_SHA=$(git rev-parse origin/master)
+    curl -sf -X POST -H "Authorization: token $TOKEN" "$API/git/refs" \
+        -d "{\"ref\":\"refs/heads/release/v$VER\",\"sha\":\"$HEAD_SHA\"}" \
+        > /dev/null || true
+    B64=$(python -c "import base64,sys; sys.stdout.write(base64.b64encode(open(sys.argv[1],'rb').read()).decode())" "${1:-JOURNAL.md}")
+    python -c "import json,sys; sys.stdout.buffer.write(json.dumps({'message':'release: notes v$VER','content':'$B64','branch':'release/v$VER'}).encode('utf-8'))" > /tmp/juvbr.json
+    curl -sf -X PUT -H "Authorization: token $TOKEN" \
+        "$API/contents/docs/releases/v$VER.md" -d @/tmp/juvbr.json \
+        | J "d['commit']['sha'][:10]" | xargs echo "  notes commit →"
+    PRN=$(curl -sf -X POST -H "Authorization: token $TOKEN" "$API/pulls" \
+        -d "{\"title\":\"release: v$VER\",\"head\":\"release/v$VER\",\"base\":\"master\",\"body\":\"Automated release PR — the merge commit is GitHub-signed so the release tag shows Verified.\n\nPR automatique de release — le merge est signe par GitHub, le tag affiche Verified.\"}" \
+        | J "d['number']")
+    MERGE_SHA=""
+    for i in 1 2 3 4 5 6; do
+        MERGE_SHA=$(curl -sf -X PUT -H "Authorization: token $TOKEN" \
+            "$API/pulls/$PRN/merge" \
+            -d '{"merge_method":"merge","commit_title":"release: v'$VER' (#'"$PRN"')"}' \
+            | J "d.get('sha','')" || true)
+        [ -n "$MERGE_SHA" ] && break
+        sleep 5
+    done
+    [ -n "$MERGE_SHA" ] || { echo "!! merge PR #$PRN impossible"; exit 1; }
+    curl -sf -X DELETE -H "Authorization: token $TOKEN" \
+        "$API/git/refs/heads/release/v$VER" > /dev/null || true
+    git fetch -q origin master && git merge -q --ff-only origin/master
+    git tag -a "v$VER" -m "v$VER" "$MERGE_SHA" && git push origin "v$VER"
 fi
 RID=$(curl -sf -H "Authorization: token $TOKEN" "$API/releases/tags/v$VER" \
     | J "d.get('id','')" || true)
