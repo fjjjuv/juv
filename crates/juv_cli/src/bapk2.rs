@@ -49,7 +49,9 @@ pub fn build_libjuv(jb: &Path) -> Result<PathBuf, String> {
             ),
             (
                 "RUSTFLAGS",
-                "-C link-arg=--target=aarch64-linux-android24".into(),
+                // max-page-size=16 Ko : requis Android 15+ (N63).
+                "-C link-arg=--target=aarch64-linux-android24 \
+                 -C link-arg=-Wl,-z,max-page-size=16384".into(),
             ),
         ],
         Some(&ws),

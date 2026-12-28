@@ -36,6 +36,8 @@ mod cb;
 mod fobj;
 mod shm;
 mod shmblk;
+#[cfg(target_os = "android")]
+mod shmand;
 mod shmos;
 mod shmt;
 mod shmt2;

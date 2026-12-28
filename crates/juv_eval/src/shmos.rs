@@ -47,7 +47,12 @@ pub mod imp {
     }
 }
 
-#[cfg(unix)]
+#[cfg(target_os = "android")]
+pub mod imp {
+    pub use crate::shmand::*;
+}
+
+#[cfg(all(unix, not(target_os = "android")))]
 pub mod imp {
     extern "C" {
         // shm_open est variadic (…, mode_t mode optionnel) : sur
