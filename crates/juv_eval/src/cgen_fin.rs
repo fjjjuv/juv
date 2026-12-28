@@ -19,7 +19,8 @@ pub(crate) fn finish_lib(
     ret: &BTreeMap<String, Ty>,
     dbg: bool,
 ) -> usize {
-    let mut c = String::from(crate::cgen_preamble::PREAMBLE);
+    let mut c =
+        String::from(crate::cgen_preamble::PREAMBLE) + crate::cgen_preamble2::PREAMBLE2;
     // Universal int64_t prototypes (mutual recursion possible);
     // arité >8 → `f(int64_t* a)` (tableau, voir emit.rs).
     for n in alive {

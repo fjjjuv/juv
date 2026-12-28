@@ -21,6 +21,7 @@ mod dunder2;
 mod dunder3;
 pub mod cgen_hot;
 mod cgen_preamble;
+mod cgen_preamble2;
 mod cgen_prescan;
 mod closures;
 mod eval_class;

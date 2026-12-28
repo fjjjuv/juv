@@ -114,3 +114,32 @@ pub fn call_num2(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
     };
     Ok(RtValue::Float(v))
 }
+
+/// `divmod(a, b)` — quotient plancher + reste au signe du
+/// diviseur (Python : `a == q*b + r`). `Int`/`Bool` admis.
+pub(crate) fn divmod(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
+    match args {
+        [_, _] => {}
+        _ => {
+            return Err(crate::terr!(
+                "divmod expects 2 args, got {}", "divmod attend 2 args, reçu {}",
+                args.len()
+            ))
+        }
+    }
+    let (x, y) = (iof(name, args, 0)?, iof(name, args, 1)?);
+    if y == 0 {
+        return Err(crate::terr!("divmod by zero", "divmod par zéro"));
+    }
+    match (x.checked_div(y), x.checked_rem(y)) {
+        (Some(q), Some(r)) => {
+            let (q, r) = if r != 0 && (r < 0) != (y < 0) {
+                (q - 1, r + y)
+            } else {
+                (q, r)
+            };
+            Ok(RtValue::list(vec![RtValue::Int(q), RtValue::Int(r)]))
+        }
+        _ => Err(crate::terr!("divmod overflow", "divmod : débordement")),
+    }
+}

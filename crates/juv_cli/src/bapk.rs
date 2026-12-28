@@ -42,25 +42,9 @@ pub(crate) fn run_cwd(
     }
 }
 
-/// Ensures the tools: JDK + sdkmanager → platform+build-tools+NDK.
-pub fn ensure_tools() -> Result<(), String> {
-    crate::jsdkj::ensure_jdk()?;
-    crate::jsdkj::rust_target_add("aarch64-linux-android")?;
-    crate::jsdki::bootstrap_cmdtools()?;
-    if jsdk::android_jar().is_none() || jsdk::build_tool("aapt").is_none() {
-        crate::jsdki::sdk_install(&["platforms;android-34", "build-tools;34.0.0"])?;
-    }
-    if jsdk::ndk_clang("aarch64-linux-android", 34).is_none()
-        && jsdk::ndk_clang("aarch64-linux-android", 24).is_none()
-    {
-        crate::jsdki::sdk_install(&["ndk;26.1.10909125"])?;
-    }
-    Ok(())
-}
-
 /// Full pipeline → signed `<name>.apk`. Named `Err` otherwise.
 pub fn real_apk(m: &crate::bman::Manifest, jb: &Path) -> Result<String, String> {
-    ensure_tools()?;
+    crate::bapk2::ensure_tools()?;
     let jar = jsdk::android_jar().ok_or(juv_rt::terr!("android.jar missing", "android.jar absent"))?;
     let so = crate::bapk2::build_libjuv(jb)?;
     // 1) javac — all the project's .java files

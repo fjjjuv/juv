@@ -5,6 +5,22 @@ use std::path::{Path, PathBuf};
 
 use crate::jsdk;
 
+/// Ensures the tools: JDK + sdkmanager → platform+build-tools+NDK.
+pub(crate) fn ensure_tools() -> Result<(), String> {
+    crate::jsdkj::ensure_jdk()?;
+    crate::jsdkj::rust_target_add("aarch64-linux-android")?;
+    crate::jsdki::bootstrap_cmdtools()?;
+    if jsdk::android_jar().is_none() || jsdk::build_tool("aapt").is_none() {
+        crate::jsdki::sdk_install(&["platforms;android-34", "build-tools;34.0.0"])?;
+    }
+    if jsdk::ndk_clang("aarch64-linux-android", 34).is_none()
+        && jsdk::ndk_clang("aarch64-linux-android", 24).is_none()
+    {
+        crate::jsdki::sdk_install(&["ndk;26.1.10909125"])?;
+    }
+    Ok(())
+}
+
 /// Juv workspace root: ancestor of `current_exe()` containing
 /// `crates/juv_ffi/Cargo.toml` (juv.exe lives under `<ws>/target/<prof>/`).
 /// Overridable: `JUV_WS`.

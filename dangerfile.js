@@ -18,17 +18,18 @@ if (rs.length > 30) {
   warn(`Large PR: ${rs.length} Rust files — consider splitting.`);
 }
 
-// Fichiers sources > 150 lignes (règle maison)
+// Fichiers sources > 150 lignes (règle maison) — HARD fail :
+// le merge est bloqué tant que ce n'est pas scindé.
 const big = rs.filter(f =>
   fs.existsSync(f) &&
   fs.readFileSync(f, "utf8").split("\n").length > MAX_FILE_LINES);
 if (big.length) {
-  warn(`Files over ${MAX_FILE_LINES} lines — split them:\n${big.join("\n")}`);
+  fail(`Files over ${MAX_FILE_LINES} lines — split them:\n${big.join("\n")}`);
 }
 
-// Feature sans test = warn
+// Feature sans test = HARD fail (unit + golden e2e exigés)
 if (rs.length && !changed.some(f => f.includes("test"))) {
-  warn("No test file touched — new features need unit + golden e2e.");
+  fail("No test file touched — new features need unit + golden e2e.");
 }
 
 // Docs EN canonique : si un .md modifié n'a pas de miroir _FR → warn
