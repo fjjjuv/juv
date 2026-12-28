@@ -15,7 +15,7 @@ const changed = danger.git.modified_files.concat(danger.git.created_files);
 const rs = changed.filter(f => f.endsWith(".rs"));
 
 if (rs.length > 30) {
-  warn(`Large PR: ${rs.length} Rust files — consider splitting.`);
+  fail(`Large PR: ${rs.length} Rust files — split it into smaller PRs.`);
 }
 
 // Fichiers sources > 150 lignes (règle maison) — HARD fail :
@@ -32,10 +32,12 @@ if (rs.length && !changed.some(f => f.includes("test"))) {
   fail("No test file touched — new features need unit + golden e2e.");
 }
 
-// Docs EN canonique : si un .md modifié n'a pas de miroir _FR → warn
-for (const f of changed.filter(f => f.endsWith(".md") && !f.includes("_FR"))) {
+// Docs EN canonique : si un .md modifié n'a pas de miroir _FR → fail
+// (docs/releases/* exclus : notes déjà bilingues EN + résumé FR inline)
+for (const f of changed.filter(f =>
+  f.endsWith(".md") && !f.includes("_FR") && !f.startsWith("docs/releases/"))) {
   const fr = f.replace(/\.md$/, "_FR.md");
-  if (!fs.existsSync(fr)) warn(`Doc ${f} has no _FR mirror (${fr}).`);
+  if (!fs.existsSync(fr)) fail(`Doc ${f} has no _FR mirror (${fr}).`);
 }
 
 message("Juv PR checks done.");
