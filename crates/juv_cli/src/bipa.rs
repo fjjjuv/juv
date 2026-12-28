@@ -99,7 +99,7 @@ pub fn ios_workflow(app_dir: &Path) -> String {
     let dir = app_dir.display().to_string().replace('\\', "/");
     let dir = if dir.is_empty() || dir == "." { "." } else { dir.as_str() };
     format!(
-        "name: juv-ios\non: [workflow_dispatch]\njobs:\n  ipa:\n    runs-on: macos-14\n\
+        "name: juv-ios\non: [workflow_dispatch]\njobs:\n  ipa:\n    runs-on: macos-15\n\
         \x20   steps:\n\
         \x20     - uses: actions/checkout@v4\n\
         \x20     - uses: dtolnay/rust-toolchain@stable\n        with:\n\

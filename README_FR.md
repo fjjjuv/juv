@@ -206,7 +206,11 @@ artefact installable — aucune toolchain à installer à la main :
 
 Chaque outil du pipeline est embarqué, généré ou auto-installé :
 cibles musl via rustup pour Linux, `~/.juvsdk` pour Android.
-Rien à télécharger, rien à configurer.
+Rien à télécharger, rien à configurer — sauf les cibles croisées
+(`linux`, `android`, `ios`) qui compilent `libjuv` depuis un
+workspace juv : détecté quand `juv` tourne depuis un checkout
+du repo, **définir `JUV_WS=<checkout juv>` depuis le binaire
+installé**. `juv build windows` n'a besoin de rien.
 
 ### Sous le capot
 

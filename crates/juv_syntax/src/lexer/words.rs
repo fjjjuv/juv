@@ -119,7 +119,13 @@ pub fn operator(cur: &mut Cursor, line: u32, col0: u32) -> Result<TokenKind, Syn
         '.' => TokenKind::Dot,
         '@' => TokenKind::At,
         other => {
-            return Err(err(&format!("unexpected character '{other}'"), line, col0 + cur.col))
+            // N49 — caractères de contrôle échappés (sinon `\f`
+            // est invisible dans le message d'erreur).
+            let d = match other {
+                c if c.is_control() => format!("\\x{:02x}", c as u32),
+                c => c.to_string(),
+            };
+            return Err(err(&format!("unexpected character '{d}'"), line, col0 + cur.col))
         }
     };
     Ok(kind)

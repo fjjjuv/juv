@@ -200,7 +200,11 @@ artifact — no toolchain to install by hand:
 
 Every tool the pipeline needs is embedded, generated or
 auto-installed: rustup musl targets for Linux, `~/.juvsdk` for
-Android. Nothing to download, nothing to configure.
+Android. Nothing to download, nothing to configure — except the
+cross-targets (`linux`, `android`, `ios`) which compile `libjuv`
+from a juv workspace: auto-detected when `juv` runs from a repo
+checkout, **set `JUV_WS=<juv source checkout>` from the
+installed binary**. `juv build windows` needs nothing.
 
 ### Under the hood
 
