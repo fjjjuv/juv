@@ -6,13 +6,13 @@ Seule la case compte. Le **détail complet** de chaque salve
 (journal de session local — non versionné, volontairement hors
 du dépôt) ; ce fichier ne garde que les résumés et les ouverts.
 
-Perf mesurée (release, cache cristal chaud — détail JOURNAL local) :
-**juv_main = module entier natif** → loop 2M **~3ms**, calls 2M
-**~3.4ms**, fib(25)×8 **~14–21ms** (self-calls `juvimpl` directs +
-`-O3 -march=native`), tenseur 100k×20 **~30–39ms** (arène bump
-`juv_nalloc`) — sous Python 3.14 et Node 22 sur chaque bench ;
-parallèle `pmap` ×10 sur tâches lourdes (fib30) ; `juv trace`
-**pré-chauffe la dll** → plus de gcc au premier `run`.
+Perf mesurée (v0.2.4, 28/12 — best-of-3, i7-870 — détail complet
+dans `bench/RESULTS.md`) : **natif cristal** sous Python 3.14 et
+Node 22 sur les 5 benchs — fib(25)×8 **21.7ms** (vs 394/79),
+calls 2M **3.3ms** (vs 471/34), loop 2M **4.5ms** (vs 674/36),
+tenseur 100k×20 **48ms** (vs 474/116), `pmap` 8×fib(25) **34ms**
+(vs 2162 py-pool / 551 node-workers), démarrage **~150ms** (vs
+~300/~290). Rust `-O` reste devant (10.1ms fib — référence).
 Rust stable-gnu, zéro dépendance externe, Apache-2.0.
 Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
 
