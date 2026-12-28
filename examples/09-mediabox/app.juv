@@ -1,0 +1,6 @@
+app {
+    name = "media-box"
+    version = "1.0"
+    main = "main.juv"
+    perms = ["reseau", "camera", "micro", "gps", "gps_background", "stockage", "bluetooth", "notifications", "usb", "serial"]
+}

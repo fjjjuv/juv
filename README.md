@@ -126,7 +126,7 @@ juv lang fr            # switches error messages to French
 
 ### Examples to explore
 
-Eight documented mini-projects — `juv run examples/<dir>/<file>.juv`
+Nine documented mini-projects — `juv run examples/<dir>/<file>.juv`
 (index + per-project READMEs: [examples/](examples/) — guided tour: [juv.exiuslab.com/exemples](https://juv.exiuslab.com/exemples)):
 
 | Project | What it does |
@@ -139,6 +139,7 @@ Eight documented mini-projects — `juv run examples/<dir>/<file>.juv`
 | [`06-data-pipeline/`](examples/06-data-pipeline/) | CSV processing — read/aggregate/report/write |
 | [`07-meta-langage/`](examples/07-meta-langage/) | `mini_calc` — a mini-language written in Juv |
 | [`08-app-manifest/`](examples/08-app-manifest/) | `app {}` → `juv build` native packages |
+| [`09-mediabox/`](examples/09-mediabox/) | real Android app — PC-controlled WebView browser/media player |
 
 <p align="right"><a href="#top">⌃ back to top</a></p>
 

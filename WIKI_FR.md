@@ -233,6 +233,7 @@ Version guidée sur le [site officiel](https://juv.exiuslab.com/exemples).
 | 6 | [`02-parallele/`](examples/02-parallele) | `pmap`/`pfilter` — vrai gain parallèle |
 | 7 | [`07-meta-langage/`](examples/07-meta-langage) | `mini_calc` — un mini-langage en Juv |
 | 8 | [`08-app-manifest/`](examples/08-app-manifest) | `app {}` → paquets via `juv build` |
+| 9 | [`09-mediabox/`](examples/09-mediabox) | vraie app Android — navigateur/lecteur WebView piloté depuis le PC |
 
 Couverture du langage entier : [`tests/golden/full.juv`](tests/golden/full.juv)
 (résultat identique sur les 3 moteurs). Suite de perfs : [bench/](bench/).

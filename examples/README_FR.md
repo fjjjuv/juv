@@ -2,7 +2,7 @@
 
 **Français** · [English](README.md)
 
-Huit mini-projets exécutables et documentés — des premiers pas
+Neuf mini-projets exécutables et documentés — des premiers pas
 jusqu'à la méta-programmation. Chaque dossier a son propre
 `README.md`/`README_FR.md` (le quoi/pourquoi/comment).
 
@@ -16,6 +16,7 @@ jusqu'à la méta-programmation. Chaque dossier a son propre
 | 06 | [data-pipeline](06-data-pipeline/) | ETL CSV — `csv_read`/`csv_write`, dicts d'agrégats, rapports |
 | 07 | [meta-langage](07-meta-langage/) | `mini_calc` — lexer + parseur descendant écrit *en* Juv |
 | 08 | [app-manifest](08-app-manifest/) | manifeste `app {}` → paquets natifs via `juv build` |
+| 09 | [mediabox](09-mediabox/) | vraie app Android — navigateur/lecteur WebView piloté depuis le PC + pont `has_permission` |
 
 ```sh
 juv run examples/01-premiers-pas/hello.juv      # le plus simple

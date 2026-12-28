@@ -228,6 +228,7 @@ Coming from Python — notable differences:
 | 6 | [`02-parallele/`](examples/02-parallele) | `pmap`/`pfilter` — real parallel speedup |
 | 7 | [`07-meta-langage/`](examples/07-meta-langage) | `mini_calc` — a mini-language in Juv |
 | 8 | [`08-app-manifest/`](examples/08-app-manifest) | `app {}` → `juv build` packages |
+| 9 | [`09-mediabox/`](examples/09-mediabox) | real Android app — PC-controlled WebView browser/media player |
 
 Whole-language coverage: [`tests/golden/full.juv`](tests/golden/full.juv)
 (runs identically on all 3 engines). Speed suite: [bench/](bench/).
