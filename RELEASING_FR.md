@@ -22,6 +22,14 @@ installeur Inno Setup → paquets `.tar.gz`/`.run`/`.deb` → tag
 mise à jour du gist `latest.json` (canal `juv update`) →
 réinstallation locale. Idempotent — relançable sans risque.
 
+Le tag `vX.Y.Z` pointe sur un **commit de merge signé par GitHub**
+(badge « Verified » sur la page release) : `release.sh` crée une
+branche `release/vX.Y.Z` avec les notes
+(`docs/releases/vX.Y.Z.md`), ouvre une PR et la merge via l'API —
+seuls les commits produits côté GitHub (web-flow, clé
+B5690EEEBB952194) sont signés ; un `git tag` poussé depuis un
+commit local ne l'est jamais. Ne pas tagger à la main.
+
 Ensuite le workflow GitHub `release-packages` (déclenché par le
 tag) ajoute les assets **macOS** (`.pkg` + `.tar.gz`, arm64 &
 x86_64), rafraîchit le gist, et bump la version dans

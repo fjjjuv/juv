@@ -22,6 +22,14 @@ push → GitHub release → uploads **all** assets → updates the
 `latest.json` gist (`juv update` channel) → reinstalls locally.
 It is idempotent — safe to re-run.
 
+The `vX.Y.Z` tag always points at a **GitHub-signed merge
+commit** (the release page shows « Verified »): `release.sh`
+creates a `release/vX.Y.Z` branch carrying the notes
+(`docs/releases/vX.Y.Z.md`), opens a PR and merges it through
+the API — only commits produced on GitHub's side (web-flow key
+B5690EEEBB952194) are signed; a `git tag` pushed over a local
+commit never is. Do not tag by hand.
+
 Then the GitHub workflow `release-packages` (triggered by the tag
 push) adds the **macOS** assets (`.pkg` + `.tar.gz`, arm64 &
 x86_64), refreshes the gist, and bumps the version in
