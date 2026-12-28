@@ -52,19 +52,30 @@ pub fn android_manifest(m: &Manifest) -> String {
     );
     s.push_str(&xe(if m.id.is_empty() { "com.juv.app" } else { &m.id }));
     s.push_str("\">\n");
+    // Sans `uses-sdk`, targetSdk=1 → Android 14+ refuse l'install (N57) ;
+    // minSdk 24 = API du `--target` NDK (bapk2), target 34 = platform installée.
+    s.push_str("  <uses-sdk android:minSdkVersion=\"24\" android:targetSdkVersion=\"34\"/>\n");
+    // INTERNET toujours : les builtins `http_*` en dépendent (N58) —
+    // dédupliqué si `perms = ["reseau"]` l'ajoute aussi.
+    let mut perms: Vec<&str> = vec!["android.permission.INTERNET"];
     for p in &m.perms {
         for a in android_perm(&p.name) {
-            s.push_str(&format!("  <uses-permission android:name=\"{a}\"/>\n"));
+            if !perms.contains(a) {
+                perms.push(*a);
+            }
         }
         if p.name == "usb" || p.name == "serial" {
             s.push_str("  <uses-feature android:name=\"android.hardware.usb.host\"/>\n");
         }
     }
+    for a in perms {
+        s.push_str(&format!("  <uses-permission android:name=\"{a}\"/>\n"));
+    }
     if m.wired.iter().any(|w| w == "usb" || w == "serial") {
         s.push_str("  <uses-feature android:name=\"android.hardware.usb.host\"/>\n");
     }
     s.push_str(
-        "  <application android:label=\"",
+        "  <application android:usesCleartextTraffic=\"true\" android:label=\"",
     );
     s.push_str(&xe(&m.name));
     if !m.icon.is_empty() {

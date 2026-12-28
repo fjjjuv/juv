@@ -1,0 +1,21 @@
+# Test des builtins permissions sur Android - resultats dans perms.txt.
+# Depuis N62, has_permission/ask_permission lisent l'etat REEL
+# ({app}/.juv_perms ecrit par le lanceur) — perms.txt montre ce que
+# l'utilisateur a effectivement accorde au demarrage.
+def test():
+    ps = ["reseau", "camera", "micro", "gps", "gps_background", "stockage", "bluetooth", "notifications", "usb", "serial"]
+    out = ""
+    for p in ps:
+        try:
+            h = has_permission(p)
+        except e:
+            h = "ERR:" + str(e)
+        try:
+            a = ask_permission(p)
+        except e2:
+            a = "ERR:" + str(e2)
+        out = out + p + " has=" + str(h) + " ask=" + str(a) + "\n"
+    write_file("/data/data/com.juv.app/files/juvapp/perms.txt", out)
+    print(out)
+
+test()

@@ -26,7 +26,23 @@ pub fn parse(tokens: &[Token]) -> Result<Module, SyntaxError> {
 
 /// Parses a single expression (used for f-string interpolation).
 pub fn parse_inline_expr(src: &str) -> Result<crate::ast::Expr, SyntaxError> {
-    let toks = crate::lex(&format!("{src}\n"))?;
+    parse_inline_expr_at(src, 1, 1)
+}
+
+/// Idem mais l'expression est placée à `line0:col0` — on décale
+/// `line`/`col` de chaque token APRÈS le lex (pas de padding :
+/// newline → Indent, espaces en tête → Indent). N33 : erreurs
+/// localisées au site réel, plus d'effondrement `1:1`.
+pub fn parse_inline_expr_at(
+    src: &str,
+    line0: u32,
+    col0: u32,
+) -> Result<crate::ast::Expr, SyntaxError> {
+    let mut toks = crate::lex(&format!("{src}\n"))?;
+    toks.iter_mut().for_each(|t| {
+        t.span.line = t.span.line.saturating_add(line0 - 1);
+        t.span.col = t.span.col.saturating_add(col0 - 1);
+    });
     let mut p = Parser { toks: &toks, pos: 0 };
     let e = expr::parse_expr(&mut p)?;
     p.eat(&TokenKind::Newline);

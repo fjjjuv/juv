@@ -111,7 +111,7 @@ pub(crate) fn call_fn_named(
                     }
                     // Lexical scope: the body evaluates in the env
                     // CAPTURÉ.
-                    let scope = cap.child();
+                    let scope = cap.child_scope();
                     for (p, a) in params.iter().zip(args) {
                         scope.set(p, a);
                     }

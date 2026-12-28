@@ -1,11 +1,59 @@
 //! Statements Python tagués (suite de `stmt.rs`) : `def` et
 //! `raise`/`assert`.
 
-use super::pyexpr::{arr, expr, get, s, tag};
+use super::pyexpr::{arr, expr, get, item, s, tag};
 use super::stmt::body;
 use juv_eval::json_parse::Json;
 
 const IND: &str = "    ";
+
+/// `from m import a, b as c` — lie chaque nom : module mappé →
+/// builtin/valeur juv (`mapped_call`/`mapped_attr`) ; module
+/// frère → `x = m.x` (`import "m.juv" as m` émis en tête par
+/// `pyimp::check`). `*` ou nom non mappé → refus propre
+/// (N48 : jamais de noms promis mais non liés).
+pub(super) fn from_import(
+    j: &Json,
+    ms: &[String],
+    pad: &str,
+    out: &mut Vec<String>,
+) -> Result<(), String> {
+    let Some(m) = ms.first() else {
+        return Err(juv_rt::terr!(
+            "ingest: `from … import` needs a module (relative imports unsupported)",
+            "ingest : `from … import` exige un module (imports relatifs non supportés)"));
+    };
+    for it in arr(j, "names") {
+        let Json::Arr(p) = it else { continue };
+        if p.is_empty() {
+            continue;
+        }
+        let n = item(&p[0]).to_string();
+        let alias = p.get(1).and_then(|a| match a {
+            Json::Str(x) => Some(x.clone()),
+            _ => None,
+        });
+        if n == "*" {
+            return Err(juv_rt::terr!(
+                "ingest: `from {m} import *` unsupported (v0)",
+                "ingest : `from {m} import *` non supporté (v0)"));
+        }
+        let tgt = alias.unwrap_or_else(|| n.clone());
+        if super::pyimp::mapped(m) {
+            let full = format!("{m}.{n}");
+            let rhs = super::pyexpr4::mapped_call(&full)
+                .or_else(|| super::pyexpr4::mapped_attr(&full))
+                .filter(|r| *r != full)
+                .ok_or_else(|| juv_rt::terr!(
+                    "ingest: `from {m} import {n}` unsupported — no juv equivalent (v0)",
+                    "ingest : `from {m} import {n}` non supporté — pas d'équivalent juv (v0)"))?;
+            out.push(format!("{pad}{tgt} = {rhs}"));
+        } else {
+            out.push(format!("{pad}{tgt} = {m}.{n}"));
+        }
+    }
+    Ok(())
+}
 
 /// `def nm(args=defs, *star, **kw):` — dunders Python →
 /// conventions Juv (`init`, `str`).

@@ -206,6 +206,15 @@ Tu viens de Python — différences notables :
 - **Littéraux** : `0xFF` `0b1010` `0o17` `1e3` `.5` `5.` sont
   lexés ; `none/true/false` en minuscules ; les échappements
   `\xNN` `\0` `\r` marchent dans les chaînes.
+- **Limites connues** : l'héritage multiple `class D(B, C)` est
+  refusé (erreur de parse propre — composer à la place) ; `try`
+  a `except`/`finally` mais pas de clause `else` ; les f-strings
+  ne peuvent pas nicher la même quote dans `{…}`
+  (`f"{x {"y"}}"` refusé — autre quote ou variable temporaire) ;
+  les entiers sont `i64` — le littéral `-9223372036854775808`
+  déborde au lexage, écrire `-9223372036854775807 - 1` ou
+  `big(...)` pour le bignum exact ; `sleep` prend des
+  **secondes** entières (`sleep(0.01)` refusé).
 
 ## 5. Exemples & parcours d'apprentissage
 
@@ -224,6 +233,7 @@ Version guidée sur le [site officiel](https://juv.exiuslab.com/exemples).
 | 6 | [`02-parallele/`](examples/02-parallele) | `pmap`/`pfilter` — vrai gain parallèle |
 | 7 | [`07-meta-langage/`](examples/07-meta-langage) | `mini_calc` — un mini-langage en Juv |
 | 8 | [`08-app-manifest/`](examples/08-app-manifest) | `app {}` → paquets via `juv build` |
+| 9 | [`09-mediabox/`](examples/09-mediabox) | vraie app Android — navigateur/lecteur WebView piloté depuis le PC |
 
 Couverture du langage entier : [`tests/golden/full.juv`](tests/golden/full.juv)
 (résultat identique sur les 3 moteurs). Suite de perfs : [bench/](bench/).
@@ -259,7 +269,14 @@ app {
   `micro`, `gps`, `gps_background`, `bluetooth`. La forme dict
   `{"camera" = "message"}` définit le texte d'usage iOS/macOS.
 - Le dossier d'app peut vivre **n'importe où** — le workspace juv
-  est détecté depuis le binaire ; `JUV_WS` force.
+  est détecté quand `juv` tourne **depuis un checkout du repo** ;
+  depuis le binaire **installé**, définir `JUV_WS=<checkout juv>`
+  (les cibles croisées `linux`/`android`/`ios` compilent
+  `libjuv` depuis — `juv build windows` n'a besoin de rien).
+- Le `juv-ios.yml` généré lance `cargo build -p juv_ffi` — à
+  pousser dans un repo **contenant le workspace juv** (ex. un
+  fork de `fjjjuv/juv` avec ton dossier d'app dedans), sinon
+  vendorer les crates.
 - `juv dev` pousse + lance sur l'appareil Android branché en USB
   (`adb` requis), logs filtrés sur le processus.
 - Cache incrémental `.juvbuild/` — une source inchangée n'est
@@ -297,11 +314,19 @@ juv ingest --run script.py  # abaisse + exécute en une étape
 Front-ends supportés : Python, JavaScript
 (`.js/.ts/.tsx/.mjs/.cjs`), Lua, C, Rust, Julia, R, Elixir.
 La couverture est volontairement honnête — appels de modules non
-mappés, `with` Python hors `open(...)`, `Promise`/timers JS,
-patterns de variantes Rust (`Ok(n) =>`) et annotations de type
-TypeScript sont *refusés avec une erreur localisée* plutôt que
-d'émettre du juv cassé ; `juv ingest --strict` transforme aussi
-les avertissements d'imports locaux en erreurs.
+mappés, `with` Python hors `open(...)`, `Promise`/timers/
+`require(npm)` JS et réponses `.json()`, metatables/`self` Lua
+dans les fonctions, `factorial`/macros Julia, format `{:?}`
+Rust, patterns de variantes Rust (`Ok(n) =>`), extensions de
+fichier inconnues et annotations de type TypeScript sont
+*refusés avec une erreur localisée* plutôt que d'émettre du
+juv cassé. `from X import Y` lie les noms connus
+(`math.sqrt`→`sqrt` ; un `x.py` frère→`x.y` une fois ingéré
+lui aussi — averti sinon) ; `s.join(list)`/`s.format(...)`
+sont mappés en `join(list, s)`/`rformat` ; `fn.__name__` n'est
+pas refusé à l'ingest — il échoue proprement à l'exécution ;
+`juv ingest --strict` transforme aussi les avertissements
+d'imports locaux en erreurs.
 
 ## 8. Inspection & commandes avancées
 
@@ -407,6 +432,9 @@ Version interactive avec recherche : [juv.exiuslab.com/docs](https://juv.exiusla
 | `.ipa` illisible | en-tête central ZIP mauvais | corrigé dans `zipw` |
 | lien musl : `lld`/`-ldl` absents | trous self-contained | corrigé — `rust-lld` rustup + archives stub dans `~/.juvsdk/compat` |
 | stack overflow en récursion profonde | limite native | le garde de profondeur Juv tire avant — augmente `--par` seq ou restructure ; signale si crash au lieu d'une erreur propre |
+| `invalid integer` sur `-9223372036854775808` | `9223372036854775808` déborde `i64` au lexage | écrire `-9223372036854775807 - 1`, ou `big(...)` pour le bignum exact |
+| `/tmp/…` résolu en `C:\tmp` | chemin POSIX absolu sous Windows = **racine du disque**, pas le `/tmp` MSYS | `join_path`, chemins relatifs ou `env_var("TEMP")` |
+| wasm refusé : `Tag section must appear before Global` | ordre des sections d'exceptions plus strict que le spec | réordonner les sections ou retirer `try_table` — support complet suivi |
 
 ## 13. FAQ
 

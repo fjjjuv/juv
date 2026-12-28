@@ -83,16 +83,9 @@ pub fn expr(j: &Json) -> Result<String, String> {
             let v = atom(get(j, "v").unwrap())?;
             let a = super::pydunder::name(s(j, "a")).unwrap_or_else(|| s(j, "a"));
             let full = format!("{v}.{a}");
-            match full.as_str() {
-                "sys.argv" => "sys_args()".to_string(),
-                "math.pi" => "3.141592653589793".to_string(),
-                "math.e" => "2.718281828459045".to_string(),
-                "math.tau" => "6.283185307179586".to_string(),
-                "math.inf" => "float(\"inf\")".to_string(),
-                "math.nan" => "float(\"nan\")".to_string(),
-                // `os.path` = pur espace-nom (sert dans les appels).
-                "os.path" => full,
-                _ => {
+            match super::pyexpr4::mapped_attr(&full) {
+                Some(m) => m.to_string(),
+                None => {
                     // Attribut de module connu qui n'est pas un
                     // appel mappé → refus (jamais `nom inconnu`).
                     if super::pyimp::known_mod(&v)

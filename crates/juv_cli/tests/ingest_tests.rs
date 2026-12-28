@@ -115,6 +115,22 @@ fn maison_match() {
     assert!(out.contains("match = 5"), "{out}");
 }
 
+/// `from m import x` — les noms sont LIÉS (N48) : module mappé
+/// → builtin/valeur juv, `as` honoré.
+#[test]
+fn from_imports_bind() {
+    let d = dir("from");
+    let (code, out) = ingest(
+        &d,
+        "from math import sqrt, pi as p\n\
+         from os.path import join\n",
+    );
+    assert_eq!(code, 0, "ingest failed: {out}");
+    for want in ["sqrt = sqrt", "p = 3.141592653589793", "join = join_path"] {
+        assert!(out.contains(want), "missing `{want}`:\n{out}");
+    }
+}
+
 /// Clean English errors: `except*`, complex, bytes.
 #[test]
 fn maison_refus_propre() {
@@ -123,6 +139,8 @@ fn maison_refus_propre() {
         ("try:\n    a()\nexcept* E:\n    b()\n", "except*"),
         ("x = 1j\n", ""),
         ("b = b\"k\"\n", ""),
+        ("from math import *\n", ""),
+        ("from math import tno\n", ""),
     ] {
         let (code, out) = ingest(&d, src);
         assert_eq!(code, 2, "should refuse: {src} → {out}");

@@ -18,6 +18,16 @@ Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
 
 ## État de session
 
+- **Chantier `fix/troisieme-passe` (issue #21)** — campagne
+  d'audit 0.2.3 soldée : corruption silencieuse réparée
+  (`global` N34, `%`/divmod N46), `from X import Y` lie les
+  noms (N48), chaîne Android complète (manifest
+  uses-sdk/INTERNET/cleartext N57/58/64, shm→`memfd_create`
+  N59, alignement 16 Ko N63), erreurs f-string au site réel
+  (N33), balayage de refus ingest nommés (N35/36/37/44/45/53),
+  pont permissions `.juv_perms` réel (N62), batch docs
+  N38-56 (EN+FR). `examples/` = **9 projets documentés**
+  (nouveau `09-mediabox` — app Android réelle pilotée PC).
 - **Issue #15 → LIVRÉE dans v0.2.1** (PR #16 mergée, tag poussé,
   release GitHub + 9 assets publiés, gist `latest.json` à jour,
   issue fermée `status/traite`) : codegen C réparé (cast

@@ -2,7 +2,7 @@
 
 **[Français](README_FR.md)** · English
 
-Eight small projects, each a runnable, documented mini-program —
+Nine small projects, each a runnable, documented mini-program —
 from first steps to meta-programming. Every folder has its own
 `README.md`/`README_FR.md` with the what/why/how.
 
@@ -16,6 +16,7 @@ from first steps to meta-programming. Every folder has its own
 | 06 | [data-pipeline](06-data-pipeline/) | CSV ETL — `csv_read`/`csv_write`, aggregation dicts, report files |
 | 07 | [meta-langage](07-meta-langage/) | `mini_calc` — lexer + recursive-descent parser written *in* Juv |
 | 08 | [app-manifest](08-app-manifest/) | `app {}` manifest → `juv build` native packages |
+| 09 | [mediabox](09-mediabox/) | real Android app — PC-controlled WebView browser/media player + `has_permission` bridge |
 
 ```sh
 juv run examples/01-premiers-pas/hello.juv      # simplest

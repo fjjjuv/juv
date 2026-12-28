@@ -91,7 +91,11 @@ pub(crate) fn int_op(op: BinOp, a: i64, b: i64, line: u32) -> Result<Value, Eval
             if b == 0 {
                 return Err(EvalError::new(juv_rt::terr!("modulo by zero", "modulo par zéro"), line));
             }
-            Int(a.checked_rem(b).ok_or_else(|| ovf("mod"))?)
+            // Modulo plancher (Python) : le reste prend le signe
+            // du DIVISEUR (-7 % 2 = 1) — l'identité
+            // a == (a//b)*b + a%b tient avec FloorDiv.
+            let r = a.checked_rem(b).ok_or_else(|| ovf("mod"))?;
+            Int(if r != 0 && (r < 0) != (b < 0) { r + b } else { r })
         }
         BinOp::Pow => {
             if b >= 0 {

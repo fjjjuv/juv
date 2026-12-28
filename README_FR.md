@@ -130,7 +130,7 @@ juv lang fr            # passe les messages d'erreur en français
 
 ### Exemples à explorer
 
-Huit mini-projets documentés — `juv run examples/<dossier>/<fichier>.juv`
+Neuf mini-projets documentés — `juv run examples/<dossier>/<fichier>.juv`
 (index + README par projet : [examples/](examples/) — visite guidée : [juv.exiuslab.com/exemples](https://juv.exiuslab.com/exemples)) :
 
 | Projet | Ce qu'il fait |
@@ -143,6 +143,7 @@ Huit mini-projets documentés — `juv run examples/<dossier>/<fichier>.juv`
 | [`06-data-pipeline/`](examples/06-data-pipeline/) | traitement CSV — lire/agréger/rapport/écrire |
 | [`07-meta-langage/`](examples/07-meta-langage/) | `mini_calc` — un mini-langage écrit en Juv |
 | [`08-app-manifest/`](examples/08-app-manifest/) | `app {}` → paquets natifs via `juv build` |
+| [`09-mediabox/`](examples/09-mediabox/) | vraie app Android — navigateur/lecteur WebView piloté depuis le PC |
 
 <p align="right"><a href="#top">⌃ haut de page</a></p>
 
@@ -206,7 +207,11 @@ artefact installable — aucune toolchain à installer à la main :
 
 Chaque outil du pipeline est embarqué, généré ou auto-installé :
 cibles musl via rustup pour Linux, `~/.juvsdk` pour Android.
-Rien à télécharger, rien à configurer.
+Rien à télécharger, rien à configurer — sauf les cibles croisées
+(`linux`, `android`, `ios`) qui compilent `libjuv` depuis un
+workspace juv : détecté quand `juv` tourne depuis un checkout
+du repo, **définir `JUV_WS=<checkout juv>` depuis le binaire
+installé**. `juv build windows` n'a besoin de rien.
 
 ### Sous le capot
 

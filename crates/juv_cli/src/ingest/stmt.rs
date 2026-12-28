@@ -94,7 +94,11 @@ pub(super) fn stmt(j: &Json, d: usize, out: &mut Vec<String>) -> Result<(), Stri
                     _ => None,
                 })
                 .collect();
-            out.push(format!("{pad}# import {}", ms.join(", ")));
+            if matches!(get(j, "from"), Some(Json::Bool(true))) {
+                super::stmt2::from_import(j, &ms, &pad, out)?;
+            } else {
+                out.push(format!("{pad}# import {}", ms.join(", ")));
+            }
         }
 
         k => {

@@ -25,7 +25,7 @@ import; runtime errors are in English (French via `juv lang fr`).
 | `isinstance(x, t)` | user classes **and** builtin names `int str float list dict set bool fn module class object` (or a list of them) |
 | `getattr/setattr/hasattr` | object fields — `hasattr(v,"m")` on builtin values tests the `v.m()` sugar |
 | `super()`, `staticmethod` | base-class view (methods) + no-`self` decorator |
-| `now/clock/sleep`, `cwd()`, `exit([code])`, `env_var(k[,def])` | time + process |
+| `now/clock`, `sleep(n)` — n = int **seconds** (floats refused), `cwd()`, `exit([code])`, `env_var(k[,def])` | time + process |
 | `add/discard/union/inter/diff` | sets |
 | `buf_write/buf_read/buf_info` | raw buffers |
 | `refondre(f)` | trace + native crystal (M4) |
@@ -54,7 +54,7 @@ runwrap/rerr/risok`, `cprintf` (C).
 | Builtin | Role |
 |---|---|
 | `shm_init(name, cells)` | create/attach a named segment |
-| `shm_put(name, i, v)` / `shm_get(name, i)` | single i64 **cell** — on a block offset, `shm_get` returns the `[len]` header cell, not the data |
+| `shm_put(name, i, v)` / `shm_get(name, i)` | single i64 **cell** — on a block offset, `shm_get` returns the `[len]` header cell, not the data (use `shm_getlist`/`shm_get_t` for the payload) |
 | `shm_put(name, off, xs)` / `shm_getlist(name, off)` | zero-serialisation int-list `[len|data…]` block |
 | `shm_put_t(name, off, tensor)` | typed block `['TM'|dtype|ndim|dims|data]` |
 | `shm_get_t(name, off)` | reads back the nested list (self-describing) |
@@ -69,7 +69,10 @@ runwrap/rerr/risok`, `cprintf` (C).
 `wasm_setg` global, `wasm_imp` import stub. `foreign "f.wasm"`
 and `0x0d` components are routed to the home-grown host (MVP +
 post-MVP + exceptions + Component Model v0: `with`, instances,
-canon lift/lower).
+canon lift/lower). Exception handling is **partial**: modules
+whose Tag section follows Global are rejected (`Tag section
+must appear before Global`) — a stricter ordering than the spec
+requires.
 
 ## Exact bignum (M8)
 
@@ -107,7 +110,7 @@ is preserved among them. `JUV_GPUDEBUG=1` shows the probe.
 | `date()/fmt_time(ts)` | ISO UTC `YYYY-MM-DD HH:MM:SSZ` |
 | `read_stdin()` | whole stdin stream → str |
 | `pmap(f, xs)`/`pfilter` | map/filter on the M2 pool — **order preserved** |
-| `retry(f, n[, delay])` | n attempts; `f` receives the try number |
+| `retry(f, n[, delay])` | n attempts; `f` receives the try number, **0-based** (`f(0)` first) |
 | `timeout(f, ms)` | cooperative deadline (calls + loops + VM back-edges) — `sleep`/`run_cmd` interrupted (run_cmd killed) |
 | `memoize(f)` | cached closure wrapper (`Value::Closure(Memo)`) |
 | `http_get/http_post` | → `{code, body}` — `wininet.dll`/`libcurl` dlopen |
@@ -118,8 +121,11 @@ is preserved among them. `JUV_GPUDEBUG=1` shows the probe.
 on desktop, free (`stockage`, `reseau`, `notifications`,
 `serial`, `usb`) → `true`, gated (`camera`, `micro`, `gps`,
 `gps_background`, `bluetooth`) → honest `false`; unknown
-permission → named error. Generated launchers call the
-target OS native API.
+permission → named error. On Android the generated
+`JuvActivity` requests every declared perm at startup and
+writes the granted juv names to `{app}/.juv_perms` — both
+builtins read that live state (`ask_permission` re-prompts
+mid-app are not wired: it reports the startup answer).
 
 `wired_open(port)` (`"COM3"`→`\\.\COM3`, `/dev/ttyUSB0`) →
 int handle; `wired_write(h, s)`, `wired_read(h[, n])`,

@@ -25,7 +25,11 @@ pub fn check_strict(path: &str, j: &Json, strict: bool) -> Result<(), String> {
     }
     let mut found = Vec::new();
     walk(j, &mut found, strict);
-    if found.is_empty() {
+    // N53 : `require('m')` npm/local — refus direct (l'émission
+    // est `jrequire_err` = échec garanti au run, sibling compris).
+    let mut req = Vec::new();
+    super::ingchk::require_specs(j, &mut req);
+    if found.is_empty() && req.is_empty() {
         return Ok(());
     }
     let dir = Path::new(path)
@@ -48,6 +52,7 @@ pub fn check_strict(path: &str, j: &Json, strict: bool) -> Result<(), String> {
             bad.push(spec);
         }
     }
+    bad.extend(req);
     if !bad.is_empty() {
         bad.sort();
         bad.dedup();
@@ -88,7 +93,8 @@ fn walk_async(j: &Json, out: &mut Vec<String>) {
             Some("Call") => {
                 if let Some(Json::Obj(f)) = m.get("f") {
                     if s(f.get("t")) == Some("Attr") {
-                        if let Some(a @ ("then" | "catch" | "finally")) =
+                        // `.json()` = API fetch (N37) — refusée aussi.
+                        if let Some(a @ ("then" | "catch" | "finally" | "json")) =
                             s(f.get("a"))
                         {
                             out.push(format!(".{a}(…)"));

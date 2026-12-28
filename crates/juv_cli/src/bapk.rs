@@ -115,14 +115,28 @@ pub fn real_apk(m: &crate::bman::Manifest, jb: &Path) -> Result<String, String> 
         &[],
         Some(jb),
     )?;
-    // 4) zipalign + 5) apksigner (keystore debug auto-généré)
+    // 4) zipalign + 5) apksigner (keystore debug auto-généré).
+    // `-P 16` (N63 — pages 16 Ko, Android 15+) n'existe qu'à partir
+    // des build-tools 35 → repli sans `-P` sinon (le .so reste
+    // aligné ELF via `-Wl,-z,max-page-size=16384`, et
+    // extractNativeLibs=true l'extrait à l'install).
+    let za = jsdk::build_tool("zipalign").ok_or(juv_rt::terr!("zipalign missing", "zipalign absent"))?;
     let aligned = jb.join("app-aligned.apk");
-    run(
-        &jsdk::build_tool("zipalign").ok_or(juv_rt::terr!("zipalign missing", "zipalign absent"))?,
-        &["-f".into(), "4".into(), unsigned.display().to_string(), aligned.display().to_string()],
+    if run(
+        &za,
+        &["-f".into(), "-P".into(), "16".into(), "4".into(), unsigned.display().to_string(), aligned.display().to_string()],
         "zipalign",
         &[],
-    )?;
+    )
+    .is_err()
+    {
+        run(
+            &za,
+            &["-f".into(), "4".into(), unsigned.display().to_string(), aligned.display().to_string()],
+            "zipalign",
+            &[],
+        )?;
+    }
     let ks = crate::bapk2::debug_keystore(jb)?;
     let out = jb.join(format!("{}.apk", m.name.replace(' ', "_")));
     run(

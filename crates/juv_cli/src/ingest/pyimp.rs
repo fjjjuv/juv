@@ -7,7 +7,7 @@ use juv_eval::json_parse::Json;
 use std::path::Path;
 
 /// First segment has a call/attr rewrite table in `pyexpr`.
-fn mapped(m: &str) -> bool {
+pub(super) fn mapped(m: &str) -> bool {
     let first = m.split('.').next().unwrap_or(m);
     ["os", "math", "json", "sys"].contains(&first)
 }
@@ -69,7 +69,9 @@ pub fn check(path: &str, j: &Json) -> Result<Vec<String>, String> {
             continue;
         }
         let first = m.split('.').next().unwrap_or(&m);
-        if !from && dir.join(format!("{first}.py")).is_file() {
+        if dir.join(format!("{first}.py")).is_file() {
+            // `import m` ET `from m import x` → module frère ;
+            // les noms sont liés à l'émission (`x = m.x`).
             if !local.iter().any(|x| x == first) {
                 local.push(first.to_string());
             }

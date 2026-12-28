@@ -1,7 +1,7 @@
 //! Arm `Call` de `expr` (X1) : builtins os./math./json./sys.
 
 use juv_eval::json_parse::Json;
-use super::pyexpr::{arr, expr, get, item};
+use super::pyexpr::{arr, expr, get, item, tag};
 
 pub(super) fn call(j: &Json) -> Result<String, String> {
     let mut ps: Vec<String> = Vec::new();
@@ -13,7 +13,14 @@ pub(super) fn call(j: &Json) -> Result<String, String> {
             ps.push(format!("{}={}", item(&kv[0]), expr(&kv[1])?));
         }
     }
-    let f = expr(get(j, "f").unwrap())?;
+    let fj = get(j, "f").unwrap();
+    // `.join`/`.format` — méthodes str Python (N45).
+    if tag(fj) == "Attr" {
+        if let Some(r) = super::pyexpr5::str_method(fj, &ps)? {
+            return Ok(r);
+        }
+    }
+    let f = expr(fj)?;
     let f = match mapped_call(&f) {
         Some(m) => m,
         None => match f.as_str() {
@@ -95,6 +102,22 @@ pub(super) fn mapped_call(f: &str) -> Option<&'static str> {
         "json.dumps" => "jstr",
         "sys.stdout.write" => "print",
         "sys.stderr.write" => "eprint",
+        _ => return None,
+    })
+}
+
+/// Attribut `mod.name` connu → valeur/builtin juv (`math.pi`…).
+/// `None` = non mappé. Partagé avec `from m import name` (stmt2).
+pub(super) fn mapped_attr(f: &str) -> Option<&'static str> {
+    Some(match f {
+        "sys.argv" => "sys_args()",
+        "math.pi" => "3.141592653589793",
+        "math.e" => "2.718281828459045",
+        "math.tau" => "6.283185307179586",
+        "math.inf" => "float(\"inf\")",
+        "math.nan" => "float(\"nan\")",
+        // `os.path` = pur espace-nom (sert dans les appels).
+        "os.path" => "os.path",
         _ => return None,
     })
 }

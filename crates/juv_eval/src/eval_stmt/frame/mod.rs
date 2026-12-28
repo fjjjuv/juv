@@ -83,13 +83,13 @@ pub(crate) fn frame(
         // bindings survive across calls (initialized once).
         let (scope, state_init) = if stas.is_empty() {
             (
-                home_env.map(|h| h.child()).unwrap_or_else(|| env.child()),
+                home_env.map(|h| h.child_scope()).unwrap_or_else(|| env.child_scope()),
                 None,
             )
         } else {
             let parent = home_env.as_ref().unwrap_or(env);
             let (senv, need) = ctx.rt.state_env(skey, parent);
-            (senv.child(), if need { Some(senv) } else { None })
+            (senv.child_scope(), if need { Some(senv) } else { None })
         };
         {
         bindargs::bind(ctx, &scope, fd, cur_args, cur_named, line)?;

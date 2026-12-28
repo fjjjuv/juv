@@ -14,3 +14,12 @@ class A:
     pass
 print(isinstance(A(), A))
 print(isinstance(A(), int))
+# N46 — % Python : reste au signe du diviseur + identité divmod.
+print(-7 % 2)
+print(7 % -2)
+print(-7.5 % 2.0)
+print(divmod(-7, 2))
+print(divmod(7, -2))
+a = -7
+b = 2
+print(a == (a // b) * b + a % b)

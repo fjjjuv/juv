@@ -17,6 +17,10 @@ t_e2e/
 .juvbuild
 dist/
 
+# python tooling (examples scripts, tests)
+__pycache__/
+*.pyc
+
 # i18n migration helper scripts (session tooling)
 .i18n/
 

@@ -25,7 +25,7 @@ ABI i64, utilisable tel quel par `foreign`).
 | `isinstance(x, t)` | classes utilisateur **et** noms builtins `int str float list dict set bool fn module class object` (ou une liste) |
 | `getattr/setattr/hasattr` | champs d'objets — `hasattr(v,"m")` sur valeurs builtin teste le sucre `v.m()` |
 | `super()`, `staticmethod` | vue classe-mère (méthodes) + décorateur sans `self` |
-| `now/clock/sleep`, `cwd()`, `exit([code])`, `env_var(k[,def])` | temps + processus |
+| `now/clock`, `sleep(n)` — n = **secondes** entières (float refusé), `cwd()`, `exit([code])`, `env_var(k[,def])` | temps + processus |
 | `add/discard/union/inter/diff` | sets |
 | `buf_write/buf_read/buf_info` | buffers bruts |
 | `refondre(f)` | trace + cristal natif (M4) |
@@ -55,7 +55,7 @@ runwrap/rerr/risok`, `cprintf` (C).
 | Builtin | Rôle |
 |---|---|
 | `shm_init(nom, cellules)` | crée/attache un segment nommé |
-| `shm_put(nom, i, v)` / `shm_get(nom, i)` | **cellule** i64 seule — sur un offset de bloc, `shm_get` rend la cellule d'en-tête `[len]`, pas les données |
+| `shm_put(nom, i, v)` / `shm_get(nom, i)` | **cellule** i64 seule — sur un offset de bloc, `shm_get` rend la cellule d'en-tête `[len]`, pas les données (`shm_getlist`/`shm_get_t` pour la charge) |
 | `shm_put(nom, off, xs)` / `shm_getlist(nom, off)` | bloc liste int `[len|data…]` zéro-sérialisation |
 | `shm_put_t(nom, off, tensor)` | bloc typé `['TM'|dtype|ndim|dims|data]` |
 | `shm_get_t(nom, off)` | relit la liste imbriquée (auto-descriptif) |
@@ -70,7 +70,9 @@ runwrap/rerr/risok`, `cprintf` (C).
 `wasm_setg` global, `wasm_imp` import stub. `foreign "f.wasm"`
 et composants `0x0d` routés vers l'hôte maison (MVP + post-MVP +
 exceptions + Component Model v0 : `with`, instances, canon
-lift/lower).
+lift/lower). Les exceptions sont **partielles** : un module dont
+la section Tag suit Global est refusé (`Tag section must appear
+before Global`) — ordre plus strict que le spec n'exige.
 
 ## Bignum exact (M8)
 
@@ -108,7 +110,7 @@ auto est conservé entre eux. `JUV_GPUDEBUG=1` affiche le probe.
 | `date()/fmt_time(ts)` | ISO UTC `YYYY-MM-DD HH:MM:SSZ` |
 | `read_stdin()` | tout le flux stdin → str |
 | `pmap(f, xs)`/`pfilter` | map/filter sur le pool M2 — **ordre préservé** |
-| `retry(f, n[, delay])` | n tentatives ; `f` reçoit le n° d'essai |
+| `retry(f, n[, delay])` | n tentatives ; `f` reçoit le n° d'essai, **base 0** (`f(0)` en premier) |
 | `timeout(f, ms)` | deadline coopérative (appels + boucles + back-edges VM) — `sleep`/`run_cmd` interrompus (run_cmd tué) |
 | `memoize(f)` | closure emballée à cache (`Value::Closure(Memo)`) |
 | `http_get/http_post` | → `{code, body}` — `wininet.dll`/`libcurl` dlopen |
@@ -119,8 +121,12 @@ auto est conservé entre eux. `JUV_GPUDEBUG=1` affiche le probe.
 sur desktop, libre (`stockage`, `reseau`, `notifications`,
 `serial`, `usb`) → `true`, gatée (`camera`, `micro`, `gps`,
 `gps_background`, `bluetooth`) → `false` honnête ; permission
-inconnue → erreur nommée. Les lanceurs générés appellent
-l'API native de l'OS cible.
+inconnue → erreur nommée. Sous Android, la `JuvActivity`
+générée demande au démarrage chaque perm déclarée et écrit
+les noms juv accordés dans `{app}/.juv_perms` — les deux
+builtins lisent cet état réel (`ask_permission` : la
+re-demande en cours d'app n'est pas câblée, il rend la
+réponse du démarrage).
 
 `wired_open(port)` (`"COM3"`→`\\.\COM3`, `/dev/ttyUSB0`) →
 handle int ; `wired_write(h, s)`, `wired_read(h[, n])`,

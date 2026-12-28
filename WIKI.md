@@ -204,6 +204,14 @@ Coming from Python — notable differences:
 - **Literals**: `0xFF` `0b1010` `0o17` `1e3` `.5` `5.` all
   lex; `none/true/false` are lowercase; `\xNN` `\0` `\r` escapes
   work in strings.
+- **Known limits**: `class D(B, C)` multiple inheritance is
+  unsupported (clean parse error — compose instead); `try` has
+  `except`/`finally` but no `else` clause; f-strings can't nest
+  the same quote inside `{…}` (`f"{x {"y"}}"` refused — use the
+  other quote or a temp variable); ints are `i64` — the literal
+  `-9223372036854775808` overflows lexically, write
+  `-9223372036854775807 - 1` or `big(...)` for exact bignum;
+  `sleep` takes whole **seconds** (`sleep(0.01)` refused).
 
 ## 5. Examples & learning path
 
@@ -220,6 +228,7 @@ Coming from Python — notable differences:
 | 6 | [`02-parallele/`](examples/02-parallele) | `pmap`/`pfilter` — real parallel speedup |
 | 7 | [`07-meta-langage/`](examples/07-meta-langage) | `mini_calc` — a mini-language in Juv |
 | 8 | [`08-app-manifest/`](examples/08-app-manifest) | `app {}` → `juv build` packages |
+| 9 | [`09-mediabox/`](examples/09-mediabox) | real Android app — PC-controlled WebView browser/media player |
 
 Whole-language coverage: [`tests/golden/full.juv`](tests/golden/full.juv)
 (runs identically on all 3 engines). Speed suite: [bench/](bench/).
@@ -255,7 +264,14 @@ app {
   `gps_background`, `bluetooth`. Dict form `{"camera" = "message"}`
   sets the iOS/macOS usage text.
 - The app folder can live **anywhere** — the juv workspace is
-  auto-detected from the binary; `JUV_WS` overrides.
+  auto-detected when `juv` runs **from a repo checkout**; from
+  the **installed** binary, set `JUV_WS=<juv source checkout>`
+  (cross-targets `linux`/`android`/`ios` compile `libjuv` from
+  it — `juv build windows` needs nothing).
+- The generated `juv-ios.yml` runs `cargo build -p juv_ffi` —
+  push it to a repo that **contains the juv workspace** (e.g. a
+  fork of `fjjjuv/juv` with your app folder inside); otherwise
+  vendor the crates.
 - `juv dev` pushes + runs on a USB-plugged Android device (`adb`
   required) with logs filtered to the process.
 - Incremental cache `.juvbuild/` — unchanged sources are never
@@ -291,11 +307,17 @@ juv ingest --run script.py  # lower + run in one step
 Supported front-ends: Python, JavaScript
 (`.js/.ts/.tsx/.mjs/.cjs`), Lua, C, Rust, Julia, R, Elixir.
 Coverage is deliberately honest — unmapped module calls, Python
-`with` outside `open(...)`, JS `Promise`/timers, Rust
-enum-variant patterns (`Ok(n) =>`) and TypeScript type
-annotations are *refused with a located error* rather than
-emitting broken juv; `juv ingest --strict` turns local-import
-warnings into errors.
+`with` outside `open(...)`, JS `Promise`/timers/`require(npm)`
+and `.json()` responses, Lua metatables/`self` in functions,
+Julia `factorial`/macros, Rust `{:?}` debug formatting, Rust
+enum-variant patterns (`Ok(n) =>`), unknown file extensions
+and TypeScript type annotations are *refused with a located
+error* rather than emitting broken juv. `from X import Y`
+binds known names (`math.sqrt`→`sqrt`; a sibling `x.py`→`x.y`
+once ingested too — warned otherwise); `s.join(list)` /
+`s.format(...)` map to `join(list, s)` / `rformat`; `fn.__name__`
+isn't refused at ingest — it fails cleanly at run time;
+`juv ingest --strict` turns local-import warnings into errors.
 
 ## 8. Inspection & advanced commands
 
@@ -398,6 +420,9 @@ Interactive version with search: [juv.exiuslab.com/docs](https://juv.exiuslab.co
 | `.ipa` unreadable | bad ZIP central header | fixed in `zipw` |
 | musl link: `lld`/`-ldl` missing | self-contained gaps | fixed — rustup `rust-lld` + stub archives in `~/.juvsdk/compat` |
 | stack overflow on deep recursion | native limit | Juv's depth guard fires first — increase `--par` seq or restructure; report if it crashes instead of a clean error |
+| `invalid integer` on `-9223372036854775808` | `9223372036854775808` overflows `i64` lexically | write `-9223372036854775807 - 1`, or `big(...)` for exact bignum |
+| `/tmp/…` resolves to `C:\tmp` | POSIX absolute path on Windows = **drive root**, not MSYS `/tmp` | use `join_path`, relative paths, or `env_var("TEMP")` |
+| wasm rejected: `Tag section must appear before Global` | exception-section ordering stricter than the spec | reorder sections or drop `try_table` — full support tracked |
 
 ## 13. FAQ
 
