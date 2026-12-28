@@ -35,10 +35,15 @@ fn global_creates_at_root() {
 
 #[test]
 fn local_default_unchanged() {
-    // without `global`, `x = v` in a fn stays local
+    // without `global`, `x = v` in a fn stays local — even when
+    // the module binds `x` (module writes need `global`;
+    // otherwise fns silently corrupted module vars/builtins).
     let mut s = Session::new();
     s.eval_source("x = 1\ndef f():\n  x = 99\nf()").unwrap();
-    assert_eq!(s.eval_source("x").unwrap().unwrap(), "99"); // assign remonte
+    assert_eq!(s.eval_source("x").unwrap().unwrap(), "1");
+    // `global` is the explicit opt-in for module writes
+    s.eval_source("def h():\n  global x\n  x = 7\nh()").unwrap();
+    assert_eq!(s.eval_source("x").unwrap().unwrap(), "7");
     // but a fresh name stays local
     s.eval_source("def g():\n  y = 5\ng()").unwrap();
     assert!(s.eval_source("y").is_err());

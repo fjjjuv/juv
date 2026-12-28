@@ -1,0 +1,34 @@
+count = 100
+def outer():
+    count = 0
+    def inc():
+        global count
+        count = count + 1
+        return count
+    return [inc(), inc()]
+print(outer())
+print(count)
+x = 10
+def f():
+    x = 99
+    return x
+print(f())
+print(x)
+def g():
+    list = [1]
+    return list
+print(g())
+print(len(list([1, 2, 3])))
+acc = ""
+match 1:
+    case 1:
+        acc = "ok"
+print(acc)
+def make():
+    total = 0
+    def inc2():
+        nonlocal total
+        total = total + 1
+        return total
+    return [inc2(), inc2()]
+print(make())

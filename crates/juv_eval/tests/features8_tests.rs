@@ -123,8 +123,9 @@ fn from_import_missing_member_err() {
 #[test]
 fn module_fn_shares_module_state() {
     let d = dir("state");
-    lib(&d, "cnt.juv", "mut n = 0\ndef inc():\n    n = n + 1\n    return n\n");
-    // inc() modifies the module env → state shared between calls
+    lib(&d, "cnt.juv", "mut n = 0\ndef inc():\n    global n\n    n = n + 1\n    return n\n");
+    // inc() modifies the module env via `global` → state shared
+    // between calls (module writes are opt-in, like Python).
     let mut s = Session::at(d);
     assert_eq!(s.eval_source("import \"cnt.juv\"\ncnt.inc()").unwrap(), Some("1".into()));
     assert_eq!(s.eval_source("cnt.inc()").unwrap(), Some("2".into()));

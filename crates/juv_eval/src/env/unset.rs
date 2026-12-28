@@ -1,23 +1,42 @@
 //! `del x` — binding removal (split from env.rs — ≤150-line cap).
 
 use super::{vgen_bump, Env};
+use std::sync::atomic::Ordering;
 
 impl Env {
     /// `del x` — removes the binding in the frame owning it
-    /// (global-declared names → root, mirroring `assign`).
+    /// (global-declared names → root, mirroring `assign`;
+    /// ancestor lookup stops before root like `assign`).
     /// `false` if the name is unbound.
     pub fn unset(&self, name: &str) -> bool {
-        if self.frame.globals.read().unwrap().contains(name) {
+        if self.frame.parent.is_some()
+            && self.frame.has_globals.load(Ordering::Relaxed)
+            && self.frame.globals.read().unwrap().contains(name)
+        {
             return self.root_env().unset(name);
         }
         if self.frame.vars.write().unwrap().remove(name).is_some() {
             vgen_bump();
             return true;
         }
-        match &self.frame.parent {
-            Some(p) => p.unset(name),
-            None => false,
+        let mut scope = self;
+        while !scope.frame.is_scope {
+            match scope.frame.parent.as_ref() {
+                Some(p) => scope = p,
+                None => break,
+            }
         }
+        let mut cur = self.frame.parent.as_ref();
+        while let Some(e) = cur {
+            if e.frame.parent.is_none() {
+                break;
+            }
+            if e.get_local(name).is_some() {
+                return e.unset(name);
+            }
+            cur = e.frame.parent.as_ref();
+        }
+        scope.frame.parent.is_none() && self.root_env().unset(name)
     }
 
     /// `nonlocal x` — `x` must already be bound in an enclosing

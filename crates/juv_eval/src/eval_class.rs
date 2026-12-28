@@ -43,7 +43,7 @@ pub fn eval_class(
     };
     // Class env = child of the enclosing env: methods see
     // the defining module/scope (`Counter.total` in `inc`).
-    let cenv = env.child();
+    let cenv = env.child_scope();
     // NO builtins in the class frame: `get_local` is used
     // by class_member — a local builtin would be mistaken for a member
     // (`str` dunder → récursion infinie). Les builtins restent

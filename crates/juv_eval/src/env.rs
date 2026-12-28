@@ -7,9 +7,10 @@
 
 use crate::value::Value;
 use std::collections::{HashMap, HashSet};
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, RwLock};
 
+mod assign;
 mod unset;
 
 /// Global binding generation — bumped on EVERY variable
@@ -25,11 +26,18 @@ fn vgen_bump() {
 }
 
 /// Scope frame: local variables + link to the parent.
-/// `globals` = names declared `global x` in this scope (writes →
-/// root, like Python).
+/// `globals` = names declared `global x` in this scope (reads AND
+/// writes → root, like Python); `has_globals` = cheap fast-path
+/// flag so `get`/`assign` skip the set lock when nothing was
+/// declared. `is_scope` = real lexical boundary (root, fn call,
+/// class body) — block children (match arms, except bodies,
+/// comprehensions, state/capture envs) stay write-transparent:
+/// `x = v` inside one binds in the enclosing real scope.
 struct Frame {
     vars: RwLock<HashMap<String, Value>>,
     globals: RwLock<HashSet<String>>,
+    has_globals: AtomicBool,
+    is_scope: bool,
     parent: Option<Env>,
 }
 
@@ -46,26 +54,47 @@ impl Env {
             frame: Arc::new(Frame {
                 vars: RwLock::new(HashMap::new()),
                 globals: RwLock::new(HashSet::new()),
+                has_globals: AtomicBool::new(false),
+                is_scope: true,
                 parent: None,
             }),
         }
     }
 
-    /// Child scope (function body, block).
+    /// Transparent child frame — writes pass through to the
+    /// enclosing real scope (match arms, except bodies, …).
     pub fn child(&self) -> Self {
+        self.frame_child(false)
+    }
+
+    /// Child that IS a lexical boundary — fn call, class body.
+    pub fn child_scope(&self) -> Self {
+        self.frame_child(true)
+    }
+
+    fn frame_child(&self, is_scope: bool) -> Self {
         Self {
             frame: Arc::new(Frame {
                 vars: RwLock::new(HashMap::new()),
                 globals: RwLock::new(HashSet::new()),
+                has_globals: AtomicBool::new(false),
+                is_scope,
                 parent: Some(self.clone()),
             }),
         }
     }
 
-    /// `global x` — assignments of `x` in THIS scope go to the
-    /// root (reads already follow the parent chain).
+    /// `global x` — reads AND assignments of `x` in THIS scope go
+    /// to the root (Python semantics).
     pub fn declare_global(&self, name: &str) {
+        self.frame.has_globals.store(true, Ordering::Relaxed);
         self.frame.globals.write().unwrap().insert(name.to_string());
+    }
+
+    /// Is `name` `global`-declared in this frame?
+    fn is_global(&self, name: &str) -> bool {
+        self.frame.has_globals.load(Ordering::Relaxed)
+            && self.frame.globals.read().unwrap().contains(name)
     }
 
     /// The root (module) frame at the end of the chain.
@@ -106,37 +135,5 @@ impl Env {
     /// thread-local frame → uncontended lock).
     pub fn get_local(&self, name: &str) -> Option<Value> {
         self.frame.vars.read().unwrap().get(name).cloned()
-    }
-
-    /// Lookup walking up the scope chain (read lock per frame).
-    pub fn get(&self, name: &str) -> Option<Value> {
-        let v = self.frame.vars.read().unwrap().get(name).cloned();
-        v.or_else(|| self.frame.parent.as_ref()?.get(name))
-    }
-
-    /// Writes in the frame owning the name, else in the current one.
-    /// A name declared `global` writes at the root, period.
-    /// The lookup walks the WHOLE scope chain — `m = 1` in
-    /// an `if` nested in a `for` must find the fn's `m`.
-    pub fn assign(&self, name: &str, v: Value) {
-        if self.frame.globals.read().unwrap().contains(name) {
-            self.root_env().set(name, v);
-            return;
-        }
-        // Chemin chaud fusionné : un seul write-lock (au lieu de
-        // read contains_key + write insert) et zéro alloc.
-        {
-            let mut m = self.frame.vars.write().unwrap();
-            if let Some(s) = m.get_mut(name) {
-                *s = v;
-                drop(m);
-                vgen_bump();
-                return;
-            }
-        }
-        match &self.frame.parent {
-            Some(p) if p.get(name).is_some() => p.assign(name, v),
-            _ => self.set(name, v),
-        }
     }
 }

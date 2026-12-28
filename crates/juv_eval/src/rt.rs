@@ -87,7 +87,7 @@ impl Rt {
         match m.get(&k) {
             Some((e, inited)) => (e.clone(), !inited),
             None => {
-                let e = parent.child();
+                let e = parent.child_scope();
                 m.insert(k, (e.clone(), false));
                 (e, true)
             }
