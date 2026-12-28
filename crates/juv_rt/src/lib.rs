@@ -42,6 +42,7 @@ mod httpfns;
 mod httpw;
 mod iofns;
 mod perm;
+mod perm_wired;
 mod rdl;
 mod sysfns;
 mod jsonfns;

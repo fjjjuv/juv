@@ -39,6 +39,9 @@ unsafe fn cstr<'a>(p: *const c_char) -> &'a str {
 
 pub(crate) fn start_impl(dir: &str, main: &str) -> i32 {
     let main = if main.is_empty() { "main.juv" } else { main };
+    // N62 — pont permissions : `grant()` (juv_rt/perm.rs, cible
+    // android) lit `{dir}/.juv_perms` écrit par le lanceur généré.
+    std::env::set_var("JUV_APP_DIR", dir);
     match AppSession::start(Path::new(dir), main) {
         Ok(s) => {
             *slot().lock().unwrap() = Some(s);

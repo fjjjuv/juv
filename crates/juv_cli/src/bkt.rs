@@ -3,6 +3,10 @@
 //! via `JuvBridge.juvStart` (libjuv.so), runtime request of
 //! permissions du manifeste, cycle de vie → `JuvBridge.juvHook`,
 //! USB OTG via `UsbManager`. Java (not Kotlin) → compiles without plugins.
+//! N62 — pont permissions : `writePerms` écrit les noms juv
+//! accordés (`checkSelfPermission`) dans `{app}/.juv_perms`, relu
+//! après chaque `onRequestPermissionsResult` — `has_permission`/
+//! `ask_permission` (juv_rt/perm.rs) lisent l'état réel.
 
 use crate::bman::Manifest;
 
@@ -44,10 +48,25 @@ pub fn juv_activity(m: &Manifest) -> String {
          \x20   private static final String[] JUV_PERMS = {{\n",
         main = m.main
     );
+    // Paires (const Android, nom juv) — INTERNET/"reseau" toujours
+    // présent (N58), dédupliqué. JUV_PERM_NAMES = pont `.juv_perms`
+    // vers `has_permission`/`ask_permission` (N62).
+    let mut names: Vec<&str> = vec!["reseau"];
+    s.push_str("        android.Manifest.permission.INTERNET,\n");
     for p in &m.perms {
         if let Some(c) = perm_const(&p.name) {
-            s.push_str(&format!("        {c},\n"));
+            if !names.contains(&p.name.as_str()) {
+                names.push(&p.name);
+                s.push_str(&format!("        {c},\n"));
+            }
         }
+    }
+    s.push_str(
+        "    };\n\
+         \x20   private static final String[] JUV_PERM_NAMES = {\n",
+    );
+    for n in &names {
+        s.push_str(&format!("        \"{n}\",\n"));
     }
     s.push_str(
         "    };\n\
@@ -58,6 +77,23 @@ pub fn juv_activity(m: &Manifest) -> String {
          \x20               need.add(p);\n\
          \x20       if (!need.isEmpty())\n\
          \x20           requestPermissions(need.toArray(new String[0]), 1);\n\
+         \x20   }\n\n\
+         \x20   // N62 — granted perms → `{app}/.juv_perms` (noms juv,\n\
+         \x20   // un par ligne) : lu par has_permission/ask_permission.\n\
+         \x20   private void writePerms(File dir) {\n\
+         \x20       StringBuilder sb = new StringBuilder();\n\
+         \x20       for (int i = 0; i < JUV_PERMS.length; i++)\n\
+         \x20           if (checkSelfPermission(JUV_PERMS[i]) == PackageManager.PERMISSION_GRANTED)\n\
+         \x20               sb.append(JUV_PERM_NAMES[i]).append('\\n');\n\
+         \x20       try {\n\
+         \x20           FileOutputStream f = new FileOutputStream(new File(dir, \".juv_perms\"));\n\
+         \x20           f.write(sb.toString().getBytes(\"UTF-8\"));\n\
+         \x20           f.close();\n\
+         \x20       } catch (Exception e) { /* pas de fichier = rien d'accordé */ }\n\
+         \x20   }\n\
+         \x20   @Override public void onRequestPermissionsResult(int r, String[] p, int[] g) {\n\
+         \x20       super.onRequestPermissionsResult(r, p, g);\n\
+         \x20       writePerms(new File(getFilesDir(), \"juvapp\"));\n\
          \x20   }\n\n\
          \x20   // --- assets .juv → stockage interne (assets: = read-only) ---\n\
          \x20   private void extractAssets(String from, File to) throws Exception {\n\
@@ -83,6 +119,7 @@ pub fn juv_activity(m: &Manifest) -> String {
          \x20       File dir = new File(getFilesDir(), \"juvapp\");\n\
          \x20       try { if (!new File(dir, JUV_MAIN).exists()) extractAssets(\"\", dir); }\n\
          \x20       catch (Exception e) { throw new RuntimeException(e); }\n\
+         \x20       writePerms(dir);\n\
          \x20       JuvBridge.juvStart(dir.getAbsolutePath(), JUV_MAIN);\n",
     );
     if m.wired.iter().any(|w| w == "usb" || w == "serial") {

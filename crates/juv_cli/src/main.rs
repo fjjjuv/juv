@@ -12,6 +12,7 @@ mod bgen;
 mod bipa;
 mod bjni;
 mod bkt;
+mod bkt_t;
 mod blex;
 mod bman;
 mod bmob;
