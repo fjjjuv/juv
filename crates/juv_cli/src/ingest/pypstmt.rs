@@ -106,10 +106,12 @@ pub fn small(p: &mut P) -> Result<Json, String> {
                     }
                     Ok(full)
                 };
+                let mut names: Vec<Json> = Vec::new();
                 if from {
                     if let Ok(m) = dotted(p) {
                         mods.push(s(&m));
                     }
+                    names = super::pypstmt3::from_names(p);
                 } else {
                     while !p.at_eol() && !p.is_op(";") {
                         if let Ok(m) = dotted(p) {
@@ -132,6 +134,7 @@ pub fn small(p: &mut P) -> Result<Json, String> {
                     ("t", s("Import")),
                     ("mods", a(mods)),
                     ("from", Json::Bool(from)),
+                    ("names", a(names)),
                 ])
             }
             "pass" | "break" | "continue" => {

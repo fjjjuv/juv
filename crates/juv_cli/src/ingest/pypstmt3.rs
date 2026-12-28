@@ -1,9 +1,38 @@
 //! `pypstmt` queue : expr_stmt (`=`, `+=`, `: ann`), cibles de
 //! del/assign (`a, b` flattened), augmented-operators table.
 
-use super::pyp::{a, o, s, P};
+use super::pyp::{a, n, o, s, P};
 use super::pytok::T;
 use juv_eval::json_parse::Json;
+
+/// `from m import a, b as c, *` → `[["a",null],["b","c"],["*",null]]`.
+/// Stops at EOL; unknown tokens are skipped (best effort).
+pub fn from_names(p: &mut P) -> Vec<Json> {
+    let mut names = Vec::new();
+    if !p.eat_id("import") {
+        return names;
+    }
+    while !p.at_eol() && !p.is_op(";") {
+        if p.eat_op("*") {
+            names.push(a(vec![s("*"), n()]));
+        } else if let Ok(nm) = p.ident() {
+            let alias = if p.eat_id("as") {
+                p.ident().map(|x| s(&x)).unwrap_or_else(|_| n())
+            } else {
+                n()
+            };
+            names.push(a(vec![s(&nm), alias]));
+        } else {
+            // Token parasite (`(`, `)`…) : on saute, on continue.
+            p.i += 1;
+            continue;
+        }
+        if !p.eat_op(",") {
+            break;
+        }
+    }
+    names
+}
 
 /// `a, b` as target (del/assign) → flattened list if `List`.
 pub fn targets(p: &mut P) -> Result<Vec<Json>, String> {

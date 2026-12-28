@@ -98,3 +98,19 @@ pub(super) fn mapped_call(f: &str) -> Option<&'static str> {
         _ => return None,
     })
 }
+
+/// Attribut `mod.name` connu → valeur/builtin juv (`math.pi`…).
+/// `None` = non mappé. Partagé avec `from m import name` (stmt2).
+pub(super) fn mapped_attr(f: &str) -> Option<&'static str> {
+    Some(match f {
+        "sys.argv" => "sys_args()",
+        "math.pi" => "3.141592653589793",
+        "math.e" => "2.718281828459045",
+        "math.tau" => "6.283185307179586",
+        "math.inf" => "float(\"inf\")",
+        "math.nan" => "float(\"nan\")",
+        // `os.path` = pur espace-nom (sert dans les appels).
+        "os.path" => "os.path",
+        _ => return None,
+    })
+}
