@@ -73,11 +73,13 @@ pub(crate) fn bin(
             },
             if f { Ty::Float } else { Ty::Int },
         ),
+        // % → modulo plancher Python (signe du diviseur), pas
+        // le `%` C (signe du dividende) : identité divmod.
         4 => b(
             if f {
-                format!("fmod({l}, {r})")
+                format!("juv_fmodd({l}, {r})")
             } else {
-                format!("({l} % {r})")
+                format!("juv_fmod({l}, {r})")
             },
             if f { Ty::Float } else { Ty::Int },
         ),

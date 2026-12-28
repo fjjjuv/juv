@@ -18,7 +18,14 @@ pub(crate) fn float_op(op: BinOp, a: f64, b: f64, line: u32) -> Result<Value, Ev
             }
             Float(a / b)
         }
-        BinOp::Mod => Float(a % b),
+        BinOp::Mod => {
+            if b == 0.0 {
+                return Err(EvalError::new(juv_rt::terr!("modulo by zero", "modulo par zéro"), line));
+            }
+            // Python: le reste prend le signe du diviseur.
+            let r = a % b;
+            Float(if r != 0.0 && (r < 0.0) != (b < 0.0) { r + b } else { r })
+        }
         BinOp::Pow => Float(a.powf(b)),
         BinOp::FloorDiv => {
             if b == 0.0 {

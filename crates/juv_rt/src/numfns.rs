@@ -92,12 +92,20 @@ pub fn call_num(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
             [a, b] => {
                 let (x, y) = (int_of(name, a)?, int_of(name, b)?);
                 if y == 0 {
-                    Err(crate::terr!("divmod by zero", "divmod par zéro"))
-                } else {
-                    Ok(RtValue::list(vec![
-                        RtValue::Int(x.div_euclid(y)),
-                        RtValue::Int(x.rem_euclid(y)),
-                    ]))
+                    return Err(crate::terr!("divmod by zero", "divmod par zéro"));
+                }
+                match (x.checked_div(y), x.checked_rem(y)) {
+                    (Some(q), Some(r)) => {
+                        // Python: quotient plancher + reste au
+                        // signe du diviseur (a == q*b + r).
+                        let (q, r) = if r != 0 && (r < 0) != (y < 0) {
+                            (q - 1, r + y)
+                        } else {
+                            (q, r)
+                        };
+                        Ok(RtValue::list(vec![RtValue::Int(q), RtValue::Int(r)]))
+                    }
+                    _ => Err(crate::terr!("divmod overflow", "divmod : débordement")),
                 }
             }
             _ => Err(crate::terr!("divmod expects 2 args, got {}", "divmod attend 2 args, reçu {}", args.len())),

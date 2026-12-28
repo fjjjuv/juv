@@ -35,6 +35,12 @@ pub(crate) const PREAMBLE: &str = concat!(
     "static int64_t juv_d2i(double d){int64_t b;memcpy(&b,&d,8);return b;}\n",
     "static int64_t juv_fdiv(int64_t a,int64_t b){",
     "int64_t q=a/b,r=a%b;return (r!=0&&((r<0)!=(b<0)))?q-1:q;}\n",
+    // Modulo plancher (Python) : reste au signe du diviseur,
+    // identité a == juv_fdiv(a,b)*b + juv_fmod(a,b) préservée.
+    "static int64_t juv_fmod(int64_t a,int64_t b){",
+    "int64_t r=a%b;return (r!=0&&((r<0)!=(b<0)))?r+b:r;}\n",
+    "static double juv_fmodd(double a,double b){",
+    "double r=fmod(a,b);return (r!=0.0&&((r<0.0)!=(b<0.0)))?r+b:r;}\n",
     "static int64_t juv_rb[4100];\n",
     "static int64_t juv_ulen(const char*s){int64_t n=0;",
     "while(*s){if((*s&0xC0)!=0x80)n++;s++;}return n;}\n",
