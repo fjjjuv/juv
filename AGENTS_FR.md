@@ -62,3 +62,10 @@ Plusieurs checkouts côte à côte — **ne jamais les confondre** :
 Avant CHAQUE édition de fond et CHAQUE commit : vérifier
 `git branch --show-current` — il doit correspondre à la branche
 du chantier en cours. En cas de doute : `git status` + demander.
+
+## Site juv.exiuslab.com — deploiement SSH
+
+- Repo : `fjjjuv/juv-site` (`../Site exiuslab.com/juv/`).
+- **SSH seulement, jamais FTP** : `sh tools/ssh-deploy.sh juv`
+  depuis `../Site exiuslab.com/`. Detail complet (hote, cle,
+  passphrase, version live) : `../Site exiuslab.com/DEPLOIEMENT.md`.
