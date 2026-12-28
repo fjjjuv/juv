@@ -1,6 +1,6 @@
 //! Parser unit tests (precedence, blocks, def).
 
-use juv_syntax::ast::{BinOp, ExprKind, StmtKind};
+use juv_syntax::ast::{BinOp, ExprKind, FPart, StmtKind};
 use juv_syntax::parse_source;
 
 #[test]
@@ -105,4 +105,32 @@ fn contract_and_state_blocks() {
     // `x: int = v` stays an annotation (not hijacked)
     let m2 = parse_source("x: int = 5\n").unwrap();
     assert!(matches!(m2.stmts[0].kind, StmtKind::Assign { .. }));
+}
+
+/// N33 — l'expr `{…}` d'une f-string porte le site réel
+/// (ligne+colonne du `{`), plus d'effondrement `1:1` sur les
+/// erreurs d'exécution ou de parse internes.
+#[test]
+fn fstring_expr_site() {
+    // `a` est à la colonne 12 : print( = 6, f" = 2, v={ = 3.
+    let m = parse_source("x = 0\nprint(f\"v={a + b}\")\n").unwrap();
+    let StmtKind::Expr(e) = &m.stmts[1].kind else {
+        panic!("Expr expected: {:?}", m.stmts[1]);
+    };
+    let ExprKind::Call { args, .. } = &e.kind else {
+        panic!("Call expected: {:?}", e);
+    };
+    let ExprKind::FStr(parts) = &args[0].kind else {
+        panic!("FStr expected: {:?}", args[0]);
+    };
+    let Some(inner) = parts.iter().find_map(|p| match p {
+        FPart::Expr(x) => Some(x),
+        _ => None,
+    }) else {
+        panic!("expr part expected: {:?}", parts);
+    };
+    assert_eq!((inner.span.line, inner.span.col), (2, 12));
+    // Erreur de parse interne → span au site du `{`, pas `1:1`.
+    let err = parse_source("y = 0\nz = f\"v={1 + }\"\n").unwrap_err();
+    assert_eq!(err.span.line, 2);
 }

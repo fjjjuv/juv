@@ -1,24 +1,40 @@
 //! f-string parsing: splits `{expr}` / raw text.
 
-use super::parse_inline_expr;
+use super::parse_inline_expr_at;
 use crate::ast::{Expr, ExprKind, FPart};
 use crate::{Span, SyntaxError};
+
+/// Position `line:col` de l'offset `o` de `raw` (base = `sp`, soit
+/// `f"` = 2 colonnes avant `raw`) — N33 : l'expr `{…}` est re-parsée
+/// À SON SITE, plus d'erreurs effondrées à `1:1`.
+fn site(raw: &str, o: usize, sp: Span) -> (u32, u32) {
+    let (mut l, mut c) = (sp.line, sp.col + 2);
+    for ch in raw[..o].chars() {
+        if ch == '\n' {
+            l += 1;
+            c = 1;
+        } else {
+            c += 1;
+        }
+    }
+    (l, c + 1) // +1 : l'expression commence après `{`
+}
 
 /// f"..." → splits `{expr}` / text; each expr is re-parsed.
 pub(crate) fn parse_fstr(raw: &str, sp: Span) -> Result<Expr, SyntaxError> {
     let mut parts = Vec::new();
     let mut lit = String::new();
-    let mut chars = raw.chars().peekable();
-    while let Some(c) = chars.next() {
+    let mut chars = raw.char_indices().peekable();
+    while let Some((o, c)) = chars.next() {
         match c {
-            '{' if chars.peek() == Some(&'{') => {
+            '{' if matches!(chars.peek(), Some((_, '{'))) => {
                 chars.next();
                 lit.push('{');
             }
             '{' => {
                 let mut depth = 1;
                 let mut inner = String::new();
-                for c2 in chars.by_ref() {
+                for (_, c2) in chars.by_ref() {
                     if c2 == '{' {
                         depth += 1;
                     } else if c2 == '}' {
@@ -38,9 +54,10 @@ pub(crate) fn parse_fstr(raw: &str, sp: Span) -> Result<Expr, SyntaxError> {
                 if !lit.is_empty() {
                     parts.push(FPart::Lit(std::mem::take(&mut lit)));
                 }
-                parts.push(FPart::Expr(fstr_expr(&inner, sp)?));
+                let (l0, c0) = site(raw, o, sp);
+                parts.push(FPart::Expr(fstr_expr(&inner, sp, l0, c0)?));
             }
-            '}' if chars.peek() == Some(&'}') => {
+            '}' if matches!(chars.peek(), Some((_, '}'))) => {
                 chars.next();
                 lit.push('}');
             }
@@ -56,7 +73,7 @@ pub(crate) fn parse_fstr(raw: &str, sp: Span) -> Result<Expr, SyntaxError> {
 /// `{expr[:spec][!conv]}` — repère `:`/`!` à profondeur 0 et hors
 /// quotes ; `!r`/`!s`/`!a` conversion, `:spec` mini-format — le tout
 /// desugaré en `jfmt(expr, spec, conv)` (builtin juv_rt).
-fn fstr_expr(inner: &str, sp: Span) -> Result<Expr, SyntaxError> {
+fn fstr_expr(inner: &str, sp: Span, l0: u32, c0: u32) -> Result<Expr, SyntaxError> {
     let b: Vec<(usize, char)> = inner.char_indices().collect();
     let (mut depth, mut q) = (0i32, '\0');
     let (mut bang, mut colon) = (None, None);
@@ -101,7 +118,7 @@ fn fstr_expr(inner: &str, sp: Span) -> Result<Expr, SyntaxError> {
     }
     let cut = bang.or(colon).unwrap_or(inner.len());
     let spec = colon.map_or("", |c| &inner[c + 1..]);
-    let e = parse_inline_expr(&inner[..cut])?;
+    let e = parse_inline_expr_at(&inner[..cut], l0, c0)?;
     if bang.is_none() && colon.is_none() {
         return Ok(e);
     }
