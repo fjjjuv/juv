@@ -38,6 +38,13 @@ pub(super) fn mac(p: &mut P, n: &str) -> Result<Json, String> {
         }
     }
     p.p(close)?;
+    // `{:` spec debug/pretty (`?`, `#`, `*`) — le formateur juv
+    // les rejetait APRÈS émission (N37) → refus ici.
+    if let Some(bad) = dbg_spec(&a) {
+        return Err(juv_rt::terr!(
+            "Rust debug/pretty spec `{bad}` unsupported (v0)",
+            "spec Rust debug/pretty `{bad}` non supportée (v0)"));
+    }
     let c = |f: &str| call(name(f), a.clone());
     Ok(match n {
         "println" => c("rprintln"),
@@ -67,6 +74,26 @@ pub(super) fn mac(p: &mut P, n: &str) -> Result<Json, String> {
             return Err(juv_rt::terr!("macro `{n}!` not supported (v0)", "macro `{n}!` non supportée (v0)")),
         _ => return Err(format!("macro `{n}!` inconnue (v0)")),
     })
+}
+
+/// `a[0]` gabarit `Const Str` → spec `{:…}` debug/pretty trouvée.
+fn dbg_spec(a: &[Json]) -> Option<String> {
+    let Json::Obj(o) = a.first()? else { return None };
+    if !matches!(o.get("t"), Some(Json::Str(t)) if t == "Const") {
+        return None;
+    }
+    let Json::Str(t) = o.get("v")? else { return None };
+    let mut it = t.chars().peekable();
+    while let Some(c) = it.next() {
+        if c == '{' && it.peek() == Some(&':') {
+            it.next();
+            let spec: String = it.by_ref().take_while(|x| *x != '}').collect();
+            if spec.contains('?') || spec.contains('#') || spec.contains('*') {
+                return Some(format!("{{:{spec}}}"));
+            }
+        }
+    }
+    None
 }
 
 /// `vec![e, …]` → List ; `vec![x; n]` → `[x] * n`.

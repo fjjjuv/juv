@@ -2,7 +2,7 @@
 //! émission `stmt::stmts` → écriture `<f>.juv`.
 
 use super::ingast::{ast, ast_c, ast_ex, ast_jl, ast_js, ast_lua, ast_r, ast_rs};
-use super::{jsimp, pyimp, stmt};
+use super::{ingchk, jsimp, pyimp, stmt};
 
 /// `juv ingest [--run] <f.py|f.js>` → `<f>.juv` (then `run`).
 pub fn ingest(path: Option<&String>, run: bool, strict: bool) -> i32 {
@@ -10,27 +10,23 @@ pub fn ingest(path: Option<&String>, run: bool, strict: bool) -> i32 {
         eprintln!("{}", juv_rt::terr!(".py/.js file missing", "fichier .py/.js manquant"));
         return 2;
     };
-    let j = match if path.ends_with(".js") || path.ends_with(".ts")
-        || path.ends_with(".tsx") || path.ends_with(".mjs")
-        || path.ends_with(".cjs")
-    {
-        // TypeScript/ESM/CJS → parseur JS (annotations de type
-        // refusées proprement plutôt qu'erreur Python).
-        ast_js(path)
-    } else if path.ends_with(".lua") {
-        ast_lua(path)
-    } else if path.ends_with(".c") || path.ends_with(".h") {
-        ast_c(path)
-    } else if path.ends_with(".rs") {
-        ast_rs(path)
-    } else if path.ends_with(".jl") {
-        ast_jl(path)
-    } else if path.ends_with(".r") || path.ends_with(".R") {
-        ast_r(path)
-    } else if path.ends_with(".ex") || path.ends_with(".exs") {
-        ast_ex(path)
-    } else {
-        ast(path)
+    // N44 : extension inconnue → refus nommé (plus de repli
+    // silencieux sur le parseur Python).
+    let Some(kind) = ingchk::kind_of(path) else {
+        eprintln!("{}", juv_rt::terr!(
+            "{path}: unsupported file extension — expected .py/.js/.ts/.mjs/.cjs/.lua/.c/.h/.rs/.jl/.r/.ex/.exs",
+            "{path}: extension non supportée — attendu .py/.js/.ts/.mjs/.cjs/.lua/.c/.h/.rs/.jl/.r/.ex/.exs"));
+        return 2;
+    };
+    let j = match match kind {
+        "js" => ast_js(path),
+        "lua" => ast_lua(path),
+        "c" => ast_c(path),
+        "rs" => ast_rs(path),
+        "jl" => ast_jl(path),
+        "r" => ast_r(path),
+        "ex" => ast_ex(path),
+        _ => ast(path),
     } {
         Ok(j) => j,
         Err(m) => {
@@ -56,19 +52,16 @@ pub fn ingest(path: Option<&String>, run: bool, strict: bool) -> i32 {
             return 2;
         }
     };
-    let is_js = path.ends_with(".js") || path.ends_with(".ts")
-        || path.ends_with(".tsx") || path.ends_with(".mjs")
-        || path.ends_with(".cjs");
-    let is_py = !(is_js
-        || path.ends_with(".lua")
-        || path.ends_with(".c")
-        || path.ends_with(".h")
-        || path.ends_with(".rs")
-        || path.ends_with(".jl")
-        || path.ends_with(".r")
-        || path.ends_with(".R")
-        || path.ends_with(".ex")
-        || path.ends_with(".exs"));
+    let is_js = kind == "js";
+    let is_py = kind == "py";
+    // N36/N37 : metatables Lua / `factorial` Julia & co → refus
+    // nommés avant émission (plus de `nom inconnu` au run).
+    if matches!(kind, "lua" | "jl") {
+        if let Err(e) = ingchk::check(&j, kind) {
+            eprintln!("{path}: {e}");
+            return 2;
+        }
+    }
     let mut out = vec![format!("# ingesté depuis {path} (X1 v0)")];
     if is_py {
         match pyimp::check(path, &j) {
