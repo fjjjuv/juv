@@ -77,6 +77,12 @@ workflow bumps it automatically; otherwise update it manually —
 `brew bump` needs the new URL **and** the sha256 of each
 `.tar.gz` asset (`shasum -a 256`).
 
+**sha256 pitfall**: the workflow's linux job re-uploads its own
+builds (`--clobber`) → live `.tar.gz` ≠ local `dist/` (different
+digest). Always compute sha256 on the **live** assets downloaded
+from the release, once `release-packages` has finished — never
+from `dist/`.
+
 ## Manual steps checklist (per release)
 
 - [ ] Version bumped in `Cargo.toml`, committed, pushed.

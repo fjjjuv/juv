@@ -80,6 +80,12 @@ défini, le workflow le bump automatiquement ; sinon le mettre à
 jour à la main — `brew bump` a besoin de la nouvelle URL **et** du
 sha256 de chaque `.tar.gz` (`shasum -a 256`).
 
+**Piège sha256** : le job linux du workflow ré-uploade ses propres
+builds (`--clobber`) → les `.tar.gz` live ≠ `dist/` local (le sha
+diffère). Toujours calculer le sha256 sur les assets **live**,
+téléchargés depuis la release, après la fin de
+`release-packages` — jamais depuis `dist/`.
+
 ## Checklist par release
 
 - [ ] Version bumpée dans `Cargo.toml`, commitée, pushée.
