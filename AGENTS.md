@@ -95,3 +95,16 @@ status` + demander, ne pas deviner.
 - **Pas de `gh` CLI sur la machine** — API REST + token du
   credential manager :
   `TOKEN=$(printf "protocol=https\nhost=github.com\n\n" | git credential fill | grep '^password=' | cut -d= -f2)`
+
+## Site juv.exiuslab.com — deploiement SSH (28/12/2026)
+
+- Repo du site : `fjjjuv/juv-site`, checkout local
+  `../Site exiuslab.com/juv/` (branche `main`).
+- Deploiement : **SSH uniquement, JAMAIS FTP** —
+  `sh tools/ssh-deploy.sh juv` depuis `../Site exiuslab.com/`.
+- Hote/cle/passphrase, mecanisme de version live
+  (`assets/js/release.js` + gist `latest.json`) : tout est
+  documente dans `../Site exiuslab.com/DEPLOIEMENT.md` (local).
+- A chaque release, le site affiche la nouvelle version tout seul
+  (fetch gist) — rien a faire sauf rafraichir le fallback
+  hardcode dans les HTML (bonne pratique, pas bloquant).
