@@ -74,8 +74,11 @@ pub fn android_manifest(m: &Manifest) -> String {
     if m.wired.iter().any(|w| w == "usb" || w == "serial") {
         s.push_str("  <uses-feature android:name=\"android.hardware.usb.host\"/>\n");
     }
+    // APK signé debug → debuggable (run-as, logcat) : cohérent avec
+    // `signature debug` — les builds release viendront avec le sign-
+    // ing release (pas encore implémenté).
     s.push_str(
-        "  <application android:usesCleartextTraffic=\"true\" android:label=\"",
+        "  <application android:usesCleartextTraffic=\"true\" android:debuggable=\"true\" android:label=\"",
     );
     s.push_str(&xe(&m.name));
     if !m.icon.is_empty() {

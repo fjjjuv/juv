@@ -42,15 +42,7 @@ pub fn perms_java(m: &Manifest) -> String {
         s.push_str(&format!("        \"{n}\",\n"));
     }
     s.push_str(
-        "    };\n\
-         \x20   private void askPermissions() {\n\
-         \x20       ArrayList<String> need = new ArrayList<>();\n\
-         \x20       for (String p : JUV_PERMS)\n\
-         \x20           if (checkSelfPermission(p) != PackageManager.PERMISSION_GRANTED)\n\
-         \x20               need.add(p);\n\
-         \x20       if (!need.isEmpty())\n\
-         \x20           requestPermissions(need.toArray(new String[0]), 1);\n\
-         \x20   }\n\n\
+        "    };\n\n\
          \x20   // N62 — granted → `{app}/.juv_perms`, lu par juv.\n\
          \x20   private void writePerms(File dir) {\n\
          \x20       StringBuilder sb = new StringBuilder();\n\

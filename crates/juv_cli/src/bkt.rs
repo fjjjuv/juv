@@ -52,7 +52,6 @@ pub fn juv_activity(m: &Manifest) -> String {
          import java.io.InputStream;\n\
          import java.net.HttpURLConnection;\n\
          import java.net.URL;\n\
-         import java.util.ArrayList;\n\
          import java.util.concurrent.CountDownLatch;\n\
          public class JuvActivity extends Activity {{\n\
          \x20   private static final String JUV_MAIN = \"{main}\";\n\n",
@@ -65,14 +64,15 @@ pub fn juv_activity(m: &Manifest) -> String {
         s.push_str(crate::bkt3::webview_java());
     }
     s.push_str(extract_java());
-    // onCreate : permissions → assets → .juv_perms → (WebView) →
-    // pont (avant juvStart : un http_get dès le boot trouve le
-    // watcher prêt) → runtime.
+    // onCreate : assets → .juv_perms → (WebView) → pont → runtime.
+    // PAS de batch `requestPermissions` au démarrage : il entrait
+    // en collision avec le `askPerm` mid-app du pont (Android : une
+    // seule demande à la fois — la 2ᵉ reçoit des résultats vides →
+    // faux refus). Depuis N63 la demande se fait dans `ask_permission`.
     s.push_str(
         "    // --- cycle de vie → runtime Juv ---\n\
          \x20   @Override protected void onCreate(Bundle b) {\n\
          \x20       super.onCreate(b);\n\
-         \x20       askPermissions();\n\
          \x20       File dir = new File(getFilesDir(), \"juvapp\");\n\
          \x20       try { if (!new File(dir, JUV_MAIN).exists()) extractAssets(\"\", dir); }\n\
          \x20       catch (Exception e) { throw new RuntimeException(e); }\n\
@@ -83,7 +83,10 @@ pub fn juv_activity(m: &Manifest) -> String {
     }
     s.push_str(
         "        startBridge(dir);\n\
-         \x20       JuvBridge.juvStart(dir.getAbsolutePath(), JUV_MAIN);\n",
+         \x20       // juvStart bloque jusqu'à la fin du boot de l'app —\n\
+         \x20       // sur le thread UI il gèle le Looper (dialogs +\n\
+         \x20       // WebView morts) → thread de fond obligatoire.\n\
+         \x20       new Thread(() -> JuvBridge.juvStart(dir.getAbsolutePath(), JUV_MAIN)).start();\n",
     );
     if m.wired.iter().any(|w| w == "usb" || w == "serial") {
         s.push_str(

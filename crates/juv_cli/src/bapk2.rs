@@ -89,8 +89,11 @@ pub fn build_libjuv(jb: &Path) -> Result<PathBuf, String> {
 }
 
 /// Auto-generated debug keystore (JDK's `keytool`) — named, stable.
-pub fn debug_keystore(jb: &Path) -> Result<PathBuf, String> {
-    let ks = jb.join("juv-debug.keystore");
+pub fn debug_keystore(_jb: &Path) -> Result<PathBuf, String> {
+    // Persistant dans ~/.juvsdk (comme ~/.android/debug.keystore) :
+    // un keystore par build = signature différente à chaque fois →
+    // les mises à jour on-device échoueraient en "signature conflict".
+    let ks = crate::jsdk::sdk_dir().join("juv-debug.keystore");
     if ks.exists() {
         return Ok(ks);
     }

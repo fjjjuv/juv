@@ -15,10 +15,11 @@ pub fn write_gen(path: &Path, s: &str) {
     }
 }
 
-/// Bundles the `.juv` sources (paths relative to `dir`).
+/// `.juv` + assets web (`index.html`, css, js, images — `ui="web"`
+/// charge `index.html` du bundle ; chemins relatifs à `dir`).
 pub fn bundle(dir: &Path, scan: &bscan::Scan) -> Vec<(String, Vec<u8>)> {
     let mut files = Vec::new();
-    for p in &scan.juv {
+    for p in scan.juv.iter().chain(&scan.ui).chain(&scan.assets) {
         if let (Ok(d), Ok(rel)) = (std::fs::read(p), p.strip_prefix(dir)) {
             files.push((rel.to_string_lossy().replace('\\', "/"), d));
         }
