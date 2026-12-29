@@ -53,6 +53,7 @@ pub fn juv_activity(m: &Manifest) -> String {
          import java.net.HttpURLConnection;\n\
          import java.net.URL;\n\
          import java.util.concurrent.CountDownLatch;\n\
+         import java.util.concurrent.TimeUnit;\n\
          public class JuvActivity extends Activity {{\n\
          \x20   private static final String JUV_MAIN = \"{main}\";\n\n",
         main = m.main,
@@ -74,8 +75,16 @@ pub fn juv_activity(m: &Manifest) -> String {
          \x20   @Override protected void onCreate(Bundle b) {\n\
          \x20       super.onCreate(b);\n\
          \x20       File dir = new File(getFilesDir(), \"juvapp\");\n\
-         \x20       try { if (!new File(dir, JUV_MAIN).exists()) extractAssets(\"\", dir); }\n\
-         \x20       catch (Exception e) { throw new RuntimeException(e); }\n\
+         \x20       // Ré-extraction si l'APK a changé (update : files/\n\
+         \x20       // persiste → sans stamp on garderait l'ancien code).\n\
+         \x20       try {\n\
+         \x20           long ts = getPackageManager().getPackageInfo(getPackageName(), 0).lastUpdateTime;\n\
+         \x20           File st = new File(dir, \".juv_apk_ts\");\n\
+         \x20           long old = st.exists() ? Long.parseLong(new String(readAll(st), \"UTF-8\").trim()) : -1;\n\
+         \x20           if (old != ts) { extractAssets(\"\", dir);\n\
+         \x20               FileOutputStream f = new FileOutputStream(st);\n\
+         \x20               f.write(String.valueOf(ts).getBytes(\"UTF-8\")); f.close(); }\n\
+         \x20       } catch (Exception e) { throw new RuntimeException(e); }\n\
          \x20       writePerms(dir);\n",
     );
     if web {

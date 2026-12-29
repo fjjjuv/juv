@@ -2,7 +2,7 @@
 //! squelettes de projet + manifestes générés, abstention nommée
 //! when the SDK is missing (the generation itself never fails).
 
-use crate::{bgen, bjni, bkt, bman, bscan};
+use crate::{bgen, bjni, bman, bscan};
 use std::path::Path;
 
 pub fn write_gen(path: &Path, s: &str) {
@@ -66,17 +66,7 @@ pub fn android(m: &bman::Manifest, dir: &Path, jb: &Path) -> i32 {
          // aarch64-linux-android --release` then copy libjuv.so into\n\
          // app/src/main/jniLibs/arm64-v8a/ before `gradle assembleRelease`\n",
     );
-    // Lanceur Java : permissions runtime + cycle de vie + USB OTG,
-    // + pont JNI fixe `com.juv.runtime.JuvBridge` → libjuv.so.
-    let pkg_dir = m.id.replace('.', "/");
-    write_gen(
-        &jb.join(format!("app/src/main/java/{pkg_dir}/JuvActivity.java")),
-        &bkt::juv_activity(m),
-    );
-    write_gen(
-        &jb.join("app/src/main/java/com/juv/runtime/JuvBridge.java"),
-        &bjni::juv_bridge(),
-    );
+    crate::bkt4::write_launchers(m, jb);
     let files = bundle(dir, &scan);
     seed(&jb.join("app/src/main/assets"), &files);
     eprintln!("  [généré] {}/app/src/main/assets/ ({} sources)", jb.display(), files.len());

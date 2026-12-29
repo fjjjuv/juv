@@ -14,6 +14,7 @@ mod bjni;
 mod bkt;
 mod bkt2;
 mod bkt3;
+mod bkt4;
 mod bkt_t;
 mod blex;
 mod bman;

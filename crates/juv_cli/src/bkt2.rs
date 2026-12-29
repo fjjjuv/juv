@@ -84,8 +84,10 @@ pub fn perms_java(m: &Manifest) -> String {
          \x20           return \"ok\\n1\";\n\
          \x20       permLatch = new CountDownLatch(1);\n\
          \x20       runOnUiThread(() -> requestPermissions(new String[]{ap}, 42));\n\
-         \x20       permLatch.await();\n\
-         \x20       return permAns ? \"ok\\n1\" : \"ok\\n0\";\n\
+         \x20       // Timeout : si le dialogue est tué sans livrer de\n\
+         \x20       // résultat, un await() nu gèlerait le pont à jamais.\n\
+         \x20       boolean done = permLatch.await(60, TimeUnit.SECONDS);\n\
+         \x20       return done && permAns ? \"ok\\n1\" : \"ok\\n0\";\n\
          \x20   }\n",
     );
     s
