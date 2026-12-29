@@ -268,6 +268,16 @@ app {
   `stockage`, `reseau`, `notifications`, `serial`, `usb`, `camera`,
   `micro`, `gps`, `gps_background`, `bluetooth`. La forme dict
   `{"camera" = "message"}` définit le texte d'usage iOS/macOS.
+- **Android est zero-config** — `perms:`/`wired:` sont optionnels :
+  le build scanne les sources (AST) et fusionne ce que le code
+  appelle réellement (`ask_permission("camera")`, `wired_open(...)`)
+  dans le manifeste. Arg dynamique `ask_permission(v)` → warning
+  au build, déclare-le dans `perms:` pour être sûr.
+- À l'exécution, `ask_permission` ouvre le **vrai dialogue Android**
+  en cours d'app, `http_get`/`http_post` passent par
+  `HttpURLConnection` Java (HTTPS/certifs de la plateforme), et
+  `ui = "web"` affiche un WebView généré — ton `index.html` bundlé
+  sinon une console auto où `print()` défile en direct.
 - Le dossier d'app peut vivre **n'importe où** — le workspace juv
   est détecté quand `juv` tourne **depuis un checkout du repo** ;
   depuis le binaire **installé**, définir `JUV_WS=<checkout juv>`
