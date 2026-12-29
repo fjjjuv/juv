@@ -48,6 +48,19 @@ pub fn globals(r: &mut R, m: &mut Mod) -> Result<(), String> {
     Ok(())
 }
 
+/// N55 : V8/navigateurs exigent la section Tag (13) AVANT Global
+/// (6) — juv est plus tolérant → warning plutôt que surprise web.
+pub fn tag_order(id: u8, seen_global: &mut bool) {
+    if id == 13 && *seen_global {
+        eprintln!("{}", juv_rt::terr!(
+            "wasm: Tag section after Global — browsers (V8) reject this module; reorder sections",
+            "wasm : section Tag après Global — les navigateurs (V8) rejettent ce module ; réordonner les sections"));
+    }
+    if id == 6 {
+        *seen_global = true;
+    }
+}
+
 /// Tags d'exceptions (section 13) : attr 0 + typeidx.
 pub fn tags(r: &mut R, m: &mut Mod) -> Result<(), String> {
     for _ in 0..r.u32()? {
