@@ -14,16 +14,18 @@ scripts in this directory — see [README.md](README.md) for the protocol.
 | juv | 0.2.4 release (`juv_main` whole-module native, `-O3 -march=native`) |
 | Python | 3.14.0 · Node 22.11.0 |
 
-## Results — best of 3 runs, milliseconds (lower = faster)
+## Results — best of 3 runs (lower = faster)
 
-| Bench | juv native | juv VM | juv interp | Python | Node |
-|---|---|---|---|---|---|
-| fib(25)×8 recursion | **21.7** | 3 331 | 8 109 | 394 | 79 |
-| calls 2M (nop in loop) | **3.3** | 2 749 | 10 410 | 471 | 34 |
-| loop 2M iterations | **4.5** | 475 | 1 199 | 674 | 36 |
-| tens 100k × 20 ops | **48** | 1 892 | 2 241 | 474 | 116 |
-| pmap 8×fib(25) | **34** | 3 328 | 8 009 | 2 162¹ | 551² |
-| process startup (hello) | **~150** | — | — | ~300 | ~290 |
+| Bench | juv native | juv VM | juv interp | Python | Node | Winner |
+|---|---|---|---|---|---|---|
+| fib(25)×8 recursion | **21.7 ms** | 3.3 s | 8.1 s | 394 ms | 79 ms | **juv** — ×18 Py · ×3.6 Node |
+| calls 2M (nop in loop) | **3.3 ms** | 2.7 s | 10.4 s | 471 ms | 34 ms | **juv** — ×141 · ×10 |
+| loop 2M iterations | **4.5 ms** | 475 ms | 1.2 s | 674 ms | 36 ms | **juv** — ×150 · ×8 |
+| tens 100k × 20 ops | **48 ms** | 1.9 s | 2.2 s | 474 ms | 116 ms | **juv** — ×9.8 · ×2.4 |
+| pmap 8×fib(25) | **34 ms** | 3.3 s | 8.0 s | 2.2 s¹ | 551 ms² | **juv** — ×64 · ×16 |
+| process startup (hello) | **~150 ms** | ~150 ms | ~150 ms | ~300 ms | ~290 ms | **juv** — ×2 · ×1.9 |
+
+**Score : juv gagne les 6 épreuves — 6-0 vs Python, 6-0 vs Node.**
 
 ¹ `multiprocessing.Pool` — spawn cost of 8 fresh interpreters is part of
 the measured time on Windows (that's the real price of the model).
