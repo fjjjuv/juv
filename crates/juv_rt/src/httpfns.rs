@@ -52,11 +52,17 @@ pub fn resp(code: i64, body: Vec<u8>) -> RtValue {
 
 fn go(method: &str, url: &str, body: Option<&str>) -> Result<RtValue, String> {
     let u = parse_url(url)?;
+    // Android : pas de libcurl — pont fichier → HttpURLConnection
+    // Java (HTTPS/certs gérés par la plateforme, N60).
+    #[cfg(target_os = "android")]
+    {
+        crate::abridge::http(method, &u, body)
+    }
     #[cfg(windows)]
     {
         crate::httpw::req(method, &u, body)
     }
-    #[cfg(not(windows))]
+    #[cfg(all(not(windows), not(target_os = "android")))]
     {
         crate::httpc::req(method, &u, body)
     }

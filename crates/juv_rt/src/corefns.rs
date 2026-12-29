@@ -22,6 +22,9 @@ pub fn call_core(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
     match name {
         "print" => {
             let parts: Vec<String> = args.iter().map(|a| format!("{a}")).collect();
+            // Android : aussi vers la pompe console `.juv_bridge_out` (N61).
+            #[cfg(target_os = "android")]
+            crate::abridge::emit_out(&parts.join(" "));
             println!("{}", parts.join(" "));
             Ok(RtValue::None)
         }

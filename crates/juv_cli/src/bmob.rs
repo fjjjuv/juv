@@ -37,8 +37,26 @@ fn seed(dir: &Path, files: &[(String, Vec<u8>)]) {
 }
 
 /// `.juvbuild/android/` : projet gradle + manifest + assets .juv.
+/// Zero-config : scan AST → perms/wired utilisés (union `app.juv`).
 pub fn android(m: &bman::Manifest, dir: &Path, jb: &Path) -> i32 {
     let scan = bscan::scan(dir);
+    let mut mm = m.clone();
+    let found = crate::bperms::detected(&scan.juv);
+    for n in &found.perms {
+        if !mm.perms.iter().any(|p| p.name == *n) {
+            eprintln!("  [perm détectée] {n} (ajoutée au manifeste Android)");
+            mm.perms.push(bman::Perm { name: n.clone(), msg: None });
+        }
+    }
+    if found.dyn_perm {
+        eprintln!("{}", juv_rt::terr!("app.juv: dynamic ask_permission(v) — declare it in `perms:`",
+            "app.juv: ask_permission(v) dynamique — déclare-la dans `perms:`"));
+    }
+    if found.usb && !mm.wired.iter().any(|w| w == "usb" || w == "serial") {
+        eprintln!("  [wired détecté] usb (ajouté au manifeste Android)");
+        mm.wired.push("usb".into());
+    }
+    let m = &mm;
     write_gen(&jb.join("app/src/main/AndroidManifest.xml"), &bgen::android_manifest(m));
     write_gen(&jb.join("settings.gradle"), "rootProject.name = 'juv-app'\ninclude ':app'\n");
     write_gen(

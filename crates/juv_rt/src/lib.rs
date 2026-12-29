@@ -37,12 +37,15 @@ mod dictfns;
 mod fscsv;
 mod fsfns;
 mod fswalk;
+#[cfg(any(target_os = "android", test))]
+mod abridge;
 mod httpc;
 mod httpfns;
 mod httpw;
 mod iofns;
 mod perm;
 mod perm_wired;
+#[cfg(not(target_os = "android"))]
 mod rdl;
 mod sysfns;
 mod jsonfns;

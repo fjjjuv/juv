@@ -86,20 +86,27 @@ pub fn real_apk(m: &crate::bman::Manifest, jb: &Path) -> Result<String, String> 
     )?;
     // `aapt add` resolves paths from the CWD → run inside jb
     // (noms d'entrées zip = chemins relatifs corrects) : l'apk cible
-    // names it by its bare `file_name`. `-0 so` (N65) : le .so doit
-    // être STOCKÉ — zipalign -p/-P ne peut aligner que du non-compressé.
+    // names it by its bare `file_name`. Dex only — `aapt add` IGNORE
+    // `-0` et déflate les gros fichiers : le .so doit être STOCKÉ
+    // page-aligné → `zipw2::add_stored` (notre writer, N65).
     run_cwd(
         &aapt,
         &[
             "add".into(),
-            "-0".into(), "so".into(),
             unsigned.file_name().unwrap().to_string_lossy().into_owned(),
             "classes.dex".into(),
-            format!("lib/arm64-v8a/{}", so.file_name().unwrap().to_string_lossy()),
         ],
         "aapt add",
         &[],
         Some(jb),
+    )?;
+    crate::zipw2::add_stored(
+        &unsigned,
+        &[crate::zipw::Entry::new(
+            format!("lib/arm64-v8a/{}", so.file_name().unwrap().to_string_lossy()),
+            std::fs::read(&so).map_err(|e| juv_rt::terr!("libjuv.so read: {e}", "lecture libjuv.so : {e}"))?,
+        )],
+        4096,
     )?;
     // 4) zipalign + 5) apksigner (keystore debug auto-généré).
     // `-P 16` (N63 — pages 16 Ko, Android 15+) n'existe qu'à partir
