@@ -2,7 +2,7 @@
 //! squelettes de projet + manifestes générés, abstention nommée
 //! when the SDK is missing (the generation itself never fails).
 
-use crate::{bgen, bjni, bkt, bman, bscan};
+use crate::{bgen, bjni, bman, bscan};
 use std::path::Path;
 
 pub fn write_gen(path: &Path, s: &str) {
@@ -15,10 +15,11 @@ pub fn write_gen(path: &Path, s: &str) {
     }
 }
 
-/// Bundles the `.juv` sources (paths relative to `dir`).
+/// `.juv` + assets web (`index.html`, css, js, images — `ui="web"`
+/// charge `index.html` du bundle ; chemins relatifs à `dir`).
 pub fn bundle(dir: &Path, scan: &bscan::Scan) -> Vec<(String, Vec<u8>)> {
     let mut files = Vec::new();
-    for p in &scan.juv {
+    for p in scan.juv.iter().chain(&scan.ui).chain(&scan.assets) {
         if let (Ok(d), Ok(rel)) = (std::fs::read(p), p.strip_prefix(dir)) {
             files.push((rel.to_string_lossy().replace('\\', "/"), d));
         }
@@ -37,8 +38,26 @@ fn seed(dir: &Path, files: &[(String, Vec<u8>)]) {
 }
 
 /// `.juvbuild/android/` : projet gradle + manifest + assets .juv.
+/// Zero-config : scan AST → perms/wired utilisés (union `app.juv`).
 pub fn android(m: &bman::Manifest, dir: &Path, jb: &Path) -> i32 {
     let scan = bscan::scan(dir);
+    let mut mm = m.clone();
+    let found = crate::bperms::detected(&scan.juv);
+    for n in &found.perms {
+        if !mm.perms.iter().any(|p| p.name == *n) {
+            eprintln!("  [perm détectée] {n} (ajoutée au manifeste Android)");
+            mm.perms.push(bman::Perm { name: n.clone(), msg: None });
+        }
+    }
+    if found.dyn_perm {
+        eprintln!("{}", juv_rt::terr!("app.juv: dynamic ask_permission(v) — declare it in `perms:`",
+            "app.juv: ask_permission(v) dynamique — déclare-la dans `perms:`"));
+    }
+    if found.usb && !mm.wired.iter().any(|w| w == "usb" || w == "serial") {
+        eprintln!("  [wired détecté] usb (ajouté au manifeste Android)");
+        mm.wired.push("usb".into());
+    }
+    let m = &mm;
     write_gen(&jb.join("app/src/main/AndroidManifest.xml"), &bgen::android_manifest(m));
     write_gen(&jb.join("settings.gradle"), "rootProject.name = 'juv-app'\ninclude ':app'\n");
     write_gen(
@@ -47,17 +66,7 @@ pub fn android(m: &bman::Manifest, dir: &Path, jb: &Path) -> i32 {
          // aarch64-linux-android --release` then copy libjuv.so into\n\
          // app/src/main/jniLibs/arm64-v8a/ before `gradle assembleRelease`\n",
     );
-    // Lanceur Java : permissions runtime + cycle de vie + USB OTG,
-    // + pont JNI fixe `com.juv.runtime.JuvBridge` → libjuv.so.
-    let pkg_dir = m.id.replace('.', "/");
-    write_gen(
-        &jb.join(format!("app/src/main/java/{pkg_dir}/JuvActivity.java")),
-        &bkt::juv_activity(m),
-    );
-    write_gen(
-        &jb.join("app/src/main/java/com/juv/runtime/JuvBridge.java"),
-        &bjni::juv_bridge(),
-    );
+    crate::bkt4::write_launchers(m, jb);
     let files = bundle(dir, &scan);
     seed(&jb.join("app/src/main/assets"), &files);
     eprintln!("  [généré] {}/app/src/main/assets/ ({} sources)", jb.display(), files.len());

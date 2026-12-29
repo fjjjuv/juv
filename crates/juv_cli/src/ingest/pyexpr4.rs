@@ -1,7 +1,7 @@
 //! Arm `Call` de `expr` (X1) : builtins os./math./json./sys.
 
 use juv_eval::json_parse::Json;
-use super::pyexpr::{arr, expr, get, item, tag};
+use super::pyexpr::{arr, expr, get, item, s, tag};
 
 pub(super) fn call(j: &Json) -> Result<String, String> {
     let mut ps: Vec<String> = Vec::new();
@@ -18,6 +18,14 @@ pub(super) fn call(j: &Json) -> Result<String, String> {
     if tag(fj) == "Attr" {
         if let Some(r) = super::pyexpr5::str_method(fj, &ps)? {
             return Ok(r);
+        }
+        // N66 : `d.keys()/items()/values()` — un dict juv trie ses
+        // clés (BTreeMap) où Python garde l'ordre d'insertion :
+        // l'itération produit un ordre différent → warning honnête.
+        if matches!(s(fj, "a"), "keys" | "items" | "values") {
+            eprintln!("{}", juv_rt::terr!(
+                "ingest: `.keys()/.items()/.values()` — juv dicts iterate in sorted-key order (Python: insertion order)",
+                "ingest : `.keys()/.items()/.values()` — les dicts juv itèrent par clé triée (Python : ordre d'insertion)"));
         }
     }
     let f = expr(fj)?;

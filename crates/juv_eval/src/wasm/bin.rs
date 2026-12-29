@@ -124,8 +124,10 @@ pub fn parse(b: &[u8]) -> Result<Mod, String> {
         tab_min: 0, tab_max: None, segs: vec![], start: None,
         tags: vec![] };
     let mut r = R::new(&b[8..]);
+    let mut seen_global = false;
     while !r.done() {
         let (id, pay) = r.section()?;
+        super::bin3::tag_order(id, &mut seen_global);
         let mut s = R::new(pay);
         match id {
             1 => types(&mut s, &mut m)?,

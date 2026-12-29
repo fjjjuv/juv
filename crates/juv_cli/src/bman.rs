@@ -11,7 +11,7 @@ pub struct Perm {
     pub msg: Option<String>,
 }
 
-#[derive(Debug, Default)]
+#[derive(Debug, Default, Clone)]
 pub struct Manifest {
     pub name: String,
     pub id: String,

@@ -283,7 +283,22 @@ palier = une release + une vidéo. Issues #2–#10, milestone
   API C `juv_app_start/hook/stop` + JNI `com.juv.runtime.JuvBridge`
   zéro-dep — vtable JNIEnv directe) + `JuvBridge.java` fixe et
   extraction d'assets générés · `ios` → `AppDelegate.swift` →
-  `juv_app_*` + `juvapp.h` bridging
+  `juv_app_*` + `juvapp.h` bridging ·
+  **Android zero-config (#24)** : pont fichier `.juv_bridge_req/`
+  `resp` générique (`abridge` juv_rt ↔ watcher Java généré) —
+  `ask_permission` → vrai dialogue `requestPermissions` mid-app
+  (N63), `http_get/post` → `HttpURLConnection` (HTTPS/certs
+  plateforme, N60), `ui = "web"` → WebView + console `print()`
+  (`.juv_bridge_out`, N61) ; scan AST du build → perms/wired
+  réellement utilisés fusionnés dans `AndroidManifest.xml` ;
+  `.so` STOCKÉ page-aligné via `zipw2::add_stored` (`aapt add -0`
+  ignoré — déflate toujours) ; `ui = "web"` sert le bundle
+  (index.html/css/js/assets) via `JuvWebClient` généré
+  (`https://appassets.juv/` — `file://` refusé API30+) ;
+  keystore debug persistant `~/.juvsdk/` + stamp
+  `lastUpdateTime` → vraies mises à jour ; **vérifié sur
+  appareil réel** (Android 17) : dialogue perm mid-app, http 200,
+  `print()` → UI graphique en direct
 - [x] **T2** : Component Model complet — modules core embarqués,
   instanciation **avec `with`** (liens fn/global inter-instances
   via pool `wlink`), alias tous sorts, **instances composant**

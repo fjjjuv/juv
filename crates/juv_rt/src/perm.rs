@@ -7,9 +7,9 @@
 //! `checkSelfPermission`, at start + after each request result)
 //! into `{JUV_APP_DIR}/.juv_perms` — `grant()` reads it. Missing
 //! file ⇒ nothing granted ⇒ `false`, never a fake grant.
-//! `ask_permission` returns the same live state: the launcher
-//! already requested every declared perm at startup; a mid-app
-//! re-prompt isn't wired (named abstention, honest `false`).
+//! `ask_permission` mid-app : pont fichier `.juv_bridge_*` →
+//! `requestPermissions` (vrai dialogue Android), retombe sur
+//! `.juv_perms` si le watcher ne répond pas.
 
 use crate::RtValue;
 use std::collections::BTreeMap;
@@ -53,6 +53,19 @@ fn grant(n: &str) -> bool {
     FREE.contains(&n)
 }
 
+/// Android ask : dialogue mid-app via le pont (watcher Java →
+/// `requestPermissions`), repli `.juv_perms` hors pont.
+#[cfg(target_os = "android")]
+fn ask(n: &str) -> bool {
+    crate::abridge::perm(n).unwrap_or_else(|| grant(n))
+}
+
+/// Desktop ask : même réponse que `has_permission` — honnête.
+#[cfg(not(target_os = "android"))]
+fn ask(n: &str) -> bool {
+    grant(n)
+}
+
 pub fn call_perm(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
     match name {
         "has_permission" => match args {
@@ -62,9 +75,9 @@ pub fn call_perm(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
             _ => Err(crate::terr!("has_permission expects 1 arg", "has_permission attend 1 arg")),
         },
         "ask_permission" => match args {
-            // Nothing to ask at call time: the launcher already
-            // requested declared perms at startup — live answer.
-            [RtValue::Str(n)] if known(n) => Ok(RtValue::Bool(grant(n))),
+            // Android : vrai dialogue mid-app via le pont, puis
+            // état `.juv_perms` ; desktop : état courant, honnête.
+            [RtValue::Str(n)] if known(n) => Ok(RtValue::Bool(ask(n))),
             [RtValue::Str(n)] => Err(crate::terr!("unknown permission '{n}'", "permission inconnue '{n}'")),
             [v] => Err(crate::terr!("ask_permission expects str, not {}", "ask_permission attend str, pas {}", v.type_name())),
             _ => Err(crate::terr!("ask_permission expects 1 arg", "ask_permission attend 1 arg")),

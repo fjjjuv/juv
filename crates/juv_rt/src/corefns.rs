@@ -10,8 +10,7 @@ pub const CORE_FNS: &[&str] = &[
     "jrest", "jtype", "jseq", "jre_new", "jre_test",
     "jre_exec", "jre_all", "jmatch", "jmatchall", "jsearch",
     "jgen", "jnext", "jvalues",
-    "jsym", "jsym_for", "jsym_key",
-    "lget", "lset", "cprintf", "cformat",
+    "jsym", "jsym_for", "jsym_key", "lget", "lset", "cprintf", "cformat",
     "rprintln", "rprint", "reprintln", "reprint", "rformat", "jfmt",
     "rassert", "rpanic", "rdbg", "runwrap", "rerr", "risok", "riserr",
     "rremove", "rinsert", "rclear", "rparse",
@@ -22,6 +21,9 @@ pub fn call_core(name: &str, args: &[RtValue]) -> Result<RtValue, String> {
     match name {
         "print" => {
             let parts: Vec<String> = args.iter().map(|a| format!("{a}")).collect();
+            // Android : aussi vers la pompe console `.juv_bridge_out` (N61).
+            #[cfg(target_os = "android")]
+            crate::abridge::emit_out(&parts.join(" "));
             println!("{}", parts.join(" "));
             Ok(RtValue::None)
         }

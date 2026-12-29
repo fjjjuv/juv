@@ -105,6 +105,7 @@ fn wasm_juv_import() {
     assert_eq!(String::from_utf8_lossy(&o.stdout).trim(), "42");
 }
 
+
 /// Remote Node object: non-serializable `createHash` → handle;
 /// `update`/`digest` chained worker-side.
 #[test]

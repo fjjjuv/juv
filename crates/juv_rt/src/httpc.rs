@@ -1,7 +1,7 @@
 //! Backend HTTP Unix — libcurl via `rdl` (DX.4), zéro crate.
 //! Probe: `libcurl.so`/`libcurl.so.4`; absent → named error.
 
-#![cfg(not(windows))]
+#![cfg(not(any(windows, target_os = "android")))]
 
 use crate::httpfns::{resp, Url};
 use crate::rdl;
