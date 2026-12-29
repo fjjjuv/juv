@@ -45,8 +45,22 @@ pub fn fstr(j: &Json) -> Result<String, String> {
 
 /// `{k: v}`; a `null` key = spread `{...o}` (JS/Python `**o`) →
 /// morceaux `dmerge({litt}, o, {litt}, …)` — dict frais fusionné.
+/// N67 : clé float littérale → refus à l'ingest (Python accepte,
+/// juv refuse au runtime → autant le dire tout de suite). Un float
+/// entier (`1.0`) passe : juv l'écrit `1`, même clé qu'en Python.
 pub fn dict(j: &Json) -> Result<String, String> {
     let (ks, vs) = (arr(j, "ks"), arr(j, "vs"));
+    for k in ks {
+        if tag(k) == "Const" {
+            if let Some(Json::Num(n)) = get(k, "v") {
+                if n.fract() != 0.0 {
+                    return Err(juv_rt::terr!(
+                        "ingest: float dict key unsupported (v0) — juv dicts take hashable keys (int/str/bool)",
+                        "ingest : clé de dict float non supportée (v0) — clés hachables juv : int/str/bool"));
+                }
+            }
+        }
+    }
     if !ks.iter().any(|k| matches!(k, Json::Null)) {
         let mut ps = Vec::new();
         for (k, v) in ks.iter().zip(vs) {

@@ -435,6 +435,13 @@ Version interactive avec recherche : [juv.exiuslab.com/docs](https://juv.exiusla
 | `invalid integer` sur `-9223372036854775808` | `9223372036854775808` déborde `i64` au lexage | écrire `-9223372036854775807 - 1`, ou `big(...)` pour le bignum exact |
 | `/tmp/…` résolu en `C:\tmp` | chemin POSIX absolu sous Windows = **racine du disque**, pas le `/tmp` MSYS | `join_path`, chemins relatifs ou `env_var("TEMP")` |
 | wasm refusé : `Tag section must appear before Global` | ordre des sections d'exceptions plus strict que le spec | réordonner les sections ou retirer `try_table` — support complet suivi |
+| `try`/`except`/`else:` refusé | `try..else` n'existe pas en juv | garder `try`/`except`/`finally` ; le chemin succès dans le `try` ou derrière un flag |
+| `class A(B, C)` refusé | héritage simple uniquement | une seule base ou composer |
+| `sleep attend int` sur `sleep(0.01)` | `sleep(n)` prend des **secondes** entières | pas de sleep sous-seconde (v0) — restructurer ou boucle courte |
+| `retry` ne fait pas ce qu'on attend | signature `retry(f, n[, delay_ms])` — fonction d'abord, délai en **ms** | `retry(f, 3, 500)` |
+| `build android`/`linux` s'abstient | les builds croisés exigent le **workspace** juv, pas seulement le binaire | `JUV_WS=<chemin du repo juv>` ou lancer depuis un clone |
+| `juv-ios.yml` échoue sur le runner | le workflow généré suppose le workspace juv sur `macos-*` | y cloner le repo juv ou poser `JUV_WS` |
+| les clés de dict sortent triées, pas dans l'ordre d'écriture | les dicts juv itèrent par **clé triée** (BTreeMap), pas ordre d'insertion | code indépendant de l'ordre, ou liste `[(k, v)]` pour garder l'insertion |
 
 ## 13. FAQ
 

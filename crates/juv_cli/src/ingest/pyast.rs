@@ -43,7 +43,7 @@ def cv(n):
     if t=='Try':
         return{"t":"Try","body":[cv(x) for x in n.body],"hs":[[cv(h.type) if h.type else None,h.name,[cv(s) for s in h.body]] for h in n.handlers],"ore":[cv(x) for x in n.orelse],"fin":[cv(x) for x in n.finalbody]}
     if t=='ClassDef':return{"t":"Class","name":n.name,"bases":[cv(b) for b in n.bases],"body":[cv(x) for x in n.body],"decs":[cv(d) for d in n.decorator_list]}
-    if t in('Global','Nonlocal'):return{"t":"Global","names":n.names}
+    if t in('Global','Nonlocal'):return{"t":t,"names":n.names}
     if t=='Delete':return{"t":"Del","tg":[cv(x) for x in n.targets]}
     if t=='Starred':return{"t":"Star","v":cv(n.value)}
     if t=='Set':return{"t":"SetLit","elts":[cv(x) for x in n.elts]}

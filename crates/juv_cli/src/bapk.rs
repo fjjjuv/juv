@@ -86,11 +86,13 @@ pub fn real_apk(m: &crate::bman::Manifest, jb: &Path) -> Result<String, String> 
     )?;
     // `aapt add` resolves paths from the CWD → run inside jb
     // (noms d'entrées zip = chemins relatifs corrects) : l'apk cible
-    // names it by its bare `file_name`.
+    // names it by its bare `file_name`. `-0 so` (N65) : le .so doit
+    // être STOCKÉ — zipalign -p/-P ne peut aligner que du non-compressé.
     run_cwd(
         &aapt,
         &[
             "add".into(),
+            "-0".into(), "so".into(),
             unsigned.file_name().unwrap().to_string_lossy().into_owned(),
             "classes.dex".into(),
             format!("lib/arm64-v8a/{}", so.file_name().unwrap().to_string_lossy()),
@@ -101,9 +103,8 @@ pub fn real_apk(m: &crate::bman::Manifest, jb: &Path) -> Result<String, String> 
     )?;
     // 4) zipalign + 5) apksigner (keystore debug auto-généré).
     // `-P 16` (N63 — pages 16 Ko, Android 15+) n'existe qu'à partir
-    // des build-tools 35 → repli sans `-P` sinon (le .so reste
-    // aligné ELF via `-Wl,-z,max-page-size=16384`, et
-    // extractNativeLibs=true l'extrait à l'install).
+    // des build-tools 35 → repli `-p` (pages 4 Ko) sinon : le .so
+    // reste TOUJOURS page-aligné, jamais compressé (N65).
     let za = jsdk::build_tool("zipalign").ok_or(juv_rt::terr!("zipalign missing", "zipalign absent"))?;
     let aligned = jb.join("app-aligned.apk");
     if run(
@@ -116,7 +117,7 @@ pub fn real_apk(m: &crate::bman::Manifest, jb: &Path) -> Result<String, String> 
     {
         run(
             &za,
-            &["-f".into(), "4".into(), unsigned.display().to_string(), aligned.display().to_string()],
+            &["-f".into(), "-p".into(), "4".into(), unsigned.display().to_string(), aligned.display().to_string()],
             "zipalign",
             &[],
         )?;

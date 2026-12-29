@@ -58,10 +58,11 @@ pub(super) fn extra(
                 body(&fake(get(j, "fin").unwrap()), d, out)?;
             }
         }
-        "Global" => {
+        "Global" | "Nonlocal" => {
+            let kw = if k == "Nonlocal" { "nonlocal" } else { "global" };
             for n in arr(j, "names") {
                 if let Json::Str(n) = n {
-                    out.push(format!("{pad}global {n}"));
+                    out.push(format!("{pad}{kw} {n}"));
                 }
             }
         }

@@ -423,6 +423,13 @@ Interactive version with search: [juv.exiuslab.com/docs](https://juv.exiuslab.co
 | `invalid integer` on `-9223372036854775808` | `9223372036854775808` overflows `i64` lexically | write `-9223372036854775807 - 1`, or `big(...)` for exact bignum |
 | `/tmp/…` resolves to `C:\tmp` | POSIX absolute path on Windows = **drive root**, not MSYS `/tmp` | use `join_path`, relative paths, or `env_var("TEMP")` |
 | wasm rejected: `Tag section must appear before Global` | exception-section ordering stricter than the spec | reorder sections or drop `try_table` — full support tracked |
+| `try`/`except`/`else:` refused | `try..else` is not in juv | keep `try`/`except`/`finally`; put the success path inside `try` or behind a flag |
+| `class A(B, C)` refused | single inheritance only | pick one base or compose |
+| `sleep attend int` on `sleep(0.01)` | `sleep(n)` takes whole **seconds** | no sub-second sleep builtin (v0) — restructure or busy-check in a loop |
+| `retry` does nothing expected | signature is `retry(f, n[, delay_ms])` — fn first, delay in **ms** | `retry(f, 3, 500)` |
+| `build android`/`linux` abstains | cross-builds need the juv **workspace**, not just the binary | `JUV_WS=<path to juv repo>` or run inside a clone |
+| `juv-ios.yml` fails on the runner | the generated workflow assumes the juv workspace on `macos-*` | check out the juv repo there or set `JUV_WS` |
+| dict keys come out sorted, not in write order | juv dicts iterate in **sorted-key order** (BTreeMap), unlike Python insertion order | write order-independent code, or keep a `[(k, v)]` list to preserve insertion |
 
 ## 13. FAQ
 

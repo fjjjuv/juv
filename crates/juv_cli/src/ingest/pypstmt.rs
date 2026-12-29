@@ -90,7 +90,7 @@ pub fn small(p: &mut P) -> Result<Json, String> {
                 while p.eat_op(",") {
                     names.push(s(&p.ident()?));
                 }
-                o(&[("t", s("Global")), ("names", a(names))])
+                o(&[("t", s(if w == "nonlocal" { "Nonlocal" } else { "Global" })), ("names", a(names))])
             }
             "import" | "from" => {
                 let from = w == "from";
