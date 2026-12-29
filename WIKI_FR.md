@@ -36,16 +36,16 @@ installer.
 
 | OS | Paquet (téléchargement direct) | Comment |
 |---|---|---|
-| Windows | [`Juv-Setup-0.2.4.exe`](https://github.com/fjjjuv/juv/releases/latest/download/Juv-Setup-0.2.4.exe) | assistant GUI — licence → PATH → setup IDE, tout coché par défaut |
+| Windows | [`Juv-Setup-0.2.5.exe`](https://github.com/fjjjuv/juv/releases/latest/download/Juv-Setup-0.2.5.exe) | assistant GUI — licence → PATH → setup IDE, tout coché par défaut |
 | Windows | [`juv.exe`](https://github.com/fjjjuv/juv/releases/latest/download/juv.exe) | binaire autonome, zéro installation — pose-le où tu veux et lance-le |
-| Linux x86_64 | [`juv-0.2.4-linux-x86_64.run`](https://github.com/fjjjuv/juv/releases/latest/download/juv-0.2.4-linux-x86_64.run) | `sh juv-*.run` → `~/.local/bin` + PATH |
-| Linux ARM64 | [`juv-0.2.4-linux-aarch64.run`](https://github.com/fjjjuv/juv/releases/latest/download/juv-0.2.4-linux-aarch64.run) | pareil — Raspberry Pi, serveurs ARM |
-| Debian/Ubuntu x86_64 | [`juv_0.2.4_amd64.deb`](https://github.com/fjjjuv/juv/releases/latest/download/juv_0.2.4_amd64.deb) | `sudo dpkg -i` → `juv` dans `/usr/local/bin` |
-| Debian/Ubuntu ARM64 | [`juv_0.2.4_arm64.deb`](https://github.com/fjjjuv/juv/releases/latest/download/juv_0.2.4_arm64.deb) | pareil |
-| Linux x86_64 (archive) | [`tar.gz`](https://github.com/fjjjuv/juv/releases/latest/download/juv-0.2.4-linux-x86_64.tar.gz) + [`install.sh`](https://github.com/fjjjuv/juv/releases/latest/download/install.sh) | `tar -xzf` puis `sh install.sh` — style rustup/deno |
-| Linux ARM64 (archive) | [`tar.gz`](https://github.com/fjjjuv/juv/releases/latest/download/juv-0.2.4-linux-aarch64.tar.gz) + [`install.sh`](https://github.com/fjjjuv/juv/releases/latest/download/install.sh) | pareil |
-| macOS Apple Silicon | [`.pkg`](https://github.com/fjjjuv/juv/releases/latest/download/juv-0.2.4-macos-arm64.pkg) / [`tar.gz`](https://github.com/fjjjuv/juv/releases/latest/download/juv-0.2.4-macos-arm64.tar.gz) | non signé — clic droit → Ouvrir si Gatekeeper bloque |
-| macOS Intel | [`.pkg`](https://github.com/fjjjuv/juv/releases/latest/download/juv-0.2.4-macos-x86_64.pkg) / [`tar.gz`](https://github.com/fjjjuv/juv/releases/latest/download/juv-0.2.4-macos-x86_64.tar.gz) | pareil — ou build depuis les sources : `cargo build --release` |
+| Linux x86_64 | [`juv-0.2.5-linux-x86_64.run`](https://github.com/fjjjuv/juv/releases/latest/download/juv-0.2.5-linux-x86_64.run) | `sh juv-*.run` → `~/.local/bin` + PATH |
+| Linux ARM64 | [`juv-0.2.5-linux-aarch64.run`](https://github.com/fjjjuv/juv/releases/latest/download/juv-0.2.5-linux-aarch64.run) | pareil — Raspberry Pi, serveurs ARM |
+| Debian/Ubuntu x86_64 | [`juv_0.2.5_amd64.deb`](https://github.com/fjjjuv/juv/releases/latest/download/juv_0.2.5_amd64.deb) | `sudo dpkg -i` → `juv` dans `/usr/local/bin` |
+| Debian/Ubuntu ARM64 | [`juv_0.2.5_arm64.deb`](https://github.com/fjjjuv/juv/releases/latest/download/juv_0.2.5_arm64.deb) | pareil |
+| Linux x86_64 (archive) | [`tar.gz`](https://github.com/fjjjuv/juv/releases/latest/download/juv-0.2.5-linux-x86_64.tar.gz) + [`install.sh`](https://github.com/fjjjuv/juv/releases/latest/download/install.sh) | `tar -xzf` puis `sh install.sh` — style rustup/deno |
+| Linux ARM64 (archive) | [`tar.gz`](https://github.com/fjjjuv/juv/releases/latest/download/juv-0.2.5-linux-aarch64.tar.gz) + [`install.sh`](https://github.com/fjjjuv/juv/releases/latest/download/install.sh) | pareil |
+| macOS Apple Silicon | [`.pkg`](https://github.com/fjjjuv/juv/releases/latest/download/juv-0.2.5-macos-arm64.pkg) / [`tar.gz`](https://github.com/fjjjuv/juv/releases/latest/download/juv-0.2.5-macos-arm64.tar.gz) | non signé — clic droit → Ouvrir si Gatekeeper bloque |
+| macOS Intel | [`.pkg`](https://github.com/fjjjuv/juv/releases/latest/download/juv-0.2.5-macos-x86_64.pkg) / [`tar.gz`](https://github.com/fjjjuv/juv/releases/latest/download/juv-0.2.5-macos-x86_64.tar.gz) | pareil — ou build depuis les sources : `cargo build --release` |
 
 `install.sh` pose `juv` dans `~/.local/bin` et écrit le PATH dans
 `.profile`/`.bashrc`/`.zshrc` — idempotent, relançable.
