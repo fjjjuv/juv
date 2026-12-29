@@ -2,16 +2,15 @@
 //! éprouvé que `.juv_perms` (N62). Le `JuvActivity` généré a un
 //! thread watcher qui lit `.juv_bridge_req`, exécute l'op côté Java
 //! (dialogue de permission, `HttpURLConnection`) et pose
-//! `.juv_bridge_resp`. Format multi-lignes, zéro échappement :
+//! `.juv_bridge_resp`. Multi-lignes, zéro échappement :
 //!
 //! ```text
 //! .juv_bridge_req  :  <id>\n<op>\n<payload brut>
 //! .juv_bridge_resp :  <id>\n<ok|err>\n<payload brut>
 //! ```
 //!
-//! Écritures atomiques (`.tmp`+`rename`). `call` = bloquant,
-//! sérialisé. `emit_out` = sens unique : `.juv_bridge_out`
-//! append-only, pompé par la console WebView.
+//! Écritures atomiques (`.tmp`+`rename`). `call` = bloquant
+//! sérialisé ; `emit_out` : `.juv_bridge_out` pompé par la WebView.
 
 use std::path::Path;
 #[cfg(target_os = "android")]

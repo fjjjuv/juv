@@ -111,3 +111,35 @@ fn foreign_calls_native_symbols() {
     assert_eq!(out, "7 3.5 salut C\n3 15\n");
     std::fs::remove_dir_all(&d).ok();
 }
+
+/// N55 — wasm Tag section emitted AFTER Global: juv tolerates it,
+/// browsers (V8) reject the module → loud stderr warning (EN here).
+#[test]
+fn wasm_tag_after_global_warns() {
+    let d = std::env::temp_dir().join(format!("jwtag{}", std::process::id()));
+    std::fs::create_dir_all(&d).unwrap();
+    let w = d.join("t.wasm");
+    let mut m = b"\x00asm\x01\x00\x00\x00".to_vec();
+    let mut sec = |id: u8, p: &[u8]| {
+        m.push(id);
+        m.push(p.len() as u8);
+        m.extend_from_slice(p);
+    };
+    sec(1, &[0x01, 0x60, 0x01, 0x7f, 0x01, 0x7f]); // (i32)->i32
+    sec(3, &[0x01, 0x00]);
+    sec(6, &[0x01, 0x7f, 0x00, 0x41, 0x00, 0x0b]); // global i32 = 0
+    sec(13, &[0x01, 0x00, 0x00]);                  // tag AFTER -> warn
+    sec(7, &[0x01, 0x03, b'r', b'u', b'n', 0x00, 0x00]);
+    sec(10, &[0x01, 0x04, 0x00, 0x20, 0x00, 0x0b]);// local.get 0
+    std::fs::write(&w, m).unwrap();
+    let wp = w.display().to_string().replace('\\', "/");
+    std::fs::write(
+        d.join("t.juv"),
+        format!("foreign \"wasm:{wp}\": run(x) -> int\nprint(run(7))\n"),
+    )
+    .unwrap();
+    let (out, err, _) = run(&d, &["run", "t.juv"]);
+    assert!(err.contains("Tag"), "no warning:\n{err}");
+    assert_eq!(out.trim(), "7");
+    std::fs::remove_dir_all(&d).ok();
+}
