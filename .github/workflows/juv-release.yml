@@ -160,8 +160,8 @@ jobs:
           for f in README.md README_FR.md WIKI.md WIKI_FR.md; do
             [ -f "$f" ] && sed -i "s/${OLD}/${V}/g" "$f"
           done
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git config user.name "fjjjuv"
+          git config user.email "fjjjuv@proton.me"
           git add -A
           git diff --cached --quiet || {
             git commit -m "docs: liens telechargement -> ${VER}"
