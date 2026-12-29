@@ -12,7 +12,7 @@ Node 22 sur les 5 benchs — fib(25)×8 **21.7ms** (vs 394/79),
 calls 2M **3.3ms** (vs 471/34), loop 2M **4.5ms** (vs 674/36),
 tenseur 100k×20 **48ms** (vs 474/116), `pmap` 8×fib(25) **34ms**
 (vs 2162 py-pool / 551 node-workers), démarrage **~150ms** (vs
-~300/~290). Rust `-O` reste devant (10.1ms fib — référence).
+~300/~290).
 Rust stable-gnu, zéro dépendance externe, Apache-2.0.
 Repo : github.com/fjjjuv/juv — commits signés `fjjjuv` uniquement.
 
