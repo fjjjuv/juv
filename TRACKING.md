@@ -292,8 +292,13 @@ palier = une release + une vidéo. Issues #2–#10, milestone
   (`.juv_bridge_out`, N61) ; scan AST du build → perms/wired
   réellement utilisés fusionnés dans `AndroidManifest.xml` ;
   `.so` STOCKÉ page-aligné via `zipw2::add_stored` (`aapt add -0`
-  ignoré — déflate toujours) ; vérifié e2e : `Zc.apk` signé
-  produit par la chaîne réelle (javac/d8/aapt/zipalign/apksigner)
+  ignoré — déflate toujours) ; `ui = "web"` sert le bundle
+  (index.html/css/js/assets) via `JuvWebClient` généré
+  (`https://appassets.juv/` — `file://` refusé API30+) ;
+  keystore debug persistant `~/.juvsdk/` + stamp
+  `lastUpdateTime` → vraies mises à jour ; **vérifié sur
+  appareil réel** (Android 17) : dialogue perm mid-app, http 200,
+  `print()` → UI graphique en direct
 - [x] **T2** : Component Model complet — modules core embarqués,
   instanciation **avec `with`** (liens fn/global inter-instances
   via pool `wlink`), alias tous sorts, **instances composant**
