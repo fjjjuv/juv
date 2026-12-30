@@ -79,34 +79,37 @@ jobs:
         run: gh release upload "${VER}" target/release/juv.exe --clobber
 
   macos:
-    # macos-latest (arm64, macos-26 GA) cross-compile aussi
-    # x86_64-apple-darwin : le SDK Apple est présent, pas besoin
-    # de runner Intel. macos-15 se faisait annuler en file (déc.
-    # 2026). Binaire non signé → voir note Gatekeeper en bas.
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - target: aarch64-apple-darwin
-            arch: arm64
-          - target: x86_64-apple-darwin
-            arch: x86_64
+    # UN SEUL runner macos-latest (arm64, macos-26 GA) build les DEUX
+    # cibles : aarch64-apple-darwin natif + x86_64-apple-darwin en
+    # cross-compile (le SDK Apple est présent, pas besoin de runner
+    # Intel). La matrix 2×macos doublait la demande sur un pool de
+    # runners déjà rare → jobs annulés en file (v0.2.5). macos-15 se
+    # faisait aussi annuler en file (déc. 2026). Binaire non signé →
+    # voir note Gatekeeper en bas.
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
         with:
-          targets: ${{ matrix.target }}
-      - run: cargo build --release -p juv_cli --target ${{ matrix.target }}
-      - name: package
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+      - name: build + package (arm64 + x86_64)
         run: |
-          mkdir -p pkg payload
-          cp "target/${{ matrix.target }}/release/juv" juv
-          tar -czf "pkg/juv-${VER#v}-macos-${{ matrix.arch }}.tar.gz" juv LICENSE README.md README_FR.md WIKI.md WIKI_FR.md
-          cp juv payload/ && chmod +x payload/juv
-          pkgbuild --root payload --identifier com.exius.juv \
-            --version "${VER#v}" --install-location /usr/local/bin \
-            "pkg/juv-${VER#v}-macos-${{ matrix.arch }}.pkg"
+          mkdir -p pkg
+          for pair in aarch64-apple-darwin:arm64 x86_64-apple-darwin:x86_64; do
+            target="${pair%%:*}"; arch="${pair##*:}"
+            cargo build --release -p juv_cli --target "$target"
+            stage="stage-$arch"
+            mkdir -p "$stage" "payload-$arch"
+            cp "target/$target/release/juv" "$stage/juv"
+            cp LICENSE README.md README_FR.md WIKI.md WIKI_FR.md "$stage/"
+            chmod +x "$stage/juv"
+            tar -czf "pkg/juv-${VER#v}-macos-$arch.tar.gz" -C "$stage" \
+              juv LICENSE README.md README_FR.md WIKI.md WIKI_FR.md
+            cp "$stage/juv" "payload-$arch/"
+            pkgbuild --root "payload-$arch" --identifier "com.exius.juv" \
+              --version "${VER#v}" --install-location /usr/local/bin \
+              "pkg/juv-${VER#v}-macos-$arch.pkg"
+          done
       - name: ensure release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
